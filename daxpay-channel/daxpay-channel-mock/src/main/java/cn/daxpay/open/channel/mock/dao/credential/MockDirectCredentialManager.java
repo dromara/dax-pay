@@ -4,6 +4,9 @@ import cn.daxpay.open.channel.mock.entity.credential.MockPayCredential;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
+
 /// # Mock 模拟通道直连商户接入密钥
 ///
 /// 商户级拟真接入密钥(每通道商户一行)的数据访问管理器;
@@ -15,5 +18,12 @@ public class MockDirectCredentialManager extends BaseManager<MockDirectCredentia
     /// 根据通道商户号查询(一通道商户一行, 保存/查询/装配链路用)
     public MockPayCredential findByChannelMchNo(String channelMchNo) {
         return findByField(MockPayCredential::getChannelMchNo, channelMchNo).orElse(null);
+    }
+
+    /// 根据通道商户号集合批量查询(只读, 配置完整性检查用)
+    public List<MockPayCredential> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(MockPayCredential::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

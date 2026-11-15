@@ -10,6 +10,8 @@ import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldNameConstants;
 
+import java.util.List;
+
 /// # 通道商户信息
 ///
 @EqualsAndHashCode(callSuper = true)
@@ -51,5 +53,13 @@ public class ChannelMerchantResult extends MchBaseResult {
     /// 是否支持沙箱环境(所属产品的能力标志, 决定前端是否展示环境标签)
     @Schema(description = "是否支持沙箱环境")
     private Boolean sandboxSupport;
+
+    /// 配置完整性: true 已配齐 / false 待配置(见 missingFields); null 未实现检查器, 前端不渲染
+    @Schema(description = "通道商户配置是否完整(未实现检查器时为 null)")
+    private Boolean configured;
+
+    /// 缺失字段码列表(前端 i18n 翻译; configured=false 时非空, 其余为 null)
+    @Schema(description = "缺失字段码列表(字段码由前端词条翻译)")
+    private List<String> missingFields;
 
 }

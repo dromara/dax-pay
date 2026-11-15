@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.dougong.entity.isv.DougongIsvChannelMerchant;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 斗拱通道商户绑定 Manager
@@ -23,5 +25,12 @@ public class DougongIsvChannelMerchantManager extends BaseManager<DougongIsvChan
         return lambdaQuery()
                 .eq(DougongIsvChannelMerchant::getChannelMchNo, channelMchNo)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合批量查询(只读, 配置完整性检查用, 无懒建副作用)
+    public List<DougongIsvChannelMerchant> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(DougongIsvChannelMerchant::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

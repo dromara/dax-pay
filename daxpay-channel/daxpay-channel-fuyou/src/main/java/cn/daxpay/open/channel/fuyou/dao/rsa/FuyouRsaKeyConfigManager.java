@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 富友 RSA 密钥对配置 Manager
@@ -26,5 +28,12 @@ public class FuyouRsaKeyConfigManager extends BaseManager<FuyouRsaKeyConfigMappe
                 .eq(FuyouRsaKeyConfig::getProduct, product)
                 .eq(FuyouRsaKeyConfig::getMchntCd, mchntCd)
                 .exists();
+    }
+
+    /// 根据通道商户号集合批量查询(通道商户号全局唯一, 只读, 配置完整性检查用)
+    public List<FuyouRsaKeyConfig> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(FuyouRsaKeyConfig::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

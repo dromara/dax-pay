@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 斗拱服务商密钥配置 Manager
@@ -17,5 +19,12 @@ public class DougongIsvKeyConfigManager extends BaseManager<DougongIsvKeyConfigM
         return lambdaQuery()
                 .eq(DougongIsvKeyConfig::getProduct, product)
                 .oneOpt();
+    }
+
+    /// 根据产品编码集合批量查询(单环境, 只读, 配置完整性检查用)
+    public List<DougongIsvKeyConfig> listByProducts(Collection<String> products) {
+        return lambdaQuery()
+                .in(DougongIsvKeyConfig::getProduct, products)
+                .list();
     }
 }

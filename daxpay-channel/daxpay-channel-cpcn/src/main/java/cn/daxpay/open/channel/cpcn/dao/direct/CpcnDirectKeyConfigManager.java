@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.cpcn.entity.direct.CpcnDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 中金直连密钥配置
@@ -23,6 +25,14 @@ public class CpcnDirectKeyConfigManager extends BaseManager<CpcnDirectKeyConfigM
                 .eq(CpcnDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(CpcnDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用)
+    public List<CpcnDirectKeyConfig> listByChannelMchNos(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(CpcnDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(CpcnDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除

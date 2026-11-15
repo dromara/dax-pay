@@ -31,6 +31,16 @@ public class RequestContextHolder {
         return getWebHeader(name);
     }
 
+    /// 获取 servlet request attribute(服务端拦截器/过滤器写入的信任标记, 请求头无法伪造),
+    /// 非HTTP线程或attribute不存在时返回 null
+    public Object getAttribute(String name) {
+        RequestAttributes requestAttributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (!(requestAttributes instanceof ServletRequestAttributes servletRequestAttributes)) {
+            return null;
+        }
+        return servletRequestAttributes.getRequest().getAttribute(name);
+    }
+
     /// 获取追踪ID
     public String getTraceId() {
         return getHeader(WebHeaderCode.X_TRACE_ID);

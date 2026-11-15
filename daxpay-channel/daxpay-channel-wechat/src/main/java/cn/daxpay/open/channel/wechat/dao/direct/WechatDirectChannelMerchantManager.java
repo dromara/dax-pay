@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.wechat.entity.direct.WechatDirectChannelMerchant;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 微信直连通道商户绑定
@@ -27,5 +29,12 @@ public class WechatDirectChannelMerchantManager extends BaseManager<WechatDirect
         return lambdaQuery()
                 .eq(WechatDirectChannelMerchant::getChannelMchNo, channelMchNo)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合批量查询绑定(只读, 配置完整性检查用)
+    public List<WechatDirectChannelMerchant> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(WechatDirectChannelMerchant::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.wechat.entity.direct.WechatDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 微信直连密钥配置
@@ -18,6 +20,13 @@ public class WechatDirectKeyConfigManager extends BaseManager<WechatDirectKeyCon
         return lambdaQuery()
                 .eq(WechatDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合批量查询密钥配置(只读, 配置完整性检查用, 无懒建副作用)
+    public List<WechatDirectKeyConfig> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(WechatDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .list();
     }
 
     /// 根据通道商户号删除密钥配置

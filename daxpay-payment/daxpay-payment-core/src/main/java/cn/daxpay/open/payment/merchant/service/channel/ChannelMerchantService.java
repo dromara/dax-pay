@@ -8,6 +8,9 @@ import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.core.rest.dto.LabelValue;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
+import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckResult;
+import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckService;
+import cn.daxpay.open.payment.common.check.channel.ChannelMerchantRef;
 import cn.daxpay.open.payment.device.terminal.dao.ChannelTerminalManager;
 import cn.daxpay.open.payment.device.terminal.entity.DeviceChannelTerminal;
 import cn.daxpay.open.payment.masterdata.service.channel.PayChannelService;
@@ -56,6 +59,7 @@ public class ChannelMerchantService {
     private final ChannelMerchantManager channelMerchantManager;
     private final TransService transService;
     private final PayChannelService payChannelService;
+    private final ChannelMerchantConfigCheckService channelMerchantConfigCheckService;
 
     // === 删除通道商户所需的级联 Manager ===
 
@@ -77,6 +81,8 @@ public class ChannelMerchantService {
     public PageResult<ChannelMerchantResult> page(PageParam pageParam, ChannelMerchantQuery query){
         PageResult<ChannelMerchantResult> pageResult = MpUtil.toPageResult(channelMerchantManager.page(pageParam,query));
         fillEnvStatus(pageResult.getRecords());
+        // 批量填充配置完整性状态(一次聚合调用, 无 N+1)
+        fillConfigCheck(pageResult.getRecords());
         // 翻译商户名称(mchNo -> mchName, 走系统 @Trans 机制)
         transService.translate(pageResult);
         return pageResult;
@@ -89,6 +95,8 @@ public class ChannelMerchantService {
                 // 通道: 通道商户不存在
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
         fillEnvStatus(List.of(result));
+        // 批量填充配置完整性状态
+        fillConfigCheck(List.of(result));
         // 翻译商户名称
         transService.translate(result);
         return result;
@@ -172,6 +180,8 @@ public class ChannelMerchantService {
                 .map(ChannelMerchant::toResult)
                 .toList();
         fillEnvStatus(results);
+        // 批量填充配置完整性状态
+        fillConfigCheck(results);
         return results;
     }
 
@@ -214,6 +224,36 @@ public class ChannelMerchantService {
             return null;
         }
         return PaymentStrategyFactory.createByProduct(productCode, AbsProductStrategy.class);
+    }
+
+    /// 批量填充通道商户配置完整性状态
+    ///
+    /// - 结果存在: configured=true 已配齐 / false 待配置(附缺失字段码清单)
+    /// - 结果缺失(无检查器实现/检查器异常降级): 两字段保持 null, 前端不渲染
+    /// - 与启用状态解耦: enable=false 的行照常检查, 状态展示不因停用而缺失
+    ///
+    /// 从 Result 构建引用快照免回查实体, 一次分页一次聚合调用(内部再按产品分批), 无 N+1。
+    private void fillConfigCheck(List<ChannelMerchantResult> results) {
+        if (results.isEmpty()) {
+            return;
+        }
+        List<ChannelMerchantRef> refs = results.stream()
+                .map(r -> new ChannelMerchantRef()
+                        .setId(r.getId())
+                        .setMchNo(r.getMchNo())
+                        .setChannelMchNo(r.getChannelMchNo())
+                        .setProduct(r.getProduct())
+                        .setSandbox(r.isSandbox())
+                        .setEnable(Boolean.TRUE.equals(r.getEnable())))
+                .toList();
+        Map<Long, ChannelMerchantConfigCheckResult> checkMap = channelMerchantConfigCheckService.batchCheckByRefs(refs);
+        results.forEach(r -> {
+            ChannelMerchantConfigCheckResult checkResult = checkMap.get(r.getId());
+            if (Objects.nonNull(checkResult)) {
+                r.setConfigured(checkResult.isConfigured());
+                r.setMissingFields(checkResult.getMissingFields());
+            }
+        });
     }
 
     /// 更新启用状态

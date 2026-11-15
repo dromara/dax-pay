@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.kuaiqian.entity.direct.KuaiqianDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 快钱直连密钥配置
@@ -23,6 +25,14 @@ public class KuaiqianDirectKeyConfigManager extends BaseManager<KuaiqianDirectKe
                 .eq(KuaiqianDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(KuaiqianDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用)
+    public List<KuaiqianDirectKeyConfig> listByChannelMchNos(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(KuaiqianDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(KuaiqianDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除

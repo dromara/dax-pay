@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.stripe.entity.StripeKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # Stripe 密钥配置
@@ -18,6 +20,13 @@ public class StripeKeyConfigManager extends BaseManager<StripeKeyConfigMapper, S
         return lambdaQuery()
                 .eq(StripeKeyConfig::getChannelMchNo, channelMchNo)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合批量查询密钥配置(只读, 配置完整性检查用, 无懒建副作用)
+    public List<StripeKeyConfig> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(StripeKeyConfig::getChannelMchNo, channelMchNos)
+                .list();
     }
 
     /// 根据通道商户号删除密钥配置

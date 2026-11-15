@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
+import java.util.List;
+
 /// # 商户工作台基础计数(运营端查看指定商户)
 ///
 /// 供商户工作台「基础管理/支付配置/接入配置」磁贴数字角标使用,
@@ -47,4 +49,12 @@ public class AdminMchBaseCountResult {
     /// 通信密钥是否已配置
     @Schema(description = "通信密钥是否已配置")
     private boolean secretKeyConfigured;
+
+    /// 启用且配置不完整的通道商户数(未实现检查器的产品不计入)
+    @Schema(description = "启用但配置不完整的通道商户数")
+    private int channelMerchantUnconfiguredCount;
+
+    /// 配置不完整的通道商户摘要列表(product+channelMchNo+name, tooltip 展示用)
+    @Schema(description = "配置不完整的通道商户摘要列表")
+    private List<ChannelMerchantUnconfiguredItem> channelMerchantUnconfiguredList;
 }

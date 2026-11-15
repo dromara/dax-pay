@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 河马付服务商密钥配置 Manager
@@ -25,5 +27,13 @@ public class HmpayIsvKeyConfigManager extends BaseManager<HmpayIsvKeyConfigMappe
                 .eq(HmpayIsvKeyConfig::getProduct, product)
                 .eq(HmpayIsvKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据产品编码集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用)
+    public List<HmpayIsvKeyConfig> listByProducts(Collection<String> products, boolean sandbox) {
+        return lambdaQuery()
+                .in(HmpayIsvKeyConfig::getProduct, products)
+                .eq(HmpayIsvKeyConfig::getSandbox, sandbox)
+                .list();
     }
 }

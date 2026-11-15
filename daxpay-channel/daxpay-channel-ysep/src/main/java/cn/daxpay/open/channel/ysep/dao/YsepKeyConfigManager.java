@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.ysep.entity.YsepKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 银盛通道密钥配置 Manager
@@ -15,6 +17,13 @@ public class YsepKeyConfigManager extends BaseManager<YsepKeyConfigMapper, YsepK
         return lambdaQuery()
                 .eq(YsepKeyConfig::getChannelMchNo, channelMchNo)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合批量查询(只读, 配置完整性检查用, 无懒建副作用)
+    public List<YsepKeyConfig> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(YsepKeyConfig::getChannelMchNo, channelMchNos)
+                .list();
     }
 
     /// 按通道商户号删除(通道商户删除时清理扩展数据)

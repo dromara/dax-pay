@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.longpay.entity.direct.LongpayDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 建行龙支付直连密钥配置
@@ -23,6 +25,14 @@ public class LongpayDirectKeyConfigManager extends BaseManager<LongpayDirectKeyC
                 .eq(LongpayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(LongpayDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用, 无懒建副作用)
+    public List<LongpayDirectKeyConfig> listByChannelMchNosAndSandbox(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(LongpayDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(LongpayDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除

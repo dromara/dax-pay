@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 富友直连商户密钥配置 Manager
@@ -25,5 +27,12 @@ public class FuyouDirectKeyConfigManager extends BaseManager<FuyouDirectKeyConfi
                 .eq(FuyouDirectKeyConfig::getMchNo, mchNo)
                 .eq(FuyouDirectKeyConfig::getMchntCd, mchntCd)
                 .exists();
+    }
+
+    /// 根据通道商户号集合批量查询(通道商户号全局唯一, 只读, 配置完整性检查用)
+    public List<FuyouDirectKeyConfig> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(FuyouDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

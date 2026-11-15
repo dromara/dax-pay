@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 拉卡拉服务商密钥配置
@@ -26,5 +28,13 @@ public class LakalaIsvKeyConfigManager extends BaseManager<LakalaIsvKeyConfigMap
                 .eq(LakalaIsvKeyConfig::getProduct, product)
                 .eq(LakalaIsvKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据产品编码集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用)
+    public List<LakalaIsvKeyConfig> listByProducts(Collection<String> products, boolean sandbox) {
+        return lambdaQuery()
+                .in(LakalaIsvKeyConfig::getProduct, products)
+                .eq(LakalaIsvKeyConfig::getSandbox, sandbox)
+                .list();
     }
 }

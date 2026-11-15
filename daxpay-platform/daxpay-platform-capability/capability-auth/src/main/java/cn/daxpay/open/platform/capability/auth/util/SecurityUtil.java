@@ -81,8 +81,11 @@ public class SecurityUtil {
                 SaSession saSession = StpUtil.getSession();
                 if (Objects.nonNull(saSession)){
                     UserDetail user = saSession.getModel(CommonCode.USER, UserDetail.class);
-                    SessionCacheLocal.putUserInfo(user);
-                    userDetail = Optional.of(user);
+                    // 会话存在但无用户信息(非 iam 登录路径创建的会话)时按未登录处理, 不缓存 null
+                    if (Objects.nonNull(user)) {
+                        SessionCacheLocal.putUserInfo(user);
+                        userDetail = Optional.of(user);
+                    }
                 }
             }
             catch (SaTokenException e) {

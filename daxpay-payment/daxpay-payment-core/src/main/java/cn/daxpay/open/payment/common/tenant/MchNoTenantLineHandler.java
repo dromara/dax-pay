@@ -1,10 +1,11 @@
 package cn.daxpay.open.payment.common.tenant;
 
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
+import cn.daxpay.open.platform.common.request.context.RequestContextHolder;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.code.WebAttributeCode;
 import cn.daxpay.open.platform.core.enums.client.ClientEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
-import cn.daxpay.open.platform.iam.service.client.ClientCodeService;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.context.TradeActor;
 import cn.daxpay.open.payment.common.entity.MchBaseEntity;
@@ -28,14 +29,15 @@ import java.util.stream.Stream;
 /// **不感知身份从哪来**——由各端 Bootstrap（登录 Filter / 验签切面 / 回调 path / 订单引导装载）
 /// 写入 [PaymentContext]，本类只读。
 ///
-/// 运营端（[ClientEnum#ADMIN]）全局忽略。
+/// 运营端（[ClientEnum#ADMIN]）全局忽略——判定依据是身份域守卫写入的 request attribute
+/// [WebAttributeCode#VERIFIED_CLIENT_CODE]（`x-client-code` 请求头可伪造, 不再作为判定依据;
+/// 未核实(含 /unipay 等无守卫命名空间、非HTTP线程的定时/MQ任务)一律视为非运营端）。
 /// 非运营端且上下文无有效 mchNo 时 **fail-closed**（禁止静默 `mch_no = ''`）。
 ///
 /// 详见 `_doc/design/mch-no-tenant-isolation.md`。
 @Component
 @RequiredArgsConstructor
 public class MchNoTenantLineHandler implements TenantLineHandler {
-    private final ClientCodeService clientCodeService;
     private final PaymentContext paymentContext;
 
     /// 获取租户 ID（当前线程商户号）
@@ -56,10 +58,13 @@ public class MchNoTenantLineHandler implements TenantLineHandler {
     }
 
     /// 是否忽略租户拦截：运营端不隔离，其余端按实体类型
+    ///
+    /// 运营端判定只认身份域守卫双重校验后写入的 request attribute,
+    /// 未核实(无守卫命名空间 / 非HTTP线程)一律不跳过, fail-closed
     @Override
     public boolean ignoreTable(String tableName) {
-        String clientCode = clientCodeService.getClientCode();
-        if (Objects.equals(clientCode, ClientEnum.ADMIN.getCode())) {
+        Object verifiedClientCode = RequestContextHolder.getAttribute(WebAttributeCode.VERIFIED_CLIENT_CODE);
+        if (Objects.equals(verifiedClientCode, ClientEnum.ADMIN.getCode())) {
             return true;
         }
         return ignoreTableByMch(tableName);

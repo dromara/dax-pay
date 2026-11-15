@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 微信服务商通道商户绑定
@@ -34,5 +36,12 @@ public class WechatIsvChannelMerchantManager extends BaseManager<WechatIsvChanne
     @IgnoreTenant
     public Optional<WechatIsvChannelMerchant> findByChannelMchNoNotTenant(String channelMchNo) {
         return findByChannelMchNo(channelMchNo);
+    }
+
+    /// 根据通道商户号集合批量查询绑定(只读, 配置完整性检查用)
+    public List<WechatIsvChannelMerchant> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(WechatIsvChannelMerchant::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

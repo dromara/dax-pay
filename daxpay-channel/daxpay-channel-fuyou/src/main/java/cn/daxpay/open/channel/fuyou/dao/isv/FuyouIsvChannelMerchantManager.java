@@ -5,6 +5,8 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 富友通道商户绑定 Manager
@@ -25,5 +27,12 @@ public class FuyouIsvChannelMerchantManager extends BaseManager<FuyouIsvChannelM
                 .eq(FuyouIsvChannelMerchant::getMchNo, mchNo)
                 .eq(FuyouIsvChannelMerchant::getFuyouMchNo, fuyouMchNo)
                 .exists();
+    }
+
+    /// 根据通道商户号集合批量查询(只读, 配置完整性检查用, 无懒建副作用)
+    public List<FuyouIsvChannelMerchant> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(FuyouIsvChannelMerchant::getChannelMchNo, channelMchNos)
+                .list();
     }
 }

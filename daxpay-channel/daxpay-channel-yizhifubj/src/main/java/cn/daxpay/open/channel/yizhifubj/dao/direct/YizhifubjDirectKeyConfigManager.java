@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.yizhifubj.entity.direct.YizhifubjDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 一直付直连密钥配置
@@ -23,6 +25,14 @@ public class YizhifubjDirectKeyConfigManager extends BaseManager<YizhifubjDirect
                 .eq(YizhifubjDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(YizhifubjDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用, 无懒建副作用)
+    public List<YizhifubjDirectKeyConfig> listByChannelMchNosAndSandbox(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(YizhifubjDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(YizhifubjDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除

@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.xingyi.entity.direct.XingyiDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 星驿付直连密钥配置
@@ -16,6 +18,14 @@ public class XingyiDirectKeyConfigManager extends BaseManager<XingyiDirectKeyCon
                 .eq(XingyiDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(XingyiDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用, 无懒建副作用)
+    public List<XingyiDirectKeyConfig> listByChannelMchNosAndSandbox(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(XingyiDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(XingyiDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除(两环境记录一并清理)

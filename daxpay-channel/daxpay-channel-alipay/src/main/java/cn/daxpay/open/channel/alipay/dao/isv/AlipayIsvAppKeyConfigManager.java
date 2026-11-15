@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 支付宝服务商应用密钥配置
@@ -22,6 +24,13 @@ public class AlipayIsvAppKeyConfigManager extends BaseManager<AlipayIsvAppKeyCon
         return lambdaQuery()
                 .eq(AlipayIsvAppKeyConfig::getAlipayIsvAppId, alipayIsvAppId)
                 .oneOpt();
+    }
+
+    /// 根据应用ID集合批量查询密钥配置(只读, 配置完整性检查用)
+    public List<AlipayIsvAppKeyConfig> listByIsvAppIds(Collection<Long> isvAppIds) {
+        return lambdaQuery()
+                .in(AlipayIsvAppKeyConfig::getAlipayIsvAppId, isvAppIds)
+                .list();
     }
 
     /// 根据应用ID删除密钥配置

@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.yeepay.entity.direct.YeepayDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 易宝直连密钥配置
@@ -23,6 +25,14 @@ public class YeepayDirectKeyConfigManager extends BaseManager<YeepayDirectKeyCon
                 .eq(YeepayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(YeepayDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用, 无懒建副作用)
+    public List<YeepayDirectKeyConfig> listByChannelMchNosAndSandbox(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(YeepayDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(YeepayDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除

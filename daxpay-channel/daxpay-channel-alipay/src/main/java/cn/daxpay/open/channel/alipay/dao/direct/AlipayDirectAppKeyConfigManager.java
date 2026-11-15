@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 支付宝直连商户应用密钥配置
@@ -30,6 +32,14 @@ public class AlipayDirectAppKeyConfigManager extends BaseManager<AlipayDirectApp
                 .eq(AlipayDirectAppKeyConfig::getAlipayDirectAppId, alipayDirectAppId)
                 .eq(AlipayDirectAppKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据应用ID集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用)
+    public List<AlipayDirectAppKeyConfig> listByAppIdsAndSandbox(Collection<Long> appIds, boolean sandbox) {
+        return lambdaQuery()
+                .in(AlipayDirectAppKeyConfig::getAlipayDirectAppId, appIds)
+                .eq(AlipayDirectAppKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据应用ID删除密钥配置

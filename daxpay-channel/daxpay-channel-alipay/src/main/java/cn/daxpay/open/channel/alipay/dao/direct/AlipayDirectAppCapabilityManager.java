@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +25,13 @@ public class AlipayDirectAppCapabilityManager extends BaseManager<AlipayDirectAp
                 .eq(AlipayDirectAppCapability::getChannelMchNo, channelMchNo)
                 .orderByAsc(AlipayDirectAppCapability::getCreateTime)
                 .orderByAsc(AlipayDirectAppCapability::getId)
+                .list();
+    }
+
+    /// 根据通道商户号集合批量查询关联(只读, 配置完整性检查用)
+    public List<AlipayDirectAppCapability> listByChannelMchNos(Collection<String> channelMchNos) {
+        return lambdaQuery()
+                .in(AlipayDirectAppCapability::getChannelMchNo, channelMchNos)
                 .list();
     }
 

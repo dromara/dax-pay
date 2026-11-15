@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.llianpay.entity.direct.LlianpayDirectKeyConfig;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 连连支付直连密钥配置
@@ -23,6 +25,14 @@ public class LlianpayDirectKeyConfigManager extends BaseManager<LlianpayDirectKe
                 .eq(LlianpayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .eq(LlianpayDirectKeyConfig::getSandbox, sandbox)
                 .oneOpt();
+    }
+
+    /// 根据通道商户号集合和沙箱标志批量查询(双环境并存, 只读, 配置完整性检查用, 无懒建副作用)
+    public List<LlianpayDirectKeyConfig> listByChannelMchNosAndSandbox(Collection<String> channelMchNos, boolean sandbox) {
+        return lambdaQuery()
+                .in(LlianpayDirectKeyConfig::getChannelMchNo, channelMchNos)
+                .eq(LlianpayDirectKeyConfig::getSandbox, sandbox)
+                .list();
     }
 
     /// 根据通道商户号删除
