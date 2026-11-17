@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.runtime.service.close.GatewayTimeoutService;
 import cn.daxpay.open.payment.trade.runtime.service.close.PayCloseService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,7 @@ public class GatewayTimeoutJob {
     private final PayCloseService payCloseService;
 
     @Scheduled(fixedDelay = 300_000L)
+    @SchedulerLock(name = "lock:gatewayTimeout", lockAtMostFor = "4m", lockAtLeastFor = "30s")
     public void scanTimeoutOrders() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         // 1. 容器层超时(含尚未建 Trade 的 wait_pay)

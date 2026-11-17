@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.service.close.PayCloseService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -32,6 +33,7 @@ public class NormalPayTimeoutJob {
 
     /// 兜底扫描超时未关闭的普通支付订单
     @Scheduled(fixedDelay = 300_000L)
+    @SchedulerLock(name = "lock:normalPayTimeout", lockAtMostFor = "4m", lockAtLeastFor = "30s")
     public void scanTimeoutOrders() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         List<PayTrade> timeoutTrades = payTradeManager.findNormalTimeoutTrades(now);
