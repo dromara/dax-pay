@@ -1,10 +1,14 @@
 package cn.daxpay.open.platform.notify.dao.notice;
 
 import cn.daxpay.open.platform.notify.entity.notice.NotifyNoticeRead;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeReadDetailResult;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeReadStatResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.yulichang.base.MPJBaseMapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -12,6 +16,58 @@ import java.util.List;
 /// 公告已读记录
 @Mapper
 public interface NotifyNoticeReadMapper extends MPJBaseMapper<NotifyNoticeRead> {
+
+    /// 受众集合 CTE(应读口径)
+    ///
+    /// 与公告可见性判定同源: 端级受众按 audience 匹配;
+    /// 排除超管与停用用户, 与收件人解析器(listEnabledNonAdminIdsByClientCode)的口径一致.
+    ///
+    /// 注意: 可空参数一律显式 `jdbcType=VARCHAR`: PG 无法从 `? IS NULL` 推断参数类型,
+    /// 会报 `could not determine data type of parameter $N`(实测 audience 为空时必现).
+    String AUDIENCE_CTE = """
+        WITH audience_users AS (
+            SELECT u.id, u.name, u.account, u.client_code
+            FROM iam_user_info u
+            WHERE u.deleted = false
+              AND u.status = 'normal'
+              AND u.administrator = false
+              AND (#{audience,jdbcType=VARCHAR} = 'ALL' OR u.client_code = lower(#{audience,jdbcType=VARCHAR}))
+        )
+        """;
+
+    /// 已读回执统计(应读/已读/忽略三个数一次取回)
+    @Select(AUDIENCE_CTE + """
+        SELECT
+            (SELECT COUNT(*) FROM audience_users) AS expect_count,
+            (SELECT COUNT(*) FROM notify_notice_read r
+              JOIN audience_users a ON a.id = r.user_id
+             WHERE r.notice_id = #{noticeId} AND r.is_ignored = false) AS read_count,
+            (SELECT COUNT(*) FROM notify_notice_read r
+              JOIN audience_users a ON a.id = r.user_id
+             WHERE r.notice_id = #{noticeId} AND r.is_ignored = true) AS ignored_count
+        """)
+    NotifyNoticeReadStatResult statRead(@Param("noticeId") Long noticeId,
+                                        @Param("audience") String audience);
+
+    /// 已读回执明细分页(以受众集合为左表, 回执只是可选右表)
+    ///
+    /// readState 为空表示不筛选, 其比较同样需要显式 jdbcType(PG 无法推断 `? IS NULL` 的类型).
+    /// @param readState 筛选: read已读/unread未读/ignored忽略, 为空返回全部
+    @Select(AUDIENCE_CTE + """
+        SELECT a.id AS user_id, a.name AS user_name, a.account, a.client_code,
+               r.read_time, COALESCE(r.is_ignored, false) AS is_ignored
+        FROM audience_users a
+        LEFT JOIN notify_notice_read r ON r.notice_id = #{noticeId} AND r.user_id = a.id
+        WHERE (#{readState,jdbcType=VARCHAR} IS NULL
+               OR (#{readState,jdbcType=VARCHAR} = 'read' AND r.user_id IS NOT NULL AND r.is_ignored = false)
+               OR (#{readState,jdbcType=VARCHAR} = 'unread' AND r.user_id IS NULL)
+               OR (#{readState,jdbcType=VARCHAR} = 'ignored' AND r.is_ignored = true))
+        ORDER BY a.id
+        """)
+    Page<NotifyNoticeReadDetailResult> pageReadDetail(Page<NotifyNoticeReadDetailResult> page,
+                                                      @Param("noticeId") Long noticeId,
+                                                      @Param("audience") String audience,
+                                                      @Param("readState") String readState);
 
     /// 插入或更新阅读记录(单条已读/忽略用)
     ///

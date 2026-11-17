@@ -38,10 +38,12 @@ public class DouyinDirectChannelMerchantCleanupStrategy implements ChannelMercha
         return ProductEnum.DOUYIN_PAY;
     }
 
-    /// 清理指定通道商户号下抖音直连的所有扩展数据
+    /// 清理指定通道商户号下抖音直连的所有扩展数据（密钥配置删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空直连密钥配置的密钥字段(逻辑删前置动作)
+        douyinDirectAppKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         douyinDirectChannelMerchantManager.deleteByField(DouyinDirectChannelMerchant::getChannelMchNo, channelMchNo);
         douyinDirectAppKeyConfigManager.deleteByField(DouyinDirectKeyConfig::getChannelMchNo, channelMchNo);
         // 清理通道能力绑定(释放对商户/平台抖音应用的引用)

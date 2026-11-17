@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "Unsupported recipient type",
+  "groupSendNotSupported": "To send to all merchants, please use the notice (announcement) feature",
+  "targetRequired": "Please select a merchant",
+  "targetUsersRequired": "Please select recipient users",
+  "titleRequired": "Title cannot be empty",
+  "contentRequired": "Content cannot be empty",
+  "noEnabledRecipient": "No enabled account found that can receive the message"
+}

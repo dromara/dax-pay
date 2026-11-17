@@ -992,6 +992,9 @@
     },
     "transferTitle": {
       "size": "轉賬標題不可超過100位"
+    },
+    "targetType": {
+      "notBlank": "收件人類型不可為空"
     }
   }
 }

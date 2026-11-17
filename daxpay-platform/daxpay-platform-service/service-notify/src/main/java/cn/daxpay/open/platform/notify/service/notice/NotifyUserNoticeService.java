@@ -10,12 +10,14 @@ import cn.daxpay.open.platform.notify.dao.notice.NotifyNoticeReadManager;
 import cn.daxpay.open.platform.notify.entity.message.NotifyMessage;
 import cn.daxpay.open.platform.notify.entity.notice.NotifyNotice;
 import cn.daxpay.open.platform.notify.entity.notice.NotifyNoticeRead;
+import cn.daxpay.open.platform.notify.enums.NotifyAudienceEnum;
 import cn.daxpay.open.platform.notify.enums.NotifyStatusEnum;
 import cn.daxpay.open.platform.notify.enums.NotifyTypeEnum;
 import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
 import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
 import cn.daxpay.open.platform.notify.result.notice.NotifyUnreadCountResult;
 import cn.daxpay.open.platform.notify.util.MarkdownRenderUtil;
+import cn.hutool.core.util.StrUtil;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +54,7 @@ public class NotifyUserNoticeService {
     public NotifyUnreadCountResult unreadCount() {
         Long userId = SecurityUtil.getUserId();
         // 公告未读数(含被忽略的, 忽略视同已读, 与 list() 判定一致, 避免已忽略公告被反复计为未读)
-        int noticeUnread = (int) noticeManager.countVisibleUnread(userId, OffsetDateTime.now());
+        int noticeUnread = (int) noticeManager.countVisibleUnread(userId, currentClientCode(), OffsetDateTime.now());
         // 个人消息未读数
         int messageUnread = (int) messageManager.countByUserAndUnread(userId);
         return new NotifyUnreadCountResult()
@@ -66,7 +68,7 @@ public class NotifyUserNoticeService {
         Long userId = SecurityUtil.getUserId();
 
         // 可见公告(摘要查询, 不拉正文全文, 正文渲染收敛到详情接口)
-        List<NotifyNotice> visibleNotices = noticeManager.listVisibleSummaries(OffsetDateTime.now());
+        List<NotifyNotice> visibleNotices = noticeManager.listVisibleSummaries(currentClientCode(), OffsetDateTime.now());
         // 用户对当批公告的阅读记录(in 查询, 不再拉用户全量历史回执)
         List<NotifyNoticeRead> reads = readManager.findAllByUserAndNoticeIds(userId,
             visibleNotices.stream().map(MpIdEntity::getId).toList());
@@ -91,9 +93,14 @@ public class NotifyUserNoticeService {
         }
 
         // 个人消息(未删除的全部展示, 已读后前端可删除)
+        // 上限 100 条: 铃铛是"最近通知"视图, 消息量随业务事件增长后不加限会越拉越慢;
+        // 更早的历史走通知中心分页(后续增项), 铃铛只保证近期事件可见.
         List<NotifyMessage> messages = messageManager.lambdaQuery()
             .eq(NotifyMessage::getUserId, userId)
+            .likeRight(StrUtil.isNotBlank(query.getBizTypePrefix()), NotifyMessage::getBizType, query.getBizTypePrefix())
+            .eq(StrUtil.isNotBlank(query.getLevel()), NotifyMessage::getLevel, query.getLevel())
             .orderByDesc(MpIdEntity::getId)
+            .last("limit 100")
             .list();
         for (NotifyMessage message : messages) {
             list.add(NotifyNoticeConvert.CONVERT.convert(message));
@@ -125,6 +132,8 @@ public class NotifyUserNoticeService {
     }
 
     /// 公告详情(校验已发布且在生效期内, 渲染 Markdown 为 HTML, 填充当前用户阅读状态)
+    ///
+    /// 可见性校验含端级受众(audience 命中本端或全员), 运营内部公告不透出给商户端.
     private NotifyNoticeBriefResult detailNotice(Long id, Long userId) {
         NotifyNotice notice = noticeManager.findById(id)
             // 通知: 通知不存在
@@ -132,6 +141,7 @@ public class NotifyUserNoticeService {
         // 可见性校验: 与 list 的可见公告查询保持一致
         OffsetDateTime now = OffsetDateTime.now();
         boolean visible = NotifyStatusEnum.published.getCode().equals(notice.getStatus())
+            && NotifyAudienceEnum.visible(notice.getAudience(), currentClientCode())
             && (Objects.isNull(notice.getEffectiveTime()) || !notice.getEffectiveTime().isAfter(now))
             && (Objects.isNull(notice.getExpireTime()) || notice.getExpireTime().isAfter(now));
         if (!visible) {
@@ -171,7 +181,7 @@ public class NotifyUserNoticeService {
         Long userId = SecurityUtil.getUserId();
         OffsetDateTime now = OffsetDateTime.now();
         // 可见公告(摘要查询即可, 只需要 id)
-        List<NotifyNotice> visibleNotices = noticeManager.listVisibleSummaries(now);
+        List<NotifyNotice> visibleNotices = noticeManager.listVisibleSummaries(currentClientCode(), now);
         List<NotifyNoticeRead> reads = new ArrayList<>(visibleNotices.size());
         for (NotifyNotice notice : visibleNotices) {
             NotifyNoticeRead read = new NotifyNoticeRead();
@@ -187,6 +197,7 @@ public class NotifyUserNoticeService {
             .eq(NotifyMessage::getUserId, userId)
             .eq(NotifyMessage::getIsRead, false)
             .set(NotifyMessage::getIsRead, true)
+            .set(NotifyMessage::getReadTime, now)
             .update();
     }
 
@@ -219,6 +230,15 @@ public class NotifyUserNoticeService {
             .eq(NotifyMessage::getUserId, userId)
             .eq(NotifyMessage::getIsRead, false)
             .set(NotifyMessage::getIsRead, true)
+            .set(NotifyMessage::getReadTime, OffsetDateTime.now())
             .update();
+    }
+
+    /// 当前登录用户的端编码(公告发布范围过滤用)
+    ///
+    /// 公告按端级受众下发, 缺该值时查询只会命中"全员"公告, 因此登录态下正常不为空;
+    /// 异步/无会话场景返回 null 时退化为仅全员公告可见, 不抛异常.
+    private String currentClientCode() {
+        return SecurityUtil.getCurrentUser().map(user -> user.getClientCode()).orElse(null);
     }
 }

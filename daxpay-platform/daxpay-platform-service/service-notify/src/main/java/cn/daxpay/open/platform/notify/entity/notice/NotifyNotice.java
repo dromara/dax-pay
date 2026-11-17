@@ -41,6 +41,11 @@ public class NotifyNotice extends MpBaseEntity implements ToResult<NotifyNoticeR
     /// 状态(draft草稿/published发布/offline下线)
     private String status;
 
+    /// 发布范围(ALL全员/ADMIN仅运营/MERCHANT仅商户)
+    ///
+    /// 端级粗粒度受众: 只区分"哪一类端可见", 不对单个商户定向(细粒度定向走个人消息).
+    private String audience;
+
     @Override
     public NotifyNoticeResult toResult() {
         return NotifyNoticeConvert.CONVERT.convert(this);

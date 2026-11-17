@@ -41,4 +41,13 @@ public class YishengDirectKeyConfigManager extends BaseManager<YishengDirectKeyC
                 .eq(YishengDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(YishengDirectKeyConfig::getMerchantPrivateKey, null)
+                .set(YishengDirectKeyConfig::getPlatformPublicKey, null)
+                .eq(YishengDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

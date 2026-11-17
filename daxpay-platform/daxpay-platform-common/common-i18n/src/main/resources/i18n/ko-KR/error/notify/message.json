@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "지원되지 않는 수신자 유형입니다",
+  "groupSendNotSupported": "전체 상점 대량 발송은 공지 기능을 사용해 주세요",
+  "targetRequired": "상점을 선택해 주세요",
+  "targetUsersRequired": "수신 사용자를 선택해 주세요",
+  "titleRequired": "제목은 필수입니다",
+  "contentRequired": "내용은 필수입니다",
+  "noEnabledRecipient": "메시지를 수신할 수 있는 활성화된 계정을 찾을 수 없습니다"
+}

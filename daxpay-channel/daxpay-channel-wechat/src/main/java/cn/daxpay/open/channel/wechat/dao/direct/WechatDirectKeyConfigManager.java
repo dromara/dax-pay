@@ -35,4 +35,15 @@ public class WechatDirectKeyConfigManager extends BaseManager<WechatDirectKeyCon
                 .eq(WechatDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥/证书字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(WechatDirectKeyConfig::getApiKeyV3, null)
+                .set(WechatDirectKeyConfig::getPublicKey, null)
+                .set(WechatDirectKeyConfig::getPrivateKey, null)
+                .set(WechatDirectKeyConfig::getPrivateCert, null)
+                .eq(WechatDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

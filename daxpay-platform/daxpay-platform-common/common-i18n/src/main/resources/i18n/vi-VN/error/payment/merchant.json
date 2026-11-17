@@ -37,5 +37,9 @@
   "lastAdminCannotDelete": "Merchant phải giữ lại ít nhất một người dùng quản trị, vui lòng chuyển vai trò quản trị trước",
   "hasTrade": "Thương gia có bản ghi giao dịch, không được phép xóa",
   "hasOrder": "Thương gia có bản ghi đơn hàng, không được phép xóa",
-  "hasRefund": "Thương gia có bản ghi hoàn tiền, không được phép xóa"
+  "hasRefund": "Thương gia có bản ghi hoàn tiền, không được phép xóa",
+  "productNotAuthorized": "Merchant chưa được cấp quyền sản phẩm thanh toán [{0}], vui lòng liên hệ nền tảng",
+  "channelNotAuthorized": "Merchant chưa được cấp quyền kênh [{0}], vui lòng liên hệ nền tảng",
+  "productDisabled": "Sản phẩm thanh toán [{0}] đã bị vô hiệu hóa, không thể kích hoạt",
+  "productChannelMismatch": "Sản phẩm không khớp với kênh: {0}"
 }

@@ -31,10 +31,12 @@ public class StripeChannelMerchantCleanupStrategy implements ChannelMerchantClea
         return ProductEnum.STRIPE_PAY;
     }
 
-    /// 清理指定通道商户号下 Stripe 的所有扩展数据
+    /// 清理指定通道商户号下 Stripe 的所有扩展数据（删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的密钥字段(逻辑删前置动作)
+        stripeKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         stripeChannelMerchantManager.deleteByField(StripeChannelMerchant::getChannelMchNo, channelMchNo);
         stripeKeyConfigManager.deleteByField(StripeKeyConfig::getChannelMchNo, channelMchNo);
     }

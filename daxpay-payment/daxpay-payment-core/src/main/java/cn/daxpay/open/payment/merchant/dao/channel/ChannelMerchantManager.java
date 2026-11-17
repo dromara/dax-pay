@@ -6,9 +6,11 @@ import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantQuery;
+import cn.daxpay.open.payment.merchant.service.config.MchProductAuthService;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -25,6 +27,25 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class ChannelMerchantManager extends BaseManager<ChannelMerchantMapper, ChannelMerchant> {
+
+    private final MchProductAuthService mchProductAuthService;
+
+    /// 保存(商户支付产品授权收口)
+    ///
+    /// 全部通道创建服务统一经此写通用通道商户表, 在此对商户支付产品授权做统一校验:
+    /// 运营端代建同样受限, 防止绕过商户产品授权配置给封禁商户开通通道;
+    /// 授权只控「能不能开通」, 存量通道商户不受影响, 也不回收。
+    /// 产品编码为空或未知编码不在此拦截, 由通道创建服务自身的参数校验兜底。
+    @Override
+    public int save(ChannelMerchant entity) {
+        String product = entity.getProduct();
+        ProductEnum productEnum = ProductEnum.findByCodeOrNull(product);
+        if (StrUtil.isNotBlank(product) && productEnum != null) {
+            // 产品 -> 通道换算后校验商户支付产品授权
+            mchProductAuthService.assertProductEnabled(entity.getMchNo(), productEnum.getChannel(), product);
+        }
+        return super.save(entity);
+    }
 
     /// 分页
     public Page<ChannelMerchant> page(PageParam pageParam, ChannelMerchantQuery query){
@@ -113,5 +134,14 @@ public class ChannelMerchantManager extends BaseManager<ChannelMerchantMapper, C
         return lambdaQuery()
                 .eq(ChannelMerchant::getMchNo, mchNo)
                 .count();
+    }
+
+    /// 删除前脱敏: 名称替换为已删除标记并强制停用(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(ChannelMerchant::getChannelMerchantName, "已删除-" + channelMchNo)
+                .set(ChannelMerchant::getEnable, false)
+                .eq(ChannelMerchant::getChannelMchNo, channelMchNo)
+                .update();
     }
 }

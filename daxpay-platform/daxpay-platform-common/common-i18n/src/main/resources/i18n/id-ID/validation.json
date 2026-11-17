@@ -985,6 +985,9 @@
     },
     "transferTitle": {
       "size": "Judul transfer tidak boleh lebih dari 100 karakter"
+    },
+    "targetType": {
+      "notBlank": "Jenis penerima tidak boleh kosong"
     }
   }
 }

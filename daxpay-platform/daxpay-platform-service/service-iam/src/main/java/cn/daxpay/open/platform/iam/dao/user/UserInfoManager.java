@@ -6,6 +6,7 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.iam.code.UserStatusEnum;
 import cn.daxpay.open.platform.iam.entity.user.UserInfo;
 import cn.daxpay.open.platform.iam.param.user.UserInfoQuery;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Objects;
@@ -131,6 +133,46 @@ public class UserInfoManager extends BaseManager<UserInfoMapper, UserInfo> {
                 .set(UserInfo::getLastModifier, SecurityUtil.getUserIdOrDefaultId())
                 .setIncrBy(MpRealDelEntity::getVersion, 1)
                 .update();
+    }
+
+    /// 过滤出状态正常的用户ID(站内消息收件人解析用)
+    ///
+    /// 绑定关系表(商户员工)本身不体现用户停用状态, 投递前需回用户表确认。
+    /// @param userIds 待过滤的用户ID(为空返回空列表)
+    public List<Long> listEnabledIdsByIds(Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(MpIdEntity::getId, userIds)
+                .eq(UserInfo::getStatus, UserStatusEnum.NORMAL.getCode())
+                .list()
+                .stream()
+                .map(UserInfo::getId)
+                .toList();
+    }
+
+    /// 查询指定端全部可用的非超管用户ID(运营端群发通知/告警用)
+    ///
+    /// 排除内置超管: 超管是运维账号, 业务事件通知不应打扰。
+    /// @param clientCode 端编码(admin/merchant)
+    public List<Long> listEnabledNonAdminIdsByClientCode(String clientCode) {
+        return lambdaQuery()
+                .eq(UserInfo::getClientCode, clientCode)
+                .eq(UserInfo::isAdministrator, false)
+                .eq(UserInfo::getStatus, UserStatusEnum.NORMAL.getCode())
+                .list()
+                .stream()
+                .map(UserInfo::getId)
+                .toList();
+    }
+
+    /// 查询单个可用用户(显式指定收件人时确认其端编码)
+    public Optional<UserInfo> findEnabledById(Long id) {
+        return lambdaQuery()
+                .eq(MpIdEntity::getId, id)
+                .eq(UserInfo::getStatus, UserStatusEnum.NORMAL.getCode())
+                .oneOpt();
     }
 
 }

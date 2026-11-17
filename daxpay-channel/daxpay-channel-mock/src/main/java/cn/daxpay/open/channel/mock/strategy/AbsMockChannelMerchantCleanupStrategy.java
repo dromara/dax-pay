@@ -25,9 +25,13 @@ public abstract class AbsMockChannelMerchantCleanupStrategy implements ChannelMe
     protected final MockAllocReceiverManager mockAllocReceiverManager;
 
     /// 清理指定通道商户号下两产品共享的私有数据(直连接入密钥 + 分账接收方台账), 按通道商户号条件删除, 幂等
+    ///
+    /// 删前清空直连接入密钥的密钥字段(逻辑删前置动作, 防库内残留)。
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空直连接入密钥的密钥字段(逻辑删前置动作)
+        mockDirectCredentialManager.sanitizeByChannelMchNo(channelMchNo);
         mockDirectCredentialManager.deleteByField(MockPayCredential::getChannelMchNo, channelMchNo);
         mockAllocReceiverManager.deleteByField(MockAllocReceiver::getChannelMchNo, channelMchNo);
     }

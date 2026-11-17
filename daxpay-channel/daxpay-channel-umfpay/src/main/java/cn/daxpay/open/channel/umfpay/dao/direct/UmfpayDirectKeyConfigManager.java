@@ -41,4 +41,13 @@ public class UmfpayDirectKeyConfigManager extends BaseManager<UmfpayDirectKeyCon
                 .eq(UmfpayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(UmfpayDirectKeyConfig::getMerchantPrivateKey, null)
+                .set(UmfpayDirectKeyConfig::getPlatformPublicKey, null)
+                .eq(UmfpayDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

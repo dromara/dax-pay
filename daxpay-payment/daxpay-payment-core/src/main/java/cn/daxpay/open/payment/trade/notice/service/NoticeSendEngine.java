@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.notice.service;
 
 import cn.daxpay.open.payment.common.context.PaymentContext;
+import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeRecordManager;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeTaskManager;
 import cn.daxpay.open.payment.trade.notice.entity.MchNoticeRecord;
@@ -10,6 +11,8 @@ import cn.daxpay.open.payment.trade.notice.payload.NoticePayloadBuilder;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeSendResult;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeTransportSender;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeSendTypeEnum;
+import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
+import cn.daxpay.open.platform.notify.param.message.NotifyMessageSendParam;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,7 @@ public class NoticeSendEngine {
     private final NoticeRetryPolicy retryPolicy;
     private final NoticeTaskScheduleService scheduleService;
     private final PaymentContext paymentContext;
+    private final NotifyMessageFacade notifyMessageFacade;
     private final Map<String, NoticePayloadBuilder> payloadBuilderMap;
     private final Map<String, NoticeTransportSender> transportSenderMap;
 
@@ -42,6 +46,7 @@ public class NoticeSendEngine {
                             NoticeRetryPolicy retryPolicy,
                             NoticeTaskScheduleService scheduleService,
                             PaymentContext paymentContext,
+                            NotifyMessageFacade notifyMessageFacade,
                             List<NoticePayloadBuilder> payloadBuilders,
                             List<NoticeTransportSender> transportSenders) {
         this.taskManager = taskManager;
@@ -49,6 +54,7 @@ public class NoticeSendEngine {
         this.retryPolicy = retryPolicy;
         this.scheduleService = scheduleService;
         this.paymentContext = paymentContext;
+        this.notifyMessageFacade = notifyMessageFacade;
         this.payloadBuilderMap = payloadBuilders.stream()
                 .collect(Collectors.toMap(NoticePayloadBuilder::format, Function.identity(), (a, b) -> {
                     log.warn("NoticePayloadBuilder format 冲突, 保留前者: {}", a.format());
@@ -177,6 +183,7 @@ public class NoticeSendEngine {
         if (!autoSend) {
             task.setSuccess(false);
         }
+        boolean exhausted = false;
         if (autoSend && !task.isSuccess()) {
             int delayCount = Objects.isNull(task.getDelayCount()) ? 0 : task.getDelayCount();
             if (retryPolicy.canRetry(delayCount)) {
@@ -189,8 +196,27 @@ public class NoticeSendEngine {
                 scheduleService.scheduleRetry(task, delaySeconds);
                 return;
             }
+            // 自动重投达到上限, 本轮落库后任务转终态
+            exhausted = true;
         }
         taskManager.updateById(task);
         recordManager.save(record);
+        if (exhausted) {
+            this.notifyExhausted(task);
+        }
+    }
+
+    /// 重试耗尽转终态后, 向商户管理员投递站内消息提醒补发
+    ///
+    /// 运行在 MQ 消费/延时重投线程(无 HTTP 上下文), 站内消息链路不依赖请求上下文可安全调用;
+    /// 事件 bizNo 用任务关联业务单号, 幂等键天然按单去重, 重复消费不会重复投递。
+    private void notifyExhausted(MchNoticeTask task) {
+        // 站内消息: 商户异步通知重试耗尽(重要级), 提示商户检查回调地址或手动补发
+        notifyMessageFacade.notify(NotifyMessageSendParam.of(NotifyEventEnum.tradeNoticeExhausted)
+                .setTargetNo(task.getMchNo())
+                .biz(task.getBizNo(), task.getBizId())
+                .var("bizNo", task.getBizNo())
+                .var("eventName", task.getEvent())
+                .var("retryCount", NoticeRetryPolicy.MAX_DELAY_COUNT));
     }
 }

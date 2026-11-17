@@ -36,4 +36,13 @@ public class FuyouRsaKeyConfigManager extends BaseManager<FuyouRsaKeyConfigMappe
                 .in(FuyouRsaKeyConfig::getChannelMchNo, channelMchNos)
                 .list();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(FuyouRsaKeyConfig::getPrivateKey, null)
+                .set(FuyouRsaKeyConfig::getPublicKey, null)
+                .eq(FuyouRsaKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

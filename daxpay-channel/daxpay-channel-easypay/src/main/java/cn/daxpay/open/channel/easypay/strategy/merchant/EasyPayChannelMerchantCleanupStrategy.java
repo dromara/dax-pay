@@ -25,10 +25,12 @@ public class EasyPayChannelMerchantCleanupStrategy implements ChannelMerchantCle
         return ProductEnum.EASY_PAY;
     }
 
-    /// 清理指定通道商户号下易支付的所有扩展数据
+    /// 清理指定通道商户号下易支付的所有扩展数据（删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的密钥字段(逻辑删前置动作)
+        easyPayKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         easyPayKeyConfigManager.deleteByField(EasyPayKeyConfig::getChannelMchNo, channelMchNo);
     }
 }

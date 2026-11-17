@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "收件人类型不支持",
+  "groupSendNotSupported": "全部商户的群发请使用公告功能发送",
+  "targetRequired": "请选择商户",
+  "targetUsersRequired": "请选择收件用户",
+  "titleRequired": "标题不可为空",
+  "contentRequired": "正文不可为空",
+  "noEnabledRecipient": "未找到可接收消息的启用账号"
+}

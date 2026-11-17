@@ -108,7 +108,13 @@
             <artifactId>service-iam</artifactId>
             <version>${project.version}</version>
         </dependency>
-        
+        <!-- 站内消息(定向业务通知): 写入口与 SSE 推送; 此前仅经 service-iam 传递获得, 显式声明消除隐患 -->
+        <dependency>
+            <groupId>cn.daxpay.open</groupId>
+            <artifactId>service-notify</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- 微信starter -->
         <dependency>
             <groupId>cn.daxpay.open</groupId>

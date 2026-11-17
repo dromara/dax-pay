@@ -24,10 +24,12 @@ public class YouzanDirectChannelMerchantCleanupStrategy implements ChannelMercha
         return ProductEnum.YOUZAN_PAY;
     }
 
-    /// 清理指定通道商户号下有赞直连的所有扩展数据（直连配置表）
+    /// 清理指定通道商户号下有赞直连的所有扩展数据（直连配置表，删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的密钥字段(逻辑删前置动作)
+        youzanDirectKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         youzanDirectKeyConfigManager.deleteByChannelMchNo(channelMchNo);
     }
 }

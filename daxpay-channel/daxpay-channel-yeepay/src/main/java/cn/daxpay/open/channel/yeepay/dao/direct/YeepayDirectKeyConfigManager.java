@@ -41,4 +41,15 @@ public class YeepayDirectKeyConfigManager extends BaseManager<YeepayDirectKeyCon
                 .eq(YeepayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(YeepayDirectKeyConfig::getAppKey, null)
+                .set(YeepayDirectKeyConfig::getPrivateKey, null)
+                .set(YeepayDirectKeyConfig::getYopPublicKey, null)
+                .set(YeepayDirectKeyConfig::getWxAppSecret, null)
+                .eq(YeepayDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

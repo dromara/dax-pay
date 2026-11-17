@@ -29,10 +29,12 @@ public class AlipayIsvChannelMerchantCleanupStrategy implements ChannelMerchantC
         return ProductEnum.ALIPAY_ISV;
     }
 
-    /// 清理指定通道商户号下支付宝服务商的扩展数据（子商户授权关系）
+    /// 清理指定通道商户号下支付宝服务商的扩展数据（子商户授权关系，删前清空授权令牌）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空应用授权令牌(逻辑删前置动作)
+        alipayIsvChannelMerchantManager.sanitizeByChannelMchNo(channelMchNo);
         alipayIsvChannelMerchantManager.deleteByField(AlipayIsvChannelMerchant::getChannelMchNo, channelMchNo);
     }
 }

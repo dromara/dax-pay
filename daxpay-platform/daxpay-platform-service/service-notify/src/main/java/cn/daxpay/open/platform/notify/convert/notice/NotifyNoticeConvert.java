@@ -29,8 +29,11 @@ public interface NotifyNoticeConvert {
     void copy(NotifyNoticeParam param, @MappingTarget NotifyNotice entity);
 
     /// 公告转铃铛摘要(类型固定为公告, 内容摘要来自正文, 已读状态由服务层填充)
+    ///
+    /// level 复用公告的 severity: 前端只需一个字段判断"是否重要"的视觉呈现, 不必区分两类通知各自的级别字段.
     @Mapping(target = "type", constant = "notice")
     @Mapping(target = "message", source = "content")
+    @Mapping(target = "level", source = "severity")
     NotifyNoticeBriefResult toBrief(NotifyNotice in);
 
     /// 个人消息转铃铛摘要(类型固定为个人消息, 内容摘要来自正文)

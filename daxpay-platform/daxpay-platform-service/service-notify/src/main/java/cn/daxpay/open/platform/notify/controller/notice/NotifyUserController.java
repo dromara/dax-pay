@@ -92,10 +92,12 @@ public class NotifyUserController {
     @GetMapping(value = "/sse/connect", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> sseConnect() {
         Long userId = SecurityUtil.getUserId();
+        // 建连时记录端编码: 公告按端级受众(audience)推送时据此过滤, 避免运营内部公告下发给商户
+        String clientCode = SecurityUtil.getUser().getClientCode();
         // 显式 no-cache + no-transform: 源站不带头时 CDN(EdgeOne) 可能按缓存规则缓冲流式响应,
         // no-transform 同时禁止中间层压缩转码, 保证首字节与心跳注释行实时穿透
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().noTransform())
-                .body(sseService.connect(userId));
+                .body(sseService.connect(userId, clientCode));
     }
 }

@@ -992,6 +992,9 @@
     },
     "transferTitle": {
       "size": "Transfer title cannot exceed 100 characters"
+    },
+    "targetType": {
+      "notBlank": "Recipient type cannot be empty"
     }
   }
 }

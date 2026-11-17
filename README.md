@@ -100,7 +100,7 @@ DaxPay 在接口、传输、存储、认证多个层面构建安全防护:
 | Spring Boot    | 开发框架   | 4.1.x      |
 | PostgreSQL     | 数据库     | 14 及以上  |
 | Redis          | 分布式缓存 | 7.x 及以上 |
-| Apache Artemis | 消息队列   | 2.55+      |
+| Apache Artemis | 消息队列   | 2.53+      |
 | OpenTelemetry  | 链路追踪   | 内置       |
 
 ## 项目结构

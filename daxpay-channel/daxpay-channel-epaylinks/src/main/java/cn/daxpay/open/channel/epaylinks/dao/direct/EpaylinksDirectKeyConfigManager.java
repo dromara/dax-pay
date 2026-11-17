@@ -41,4 +41,13 @@ public class EpaylinksDirectKeyConfigManager extends BaseManager<EpaylinksDirect
                 .eq(EpaylinksDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥/证书字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(EpaylinksDirectKeyConfig::getMerchantPrivateKey, null)
+                .set(EpaylinksDirectKeyConfig::getPlatformCert, null)
+                .eq(EpaylinksDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

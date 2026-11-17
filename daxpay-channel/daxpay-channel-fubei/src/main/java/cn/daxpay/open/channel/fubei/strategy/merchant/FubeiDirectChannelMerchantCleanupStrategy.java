@@ -24,10 +24,12 @@ public class FubeiDirectChannelMerchantCleanupStrategy implements ChannelMerchan
         return ProductEnum.FUBEI_PAY;
     }
 
-    /// 清理指定通道商户号下付呗直连的所有扩展数据（直连配置表）
+    /// 清理指定通道商户号下付呗直连的所有扩展数据（直连配置表，删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的密钥字段(逻辑删前置动作)
+        fubeiDirectKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         fubeiDirectKeyConfigManager.deleteByChannelMchNo(channelMchNo);
     }
 }

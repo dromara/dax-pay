@@ -27,10 +27,12 @@ public class YsepChannelMerchantCleanupStrategy implements ChannelMerchantCleanu
         return ProductEnum.YSEP_PAY;
     }
 
-    /// 清理指定通道商户号下银盛的所有扩展数据(密钥配置表)
+    /// 清理指定通道商户号下银盛的所有扩展数据(密钥配置表, 删前清空证书/密钥字段)
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的证书/密钥字段(逻辑删前置动作)
+        ysepKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         ysepKeyConfigManager.deleteByChannelMchNo(channelMchNo);
     }
 }

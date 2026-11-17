@@ -36,6 +36,9 @@ public class NotifyNoticeResult {
     @Schema(description = "状态(draft草稿/published发布/offline下线)")
     private String status;
 
+    @Schema(description = "发布范围(ALL全员/ADMIN仅运营/MERCHANT仅商户)")
+    private String audience;
+
     @Schema(description = "创建人ID")
     private Long creator;
 

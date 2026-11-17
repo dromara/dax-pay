@@ -37,5 +37,9 @@
   "roleNotExist": "指定的角色不存在",
   "hasGatewayOrder": "商戶存在網關支付訂單，不允許刪除",
   "hasBoundDevice": "商戶名下存在綁定設備，請先解綁或處置設備後刪除",
-  "lastAdminCannotDelete": "商戶至少保留一名管理員用戶, 請先轉移管理員角色"
+  "lastAdminCannotDelete": "商戶至少保留一名管理員用戶, 請先轉移管理員角色",
+  "productNotAuthorized": "商戶未獲支付產品[{0}]授權, 請聯繫平台開通",
+  "channelNotAuthorized": "商戶未獲通道[{0}]授權, 請聯繫平台開通",
+  "productDisabled": "支付產品[{0}]已停用, 無法開通",
+  "productChannelMismatch": "產品與通道不匹配: {0}"
 }

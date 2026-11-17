@@ -2,9 +2,7 @@ package cn.daxpay.open.payment.merchant.service.channel;
 
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
-import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
-import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.core.rest.dto.LabelValue;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
@@ -12,6 +10,7 @@ import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckRes
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckService;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantRef;
 import cn.daxpay.open.payment.device.terminal.dao.ChannelTerminalManager;
+import cn.daxpay.open.payment.device.terminal.dao.TerminalChannelBindManager;
 import cn.daxpay.open.payment.device.terminal.entity.DeviceChannelTerminal;
 import cn.daxpay.open.payment.masterdata.service.channel.PayChannelService;
 import cn.daxpay.open.payment.masterdata.result.channel.PayChannelResult;
@@ -31,14 +30,6 @@ import cn.daxpay.open.payment.route.entity.scene.PayRouteSceneConfig;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.merchant.ChannelMerchantCleanupStrategy;
 import cn.daxpay.open.payment.strategy.product.AbsProductStrategy;
-import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
-import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
-import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
-import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
-import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
-import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
-import cn.daxpay.open.payment.trade.order.entity.PayTrade;
-import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -63,11 +54,6 @@ public class ChannelMerchantService {
 
     // === 删除通道商户所需的级联 Manager ===
 
-    // 交易/订单/退款（删除前置校验：硬阻塞）
-    private final PayTradeManager payTradeManager;
-    private final NormalPayOrderManager normalPayOrderManager;
-    private final GatewayPayOrderManager gatewayPayOrderManager;
-    private final RefundOrderManager refundOrderManager;
     // 路由配置（按 channelMchNo 关联）
     private final PayRouteSceneConfigManager payRouteSceneConfigManager;
     private final PayRouteBasicConfigManager payRouteBasicConfigManager;
@@ -76,6 +62,8 @@ public class ChannelMerchantService {
     private final GatewayCashierItemManager gatewayCashierItemManager;
     // 通道终端台账（按 channelMchNo 关联）
     private final ChannelTerminalManager channelTerminalManager;
+    // 系统终端-通道终端绑定（冗余 channelMchNo 列, 随台账同批清理防孤儿绑定）
+    private final TerminalChannelBindManager terminalChannelBindManager;
 
     /// 分页
     public PageResult<ChannelMerchantResult> page(PageParam pageParam, ChannelMerchantQuery query){
@@ -115,17 +103,22 @@ public class ChannelMerchantService {
         channelMerchantManager.updateById(mchInfo);
     }
 
-    /// 删除通道商户（逻辑删除）
+    /// 删除通道商户（逻辑删除，删除即注销）
     ///
     /// 策略：
-    /// - **交易类数据存在则拒删**（资金交易/订单/退款硬引用，必须可追溯）
-    /// - 通过校验后，按 `channelMchNo` 级联逻辑删除所有平台配置类子表
+    /// - **删除即注销**：不再被交易记录阻塞，任何状态的通道商户均可删除
+    /// - 删除前对主表脱敏（名称替换为已删除标记并强制停用，防库内残留敏感信息）
+    /// - 按 `channelMchNo` 级联逻辑删除所有平台配置类子表
     /// - 各通道子模块扩展数据通过 [PaymentStrategyFactory#findOptionallyByProduct] 按产品查找
     ///   [ChannelMerchantCleanupStrategy] 策略清理（未实现的通道跳过）
     ///
+    /// 历史数据处理：
+    /// - 历史订单的 `channel_mch_no` 冗余原样保留，仍可追溯到本行（主表行未物理删除）
+    /// - 通道凭证随删除清理，删除后历史订单无法再经本平台退款/关单/同步
+    ///
     /// 设计权衡：
     /// - 路由 `pay_route_*` 与 `gateway_*` 子表均按 `channelMchNo` 强关联，主表删除后必须清理避免脏数据
-    /// - 通道扩展表（`XxxChannelMerchant` + `XxxKeyConfig`）由各通道子模块通过 SPI 自清理，
+    /// - 通道扩展表（`XxxChannelMerchant` + `XxxKeyConfig`）由各通道子模块通过 SPI 自清理（含密钥字段清空），
     ///   未实现 SPI 的通道留孤儿数据（主表已删、路由不再命中，对业务无影响）
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id){
@@ -134,23 +127,8 @@ public class ChannelMerchantService {
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
         String channelMchNo = mchInfo.getChannelMchNo();
 
-        // 1. 硬阻塞校验：交易/订单/退款存在则拒删
-        if (payTradeManager.existedByField(PayTrade::getChannelMchNo, channelMchNo)) {
-            // 通道: 通道商户存在交易记录，不允许删除
-            throw new OperationFailException(CommonCode.FAIL_CODE, "error.payment.channel.channelMerchantHasTrade");
-        }
-        if (normalPayOrderManager.existedByField(NormalPayOrder::getChannelMchNo, channelMchNo)) {
-            // 通道: 通道商户存在订单记录，不允许删除
-            throw new OperationFailException(CommonCode.FAIL_CODE, "error.payment.channel.channelMerchantHasOrder");
-        }
-        if (gatewayPayOrderManager.existedByField(GatewayPayOrder::getChannelMchNo, channelMchNo)) {
-            // 通道: 通道商户存在网关订单记录，不允许删除
-            throw new OperationFailException(CommonCode.FAIL_CODE, "error.payment.channel.channelMerchantHasGatewayOrder");
-        }
-        if (refundOrderManager.existedByField(RefundOrder::getChannelMchNo, channelMchNo)) {
-            // 通道: 通道商户存在退款记录，不允许删除
-            throw new OperationFailException(CommonCode.FAIL_CODE, "error.payment.channel.channelMerchantHasRefund");
-        }
+        // 1. 删除前脱敏: 名称替换为已删除标记并强制停用(历史订单冗余数据不受影响)
+        channelMerchantManager.sanitizeByChannelMchNo(channelMchNo);
 
         // 2. 平台配置类级联清理（按 channelMchNo）
         payRouteSceneConfigManager.deleteByField(PayRouteSceneConfig::getChannelMchNo, channelMchNo);
@@ -158,6 +136,7 @@ public class ChannelMerchantService {
         gatewayPayClientEnvManager.deleteByField(GatewayPayClientEnv::getChannelMchNo, channelMchNo);
         gatewayCashierItemManager.deleteByField(GatewayCashierItem::getChannelMchNo, channelMchNo);
         channelTerminalManager.deleteByField(DeviceChannelTerminal::getChannelMchNo, channelMchNo);
+        terminalChannelBindManager.deleteByChannelMchNo(channelMchNo);
 
         // 3. 通道扩展表 + KeyConfig 清理（按 product 一对一,未实现策略的通道静默跳过）
         PaymentStrategyFactory.findOptionallyByProduct(mchInfo.getProduct(), ChannelMerchantCleanupStrategy.class)
@@ -165,6 +144,18 @@ public class ChannelMerchantService {
 
         // 4. 主表逻辑删
         channelMerchantManager.deleteById(id);
+    }
+
+    /// 按商户号注销名下全部通道商户(商户注销级联入口)
+    ///
+    /// 逐个走 [#delete] 完整链路(主表脱敏 + 平台配置级联 + 通道扩展表密钥清理),
+    /// 替代旧版裸删主表口径, 消除「单删走完整清理/商户注销捎带删只清主表」的双轨不一致;
+    /// 路由子表(pay_route_basic/scene_config)亦随 delete 链路按 channelMchNo 一并清理。
+    /// 全量取数不限沙箱环境(注销清理须覆盖沙箱与生产两种环境商户)。
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByMchNo(String mchNo){
+        channelMerchantManager.findAllByMchNo(mchNo)
+                .forEach(channelMerchant -> delete(channelMerchant.getId()));
     }
 
     /// 根据商户和支付产品查询通道商户号列表, 多数支付通道配置使用

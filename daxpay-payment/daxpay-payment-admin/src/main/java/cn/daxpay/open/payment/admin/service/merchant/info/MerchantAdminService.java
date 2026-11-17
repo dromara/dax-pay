@@ -19,12 +19,14 @@ import cn.daxpay.open.platform.iam.result.user.UserPasswordResult;
 import cn.daxpay.open.platform.iam.service.client.ClientCodeService;
 import cn.daxpay.open.platform.iam.service.upms.UserRoleService;
 import cn.daxpay.open.platform.iam.service.user.UserAdminService;
+import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
+import cn.daxpay.open.platform.notify.param.message.NotifyMessageSendParam;
 
 import cn.daxpay.open.platform.core.exception.config.ConfigNotExistException;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
+import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
 import cn.daxpay.open.payment.merchant.convert.info.MerchantInfoConvert;
 import cn.daxpay.open.payment.merchant.dao.appinfo.MchAppInfoManager;
-import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.dao.config.MerchantCredentialManager;
 import cn.daxpay.open.payment.merchant.dao.gateway.GatewayCashierItemManager;
 import cn.daxpay.open.payment.merchant.dao.gateway.GatewayPayClientEnvManager;
@@ -34,7 +36,6 @@ import cn.daxpay.open.payment.merchant.dao.info.MerchantUserManager;
 import cn.daxpay.open.payment.merchant.dao.store.MchStoreInfoManager;
 import cn.daxpay.open.payment.merchant.dao.wxverify.WxDomainVerifyManager;
 import cn.daxpay.open.payment.merchant.entity.appinfo.MchAppInfo;
-import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.merchant.entity.config.MerchantCredential;
 import cn.daxpay.open.payment.merchant.entity.gateway.GatewayCashierItem;
 import cn.daxpay.open.payment.merchant.entity.gateway.GatewayPayClientEnv;
@@ -49,6 +50,7 @@ import cn.daxpay.open.payment.merchant.param.info.MerchantInfoQuery;
 import cn.daxpay.open.payment.merchant.param.info.MerchantRegisterParam;
 import cn.daxpay.open.payment.merchant.result.info.MerchantInfoResult;
 import cn.daxpay.open.payment.merchant.service.appinfo.MchAppInfoService;
+import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
 import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
 import cn.daxpay.open.payment.merchant.service.user.MerchantUserAdminService;
 import cn.daxpay.open.payment.route.dao.strategy.PayRouteStrategyManager;
@@ -104,10 +106,10 @@ public class MerchantAdminService {
 
     // === 删除商户所需的级联 Manager（按 mchNo 关联的子表）===
 
-    // 应用 / 门店 / 通道商户主表 / 凭证
+    // 应用 / 门店 / 通道商户 / 凭证
     private final MchAppInfoManager mchAppInfoManager;
     private final MchStoreInfoManager mchStoreInfoManager;
-    private final ChannelMerchantManager channelMerchantManager;
+    private final ChannelMerchantService channelMerchantService;
     private final MerchantCredentialManager merchantCredentialManager;
     // 网关与路由配置
     private final GatewayPayConfigManager gatewayPayConfigManager;
@@ -132,6 +134,8 @@ public class MerchantAdminService {
     private final MerchantUserAdminService merchantUserAdminService;
     // 门店图片附件本体删除(注销后 best-effort)
     private final PlatformFileService platformFileService;
+    // 站内消息投递门面(商户启停通知)
+    private final NotifyMessageFacade notifyMessageFacade;
 
     /// 添加商户
     /// @return 商户管理员的初始密码结果(未传密码时由系统生成随机密码)
@@ -228,10 +232,10 @@ public class MerchantAdminService {
     /// 主表骨架保留(mchNo/时间戳不动), 名称脱敏为占位符后逻辑删;
     /// 门店图片引用置空前收集, 事务提交后 best-effort 删除对象存储本体。
     /// 注意：
-    /// - 通道扩展表（各通道 `XxxChannelMerchant` + `XxxKeyConfig`）**不在本次级联范围**，
-    ///   避免事务过深与跨模块循环依赖；主表 `mch_channel_merchant` 删除后路由不再命中，
-    ///   扩展表孤儿数据对业务无影响。
-    /// - 通道商户主表删除仅清主表，不触发 [cn.daxpay.open.payment.strategy.merchant.ChannelMerchantCleanupStrategy]。
+    /// - 通道商户经 [ChannelMerchantService#deleteByMchNo] 走完整注销链路(双轨统一:
+    ///   主表脱敏 + 路由/网关子表按 channelMchNo 级联 + 通道扩展表经 CleanupStrategy 清理并清空密钥),
+    ///   替代旧版"仅清主表、扩展表留孤儿"的口径。
+    /// - 通道商户删除不再被交易记录阻塞(删除即注销), 商户注销仍受整体交易硬阻塞约束, 二者不冲突。
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         MerchantInfo merchant = merchantInfoManager.findById(id)
@@ -284,9 +288,9 @@ public class MerchantAdminService {
         mchStoreInfoManager.deleteByField(MchStoreInfo::getMchNo, mchNo);
         merchantCredentialManager.sanitizeByMchNo(mchNo);
         merchantCredentialManager.deleteByField(MerchantCredential::getMchNo, mchNo);
-        // 配置类子表（强关联，业务上属于商户私有数据）
-        channelMerchantManager.deleteByField(ChannelMerchant::getMchNo, mchNo);
-        // 网关与路由配置（按 mchNo 隔离的主表，其子表留孤儿不影响业务）
+        // 配置类子表（强关联，业务上属于商户私有数据）; 通道商户走完整注销链路(脱敏+级联+清密钥)
+        channelMerchantService.deleteByMchNo(mchNo);
+        // 网关与路由配置（按 mchNo 隔离的主表；路由子表已随通道商户注销按 channelMchNo 清理）
         gatewayPayConfigManager.deleteByField(GatewayPayConfig::getMchNo, mchNo);
         gatewayCashierItemManager.deleteByField(GatewayCashierItem::getMchNo, mchNo);
         payRouteStrategyManager.deleteByField(PayRouteStrategy::getMchNo, mchNo);
@@ -348,19 +352,37 @@ public class MerchantAdminService {
     }
 
     /// 启用商户
+    ///
+    /// 状态变更与站内消息投递同事务: 消息行与业务状态必须同生共死。
+    @Transactional(rollbackFor = Exception.class)
     public void enable(Long id) {
         MerchantInfo merchant = merchantInfoManager.findById(id)
                 .orElseThrow(DataNotExistException::new);
         merchant.setStatus(MerchantStatusEnum.ENABLE.getCode());
         merchantInfoManager.updateById(merchant);
+        // 站内消息: 商户启用通知商户全员(收件人解析/渲染失败由门面自吞; bizNo 用商户号做幂等键)
+        notifyMessageFacade.notify(NotifyMessageSendParam.of(NotifyEventEnum.mchEnabled)
+                .setTargetNo(merchant.getMchNo())
+                .biz(merchant.getMchNo(), merchant.getId())
+                .var("mchName", merchant.getMchName()));
     }
 
     /// 禁用商户
+    ///
+    /// 状态变更与站内消息投递同事务: 消息行与业务状态必须同生共死。
+    /// 当前接口无停用原因入参, reason 按 [NotifyMessageSendParam#var] 约定传 null 渲染为空串(不保留占位符)。
+    @Transactional(rollbackFor = Exception.class)
     public void disable(Long id) {
         MerchantInfo merchant = merchantInfoManager.findById(id)
                 .orElseThrow(DataNotExistException::new);
         merchant.setStatus(MerchantStatusEnum.DISABLED.getCode());
         merchantInfoManager.updateById(merchant);
+        // 站内消息: 商户停用通知商户全员
+        notifyMessageFacade.notify(NotifyMessageSendParam.of(NotifyEventEnum.mchDisabled)
+                .setTargetNo(merchant.getMchNo())
+                .biz(merchant.getMchNo(), merchant.getId())
+                .var("mchName", merchant.getMchName())
+                .var("reason", null));
     }
 
     /// 商户下拉列表

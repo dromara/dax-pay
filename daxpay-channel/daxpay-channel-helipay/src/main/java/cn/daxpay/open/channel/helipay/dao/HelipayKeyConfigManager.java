@@ -25,4 +25,12 @@ public class HelipayKeyConfigManager extends BaseManager<HelipayKeyConfigMapper,
                 .in(HelipayKeyConfig::getChannelMchNo, channelMchNos)
                 .list();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(HelipayKeyConfig::getSignKey, null)
+                .eq(HelipayKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

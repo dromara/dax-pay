@@ -40,10 +40,12 @@ public class AlipayDirectChannelMerchantCleanupStrategy implements ChannelMercha
         return ProductEnum.ALIPAY;
     }
 
-    /// 清理指定通道商户号下支付宝直连的所有扩展数据
+    /// 清理指定通道商户号下支付宝直连的所有扩展数据（密钥配置删前清空密钥/证书字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空应用密钥配置的密钥/证书字段(逻辑删前置动作)
+        alipayDirectAppKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         alipayDirectChannelMerchantManager.deleteByField(AlipayDirectChannelMerchant::getChannelMchNo, channelMchNo);
         alipayDirectAppManager.deleteByField(AlipayDirectApp::getChannelMchNo, channelMchNo);
         alipayDirectAppKeyConfigManager.deleteByField(AlipayDirectAppKeyConfig::getChannelMchNo, channelMchNo);

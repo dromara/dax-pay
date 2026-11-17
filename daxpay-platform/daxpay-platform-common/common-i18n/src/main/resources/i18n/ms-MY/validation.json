@@ -985,6 +985,9 @@
     },
     "transferTitle": {
       "size": "Tajuk pemindahan tidak boleh melebihi 100 aksara"
+    },
+    "targetType": {
+      "notBlank": "Jenis penerima tidak boleh kosong"
     }
   }
 }

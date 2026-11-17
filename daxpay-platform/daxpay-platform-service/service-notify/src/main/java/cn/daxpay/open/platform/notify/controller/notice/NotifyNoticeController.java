@@ -10,6 +10,8 @@ import cn.daxpay.open.platform.core.util.ValidationUtil;
 import cn.daxpay.open.platform.core.validation.ValidationGroup;
 import cn.daxpay.open.platform.notify.param.notice.NotifyNoticeParam;
 import cn.daxpay.open.platform.notify.param.notice.NotifyNoticeQuery;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeReadDetailResult;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeReadStatResult;
 import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeResult;
 import cn.daxpay.open.platform.notify.service.notice.NotifyNoticeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -88,5 +90,23 @@ public class NotifyNoticeController {
     @GetMapping("/page")
     public Result<PageResult<NotifyNoticeResult>> page(PageParam pageParam, NotifyNoticeQuery query) {
         return Res.ok(noticeService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.PUBLISH)
+    @Operation(summary = "公告已读回执统计")
+    @GetMapping("/read-stat")
+    public Result<NotifyNoticeReadStatResult> readStat(
+        @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(noticeService.readStat(id));
+    }
+
+    @PermCode(code = PermCodes.Action.PUBLISH)
+    @Operation(summary = "公告已读回执明细")
+    @GetMapping("/read-page")
+    public Result<PageResult<NotifyNoticeReadDetailResult>> readPage(
+        PageParam pageParam,
+        @NotNull(message = "{validation.field.id.notNull}") Long id,
+        String readState) {
+        return Res.ok(noticeService.readPage(pageParam, id, readState));
     }
 }

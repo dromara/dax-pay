@@ -41,4 +41,14 @@ public class SandDirectKeyConfigManager extends BaseManager<SandDirectKeyConfigM
                 .eq(SandDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空证书/密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(SandDirectKeyConfig::getMerchantCertPfx, null)
+                .set(SandDirectKeyConfig::getMerchantCertPassword, null)
+                .set(SandDirectKeyConfig::getSandCert, null)
+                .eq(SandDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

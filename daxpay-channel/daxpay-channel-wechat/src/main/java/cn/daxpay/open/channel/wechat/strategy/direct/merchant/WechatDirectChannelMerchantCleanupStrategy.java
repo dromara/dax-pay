@@ -39,10 +39,12 @@ public class WechatDirectChannelMerchantCleanupStrategy implements ChannelMercha
         return ProductEnum.WECHAT_PAY;
     }
 
-    /// 清理指定通道商户号下微信直连的扩展与主数据能力绑
+    /// 清理指定通道商户号下微信直连的扩展与主数据能力绑（密钥配置删前清空密钥/证书字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空直连密钥配置的密钥/证书字段(逻辑删前置动作)
+        wechatDirectAppKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         wechatDirectChannelMerchantManager.deleteByField(WechatDirectChannelMerchant::getChannelMchNo, channelMchNo);
         wechatDirectAppKeyConfigManager.deleteByField(WechatDirectKeyConfig::getChannelMchNo, channelMchNo);
         // 微信转账配置(场景+发起应用)

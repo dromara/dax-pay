@@ -992,6 +992,9 @@
     },
     "transferTitle": {
       "size": "转账标题不可超过100位"
+    },
+    "targetType": {
+      "notBlank": "收件人类型不可为空"
     }
   }
 }

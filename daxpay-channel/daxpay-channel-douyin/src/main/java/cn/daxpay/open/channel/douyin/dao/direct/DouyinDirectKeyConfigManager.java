@@ -35,4 +35,13 @@ public class DouyinDirectKeyConfigManager extends BaseManager<DouyinDirectKeyCon
                 .eq(DouyinDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(DouyinDirectKeyConfig::getMerchantPrivateKey, null)
+                .set(DouyinDirectKeyConfig::getEncryptKey, null)
+                .eq(DouyinDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "サポートされていない受信者タイプです",
+  "groupSendNotSupported": "全加盟店への一括送信はお知らせ機能をご利用ください",
+  "targetRequired": "加盟店を選択してください",
+  "targetUsersRequired": "受信ユーザーを選択してください",
+  "titleRequired": "タイトルは必須です",
+  "contentRequired": "本文は必須です",
+  "noEnabledRecipient": "メッセージを受信できる有効なアカウントが見つかりません"
+}

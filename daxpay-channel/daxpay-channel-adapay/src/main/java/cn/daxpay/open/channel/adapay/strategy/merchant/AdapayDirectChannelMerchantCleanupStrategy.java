@@ -28,10 +28,12 @@ public class AdapayDirectChannelMerchantCleanupStrategy implements ChannelMercha
         return ProductEnum.ADA_PAY;
     }
 
-    /// 清理指定通道商户号下 Adapay 直连的所有扩展数据（直连配置表）
+    /// 清理指定通道商户号下 Adapay 直连的所有扩展数据（直连配置表，删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空直连配置的密钥字段(逻辑删前置动作)
+        adapayDirectKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         adapayDirectKeyConfigManager.deleteByChannelMchNo(channelMchNo);
     }
 }

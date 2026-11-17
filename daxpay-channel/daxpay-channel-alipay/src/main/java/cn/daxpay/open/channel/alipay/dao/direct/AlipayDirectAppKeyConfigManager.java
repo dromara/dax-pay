@@ -48,4 +48,17 @@ public class AlipayDirectAppKeyConfigManager extends BaseManager<AlipayDirectApp
                 .eq(AlipayDirectAppKeyConfig::getAlipayDirectAppId, alipayDirectAppId)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥/证书字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(AlipayDirectAppKeyConfig::getAlipayPublicKey, null)
+                .set(AlipayDirectAppKeyConfig::getPrivateKey, null)
+                .set(AlipayDirectAppKeyConfig::getAppCert, null)
+                .set(AlipayDirectAppKeyConfig::getAlipayCert, null)
+                .set(AlipayDirectAppKeyConfig::getAlipayRootCert, null)
+                .set(AlipayDirectAppKeyConfig::getSecretKey, null)
+                .eq(AlipayDirectAppKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

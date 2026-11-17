@@ -34,4 +34,12 @@ public class XingyiDirectKeyConfigManager extends BaseManager<XingyiDirectKeyCon
                 .eq(XingyiDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(XingyiDirectKeyConfig::getMerchantPublicKey, null)
+                .eq(XingyiDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

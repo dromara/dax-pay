@@ -985,6 +985,9 @@
     },
     "transferTitle": {
       "size": "Tiêu đề chuyển khoản không được vượt quá 100 ký tự"
+    },
+    "targetType": {
+      "notBlank": "Loại người nhận không được để trống"
     }
   }
 }

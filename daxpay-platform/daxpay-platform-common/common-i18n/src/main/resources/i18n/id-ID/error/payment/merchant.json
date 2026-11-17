@@ -37,5 +37,9 @@
   "lastAdminCannotDelete": "Merchant harus menyimpan setidaknya satu pengguna administrator, silakan alihkan peran administrator terlebih dahulu",
   "hasTrade": "Pedagang memiliki catatan transaksi, tidak boleh dihapus",
   "hasOrder": "Pedagang memiliki catatan pesanan, tidak boleh dihapus",
-  "hasRefund": "Pedagang memiliki catatan pengembalian dana, tidak boleh dihapus"
+  "hasRefund": "Pedagang memiliki catatan pengembalian dana, tidak boleh dihapus",
+  "productNotAuthorized": "Merchant belum diizinkan untuk produk pembayaran [{0}], silakan hubungi platform",
+  "channelNotAuthorized": "Merchant belum diizinkan untuk channel [{0}], silakan hubungi platform",
+  "productDisabled": "Produk pembayaran [{0}] telah dinonaktifkan dan tidak dapat diaktifkan",
+  "productChannelMismatch": "Produk tidak sesuai dengan channel: {0}"
 }

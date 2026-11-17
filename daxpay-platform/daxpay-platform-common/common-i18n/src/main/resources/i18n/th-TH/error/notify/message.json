@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "ประเภทผู้รับไม่รองรับ",
+  "groupSendNotSupported": "ใช้ฟีเจอร์ประกาศสำหรับส่งถึงร้านค้าทั้งหมด",
+  "targetRequired": "กรุณาเลือกร้านค้า",
+  "targetUsersRequired": "กรุณาเลือกผู้ใช้ผู้รับ",
+  "titleRequired": "หัวข้อห้ามว่าง",
+  "contentRequired": "เนื้อหาห้ามว่าง",
+  "noEnabledRecipient": "ไม่พบบัญชีที่เปิดใช้งานซึ่งรับข้อความได้"
+}

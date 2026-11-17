@@ -41,4 +41,16 @@ public class KuaiqianDirectKeyConfigManager extends BaseManager<KuaiqianDirectKe
                 .eq(KuaiqianDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空证书/密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(KuaiqianDirectKeyConfig::getMerchantCertPfx, null)
+                .set(KuaiqianDirectKeyConfig::getMerchantCertPassword, null)
+                .set(KuaiqianDirectKeyConfig::getPlatformCert, null)
+                .set(KuaiqianDirectKeyConfig::getSslCertP12, null)
+                .set(KuaiqianDirectKeyConfig::getSslCertPassword, null)
+                .eq(KuaiqianDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

@@ -15,14 +15,18 @@ public interface NotifyNoticeMapper extends MPJBaseMapper<NotifyNotice> {
 
     /// 统计用户未读的可见公告数
     ///
-    /// 可见条件(已发布 + 当前时间在生效/过期窗口内)与 [NotifyUserNoticeService] 的列表判定一致;
+    /// 可见条件(已发布 + 当前时间在生效/过期窗口内 + 发布范围对当前端可见)与
+    /// [NotifyUserNoticeService] 的列表判定一致;
     /// 阅读记录含忽略(忽略视同已读), 通过 NOT EXISTS 反连接走 notify_notice_read(user_id, notice_id) 索引,
     /// 在 SQL 端 count 完成, 避免拉取公告正文与用户全量回执到内存做差集.
+    /// audience 条件说明: 入参 clientCode 已由调用方经 [cn.daxpay.open.platform.notify.enums.NotifyAudienceEnum#normalize]
+    /// 归一为大写受众编码, 空值时仅命中全员公告.
     @Select("""
         SELECT COUNT(*)
         FROM notify_notice n
         WHERE n.deleted = false
           AND n.status = 'published'
+          AND (n.audience = 'ALL' OR n.audience = #{clientCode})
           AND (n.effective_time IS NULL OR n.effective_time <= #{now})
           AND (n.expire_time IS NULL OR n.expire_time > #{now})
           AND NOT EXISTS (
@@ -30,7 +34,8 @@ public interface NotifyNoticeMapper extends MPJBaseMapper<NotifyNotice> {
               WHERE r.user_id = #{userId} AND r.notice_id = n.id
           )
         """)
-    long countVisibleUnread(@Param("userId") Long userId, @Param("now") OffsetDateTime now);
+    long countVisibleUnread(@Param("userId") Long userId, @Param("clientCode") String clientCode,
+                            @Param("now") OffsetDateTime now);
 
     /// 查询当前可见公告的摘要列表(铃铛列表/全部已读补录用)
     ///
@@ -42,9 +47,11 @@ public interface NotifyNoticeMapper extends MPJBaseMapper<NotifyNotice> {
         FROM notify_notice n
         WHERE n.deleted = false
           AND n.status = 'published'
+          AND (n.audience = 'ALL' OR n.audience = #{clientCode})
           AND (n.effective_time IS NULL OR n.effective_time <= #{now})
           AND (n.expire_time IS NULL OR n.expire_time > #{now})
         ORDER BY n.is_top DESC, n.id DESC
         """)
-    List<NotifyNotice> listVisibleSummaries(@Param("now") OffsetDateTime now);
+    List<NotifyNotice> listVisibleSummaries(@Param("clientCode") String clientCode,
+                                            @Param("now") OffsetDateTime now);
 }

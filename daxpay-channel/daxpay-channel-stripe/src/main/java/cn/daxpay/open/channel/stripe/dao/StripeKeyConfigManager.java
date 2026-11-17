@@ -35,4 +35,14 @@ public class StripeKeyConfigManager extends BaseManager<StripeKeyConfigMapper, S
                 .eq(StripeKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(StripeKeyConfig::getSecretKey, null)
+                .set(StripeKeyConfig::getPublishableKey, null)
+                .set(StripeKeyConfig::getWebhookSecret, null)
+                .eq(StripeKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

@@ -35,4 +35,12 @@ public class AlipayIsvChannelMerchantManager extends BaseManager<AlipayIsvChanne
                 .in(AlipayIsvChannelMerchant::getChannelMchNo, channelMchNos)
                 .list();
     }
+
+    /// 删除前脱敏: 清空应用授权令牌(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(AlipayIsvChannelMerchant::getAppAuthToken, null)
+                .eq(AlipayIsvChannelMerchant::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

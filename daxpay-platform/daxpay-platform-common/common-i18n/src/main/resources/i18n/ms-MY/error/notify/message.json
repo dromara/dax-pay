@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "Jenis penerima tidak disokong",
+  "groupSendNotSupported": "Untuk menghantar kepada semua merchant, sila gunakan fungsi pengumuman",
+  "targetRequired": "Sila pilih merchant",
+  "targetUsersRequired": "Sila pilih pengguna penerima",
+  "titleRequired": "Tajuk tidak boleh kosong",
+  "contentRequired": "Kandungan tidak boleh kosong",
+  "noEnabledRecipient": "Tiada akaun aktif yang boleh menerima mesej ditemui"
+}

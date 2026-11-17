@@ -41,4 +41,13 @@ public class LongpayDirectKeyConfigManager extends BaseManager<LongpayDirectKeyC
                 .eq(LongpayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(LongpayDirectKeyConfig::getMerchantPublicKey, null)
+                .set(LongpayDirectKeyConfig::getCcbPublicKey, null)
+                .eq(LongpayDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

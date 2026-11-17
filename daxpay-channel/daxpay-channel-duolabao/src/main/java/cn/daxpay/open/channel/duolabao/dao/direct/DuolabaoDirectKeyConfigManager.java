@@ -41,4 +41,13 @@ public class DuolabaoDirectKeyConfigManager extends BaseManager<DuolabaoDirectKe
                 .eq(DuolabaoDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(DuolabaoDirectKeyConfig::getAccessKey, null)
+                .set(DuolabaoDirectKeyConfig::getSecretKey, null)
+                .eq(DuolabaoDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

@@ -41,4 +41,22 @@ public class NotifyNoticeBriefResult {
 
     @Schema(description = "创建时间")
     private OffsetDateTime createTime;
+
+    @Schema(description = "业务事件码(个人消息专用, 如 mch.disabled)")
+    private String bizType;
+
+    @Schema(description = "业务单号(个人消息专用)")
+    private String bizNo;
+
+    @Schema(description = "业务主键ID(个人消息专用)")
+    private Long bizId;
+
+    @Schema(description = "消息级别(normal普通/important重要)")
+    private String level;
+
+    @Schema(description = "接收方端(个人消息专用)")
+    private String clientCode;
+
+    @Schema(description = "聚合计数(高频事件同一时间窗内的累计条数)")
+    private Integer bizCount;
 }

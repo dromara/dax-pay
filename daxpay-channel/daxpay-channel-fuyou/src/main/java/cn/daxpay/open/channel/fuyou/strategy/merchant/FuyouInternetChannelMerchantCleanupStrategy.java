@@ -25,10 +25,12 @@ public class FuyouInternetChannelMerchantCleanupStrategy implements ChannelMerch
         return ProductEnum.FUYOU_INTERNET;
     }
 
-    /// 清理指定通道商户号下富友互联网直连的所有扩展数据
+    /// 清理指定通道商户号下富友互联网直连的所有扩展数据（删前清空密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的密钥字段(逻辑删前置动作)
+        fuyouRsaKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         fuyouRsaKeyConfigManager.deleteByField(FuyouRsaKeyConfig::getChannelMchNo, channelMchNo);
     }
 }

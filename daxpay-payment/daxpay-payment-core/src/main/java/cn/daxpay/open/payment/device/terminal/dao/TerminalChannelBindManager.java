@@ -85,6 +85,13 @@ public class TerminalChannelBindManager extends BaseManager<TerminalChannelBindM
                 .remove();
     }
 
+    /// 删除通道商户下的全部绑定(通道商户删除级联清理, 防孤儿绑定)
+    public void deleteByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .eq(DeviceTerminalChannelBind::getChannelMchNo, channelMchNo)
+                .remove();
+    }
+
     /// 删除单条绑定
     public void deleteBind(String systemTerminalNo, Long channelTerminalId) {
         lambdaUpdate()

@@ -41,4 +41,14 @@ public class CpcnDirectKeyConfigManager extends BaseManager<CpcnDirectKeyConfigM
                 .eq(CpcnDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空证书/密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(CpcnDirectKeyConfig::getMerchantCertPfx, null)
+                .set(CpcnDirectKeyConfig::getMerchantCertPassword, null)
+                .set(CpcnDirectKeyConfig::getPlatformCert, null)
+                .eq(CpcnDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

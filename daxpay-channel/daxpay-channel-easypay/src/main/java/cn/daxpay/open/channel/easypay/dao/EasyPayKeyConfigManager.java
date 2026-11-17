@@ -25,4 +25,13 @@ public class EasyPayKeyConfigManager extends BaseManager<EasyPayKeyConfigMapper,
                 .in(EasyPayKeyConfig::getChannelMchNo, channelMchNos)
                 .list();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(EasyPayKeyConfig::getMerchantPrivateKey, null)
+                .set(EasyPayKeyConfig::getPlatformPublicKey, null)
+                .eq(EasyPayKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

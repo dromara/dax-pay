@@ -26,4 +26,13 @@ public class MockDirectCredentialManager extends BaseManager<MockDirectCredentia
                 .in(MockPayCredential::getChannelMchNo, channelMchNos)
                 .list();
     }
+
+    /// 删除前脱敏: 清空接入密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(MockPayCredential::getMerchantPrivateKey, null)
+                .set(MockPayCredential::getPlatformPublicKey, null)
+                .eq(MockPayCredential::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

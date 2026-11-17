@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "Loại người nhận không được hỗ trợ",
+  "groupSendNotSupported": "Để gửi cho tất cả đại lý, vui lòng sử dụng tính năng thông báo",
+  "targetRequired": "Vui lòng chọn đại lý",
+  "targetUsersRequired": "Vui lòng chọn người dùng nhận",
+  "titleRequired": "Tiêu đề không được để trống",
+  "contentRequired": "Nội dung không được để trống",
+  "noEnabledRecipient": "Không tìm thấy tài khoản đang hoạt động nào có thể nhận tin nhắn"
+}

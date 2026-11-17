@@ -12,4 +12,10 @@ public class NotifyUserNoticeQuery {
 
     @Schema(description = "是否只看未读")
     private Boolean onlyUnread;
+
+    @Schema(description = "业务事件码前缀(如 mch / trade, 为空不筛选)")
+    private String bizTypePrefix;
+
+    @Schema(description = "消息级别(normal/important, 为空不筛选)")
+    private String level;
 }

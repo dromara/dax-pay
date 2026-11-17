@@ -41,4 +41,12 @@ public class ShouqianbaDirectKeyConfigManager extends BaseManager<ShouqianbaDire
                 .eq(ShouqianbaDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(ShouqianbaDirectKeyConfig::getTerminalKey, null)
+                .eq(ShouqianbaDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

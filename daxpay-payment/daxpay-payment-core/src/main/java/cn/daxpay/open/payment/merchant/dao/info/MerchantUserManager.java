@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Slf4j
@@ -27,6 +28,21 @@ public class MerchantUserManager extends BaseManager<MerchantUserMapper, Merchan
         return lambdaQuery()
                 .eq(MerchantUser::getMchNo, mchNo)
                 .count();
+    }
+
+    /// 查询商户绑定的用户ID列表(站内消息收件人解析用)
+    ///
+    /// 只返回绑定关系, 账号是否停用由调用方回用户表确认(本表不体现用户状态)。
+    /// @param mchNo 商户号
+    /// @param administratorOnly true=只取商户管理员
+    public List<Long> listUserIdsByMchNo(String mchNo, boolean administratorOnly) {
+        return lambdaQuery()
+                .eq(MerchantUser::getMchNo, mchNo)
+                .eq(administratorOnly, MerchantUser::isAdministrator, true)
+                .list()
+                .stream()
+                .map(MerchantUser::getUserId)
+                .toList();
     }
 
 }

@@ -37,5 +37,9 @@
   "roleNotExist": "The specified role does not exist",
   "hasGatewayOrder": "Merchant has gateway payment orders and cannot be deleted",
   "hasBoundDevice": "Merchant has bound devices, please unbind or dispose of them before deletion",
-  "lastAdminCannotDelete": "Merchant must keep at least one administrator user, please transfer the administrator role first"
+  "lastAdminCannotDelete": "Merchant must keep at least one administrator user, please transfer the administrator role first",
+  "productNotAuthorized": "Merchant is not authorized for payment product [{0}], please contact the platform",
+  "channelNotAuthorized": "Merchant is not authorized for channel [{0}], please contact the platform",
+  "productDisabled": "Payment product [{0}] has been disabled and cannot be enabled",
+  "productChannelMismatch": "Product does not match the channel: {0}"
 }

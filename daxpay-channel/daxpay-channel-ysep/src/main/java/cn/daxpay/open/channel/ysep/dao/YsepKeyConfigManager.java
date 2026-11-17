@@ -32,4 +32,14 @@ public class YsepKeyConfigManager extends BaseManager<YsepKeyConfigMapper, YsepK
                 .eq(YsepKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空证书/密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(YsepKeyConfig::getMerchantCertPfx, null)
+                .set(YsepKeyConfig::getMerchantCertPassword, null)
+                .set(YsepKeyConfig::getYsepayPublicCert, null)
+                .eq(YsepKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

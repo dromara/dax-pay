@@ -41,4 +41,14 @@ public class YizhifubjDirectKeyConfigManager extends BaseManager<YizhifubjDirect
                 .eq(YizhifubjDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空证书/密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(YizhifubjDirectKeyConfig::getCertPfx, null)
+                .set(YizhifubjDirectKeyConfig::getCertPassword, null)
+                .set(YizhifubjDirectKeyConfig::getPlatformCert, null)
+                .eq(YizhifubjDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

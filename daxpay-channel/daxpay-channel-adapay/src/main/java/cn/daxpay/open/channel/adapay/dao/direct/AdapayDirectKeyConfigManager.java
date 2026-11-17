@@ -32,4 +32,14 @@ public class AdapayDirectKeyConfigManager extends BaseManager<AdapayDirectKeyCon
                 .eq(AdapayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(AdapayDirectKeyConfig::getApiKey, null)
+                .set(AdapayDirectKeyConfig::getPrivateKey, null)
+                .set(AdapayDirectKeyConfig::getPublicKey, null)
+                .eq(AdapayDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

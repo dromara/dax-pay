@@ -9055,6 +9055,109 @@ COMMENT ON COLUMN public.mch_notice_task.transport IS '传输通道';
 COMMENT ON COLUMN public.mch_notice_task.format IS '报文格式';
 
 --
+-- Name: mch_product_config; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mch_product_config (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    product character varying(32) NOT NULL,
+    channel character varying(32) NOT NULL,
+    enable boolean DEFAULT false NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: TABLE mch_product_config; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mch_product_config IS '商户支付产品授权配置';
+
+
+--
+-- Name: COLUMN mch_product_config.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.id IS '主键';
+
+
+--
+-- Name: COLUMN mch_product_config.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.mch_no IS '商户号';
+
+
+--
+-- Name: COLUMN mch_product_config.product; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.product IS '产品编码';
+
+
+--
+-- Name: COLUMN mch_product_config.channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.channel IS '通道编码';
+
+
+--
+-- Name: COLUMN mch_product_config.enable; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.enable IS '是否可用';
+
+
+--
+-- Name: COLUMN mch_product_config.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.creator IS '创建者ID';
+
+
+--
+-- Name: COLUMN mch_product_config.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.create_time IS '创建时间';
+
+
+--
+-- Name: COLUMN mch_product_config.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.last_modifier IS '最后修改ID';
+
+
+--
+-- Name: COLUMN mch_product_config.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.last_modified_time IS '最后修改时间';
+
+
+--
+-- Name: COLUMN mch_product_config.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.version IS '版本号';
+
+
+--
+-- Name: COLUMN mch_product_config.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_product_config.deleted IS '删除标志';
+
+
+--
 -- Name: mch_store_info; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10015,7 +10118,18 @@ CREATE TABLE public.notify_message (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    biz_type character varying(64),
+    biz_no character varying(128),
+    biz_id bigint,
+    level character varying(16) DEFAULT 'normal'::character varying NOT NULL,
+    read_time timestamp(6) with time zone,
+    dedup_key character varying(191),
+    mch_no character varying(64),
+    client_code character varying(32),
+    biz_count integer DEFAULT 1 NOT NULL,
+    sender_id bigint,
+    sender_client character varying(32)
 );
 
 --
@@ -10109,6 +10223,72 @@ COMMENT ON COLUMN public.notify_message.version IS '版本号';
 COMMENT ON COLUMN public.notify_message.deleted IS '逻辑删除标志';
 
 --
+-- Name: COLUMN notify_message.biz_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.biz_type IS '业务事件码';
+
+--
+-- Name: COLUMN notify_message.biz_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.biz_no IS '业务单号';
+
+--
+-- Name: COLUMN notify_message.biz_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.biz_id IS '业务主键ID';
+
+--
+-- Name: COLUMN notify_message.level; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.level IS '消息级别';
+
+--
+-- Name: COLUMN notify_message.read_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.read_time IS '阅读时间';
+
+--
+-- Name: COLUMN notify_message.dedup_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.dedup_key IS '幂等键';
+
+--
+-- Name: COLUMN notify_message.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.mch_no IS '归属商户号';
+
+--
+-- Name: COLUMN notify_message.client_code; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.client_code IS '接收方端';
+
+--
+-- Name: COLUMN notify_message.biz_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.biz_count IS '聚合计数';
+
+--
+-- Name: COLUMN notify_message.sender_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.sender_id IS '发送人用户ID';
+
+--
+-- Name: COLUMN notify_message.sender_client; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.sender_client IS '发送人端编码';
+
+--
 -- Name: notify_notice; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10126,7 +10306,8 @@ CREATE TABLE public.notify_notice (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    audience character varying(32) DEFAULT 'ALL'::character varying NOT NULL
 );
 
 --
@@ -10218,6 +10399,12 @@ COMMENT ON COLUMN public.notify_notice.version IS '版本号';
 --
 
 COMMENT ON COLUMN public.notify_notice.deleted IS '逻辑删除标志';
+
+--
+-- Name: COLUMN notify_notice.audience; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_notice.audience IS '发布范围';
 
 --
 -- Name: notify_notice_read; Type: TABLE; Schema: public; Owner: -
@@ -19934,6 +20121,13 @@ ALTER TABLE ONLY public.mch_notice_task
     ADD CONSTRAINT mch_notice_task_pkey PRIMARY KEY (id);
 
 --
+-- Name: mch_product_config mch_product_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mch_product_config
+    ADD CONSTRAINT mch_product_config_pkey PRIMARY KEY (id);
+
+--
 -- Name: mch_store_info mch_store_info_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21531,6 +21725,66 @@ CREATE INDEX idx_notify_message_user ON public.notify_message USING btree (user_
 --
 
 COMMENT ON INDEX public.idx_notify_message_user IS '按用户查询站内信';
+
+--
+-- Name: idx_notify_message_biz; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notify_message_biz ON public.notify_message USING btree (biz_type, biz_no);
+
+--
+-- Name: INDEX idx_notify_message_biz; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_notify_message_biz IS '按业务单反查消息';
+
+--
+-- Name: idx_notify_message_mch; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notify_message_mch ON public.notify_message USING btree (mch_no, create_time) WHERE ((deleted = false) AND (mch_no IS NOT NULL));
+
+--
+-- Name: INDEX idx_notify_message_mch; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_notify_message_mch IS '按商户查询已发消息';
+
+--
+-- Name: idx_notify_message_sender; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notify_message_sender ON public.notify_message USING btree (sender_id, create_time) WHERE ((deleted = false) AND (sender_id IS NOT NULL));
+
+--
+-- Name: INDEX idx_notify_message_sender; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_notify_message_sender IS '按发送人追溯已发消息';
+
+--
+-- Name: idx_notify_notice_audience_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notify_notice_audience_status ON public.notify_notice USING btree (audience, status, effective_time) WHERE (deleted = false);
+
+--
+-- Name: INDEX idx_notify_notice_audience_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_notify_notice_audience_status IS '按受众与状态筛选公告';
+
+--
+-- Name: idx_notify_notice_read_notice; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notify_notice_read_notice ON public.notify_notice_read USING btree (notice_id);
+
+--
+-- Name: INDEX idx_notify_notice_read_notice; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_notify_notice_read_notice IS '按公告统计已读明细';
 
 --
 -- Name: idx_notify_notice_read_user; Type: INDEX; Schema: public; Owner: -
@@ -23351,6 +23605,19 @@ CREATE UNIQUE INDEX uk_mch_notice_task_biz ON public.mch_notice_task USING btree
 COMMENT ON INDEX public.uk_mch_notice_task_biz IS '通知任务幂等唯一';
 
 --
+-- Name: uk_mch_product_config; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_mch_product_config ON public.mch_product_config USING btree (mch_no, channel, product) WHERE (deleted = false);
+
+
+--
+-- Name: INDEX uk_mch_product_config; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_mch_product_config IS '同一商户同通道同产品唯一';
+
+--
 -- Name: uk_mch_store_info_default; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -23445,6 +23712,18 @@ CREATE UNIQUE INDEX uk_mock_pay_credential_cmchno ON public.mock_pay_credential 
 --
 
 COMMENT ON INDEX public.uk_mock_pay_credential_cmchno IS '通道商户号唯一';
+
+--
+-- Name: uk_notify_message_dedup; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_notify_message_dedup ON public.notify_message USING btree (dedup_key) WHERE ((deleted = false) AND (dedup_key IS NOT NULL));
+
+--
+-- Name: INDEX uk_notify_message_dedup; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_notify_message_dedup IS '同一事件同一收件人唯一';
 
 --
 -- Name: uk_normal_order_mch_biz; Type: INDEX; Schema: public; Owner: -

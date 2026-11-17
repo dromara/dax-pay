@@ -41,4 +41,14 @@ public class BaofuDirectKeyConfigManager extends BaseManager<BaofuDirectKeyConfi
                 .eq(BaofuDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .remove();
     }
+
+    /// 删除前脱敏: 清空证书/密钥字段(逻辑删前置动作, 防库内残留)
+    public void sanitizeByChannelMchNo(String channelMchNo) {
+        lambdaUpdate()
+                .set(BaofuDirectKeyConfig::getMerchantCertPfx, null)
+                .set(BaofuDirectKeyConfig::getMerchantCertPassword, null)
+                .set(BaofuDirectKeyConfig::getPlatformCert, null)
+                .eq(BaofuDirectKeyConfig::getChannelMchNo, channelMchNo)
+                .update();
+    }
 }

@@ -24,10 +24,12 @@ public class SandDirectChannelMerchantCleanupStrategy implements ChannelMerchant
         return ProductEnum.SAND_PAY;
     }
 
-    /// 清理指定通道商户号下杉德直连的所有扩展数据（直连配置表）
+    /// 清理指定通道商户号下杉德直连的所有扩展数据（直连配置表，删前清空证书/密钥字段）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteByChannelMchNo(String channelMchNo) {
+        // 删除前脱敏: 清空密钥配置的证书/密钥字段(逻辑删前置动作)
+        sandDirectKeyConfigManager.sanitizeByChannelMchNo(channelMchNo);
         sandDirectKeyConfigManager.deleteByChannelMchNo(channelMchNo);
     }
 }

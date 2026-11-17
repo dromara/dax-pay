@@ -1,0 +1,9 @@
+{
+  "targetTypeUnsupported": "收件人類型不支援",
+  "groupSendNotSupported": "全部商戶的群發請使用公告功能發送",
+  "targetRequired": "請選擇商戶",
+  "targetUsersRequired": "請選擇收件用戶",
+  "titleRequired": "標題不可為空",
+  "contentRequired": "正文不可為空",
+  "noEnabledRecipient": "未找到可接收訊息的啟用帳號"
+}

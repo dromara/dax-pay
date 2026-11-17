@@ -992,6 +992,9 @@
     },
     "transferTitle": {
       "size": "송금 제목은 100자를 초과할 수 없습니다"
+    },
+    "targetType": {
+      "notBlank": "수신자 유형은 필수입니다"
     }
   }
 }

@@ -992,6 +992,9 @@
     },
     "transferTitle": {
       "size": "送金タイトルは100文字を超えることはできません"
+    },
+    "targetType": {
+      "notBlank": "受信者タイプは必須です"
     }
   }
 }

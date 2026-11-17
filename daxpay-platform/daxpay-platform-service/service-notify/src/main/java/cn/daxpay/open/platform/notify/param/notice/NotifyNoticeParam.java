@@ -40,4 +40,7 @@ public class NotifyNoticeParam {
 
     @Schema(description = "过期时间(为空则永久有效)")
     private OffsetDateTime expireTime;
+
+    @Schema(description = "发布范围(ALL全员/ADMIN仅运营/MERCHANT仅商户, 为空默认全员)")
+    private String audience;
 }
