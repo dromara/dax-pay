@@ -216,7 +216,7 @@ public class TradeSyncJob {
 
     /// 死单兜底: 创建 1~7 天的 PROCESSING 转账, 每天凌晨同步一次
     @Scheduled(cron = "0 30 1 * * ?")
-    @SchedulerLock(name = "lock:tradeSync:transfer7D", lockAtMostFor = "30m", lockAtLeastFor = "5s")
+    @SchedulerLock(name = "lock:tradeSync:transfer7D", lockAtMostFor = "30m", lockAtLeastFor = "5m")
     public void syncTransfer7D() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         syncTransferBatch(PayFundStatusEnum.PROCESSING.getCode(), now.minusDays(7), now.minusHours(24));
