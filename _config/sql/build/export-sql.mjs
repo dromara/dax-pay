@@ -691,6 +691,20 @@ for (const [t, expect] of [['iam_user_info', 1], ['iam_user_expand_info', 1], ['
   const got = seedCounts.get(t) ?? 0
   if (got !== expect) assertFails.push(`data.sql 的 ${t} 应有 ${expect} 行(仅 bootx id=1), 实际 ${got} 行`)
 }
+// 内置收银员角色(merchant_cashier)种子守卫: 精灵/商户端建号按内置角色设计,
+// 缺失会让角色下拉选不到「商户收银员」; data.sql 是 dev 库导出产物, 2026-11-06 重导时丢过一次
+if (!/^INSERT INTO public\.iam_role .*VALUES \(6, 'merchant_cashier', 'merchant', true,/m.test(seedSection.body)) {
+  assertFails.push('data.sql 缺内置角色 merchant_cashier（[2] 种子段, id=6/internal=true）')
+}
+const cashierRoleCodeRows = (seedSection.body.match(/^INSERT INTO public\.iam_role_code .*VALUES \(\d+, 6, \d+\)/gm) ?? []).length
+if (cashierRoleCodeRows < 4) {
+  assertFails.push(`merchant_cashier 权限码绑定仅 ${cashierRoleCodeRows} 条（应≥4）`)
+}
+const cashierRoleMenuRows = (menuSection.body.match(/^INSERT INTO public\.iam_role_menu .*VALUES \(\d+, 6, \d+\)/gm) ?? []).length
+if (cashierRoleMenuRows < 5) {
+  assertFails.push(`merchant_cashier 菜单绑定仅 ${cashierRoleMenuRows} 条（应≥5）`)
+}
+
 
 // 表结构只允许出现在 table.sql：data 文件混入建表语句会在 table.sql 之后撞 already exists
 if (/^CREATE TABLE /m.test(pureSql)) assertFails.push('data.sql 混入建表语句（表结构应只在 table.sql）')
