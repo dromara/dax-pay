@@ -4,6 +4,7 @@ import cn.daxpay.open.channel.wechat.client.WechatChannelClient;
 import cn.daxpay.open.channel.wechat.client.credential.WechatSdkCredential;
 import cn.daxpay.open.channel.wechat.client.req.WechatCallbackParseReq;
 import cn.daxpay.open.channel.wechat.client.resp.WechatTransferCallbackParseResp;
+import cn.daxpay.open.channel.wechat.code.WechatCallbackFailMsg;
 import cn.daxpay.open.channel.wechat.code.WechatCode;
 import cn.daxpay.open.channel.wechat.service.direct.WechatDirectConfigAssembler;
 import cn.daxpay.open.payment.common.result.DaxResult;
@@ -84,14 +85,29 @@ public class WechatTransferCallbackService {
 
         DaxResult<WechatTransferCallbackParseResp> result = wechatChannelClient.parseTransferCallback(req);
         if (result.getCode() != 0 || Objects.isNull(result.getData()) || !result.getData().isVerified()) {
-            log.error("微信转账回调验签失败: channelMchNo={}", channelMchNo);
+            WechatTransferCallbackParseResp failResp = result.getData();
+            // 失败原因按子应用回传的 failType 细分, 未知类型回退统一文案
+            String failMsg = WechatCallbackFailMsg.build("微信转账回调", failResp);
+            log.error("微信转账回调处理失败: channelMchNo={}, failType={}, failMsg={}",
+                    channelMchNo, Objects.isNull(failResp) ? null : failResp.getFailType(), failMsg);
             CallbackData failData = new CallbackData();
             Map<String, Object> notify = new HashMap<>();
             notify.put("body", body);
             notify.put("headers", headerMap);
+            if (Objects.nonNull(failResp)) {
+                if (StrUtil.isNotBlank(failResp.getFailType())) {
+                    notify.put("failType", failResp.getFailType());
+                }
+                if (StrUtil.isNotBlank(failResp.getNotifyId())) {
+                    notify.put("notifyId", failResp.getNotifyId());
+                }
+                if (StrUtil.isNotBlank(failResp.getEventType())) {
+                    notify.put("eventType", failResp.getEventType());
+                }
+            }
             failData.setCallbackData(notify);
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
-            failData.setCallbackErrorMsg("微信转账回调验签失败");
+            failData.setCallbackErrorMsg(failMsg);
             payCallbackRecordService.saveTransfer(channelMchNo, failData);
             return WechatCode.NOTIFY_FAIL;
         }

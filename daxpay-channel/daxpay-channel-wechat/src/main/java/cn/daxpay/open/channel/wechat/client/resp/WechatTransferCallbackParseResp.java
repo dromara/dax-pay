@@ -28,4 +28,16 @@ public class WechatTransferCallbackParseResp {
 
     /// 验签是否通过
     private boolean verified;
+
+    /// 失败类型(与子应用回传的传输码对应, 验签通过时为空)
+    private String failType;
+
+    /// 失败原因(验签通过时为空)
+    private String failMsg;
+
+    /// 回调通知ID(明文 body 顶层 id, 验签前即可提取)
+    private String notifyId;
+
+    /// 回调事件类型(明文 body 顶层 event_type, 验签前即可提取)
+    private String eventType;
 }

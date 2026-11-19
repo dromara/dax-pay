@@ -3,6 +3,7 @@ package cn.daxpay.open.channel.wechat.param.isv;
 import cn.daxpay.open.platform.common.json.deserializer.CredentialKeepWhenBlankDeserializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -22,6 +23,7 @@ public class WechatIsvKeyConfigParam {
     @Schema(description = "微信服务商商户号")
     private String wxMchId;
 
+    @Pattern(regexp = "^$|^[\\s\\S]{32}$", message = "APIv3密钥长度必须为32位")
     @JsonDeserialize(using = CredentialKeepWhenBlankDeserializer.class)
     @Schema(description = "API V3密钥(加密存储)")
     private String apiKeyV3;
