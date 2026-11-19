@@ -41,9 +41,9 @@ public class NotifyNoticeReadManager extends BaseManager<NotifyNoticeReadMapper,
     }
 
     /// 插入或更新阅读记录(唯一约束兜底, 同用户多端并发标记已读幂等)
-    public void upsertRead(Long userId, Long noticeId, OffsetDateTime readTime, boolean isIgnored) {
+    public void upsertRead(Long userId, Long noticeId, OffsetDateTime readTime) {
         // 手写 SQL 不经过 MyBatis-Plus 主键填充, 雪花 id 在此生成(与实体 IdType.ASSIGN_ID 同源算法)
-        baseMapper.upsertRead(IdUtil.getSnowflakeNextId(), userId, noticeId, readTime, isIgnored);
+        baseMapper.upsertRead(IdUtil.getSnowflakeNextId(), userId, noticeId, readTime);
     }
 
     /// 批量插入阅读记录, 已存在的静默跳过(全部已读补录用, 幂等且不覆盖已有阅读时间)
@@ -57,7 +57,7 @@ public class NotifyNoticeReadManager extends BaseManager<NotifyNoticeReadMapper,
         baseMapper.insertIgnoreConflict(records);
     }
 
-    /// 已读回执统计(应读/已读/忽略)
+    /// 已读回执统计(应读/已读)
     ///
     /// @param audience 公告受众编码(ALL/ADMIN/MERCHANT)
     public NotifyNoticeReadStatResult statRead(Long noticeId, String audience) {
@@ -66,7 +66,7 @@ public class NotifyNoticeReadManager extends BaseManager<NotifyNoticeReadMapper,
 
     /// 已读回执明细分页
     ///
-    /// @param readState 筛选: read已读/unread未读/ignored忽略, 为空返回全部
+    /// @param readState 筛选: read已读/unread未读, 为空返回全部
     public Page<NotifyNoticeReadDetailResult> pageReadDetail(PageParam pageParam, Long noticeId,
                                                              String audience, String readState) {
         Page<NotifyNoticeReadDetailResult> page = MpUtil.getMpPage(pageParam);

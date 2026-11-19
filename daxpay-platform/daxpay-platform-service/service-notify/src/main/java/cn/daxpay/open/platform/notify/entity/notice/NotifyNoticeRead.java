@@ -1,7 +1,6 @@
 package cn.daxpay.open.platform.notify.entity.notice;
 
 import cn.daxpay.open.platform.common.mybatisplus.base.MpCreateEntity;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,8 +23,4 @@ public class NotifyNoticeRead extends MpCreateEntity {
 
     /// 阅读时间
     private OffsetDateTime readTime;
-
-    /// 是否忽略(用户主动隐藏该公告)
-    @TableField("is_ignored")
-    private Boolean isIgnored;
 }

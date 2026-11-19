@@ -17,7 +17,7 @@ public interface NotifyNoticeMapper extends MPJBaseMapper<NotifyNotice> {
     ///
     /// 可见条件(已发布 + 当前时间在生效/过期窗口内 + 发布范围对当前端可见)与
     /// [NotifyUserNoticeService] 的列表判定一致;
-    /// 阅读记录含忽略(忽略视同已读), 通过 NOT EXISTS 反连接走 notify_notice_read(user_id, notice_id) 索引,
+    /// 阅读记录通过 NOT EXISTS 反连接走 notify_notice_read(user_id, notice_id) 索引,
     /// 在 SQL 端 count 完成, 避免拉取公告正文与用户全量回执到内存做差集.
     /// audience 条件说明: 入参 clientCode 已由调用方经 [cn.daxpay.open.platform.notify.enums.NotifyAudienceEnum#normalize]
     /// 归一为大写受众编码, 空值时仅命中全员公告.

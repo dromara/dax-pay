@@ -76,14 +76,6 @@ public class NotifyUserController {
         return Res.ok();
     }
 
-    @Operation(summary = "忽略(隐藏)")
-    @PostMapping("/ignore")
-    public Result<Void> ignore(@NotBlank(message = "{validation.field.type.notBlank}") String type,
-                               @NotNull(message = "{validation.field.id.notNull}") Long id) {
-        userNoticeService.ignore(type, id);
-        return Res.ok();
-    }
-
     /// 建立实时推送连接(Server-Sent Events)
     ///
     /// 浏览器 EventSource 无法自定义请求头, 依赖登录时写入的 `Accesstoken` 同源 Cookie

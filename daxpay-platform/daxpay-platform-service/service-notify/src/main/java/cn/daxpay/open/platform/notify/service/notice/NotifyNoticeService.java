@@ -135,25 +135,24 @@ public class NotifyNoticeService {
             .orElseThrow(() -> new DataNotExistException("error.notify.notice.notExist"));
     }
 
-    /// 公告已读回执统计(应读/已读/忽略/未读)
+    /// 公告已读回执统计(应读/已读/未读)
     ///
     /// 口径与公告可见性同源: 应读集合按 audience 实时解析,
-    /// 因此已读与忽略恒为应读的子集, 不会出现"已读超过应读"的荒谬数字.
+    /// 因此已读恒为应读的子集, 不会出现"已读超过应读"的荒谬数字.
     public NotifyNoticeReadStatResult readStat(Long id) {
         NotifyNotice notice = noticeManager.findById(id)
             .orElseThrow(() -> new DataNotExistException("error.notify.notice.notExist"));
         NotifyNoticeReadStatResult result = readManager.statRead(id, audienceOf(notice));
         long expect = nullToZero(result.getExpectCount());
         long read = nullToZero(result.getReadCount());
-        long ignored = nullToZero(result.getIgnoredCount());
-        return result.setUnreadCount(Math.max(0L, expect - read - ignored));
+        return result.setUnreadCount(Math.max(0L, expect - read));
     }
 
     /// 公告已读回执明细分页
     ///
     /// 明细是查询结果而非实体(不实现 ToResult), 因此手工装配 PageResult, 不走实体转换.
     /// @param id        公告主键
-    /// @param readState 筛选: read已读/unread未读/ignored忽略, 为空返回全部
+    /// @param readState 筛选: read已读/unread未读, 为空返回全部
     public PageResult<NotifyNoticeReadDetailResult> readPage(PageParam pageParam, Long id, String readState) {
         NotifyNotice notice = noticeManager.findById(id)
             .orElseThrow(() -> new DataNotExistException("error.notify.notice.notExist"));

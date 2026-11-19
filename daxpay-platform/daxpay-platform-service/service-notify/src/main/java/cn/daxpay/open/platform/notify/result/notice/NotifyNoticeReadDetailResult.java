@@ -8,7 +8,7 @@ import java.time.OffsetDateTime;
 
 /// 公告已读回执明细
 ///
-/// 一条记录对应受众集合内的一个用户: 有阅读记录时回填阅读时间与忽略标记, 无记录时 readTime 为空表示未读.
+/// 一条记录对应受众集合内的一个用户: 有阅读记录时回填阅读时间, 无记录时 readTime 为空表示未读.
 @Data
 @Accessors(chain = true)
 @Schema(title = "公告已读回执明细")
@@ -28,7 +28,4 @@ public class NotifyNoticeReadDetailResult {
 
     @Schema(description = "阅读时间(为空表示未读)")
     private OffsetDateTime readTime;
-
-    @Schema(description = "是否忽略")
-    private Boolean isIgnored;
 }

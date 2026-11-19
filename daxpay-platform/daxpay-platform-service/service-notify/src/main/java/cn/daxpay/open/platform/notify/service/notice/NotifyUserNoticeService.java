@@ -27,13 +27,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/// 用户端通知服务(未读数/列表/已读/清空/忽略)
+/// 用户端通知服务(未读数/列表/已读/清空)
 ///
-/// 公告采用"广播 + 已读表"模型: 一条公告对全员可见, 单独维护用户阅读/忽略状态;
+/// 公告采用"广播 + 已读表"模型: 一条公告对全员可见, 单独维护用户阅读状态;
 /// 个人消息采用"定向"模型, 直接带 user_id. 两类在铃铛中聚合展示.
 ///
 /// 性能约定: 未读数与列表均在 SQL 端完成重活(count 反连接 / 摘要列查询 / 按当批公告 in 查回执),
@@ -53,7 +52,7 @@ public class NotifyUserNoticeService {
     /// 公告未读在 SQL 端 count(可见条件 + NOT EXISTS 反连接阅读记录), 不再拉正文与全量回执到内存做差集.
     public NotifyUnreadCountResult unreadCount() {
         Long userId = SecurityUtil.getUserId();
-        // 公告未读数(含被忽略的, 忽略视同已读, 与 list() 判定一致, 避免已忽略公告被反复计为未读)
+        // 公告未读数(可见条件 + 无阅读记录, 与 list() 判定一致)
         int noticeUnread = (int) noticeManager.countVisibleUnread(userId, currentClientCode(), OffsetDateTime.now());
         // 个人消息未读数
         int messageUnread = (int) messageManager.countByUserAndUnread(userId);
@@ -63,7 +62,7 @@ public class NotifyUserNoticeService {
             .setTotal(noticeUnread + messageUnread);
     }
 
-    /// 铃铛列表(可见公告 + 个人消息聚合, 排除被忽略的公告)
+    /// 铃铛列表(可见公告 + 个人消息聚合)
     public List<NotifyNoticeBriefResult> list(NotifyUserNoticeQuery query) {
         Long userId = SecurityUtil.getUserId();
 
@@ -74,17 +73,10 @@ public class NotifyUserNoticeService {
             visibleNotices.stream().map(MpIdEntity::getId).toList());
         Map<Long, NotifyNoticeRead> readMap = reads.stream()
             .collect(Collectors.toMap(NotifyNoticeRead::getNoticeId, Function.identity(), (a, b) -> a));
-        Set<Long> ignoredIds = reads.stream()
-            .filter(r -> Boolean.TRUE.equals(r.getIsIgnored()))
-            .map(NotifyNoticeRead::getNoticeId)
-            .collect(Collectors.toSet());
 
         List<NotifyNoticeBriefResult> list = new ArrayList<>();
-        // 组装公告(排除被忽略的)
+        // 组装公告
         for (NotifyNotice notice : visibleNotices) {
-            if (ignoredIds.contains(notice.getId())) {
-                continue;
-            }
             NotifyNoticeBriefResult brief = NotifyNoticeConvert.CONVERT.toBrief(notice);
             NotifyNoticeRead read = readMap.get(notice.getId());
             // 有阅读记录视为已读
@@ -169,7 +161,7 @@ public class NotifyUserNoticeService {
     @Transactional(rollbackFor = Exception.class)
     public void markRead(String type, Long id) {
         if (NotifyTypeEnum.notice.getCode().equals(type)) {
-            markNoticeRead(id, false);
+            markNoticeRead(id);
         } else if (NotifyTypeEnum.message.getCode().equals(type)) {
             markMessageRead(id);
         }
@@ -188,7 +180,6 @@ public class NotifyUserNoticeService {
             read.setUserId(userId);
             read.setNoticeId(notice.getId());
             read.setReadTime(now);
-            read.setIsIgnored(false);
             reads.add(read);
         }
         readManager.saveAllIgnoreConflict(reads);
@@ -201,25 +192,10 @@ public class NotifyUserNoticeService {
             .update();
     }
 
-    /// 忽略(用户主动隐藏)
-    @Transactional(rollbackFor = Exception.class)
-    public void ignore(String type, Long id) {
+    /// 标记公告已读(upsert: 无记录则插入, 已有则更新, 唯一约束兜底并发)
+    private void markNoticeRead(Long noticeId) {
         Long userId = SecurityUtil.getUserId();
-        if (NotifyTypeEnum.notice.getCode().equals(type)) {
-            markNoticeRead(id, true);
-        } else if (NotifyTypeEnum.message.getCode().equals(type)) {
-            // 个人消息忽略=逻辑删除(预留)
-            NotifyMessage message = messageManager.findById(id).orElse(null);
-            if (Objects.nonNull(message) && message.getUserId().equals(userId)) {
-                messageManager.deleteById(id);
-            }
-        }
-    }
-
-    /// 标记公告已读/忽略(upsert: 无记录则插入, 已有则更新, 唯一约束兜底并发)
-    private void markNoticeRead(Long noticeId, boolean ignored) {
-        Long userId = SecurityUtil.getUserId();
-        readManager.upsertRead(userId, noticeId, OffsetDateTime.now(), ignored);
+        readManager.upsertRead(userId, noticeId, OffsetDateTime.now());
     }
 
     /// 标记个人消息已读(仅限归属当前用户的消息, 重复标记幂等)
