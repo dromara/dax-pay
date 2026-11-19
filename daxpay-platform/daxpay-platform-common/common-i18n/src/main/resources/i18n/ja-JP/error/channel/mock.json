@@ -18,5 +18,7 @@
   "isvNoExists": "モックサービスプロバイダー番号は既に存在します: {0}",
   "isvNoRequired": "モックサービスプロバイダー番号は必須です",
   "isvPayDisabled": "モックサービスプロバイダー[{0}]は決済が無効です。新規決済を開始できません",
-  "globalCredentialNotConfigured": "モックチャネルのアクセスキーが未設定です。先に設定を完了してください"
+  "globalCredentialNotConfigured": "モックチャネルのアクセスキーが未設定です。先に設定を完了してください",
+  "authSimExchangeFailed": "モック認証シミュレーションでのユーザー識別子の取得に失敗しました: {0}",
+  "authSimCallFailed": "モック認証シミュレーションサービスの呼び出しに失敗しました: {0}"
 }

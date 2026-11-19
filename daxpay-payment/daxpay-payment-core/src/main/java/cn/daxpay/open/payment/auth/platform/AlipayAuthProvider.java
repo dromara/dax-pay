@@ -22,6 +22,7 @@ import cn.daxpay.open.payment.auth.core.AuthSourceEnum;
 import cn.daxpay.open.payment.auth.core.AuthSession;
 import cn.daxpay.open.payment.auth.core.AuthSessionStore;
 import cn.daxpay.open.payment.auth.core.AuthRedirectUri;
+import cn.daxpay.open.payment.auth.core.MockAuthSimClient;
 import cn.daxpay.open.payment.auth.UnifiedAuthService;
 
 /// # 支付宝平台级认证 Provider
@@ -39,6 +40,7 @@ public class AlipayAuthProvider implements PlatformAuthProvider {
     private final PlatformAlipayAuthConfigService platformAlipayAuthConfigService;
     private final PlatformUrlConfigService platformUrlConfigService;
     private final AlipayAuthCapability alipayAuthCapability;
+    private final MockAuthSimClient mockAuthSimClient;
 
     @Override
     public AuthSourceEnum sourceCode() {
@@ -48,8 +50,14 @@ public class AlipayAuthProvider implements PlatformAuthProvider {
     /// 生成支付宝授权链接
     ///
     /// 配置校验前置, 再建 session/queryCode 落 Redis, 最后拼装授权 URL。
+    /// mock 授权模拟开启时跳过平台级配置校验(演示环境可不配「三方平台管理」),
+    /// 授权链接指向 mock 子应用拟真授权页。
     @Override
     public AuthUrlResult generateAuthUrl(String returnPath) {
+        // mock 授权模拟: 不加载平台配置, 会话流程与真实分支同构, 仅授权 URL 来源不同
+        if (mockAuthSimClient.isEnabled()) {
+            return generateMockAuthUrl(returnPath);
+        }
         // 配置校验前置, 避免配置缺失时 session 残留至 TTL
         AlipayAuthConfig config = loadConfigOrThrow();
         String authToken = IdUtil.fastSimpleUUID();
@@ -67,11 +75,44 @@ public class AlipayAuthProvider implements PlatformAuthProvider {
         return new AuthUrlResult().setAuthUrl(authUrl).setQueryCode(queryCode).setAuthToken(authToken);
     }
 
+    /// mock 授权模拟: 生成指向 mock 子应用拟真授权页的授权链接(会话/轮询流程与真实分支同构)
+    private AuthUrlResult generateMockAuthUrl(String returnPath) {
+        String authToken = IdUtil.fastSimpleUUID();
+        String queryCode = RandomUtil.randomString(10);
+        AuthSession session = new AuthSession()
+                .setSource(AuthSourceEnum.PLATFORM_ALIPAY.getCode())
+                .setQueryCode(queryCode)
+                .setReturnPath(returnPath)
+                .setScene(AuthScene.PLATFORM.getCode());
+        authSessionStore.saveSession(authToken, session);
+        String redirectUri = AuthRedirectUri.ALIPAY.buildRedirectUri(platformUrlConfigService);
+        String authUrl = mockAuthSimClient.buildAliAuthPageUrl(authToken, redirectUri);
+        authSessionStore.saveWaitingResult(queryCode);
+        return new AuthUrlResult().setAuthUrl(authUrl).setQueryCode(queryCode).setAuthToken(authToken);
+    }
+
     /// 通过 authCode 换 userId/openId(平台级配置)
     ///
     /// 统一映射: 支付链路按 openId 取值, 同时回填 userId; 结果落库供 queryCode 轮询。
+    /// `mockcode_` 前缀 code 为 mock 子应用拟真授权页签发, 走 mock exchange 换 userId。
     @Override
     public AuthResult auth(AuthCodeParam param, AuthSession session) {
+        // mock 拟真授权码: 不加载平台配置, 经 mock 子应用 exchange 换 userId(openId 同步回填)
+        if (MockAuthSimClient.isMockAuthCode(param.getAuthCode())) {
+            MockAuthSimClient.ExchangeData data = mockAuthSimClient.exchangeAli(param.getAuthCode());
+            String mockUserId = StrUtil.blankToDefault(data.getUserId(), data.getOpenId());
+            if (StrUtil.isBlank(mockUserId)) {
+                throw new BizInfoException(CommonErrorCode.SYSTEM_ERROR, "error.alipay.authFailed", "userId is blank");
+            }
+            AuthResult mockResult = new AuthResult()
+                    .setOpenId(mockUserId)
+                    .setUserId(mockUserId)
+                    .setAccessToken(data.getAccessToken())
+                    .setStatus(ChannelAuthStatusEnum.SUCCESS.getCode());
+            fillReturnPath(mockResult, session);
+            authSessionStore.writeResultByQueryCode(param.getQueryCode(), session, mockResult);
+            return mockResult;
+        }
         AlipayAuthConfig config = loadConfigOrThrow();
         AlipayAuthResult alipayResult = alipayAuthCapability.getUserId(config, param.getAuthCode());
         String userId = StrUtil.blankToDefault(alipayResult.getUserId(), alipayResult.getOpenId());

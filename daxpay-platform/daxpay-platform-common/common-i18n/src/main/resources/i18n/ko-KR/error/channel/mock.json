@@ -18,5 +18,7 @@
   "isvNoExists": "모의 서비스 제공자 번호가 이미 존재합니다: {0}",
   "isvNoRequired": "모의 서비스 제공자 번호는 비워둘 수 없습니다",
   "isvPayDisabled": "모의 서비스 제공자[{0}]의 결제가 비활성화되어 새 결제를 시작할 수 없습니다",
-  "globalCredentialNotConfigured": "모의 채널 액세스 키가 구성되지 않았습니다. 먼저 구성을 완료하세요"
+  "globalCredentialNotConfigured": "모의 채널 액세스 키가 구성되지 않았습니다. 먼저 구성을 완료하세요",
+  "authSimExchangeFailed": "모의 인증 시뮬레이션으로 사용자 식별자 교환에 실패했습니다: {0}",
+  "authSimCallFailed": "모의 인증 시뮬레이션 서비스 호출에 실패했습니다: {0}"
 }

@@ -18,5 +18,7 @@
   "isvNoExists": "Nomor penyedia layanan simulasi sudah ada: {0}",
   "isvNoRequired": "Nomor penyedia layanan simulasi tidak boleh kosong",
   "isvPayDisabled": "Penyedia layanan simulasi [{0}] telah menutup pembayaran, tidak dapat memulai pembayaran baru",
-  "globalCredentialNotConfigured": "Kunci akses saluran simulasi belum dikonfigurasi, silakan selesaikan konfigurasi di sisi operasi terlebih dahulu"
+  "globalCredentialNotConfigured": "Kunci akses saluran simulasi belum dikonfigurasi, silakan selesaikan konfigurasi di sisi operasi terlebih dahulu",
+  "authSimExchangeFailed": "Gagal menukar identitas pengguna melalui simulasi autentikasi mock: {0}",
+  "authSimCallFailed": "Gagal memanggil layanan simulasi autentikasi mock: {0}"
 }

@@ -22,6 +22,14 @@ public class DaxpayChannelProperties {
     /// 子应用3(国际支付通道, Stripe)
     private ChannelApp three = new ChannelApp();
 
+    /// mock 模拟通道子应用(独立仓 daxpay-mock-channel, 默认 baseUrl 指向 10400)
+    private ChannelApp mock = new ChannelApp().setBaseUrl("http://127.0.0.1:10400");
+
+    /// mock 授权模拟开关: 开启后支付网关的微信/支付宝 OAuth 授权链接指向 mock 子应用拟真授权页,
+    /// `mockcode_` 前缀授权码经 mock 子应用明文 exchange 端点换用户标识, 不再调用真实微信/支付宝接口。
+    /// 仅 DEV 演示联调使用, 生产环境严禁开启
+    private boolean mockAuthSimEnabled = false;
+
     /// # 子应用连接配置
     @Data
     @Accessors(chain = true)

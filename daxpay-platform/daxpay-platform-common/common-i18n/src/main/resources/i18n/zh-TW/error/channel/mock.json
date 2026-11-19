@@ -18,5 +18,7 @@
   "isvNoExists": "模擬服務商編號已存在: {0}",
   "isvNoRequired": "模擬服務商編號不能為空",
   "isvPayDisabled": "模擬服務商[{0}]已關閉支付, 無法發起新支付",
-  "globalCredentialNotConfigured": "模擬通道接入密鑰未配置, 請先在運營端完成配置"
+  "globalCredentialNotConfigured": "模擬通道接入密鑰未配置, 請先在運營端完成配置",
+  "authSimExchangeFailed": "mock 授權模擬換取用戶標識失敗: {0}",
+  "authSimCallFailed": "mock 授權模擬服務呼叫失敗: {0}"
 }
