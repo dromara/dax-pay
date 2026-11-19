@@ -1715,7 +1715,7 @@ export function buildAbnormalOrders(gen, ctx, tx) {
  *   published×4（is_top normal + important 升级通告 + 普通 + 已过期「管理端可见/用户端不可见」）+ draft + offline；
  *   用户端可见条件 = published 且 effective_time<=now 且（expire_time 为空或 >now）
  *   （NotifyNoticeMapper#listVisibleSummaries / #countVisibleUnread 同一判定）。
- * 已读记录按三账号铺对比：bootx 全读（含 1 条 is_ignored 演示「忽略后铃铛不展示」）/
+ * 已读记录按三账号铺对比：bootx 全读（2026-11-17 忽略功能下线，演示口径同步去掉忽略样本）/
  *   admin 留 1 条未读 / csqysh 仅读置顶 1 条、留 2 条未读撑角标。
  * 个人消息 source 为预留字符串字段（NotifyMessage 无枚举，写 system/trade 两档）；
  * link 是内部路由（通知组件 navigateTo：http(s) 外链或站内 path），指向异常单 /trade/abnormal-order、
@@ -1777,12 +1777,12 @@ export function buildNotices(gen, ctx) {
 
   // ===== 已读记录 6 条：(user_id, notice_id) 唯一（uk_notify_notice_read）=====
   const READ_PLAN = [
-    { user: bootxUserId, notice: noticeTop, read: ago('29 day'), ignored: false },
-    { user: bootxUserId, notice: noticeImportant, read: ago('6 day'), ignored: false },
-    { user: bootxUserId, notice: noticeNormal, read: ago('1 day'), ignored: true }, // 忽略：视同已读且铃铛不展示
-    { user: adminUserId, notice: noticeTop, read: ago('25 day'), ignored: false },
-    { user: adminUserId, notice: noticeNormal, read: ago('30 hour'), ignored: false },
-    { user: merchantUserId, notice: noticeTop, read: ago('20 day'), ignored: false }, // csqysh 留 2 条未读撑角标
+    { user: bootxUserId, notice: noticeTop, read: ago('29 day') },
+    { user: bootxUserId, notice: noticeImportant, read: ago('6 day') },
+    { user: bootxUserId, notice: noticeNormal, read: ago('1 day') },
+    { user: adminUserId, notice: noticeTop, read: ago('25 day') },
+    { user: adminUserId, notice: noticeNormal, read: ago('30 hour') },
+    { user: merchantUserId, notice: noticeTop, read: ago('20 day') }, // csqysh 留 2 条未读撑角标
   ]
   for (const r of READ_PLAN) {
     gen.add('notify_notice_read', {
@@ -1790,7 +1790,6 @@ export function buildNotices(gen, ctx) {
       user_id: r.user,
       notice_id: r.notice.id,
       read_time: r.read,
-      is_ignored: r.ignored,
       creator: r.user,
       create_time: r.read,
     })
@@ -2711,7 +2710,7 @@ export function checkConsistency(gen) {
     const key = `${r.user_id}:${r.notice_id}`
     if (readKeySeen.has(key)) fails.push(`已读记录 (user,notice) 重复: ${key}`)
     readKeySeen.add(key)
-    if (r.is_ignored !== true && r.read_time == null) fails.push(`已读记录 ${key} 非忽略却缺 read_time`)
+    if (r.read_time == null) fails.push(`已读记录 ${key} 缺 read_time`)
   }
   // 商户账号（csqysh）至少 1 条未过期 published 公告未读（撑角标）
   const merchantUser = gen.all('iam_user_info').find((u) => u.client_code === 'merchant')

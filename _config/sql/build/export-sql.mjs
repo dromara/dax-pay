@@ -44,8 +44,10 @@ const devYml = join(repoDir, 'daxpay-start', 'src', 'main', 'resources', 'applic
 
 // 阶段 A 的硬口径（dev 库 2026-11-02 实测 170 张表 / 2506 条列注释;
 // 2026-11-06 异步通知配置下线删 mch_app_notify_config 后为 169 张;
-// 2026-11-09 mock 去多服务商删 mock_isv_credential 后为 168 张）
-const EXPECT_TABLE_COUNT = 168
+// 2026-11-09 mock 去多服务商删 mock_isv_credential 后为 168 张;
+// 2026-11-14 商户产品授权新增 mch_product_config 后为 169 张;
+// 2026-11-19 AI 助手新增 ai_chat_session / ai_chat_message 后为 171 张）
+const EXPECT_TABLE_COUNT = 171
 const MIN_COLUMN_COMMENTS = 2400
 
 // 演示菜单 id（Demos 6 条 {2,202,204,205,206,208}）：
@@ -691,6 +693,7 @@ for (const [t, expect] of [['iam_user_info', 1], ['iam_user_expand_info', 1], ['
   const got = seedCounts.get(t) ?? 0
   if (got !== expect) assertFails.push(`data.sql 的 ${t} 应有 ${expect} 行(仅 bootx id=1), 实际 ${got} 行`)
 }
+
 // 内置收银员角色(merchant_cashier)种子守卫: 精灵/商户端建号按内置角色设计,
 // 缺失会让角色下拉选不到「商户收银员」; data.sql 是 dev 库导出产物, 2026-11-06 重导时丢过一次
 if (!/^INSERT INTO public\.iam_role .*VALUES \(6, 'merchant_cashier', 'merchant', true,/m.test(seedSection.body)) {
@@ -704,7 +707,6 @@ const cashierRoleMenuRows = (menuSection.body.match(/^INSERT INTO public\.iam_ro
 if (cashierRoleMenuRows < 5) {
   assertFails.push(`merchant_cashier 菜单绑定仅 ${cashierRoleMenuRows} 条（应≥5）`)
 }
-
 
 // 表结构只允许出现在 table.sql：data 文件混入建表语句会在 table.sql 之后撞 already exists
 if (/^CREATE TABLE /m.test(pureSql)) assertFails.push('data.sql 混入建表语句（表结构应只在 table.sql）')

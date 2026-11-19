@@ -1,14 +1,14 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-11T06:56:26.647Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-19T14:59:52.980Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
--- 内容: [1] 表结构 168 张表（建表 / 主键 / 索引 / 注释）
+-- 内容: [1] 表结构 171 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
 -- 说明: 只建表不插数据；执行前库须为空，重复执行会主键冲突
 -- 警告: 构建产物，禁止手编；改表结构改 dev 库后重跑脚本
 -- ============================================================================
 
 -- ============================================================================
--- [1] 表结构（168 张表：建表 / 主键 / 索引 / 注释）
+-- [1] 表结构（171 张表：建表 / 主键 / 索引 / 注释）
 -- ============================================================================
 
 --
@@ -142,6 +142,193 @@ COMMENT ON COLUMN public.adapay_direct_key_config.version IS '版本号';
 --
 
 COMMENT ON COLUMN public.adapay_direct_key_config.deleted IS '删除标志';
+
+--
+-- Name: ai_chat_message; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_chat_message (
+    id bigint NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0,
+    deleted boolean DEFAULT false NOT NULL,
+    session_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    role character varying(16) NOT NULL,
+    content text NOT NULL,
+    reasoning text
+);
+
+--
+-- Name: TABLE ai_chat_message; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.ai_chat_message IS 'AI对话消息';
+
+--
+-- Name: COLUMN ai_chat_message.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.id IS '主键';
+
+--
+-- Name: COLUMN ai_chat_message.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.creator IS '创建者ID';
+
+--
+-- Name: COLUMN ai_chat_message.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.create_time IS '创建时间';
+
+--
+-- Name: COLUMN ai_chat_message.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.last_modifier IS '最后修改ID';
+
+--
+-- Name: COLUMN ai_chat_message.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN ai_chat_message.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.version IS '版本号';
+
+--
+-- Name: COLUMN ai_chat_message.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.deleted IS '删除标志';
+
+--
+-- Name: COLUMN ai_chat_message.session_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.session_id IS '会话ID';
+
+--
+-- Name: COLUMN ai_chat_message.user_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.user_id IS '用户ID';
+
+--
+-- Name: COLUMN ai_chat_message.role; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.role IS '消息角色';
+
+--
+-- Name: COLUMN ai_chat_message.content; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.content IS '消息内容';
+
+--
+-- Name: COLUMN ai_chat_message.reasoning; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_message.reasoning IS '思考过程';
+
+--
+-- Name: ai_chat_session; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_chat_session (
+    id bigint NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0,
+    deleted boolean DEFAULT false NOT NULL,
+    user_id bigint NOT NULL,
+    title character varying(100) NOT NULL,
+    message_count integer DEFAULT 0 NOT NULL,
+    last_message_time timestamp(6) with time zone
+);
+
+--
+-- Name: TABLE ai_chat_session; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.ai_chat_session IS 'AI对话会话';
+
+--
+-- Name: COLUMN ai_chat_session.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.id IS '主键';
+
+--
+-- Name: COLUMN ai_chat_session.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.creator IS '创建者ID';
+
+--
+-- Name: COLUMN ai_chat_session.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.create_time IS '创建时间';
+
+--
+-- Name: COLUMN ai_chat_session.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.last_modifier IS '最后修改ID';
+
+--
+-- Name: COLUMN ai_chat_session.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN ai_chat_session.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.version IS '版本号';
+
+--
+-- Name: COLUMN ai_chat_session.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.deleted IS '删除标志';
+
+--
+-- Name: COLUMN ai_chat_session.user_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.user_id IS '用户ID';
+
+--
+-- Name: COLUMN ai_chat_session.title; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.title IS '会话标题';
+
+--
+-- Name: COLUMN ai_chat_session.message_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.message_count IS '消息数量';
+
+--
+-- Name: COLUMN ai_chat_session.last_message_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.ai_chat_session.last_message_time IS '最后消息时间';
 
 --
 -- Name: alipay_direct_alloc_receiver; Type: TABLE; Schema: public; Owner: -
@@ -2429,11 +2616,6 @@ COMMENT ON COLUMN public.device_qr_code.deleted IS '逻辑删除标识';
 --
 
 COMMENT ON COLUMN public.device_qr_code.store_no IS '绑定门店号';
-
---
--- Name: COLUMN device_qr_code.allocation; Type: COMMENT; Schema: public; Owner: -
---
-
 
 --
 -- Name: device_terminal; Type: TABLE; Schema: public; Owner: -
@@ -9077,13 +9259,11 @@ CREATE TABLE public.mch_product_config (
     deleted boolean DEFAULT false NOT NULL
 );
 
-
 --
 -- Name: TABLE mch_product_config; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON TABLE public.mch_product_config IS '商户支付产品授权配置';
-
 
 --
 -- Name: COLUMN mch_product_config.id; Type: COMMENT; Schema: public; Owner: -
@@ -9091,13 +9271,11 @@ COMMENT ON TABLE public.mch_product_config IS '商户支付产品授权配置';
 
 COMMENT ON COLUMN public.mch_product_config.id IS '主键';
 
-
 --
 -- Name: COLUMN mch_product_config.mch_no; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.mch_product_config.mch_no IS '商户号';
-
 
 --
 -- Name: COLUMN mch_product_config.product; Type: COMMENT; Schema: public; Owner: -
@@ -9105,13 +9283,11 @@ COMMENT ON COLUMN public.mch_product_config.mch_no IS '商户号';
 
 COMMENT ON COLUMN public.mch_product_config.product IS '产品编码';
 
-
 --
 -- Name: COLUMN mch_product_config.channel; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.mch_product_config.channel IS '通道编码';
-
 
 --
 -- Name: COLUMN mch_product_config.enable; Type: COMMENT; Schema: public; Owner: -
@@ -9119,13 +9295,11 @@ COMMENT ON COLUMN public.mch_product_config.channel IS '通道编码';
 
 COMMENT ON COLUMN public.mch_product_config.enable IS '是否可用';
 
-
 --
 -- Name: COLUMN mch_product_config.creator; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.mch_product_config.creator IS '创建者ID';
-
 
 --
 -- Name: COLUMN mch_product_config.create_time; Type: COMMENT; Schema: public; Owner: -
@@ -9133,13 +9307,11 @@ COMMENT ON COLUMN public.mch_product_config.creator IS '创建者ID';
 
 COMMENT ON COLUMN public.mch_product_config.create_time IS '创建时间';
 
-
 --
 -- Name: COLUMN mch_product_config.last_modifier; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.mch_product_config.last_modifier IS '最后修改ID';
-
 
 --
 -- Name: COLUMN mch_product_config.last_modified_time; Type: COMMENT; Schema: public; Owner: -
@@ -9147,20 +9319,17 @@ COMMENT ON COLUMN public.mch_product_config.last_modifier IS '最后修改ID';
 
 COMMENT ON COLUMN public.mch_product_config.last_modified_time IS '最后修改时间';
 
-
 --
 -- Name: COLUMN mch_product_config.version; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.mch_product_config.version IS '版本号';
 
-
 --
 -- Name: COLUMN mch_product_config.deleted; Type: COMMENT; Schema: public; Owner: -
 --
 
 COMMENT ON COLUMN public.mch_product_config.deleted IS '删除标志';
-
 
 --
 -- Name: mch_store_info; Type: TABLE; Schema: public; Owner: -
@@ -10420,7 +10589,6 @@ CREATE TABLE public.notify_notice_read (
     user_id bigint NOT NULL,
     notice_id bigint NOT NULL,
     read_time timestamp(6) with time zone,
-    is_ignored boolean DEFAULT false NOT NULL,
     creator bigint,
     create_time timestamp(6) with time zone
 );
@@ -10454,12 +10622,6 @@ COMMENT ON COLUMN public.notify_notice_read.notice_id IS '公告ID';
 --
 
 COMMENT ON COLUMN public.notify_notice_read.read_time IS '阅读时间';
-
---
--- Name: COLUMN notify_notice_read.is_ignored; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.notify_notice_read.is_ignored IS '是否忽略';
 
 --
 -- Name: COLUMN notify_notice_read.creator; Type: COMMENT; Schema: public; Owner: -
@@ -19846,6 +20008,20 @@ ALTER TABLE ONLY public.adapay_direct_key_config
     ADD CONSTRAINT adapay_direct_key_config_pkey PRIMARY KEY (id);
 
 --
+-- Name: ai_chat_message ai_chat_message_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_chat_message
+    ADD CONSTRAINT ai_chat_message_pkey PRIMARY KEY (id);
+
+--
+-- Name: ai_chat_session ai_chat_session_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_chat_session
+    ADD CONSTRAINT ai_chat_session_pkey PRIMARY KEY (id);
+
+--
 -- Name: alipay_direct_app_capability alipay_direct_app_capability_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21036,6 +21212,30 @@ ALTER TABLE ONLY public.wx_platform_app
     ADD CONSTRAINT wx_platform_app_pkey PRIMARY KEY (id);
 
 --
+-- Name: idx_ai_chat_message_session; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ai_chat_message_session ON public.ai_chat_message USING btree (session_id, id) WHERE (deleted = false);
+
+--
+-- Name: INDEX idx_ai_chat_message_session; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_ai_chat_message_session IS '会话消息时序';
+
+--
+-- Name: idx_ai_chat_session_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ai_chat_session_user ON public.ai_chat_session USING btree (user_id, last_message_time DESC) WHERE (deleted = false);
+
+--
+-- Name: INDEX idx_ai_chat_session_user; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_ai_chat_session_user IS '用户会话列表排序';
+
+--
 -- Name: idx_alipay_transfer_config_channel; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21720,18 +21920,6 @@ CREATE INDEX idx_notify_mail_record_status ON public.notify_mail_record USING bt
 COMMENT ON INDEX public.idx_notify_mail_record_status IS '发送状态索引';
 
 --
--- Name: idx_notify_message_user; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_notify_message_user ON public.notify_message USING btree (user_id, deleted, is_read);
-
---
--- Name: INDEX idx_notify_message_user; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_notify_message_user IS '按用户查询站内信';
-
---
 -- Name: idx_notify_message_biz; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21766,6 +21954,18 @@ CREATE INDEX idx_notify_message_sender ON public.notify_message USING btree (sen
 --
 
 COMMENT ON INDEX public.idx_notify_message_sender IS '按发送人追溯已发消息';
+
+--
+-- Name: idx_notify_message_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notify_message_user ON public.notify_message USING btree (user_id, deleted, is_read);
+
+--
+-- Name: INDEX idx_notify_message_user; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_notify_message_user IS '按用户查询站内信';
 
 --
 -- Name: idx_notify_notice_audience_status; Type: INDEX; Schema: public; Owner: -
@@ -23615,7 +23815,6 @@ COMMENT ON INDEX public.uk_mch_notice_task_biz IS '通知任务幂等唯一';
 
 CREATE UNIQUE INDEX uk_mch_product_config ON public.mch_product_config USING btree (mch_no, channel, product) WHERE (deleted = false);
 
-
 --
 -- Name: INDEX uk_mch_product_config; Type: COMMENT; Schema: public; Owner: -
 --
@@ -23719,18 +23918,6 @@ CREATE UNIQUE INDEX uk_mock_pay_credential_cmchno ON public.mock_pay_credential 
 COMMENT ON INDEX public.uk_mock_pay_credential_cmchno IS '通道商户号唯一';
 
 --
--- Name: uk_notify_message_dedup; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_notify_message_dedup ON public.notify_message USING btree (dedup_key) WHERE ((deleted = false) AND (dedup_key IS NOT NULL));
-
---
--- Name: INDEX uk_notify_message_dedup; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_notify_message_dedup IS '同一事件同一收件人唯一';
-
---
 -- Name: uk_normal_order_mch_biz; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -23753,6 +23940,18 @@ CREATE UNIQUE INDEX uk_normal_order_order_no ON public.pay_normal_order USING bt
 --
 
 COMMENT ON INDEX public.uk_normal_order_order_no IS '普通订单号唯一';
+
+--
+-- Name: uk_notify_message_dedup; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_notify_message_dedup ON public.notify_message USING btree (dedup_key) WHERE ((deleted = false) AND (dedup_key IS NOT NULL));
+
+--
+-- Name: INDEX uk_notify_message_dedup; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_notify_message_dedup IS '同一事件同一收件人唯一';
 
 --
 -- Name: INDEX uk_notify_notice_read; Type: COMMENT; Schema: public; Owner: -
