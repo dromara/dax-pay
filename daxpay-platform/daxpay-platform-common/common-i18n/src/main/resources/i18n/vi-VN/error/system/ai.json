@@ -3,5 +3,6 @@
   "incomplete": "Cấu hình AI chưa đầy đủ. Vui lòng điền endpoint, khóa API và mô hình",
   "checkSuccess": "Kiểm tra kết nối mô hình AI thành công trong {0} ms",
   "checkFailed": "Kiểm tra kết nối mô hình AI thất bại: {0}",
-  "callFailed": "Gọi mô hình AI thất bại. Vui lòng kiểm tra cấu hình và mạng"
+  "callFailed": "Gọi mô hình AI thất bại. Vui lòng kiểm tra cấu hình và mạng",
+  "rateLimited": "Yêu cầu AI quá thường xuyên, vui lòng thử lại sau"
 }

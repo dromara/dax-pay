@@ -3,5 +3,6 @@
   "incomplete": "AI 配置不完整, 请填写服务端点、API Key 与模型",
   "checkSuccess": "AI 模型连通性检查通过, 耗时 {0} ms",
   "checkFailed": "AI 模型连通性检查失败: {0}",
-  "callFailed": "AI 模型调用失败, 请检查配置与网络"
+  "callFailed": "AI 模型调用失败, 请检查配置与网络",
+  "rateLimited": "AI 调用过于频繁, 请稍后再试"
 }

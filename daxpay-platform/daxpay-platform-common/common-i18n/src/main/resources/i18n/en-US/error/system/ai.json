@@ -3,5 +3,6 @@
   "incomplete": "AI configuration is incomplete. Please fill in the endpoint, API key and model",
   "checkSuccess": "AI model connectivity check passed in {0} ms",
   "checkFailed": "AI model connectivity check failed: {0}",
-  "callFailed": "AI model call failed. Please check the configuration and network"
+  "callFailed": "AI model call failed. Please check the configuration and network",
+  "rateLimited": "AI requests are too frequent, please try again later"
 }
