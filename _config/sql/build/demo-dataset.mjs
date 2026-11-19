@@ -2006,14 +2006,19 @@ export function buildSecurity(gen, ctx, tx) {
     config_type: 'website',
     config_name: '站点显示内容配置',
     config_data: json({
-      systemName: 'DaxPay 演示环境',
+      // 系统名只放品牌, 端后缀(管理端/商户端)由各端前端动态拼接
+      systemName: 'DaxPay',
+      // 公司/联系方式保持一眼假: 公司名带"演示公司"、电话 400 全 0、
+      // 邮箱用 RFC 2606 保留域名(不可投递, 且留空会回退到小程序关于页的真实客服邮箱)
       companyName: 'DaxPay 开源版演示公司',
       companyPhone: '400-000-0000',
-      companyEmail: 'demo@daxpay.cn',
-      companyWechat: 'daxpay-demo',
-      icpInfo: '京ICP备00000000号-1',
-      icpLink: 'https://beian.miit.gov.cn',
-      copyright: 'Copyright © 2026 DaxPay',
+      companyEmail: 'demo@example.com',
+      companyWechat: 'demo_wechat_0000',
+      // 备案信息必须一眼可辨为假: 不写成备案号形态, 链接留空避免跳转真实工信部查询系统
+      icpInfo: '示例ICP备案（演示数据）',
+      icpLink: '',
+      // 版权只存品牌名, "Copyright © {年份}" 前缀由各端模板拼接
+      copyright: 'DaxPay',
     }),
     description: '演示数据：站点显示内容（未配置 logo，避免无对象裂图）',
     enabled: true,
