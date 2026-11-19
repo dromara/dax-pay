@@ -16,8 +16,9 @@ import java.util.Objects;
 
 /// # 平台邮件服务配置检查器
 ///
-/// 检测已启用的邮件通道是否完成发件配置(服务器地址/账号/授权码)。
-/// 配置不存在或通道未启用(enabled=false)不告警——主动关闭邮件通道是合法终态, 避免误报。
+/// 检测邮件发件箱关键配置是否完整。配置不存在或 SMTP 服务器地址/账号/授权码任一为空时,
+/// 业务邮件与通知邮件均无法外发, 属基础能力未就绪, 与 OSS/MQTT 同口径按关键字段级判空告警。
+/// 不区分通道开关: 关闭仅表示暂停发送, 发件箱仍需先配置完整才能随时启用。
 @Component
 @Order(7)
 @RequiredArgsConstructor
@@ -35,12 +36,9 @@ public class PlatformMailChecker implements AdminConfigChecker {
         // 只读获取(无记录返回 null), 不触发懒创建写库
         PlatformMailConfig config = systemPlatformEncryptConfigService.getConfig(
                 EncryptPlatformConfigTypeEnum.MAIL, PlatformMailConfig.class);
-        // 通道未启用(含配置不存在)不告警
-        if (Objects.isNull(config) || !config.getEnabled()) {
-            return null;
-        }
-        // 已启用但发件三要素任一为空 => 告警
-        boolean unconfigured = StrUtil.isBlank(config.getHost())
+        // 配置不存在, 或发件服务器地址/账号/授权码任一为空 => 告警
+        boolean unconfigured = Objects.isNull(config)
+                || StrUtil.isBlank(config.getHost())
                 || StrUtil.isBlank(config.getUsername())
                 || StrUtil.isBlank(config.getPassword());
         if (unconfigured) {
