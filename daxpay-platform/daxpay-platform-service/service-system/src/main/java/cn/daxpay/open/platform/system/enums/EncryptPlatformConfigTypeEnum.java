@@ -27,7 +27,10 @@ public enum EncryptPlatformConfigTypeEnum implements I18nSupport {
     DOUYIN_H5_AUTH("douyin_h5_auth"),
 
     /// 邮件发件箱配置(SMTP 服务器与授权码, 含敏感信息加密存储)
-    MAIL("mail");
+    MAIL("mail"),
+
+    /// AI 模型配置(OpenAI 兼容端点与 API Key, 含敏感信息加密存储)
+    AI("ai");
 
     /// 编码
     private final String code;

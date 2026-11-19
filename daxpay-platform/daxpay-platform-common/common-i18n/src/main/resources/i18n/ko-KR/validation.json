@@ -995,6 +995,19 @@
     },
     "targetType": {
       "notBlank": "수신자 유형은 필수입니다"
+    },
+    "aiBaseUrl": {
+      "notBlank": "엔드포인트는 필수입니다",
+      "pattern": "엔드포인트는 http:// 또는 https:// 로 시작해야 합니다"
+    },
+    "aiModel": {
+      "notBlank": "모델 이름은 필수입니다"
+    },
+    "aiTemperature": {
+      "range": "온도는 0~2 사이여야 합니다"
+    },
+    "aiMessage": {
+      "notBlank": "메시지는 필수입니다"
     }
   }
 }

@@ -62,7 +62,22 @@
         <fesod.version>2.1.0-incubating</fesod.version>
         <!-- Artemis 客户端与运维面板 broker 镜像(2.57.0)对齐（Spring Boot 4.1.1 默认 2.53.0） -->
         <artemis.version>2.57.0</artemis.version>
+        <!-- Spring AI 2.0.x(官方声明支持 Spring Boot 4.0.x/4.1.x); 2.1.0 仍在 RC 不用 -->
+        <spring-ai.version>2.0.2</spring-ai.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Spring AI BOM: 统一管理 spring-ai-* 模块版本 -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <plugins>

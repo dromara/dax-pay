@@ -17,6 +17,7 @@
     <modules>
         <module>daxpay-plugin-easypay</module>
         <module>daxpay-plugin-risk</module>
+        <module>daxpay-plugin-ai</module>
     </modules>
 
     <dependencies>

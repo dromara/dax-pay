@@ -988,6 +988,19 @@
     },
     "targetType": {
       "notBlank": "ประเภทผู้รับห้ามว่าง"
+    },
+    "aiBaseUrl": {
+      "notBlank": "ต้องระบุ endpoint",
+      "pattern": "endpoint ต้องขึ้นต้นด้วย http:// หรือ https://"
+    },
+    "aiModel": {
+      "notBlank": "ต้องระบุชื่อโมเดล"
+    },
+    "aiTemperature": {
+      "range": "อุณหภูมิต้องอยู่ระหว่าง 0~2"
+    },
+    "aiMessage": {
+      "notBlank": "ต้องระบุข้อความ"
     }
   }
 }

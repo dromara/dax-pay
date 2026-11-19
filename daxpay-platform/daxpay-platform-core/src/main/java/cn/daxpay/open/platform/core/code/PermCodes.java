@@ -478,6 +478,12 @@ public interface PermCodes {
             /// 菜单编码
             String MENU = "system:sensitive-word-hit";
         }
+
+        /// AI 配置 menuCode=system:ai-config
+        interface AiConfig {
+            /// 菜单编码
+            String MENU = "system:ai-config";
+        }
     }
 
     /// 开发调试
@@ -537,6 +543,12 @@ public interface PermCodes {
         interface EasyPayRefund {
             /// 菜单编码
             String MENU = "plugin:easypay-refund";
+        }
+
+        /// AI 助手 menuCode=plugin:ai
+        interface Ai {
+            /// 菜单编码
+            String MENU = "plugin:ai";
         }
     }
 }

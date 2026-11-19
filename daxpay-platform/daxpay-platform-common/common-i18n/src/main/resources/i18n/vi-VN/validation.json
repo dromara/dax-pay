@@ -988,6 +988,19 @@
     },
     "targetType": {
       "notBlank": "Loại người nhận không được để trống"
+    },
+    "aiBaseUrl": {
+      "notBlank": "Endpoint không được để trống",
+      "pattern": "Endpoint phải bắt đầu bằng http:// hoặc https://"
+    },
+    "aiModel": {
+      "notBlank": "Tên mô hình không được để trống"
+    },
+    "aiTemperature": {
+      "range": "Nhiệt độ phải trong khoảng 0~2"
+    },
+    "aiMessage": {
+      "notBlank": "Nội dung tin nhắn không được để trống"
     }
   }
 }

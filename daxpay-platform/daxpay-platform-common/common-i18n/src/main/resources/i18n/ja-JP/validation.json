@@ -995,6 +995,19 @@
     },
     "targetType": {
       "notBlank": "受信者タイプは必須です"
+    },
+    "aiBaseUrl": {
+      "notBlank": "エンドポイントは必須です",
+      "pattern": "エンドポイントは http:// または https:// で始まる必要があります"
+    },
+    "aiModel": {
+      "notBlank": "モデル名は必須です"
+    },
+    "aiTemperature": {
+      "range": "温度は 0〜2 の範囲で指定してください"
+    },
+    "aiMessage": {
+      "notBlank": "メッセージは必須です"
     }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "notConfigured": "Model AI belum dikonfigurasi. Silakan isi di Pengaturan Sistem - Konfigurasi Platform - Konfigurasi AI",
+  "incomplete": "Konfigurasi AI tidak lengkap. Silakan isi endpoint, kunci API, dan model",
+  "checkSuccess": "Pemeriksaan konektivitas model AI berhasil dalam {0} ms",
+  "checkFailed": "Pemeriksaan konektivitas model AI gagal: {0}",
+  "callFailed": "Panggilan model AI gagal. Periksa konfigurasi dan jaringan"
+}

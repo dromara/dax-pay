@@ -995,6 +995,19 @@
     },
     "targetType": {
       "notBlank": "Recipient type cannot be empty"
+    },
+    "aiBaseUrl": {
+      "notBlank": "Endpoint is required",
+      "pattern": "Endpoint must start with http:// or https://"
+    },
+    "aiModel": {
+      "notBlank": "Model name is required"
+    },
+    "aiTemperature": {
+      "range": "Temperature must be between 0 and 2"
+    },
+    "aiMessage": {
+      "notBlank": "Message is required"
     }
   }
 }

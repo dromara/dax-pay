@@ -103,6 +103,16 @@
             <artifactId>common-config</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- Spring AI OpenAI 兼容客户端(AI 配置连通性检查与模型动态构建, 版本由根 pom spring-ai-bom 管理) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+        </dependency>
+        <!-- Spring AI 对话客户端(ChatClient 编排层, 独立模块不在 openai 传递依赖内) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-client-chat</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

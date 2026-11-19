@@ -995,6 +995,19 @@
     },
     "targetType": {
       "notBlank": "收件人類型不可為空"
+    },
+    "aiBaseUrl": {
+      "notBlank": "服務端點不可為空",
+      "pattern": "服務端點須以 http:// 或 https:// 開頭"
+    },
+    "aiModel": {
+      "notBlank": "模型名稱不可為空"
+    },
+    "aiTemperature": {
+      "range": "採樣溫度須在 0~2 之間"
+    },
+    "aiMessage": {
+      "notBlank": "訊息內容不可為空"
     }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "notConfigured": "AI 模型未設定, 請前往 系統設定 - 平台設定 - AI 設定 填寫",
+  "incomplete": "AI 設定不完整, 請填寫服務端點、API Key 與模型",
+  "checkSuccess": "AI 模型連線檢查通過, 耗時 {0} ms",
+  "checkFailed": "AI 模型連線檢查失敗: {0}",
+  "callFailed": "AI 模型呼叫失敗, 請檢查設定與網絡"
+}

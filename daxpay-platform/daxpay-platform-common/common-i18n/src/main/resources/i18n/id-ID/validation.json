@@ -988,6 +988,19 @@
     },
     "targetType": {
       "notBlank": "Jenis penerima tidak boleh kosong"
+    },
+    "aiBaseUrl": {
+      "notBlank": "Endpoint wajib diisi",
+      "pattern": "Endpoint harus diawali dengan http:// atau https://"
+    },
+    "aiModel": {
+      "notBlank": "Nama model wajib diisi"
+    },
+    "aiTemperature": {
+      "range": "Suhu harus antara 0 dan 2"
+    },
+    "aiMessage": {
+      "notBlank": "Pesan wajib diisi"
     }
   }
 }

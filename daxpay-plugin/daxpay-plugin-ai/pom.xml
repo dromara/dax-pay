@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>cn.daxpay.open</groupId>
+        <artifactId>daxpay-plugin</artifactId>
+        <version>4.0.0-beta11</version>
+    </parent>
+    <artifactId>daxpay-plugin-ai</artifactId>
+    <packaging>jar</packaging>
+    <description>AI 助手插件（Spring AI 接入 + 只读查询工具 + 流式对话）</description>
+
+    <dependencies>
+        <!-- 运营端交易统计服务（AI 工具的今日交易概览数据源） -->
+        <dependency>
+            <groupId>cn.daxpay.open</groupId>
+            <artifactId>daxpay-payment-admin</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- Spring AI OpenAI 兼容客户端（版本由根 pom 的 spring-ai-bom 管理） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+        </dependency>
+
+        <!-- 测试包 -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

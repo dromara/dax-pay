@@ -3,5 +3,6 @@
   "alipay_auth": "Cấu hình xác thực nền tảng mở Alipay",
   "wechat_mp_auth": "Cấu hình xác thực tài khoản chính thức WeChat H5",
   "douyin_h5_auth": "Cấu hình xác thực ứng dụng H5 trên nền tảng mở Douyin",
-  "mail": "Cấu hình người gửi email"
+  "mail": "Cấu hình người gửi email",
+  "ai": "Cấu hình mô hình AI"
 }
