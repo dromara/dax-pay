@@ -1,8 +1,13 @@
 {
+  "disabled": "AI 助手已关闭, 请前往 系统设置 - 平台配置 - AI 配置 启用",
   "notConfigured": "AI 模型未配置, 请前往 系统设置 - 平台配置 - AI 配置 填写",
   "incomplete": "AI 配置不完整, 请填写服务端点、API Key 与模型",
   "checkSuccess": "AI 模型连通性检查通过, 耗时 {0} ms",
   "checkFailed": "AI 模型连通性检查失败: {0}",
   "callFailed": "AI 模型调用失败, 请检查配置与网络",
-  "rateLimited": "AI 调用过于频繁, 请稍后再试"
+  "rateLimited": "AI 调用过于频繁, 请稍后再试",
+  "sessionNotFound": "AI 会话不存在或无权访问",
+  "noMessageToRegenerate": "当前会话暂无可重新生成的用户消息",
+  "extraBodyInvalid": "AI 配置额外请求参数必须是合法的 JSON 对象",
+  "extraBodyReserved": "AI 配置额外请求参数不得覆盖协议字段: {0}"
 }

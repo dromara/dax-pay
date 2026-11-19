@@ -12,6 +12,10 @@ import lombok.experimental.Accessors;
 @Schema(title = "AI 对话参数")
 public class AiChatParam {
 
+    /// 会话ID(为空时自动创建新会话)
+    @Schema(description = "会话ID, 为空时自动创建新会话")
+    private Long sessionId;
+
     /// 用户消息
     @NotBlank(message = "{validation.field.aiMessage.notBlank}")
     @Schema(description = "用户消息")

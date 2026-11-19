@@ -1008,6 +1008,37 @@
     },
     "aiMessage": {
       "notBlank": "消息内容不可为空"
+    },
+    "aiSessionId": {
+      "notNull": "会话ID不可为空"
+    },
+    "aiSessionTitle": {
+      "notBlank": "会话标题不可为空",
+      "size": "会话标题长度不能超过100位"
+    },
+    "aiTopP": {
+      "range": "核采样 top_p 须在 0~1 之间"
+    },
+    "aiMaxTokens": {
+      "range": "最大输出长度须在 1~32768 之间"
+    },
+    "aiFrequencyPenalty": {
+      "range": "频率惩罚须在 -2~2 之间"
+    },
+    "aiPresencePenalty": {
+      "range": "存在惩罚须在 -2~2 之间"
+    },
+    "aiTimeoutMs": {
+      "range": "请求超时须在 5000~300000 毫秒之间"
+    },
+    "aiMaxRetries": {
+      "range": "重试次数须在 0~5 之间"
+    },
+    "aiReasoningEffort": {
+      "pattern": "推理强度仅支持 minimal/low/medium/high"
+    },
+    "aiExtraBody": {
+      "size": "额外请求参数长度不能超过 2000 位"
     }
   }
 }

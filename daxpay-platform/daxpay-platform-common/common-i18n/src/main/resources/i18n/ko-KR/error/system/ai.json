@@ -1,8 +1,13 @@
 {
+  "disabled": "AI 어시스턴트가 비활성화되었습니다. 시스템 설정 - 플랫폼 설정 - AI 설정에서 활성화하세요",
   "notConfigured": "AI 모델이 설정되지 않았습니다. 시스템 설정 - 플랫폼 설정 - AI 설정에서 입력하세요",
   "incomplete": "AI 설정이 불완전합니다. 엔드포인트, API 키, 모델을 입력하세요",
   "checkSuccess": "AI 모델 연결 확인 통과 ({0} ms)",
   "checkFailed": "AI 모델 연결 확인 실패: {0}",
   "callFailed": "AI 모델 호출에 실패했습니다. 설정과 네트워크를 확인하세요",
-  "rateLimited": "AI 호출이 너무 빈번합니다. 잠시 후 다시 시도해 주세요"
+  "rateLimited": "AI 호출이 너무 빈번합니다. 잠시 후 다시 시도해 주세요",
+  "sessionNotFound": "AI 세션이 존재하지 않거나 액세스 권한이 없습니다",
+  "noMessageToRegenerate": "이 세션에는 다시 생성할 사용자 메시지가 없습니다",
+  "extraBodyInvalid": "AI 설정의 추가 요청 파라미터는 유효한 JSON 객체여야 합니다",
+  "extraBodyReserved": "AI 설정의 추가 요청 파라미터로 프로토콜 필드를 덮어쓸 수 없습니다: {0}"
 }

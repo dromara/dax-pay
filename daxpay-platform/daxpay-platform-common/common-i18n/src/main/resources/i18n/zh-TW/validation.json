@@ -1008,6 +1008,37 @@
     },
     "aiMessage": {
       "notBlank": "訊息內容不可為空"
+    },
+    "aiSessionId": {
+      "notNull": "會話ID不可為空"
+    },
+    "aiSessionTitle": {
+      "notBlank": "會話標題不可為空",
+      "size": "會話標題長度不能超過100位"
+    },
+    "aiTopP": {
+      "range": "核採樣 top_p 須在 0~1 之間"
+    },
+    "aiMaxTokens": {
+      "range": "最大輸出長度須在 1~32768 之間"
+    },
+    "aiFrequencyPenalty": {
+      "range": "頻率懲罰須在 -2~2 之間"
+    },
+    "aiPresencePenalty": {
+      "range": "存在懲罰須在 -2~2 之間"
+    },
+    "aiTimeoutMs": {
+      "range": "請求逾時須在 5000~300000 毫秒之間"
+    },
+    "aiMaxRetries": {
+      "range": "重試次數須在 0~5 之間"
+    },
+    "aiReasoningEffort": {
+      "pattern": "推理強度僅支援 minimal/low/medium/high"
+    },
+    "aiExtraBody": {
+      "size": "額外請求參數長度不能超過 2000 位"
     }
   }
 }

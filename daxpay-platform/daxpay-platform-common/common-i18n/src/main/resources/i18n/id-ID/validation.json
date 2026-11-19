@@ -1001,6 +1001,37 @@
     },
     "aiMessage": {
       "notBlank": "Pesan wajib diisi"
+    },
+    "aiSessionId": {
+      "notNull": "ID sesi wajib diisi"
+    },
+    "aiSessionTitle": {
+      "notBlank": "Judul sesi wajib diisi",
+      "size": "Judul sesi tidak boleh melebihi 100 karakter"
+    },
+    "aiTopP": {
+      "range": "Top P harus antara 0 dan 1"
+    },
+    "aiMaxTokens": {
+      "range": "Max token harus antara 1 dan 32768"
+    },
+    "aiFrequencyPenalty": {
+      "range": "Penalti frekuensi harus antara -2 dan 2"
+    },
+    "aiPresencePenalty": {
+      "range": "Penalti kehadiran harus antara -2 dan 2"
+    },
+    "aiTimeoutMs": {
+      "range": "Batas waktu harus antara 5000 dan 300000 ms"
+    },
+    "aiMaxRetries": {
+      "range": "Jumlah percobaan ulang harus antara 0 dan 5"
+    },
+    "aiReasoningEffort": {
+      "pattern": "Intensitas penalaran harus salah satu dari minimal/low/medium/high"
+    },
+    "aiExtraBody": {
+      "size": "Parameter permintaan tambahan tidak boleh melebihi 2000 karakter"
     }
   }
 }

@@ -30,6 +30,10 @@ public class AiModelFactory {
     /// 获取对话客户端(配置变化时自动重建)
     public ChatClient getChatClient() {
         PlatformAiConfig config = platformAiConfigService.getAiConfig();
+        if (!platformAiConfigService.isEnabled(config)) {
+            // AI 助手已关闭: 请前往 系统配置 - AI 配置 启用
+            throw new BizException("error.system.ai.disabled");
+        }
         if (StrUtil.isBlank(config.getApiKey())) {
             // 通用: AI 模型未配置, 请前往 系统配置 - AI 配置 填写
             throw new BizException("error.system.ai.notConfigured");
@@ -51,13 +55,21 @@ public class AiModelFactory {
         }
     }
 
-    /// 配置签名(端点/密钥/模型/温度)
+    /// 配置签名(连接/生成/推理参数任一变化都需重建客户端)
     private String signature(PlatformAiConfig config) {
         return String.join("|",
                 StrUtil.nullToEmpty(config.getBaseUrl()),
                 StrUtil.nullToEmpty(config.getApiKey()),
                 StrUtil.nullToEmpty(config.getModel()),
-                String.valueOf(config.getTemperature()));
+                String.valueOf(config.getTemperature()),
+                String.valueOf(config.getTopP()),
+                String.valueOf(config.getMaxTokens()),
+                String.valueOf(config.getFrequencyPenalty()),
+                String.valueOf(config.getPresencePenalty()),
+                String.valueOf(config.getTimeoutMs()),
+                String.valueOf(config.getMaxRetries()),
+                StrUtil.nullToEmpty(config.getReasoningEffort()),
+                StrUtil.nullToEmpty(config.getExtraBody()));
     }
 
     /// 带签名的客户端缓存

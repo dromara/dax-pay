@@ -1008,6 +1008,37 @@
     },
     "aiMessage": {
       "notBlank": "Message is required"
+    },
+    "aiSessionId": {
+      "notNull": "Session ID is required"
+    },
+    "aiSessionTitle": {
+      "notBlank": "Session title is required",
+      "size": "Session title must not exceed 100 characters"
+    },
+    "aiTopP": {
+      "range": "Top P must be between 0 and 1"
+    },
+    "aiMaxTokens": {
+      "range": "Max tokens must be between 1 and 32768"
+    },
+    "aiFrequencyPenalty": {
+      "range": "Frequency penalty must be between -2 and 2"
+    },
+    "aiPresencePenalty": {
+      "range": "Presence penalty must be between -2 and 2"
+    },
+    "aiTimeoutMs": {
+      "range": "Timeout must be between 5000 and 300000 ms"
+    },
+    "aiMaxRetries": {
+      "range": "Max retries must be between 0 and 5"
+    },
+    "aiReasoningEffort": {
+      "pattern": "Reasoning effort must be one of minimal/low/medium/high"
+    },
+    "aiExtraBody": {
+      "size": "Extra request parameters must not exceed 2000 characters"
     }
   }
 }

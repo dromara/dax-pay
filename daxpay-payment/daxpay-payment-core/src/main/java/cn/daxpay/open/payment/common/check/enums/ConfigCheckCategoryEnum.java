@@ -30,6 +30,8 @@ public enum ConfigCheckCategoryEnum {
     PLATFORM_WECHAT_MP("platformWechatMp"),
     /// 收银台小程序应用
     PLATFORM_MOBILE_APP("platformMobileApp"),
+    /// 平台 AI 助手(可选能力, 仅显式启用且配置不完整时告警)
+    PLATFORM_AI("platformAi"),
 
     // ===== 商户端配置 =====
     /// 商户应用

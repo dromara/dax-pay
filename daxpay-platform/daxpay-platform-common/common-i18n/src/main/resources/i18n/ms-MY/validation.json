@@ -1001,6 +1001,37 @@
     },
     "aiMessage": {
       "notBlank": "Mesej diperlukan"
+    },
+    "aiSessionId": {
+      "notNull": "ID sesi diperlukan"
+    },
+    "aiSessionTitle": {
+      "notBlank": "Tajuk sesi diperlukan",
+      "size": "Tajuk sesi tidak boleh melebihi 100 aksara"
+    },
+    "aiTopP": {
+      "range": "Top P mesti antara 0 hingga 1"
+    },
+    "aiMaxTokens": {
+      "range": "Token output maksimum mesti antara 1 hingga 32768"
+    },
+    "aiFrequencyPenalty": {
+      "range": "Penalti kekerapan mesti antara -2 hingga 2"
+    },
+    "aiPresencePenalty": {
+      "range": "Penalti kehadiran mesti antara -2 hingga 2"
+    },
+    "aiTimeoutMs": {
+      "range": "Tamat masa mesti antara 5000 hingga 300000 ms"
+    },
+    "aiMaxRetries": {
+      "range": "Bilangan cubaan semula mesti antara 0 hingga 5"
+    },
+    "aiReasoningEffort": {
+      "pattern": "Keamatan penaakulan mesti salah satu daripada minimal/low/medium/high"
+    },
+    "aiExtraBody": {
+      "size": "Parameter permintaan tambahan tidak boleh melebihi 2000 aksara"
     }
   }
 }

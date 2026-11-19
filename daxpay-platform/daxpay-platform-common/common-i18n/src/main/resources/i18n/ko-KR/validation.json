@@ -1008,6 +1008,37 @@
     },
     "aiMessage": {
       "notBlank": "메시지는 필수입니다"
+    },
+    "aiSessionId": {
+      "notNull": "세션 ID는 필수입니다"
+    },
+    "aiSessionTitle": {
+      "notBlank": "세션 제목은 필수입니다",
+      "size": "세션 제목은 100자를 초과할 수 없습니다"
+    },
+    "aiTopP": {
+      "range": "Top P는 0~1 사이여야 합니다"
+    },
+    "aiMaxTokens": {
+      "range": "최대 출력 토큰 수는 1~32768 사이여야 합니다"
+    },
+    "aiFrequencyPenalty": {
+      "range": "빈도 페널티는 -2~2 사이여야 합니다"
+    },
+    "aiPresencePenalty": {
+      "range": "존재 페널티는 -2~2 사이여야 합니다"
+    },
+    "aiTimeoutMs": {
+      "range": "타임아웃은 5000~300000밀리초 사이여야 합니다"
+    },
+    "aiMaxRetries": {
+      "range": "재시도 횟수는 0~5 사이여야 합니다"
+    },
+    "aiReasoningEffort": {
+      "pattern": "추론 강도는 minimal/low/medium/high 중 하나여야 합니다"
+    },
+    "aiExtraBody": {
+      "size": "추가 요청 파라미터는 2000자를 초과할 수 없습니다"
     }
   }
 }

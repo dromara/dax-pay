@@ -1008,6 +1008,37 @@
     },
     "aiMessage": {
       "notBlank": "メッセージは必須です"
+    },
+    "aiSessionId": {
+      "notNull": "セッションIDは必須です"
+    },
+    "aiSessionTitle": {
+      "notBlank": "セッションタイトルは必須です",
+      "size": "セッションタイトルは100文字以内で入力してください"
+    },
+    "aiTopP": {
+      "range": "Top P は 0～1 の範囲で入力してください"
+    },
+    "aiMaxTokens": {
+      "range": "最大出力トークン数は 1～32768 の範囲で入力してください"
+    },
+    "aiFrequencyPenalty": {
+      "range": "頻度ペナルティは -2～2 の範囲で入力してください"
+    },
+    "aiPresencePenalty": {
+      "range": "存在ペナルティは -2～2 の範囲で入力してください"
+    },
+    "aiTimeoutMs": {
+      "range": "タイムアウトは 5000～300000 ミリ秒の範囲で入力してください"
+    },
+    "aiMaxRetries": {
+      "range": "再試行回数は 0～5 の範囲で入力してください"
+    },
+    "aiReasoningEffort": {
+      "pattern": "推論強度は minimal/low/medium/high のいずれかを指定してください"
+    },
+    "aiExtraBody": {
+      "size": "追加リクエストパラメータは 2000 文字以内で入力してください"
     }
   }
 }

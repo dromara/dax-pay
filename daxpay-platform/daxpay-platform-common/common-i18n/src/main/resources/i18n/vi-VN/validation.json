@@ -1001,6 +1001,37 @@
     },
     "aiMessage": {
       "notBlank": "Nội dung tin nhắn không được để trống"
+    },
+    "aiSessionId": {
+      "notNull": "ID phiên không được để trống"
+    },
+    "aiSessionTitle": {
+      "notBlank": "Tiêu đề phiên không được để trống",
+      "size": "Tiêu đề phiên không được vượt quá 100 ký tự"
+    },
+    "aiTopP": {
+      "range": "Top P phải nằm trong khoảng 0~1"
+    },
+    "aiMaxTokens": {
+      "range": "Số token đầu ra tối đa phải nằm trong khoảng 1~32768"
+    },
+    "aiFrequencyPenalty": {
+      "range": "Hình phạt tần suất phải nằm trong khoảng -2~2"
+    },
+    "aiPresencePenalty": {
+      "range": "Hình phạt hiện diện phải nằm trong khoảng -2~2"
+    },
+    "aiTimeoutMs": {
+      "range": "Thời gian chờ phải nằm trong khoảng 5000~300000 ms"
+    },
+    "aiMaxRetries": {
+      "range": "Số lần thử lại phải nằm trong khoảng 0~5"
+    },
+    "aiReasoningEffort": {
+      "pattern": "Mức độ suy luận phải là một trong minimal/low/medium/high"
+    },
+    "aiExtraBody": {
+      "size": "Tham số yêu cầu bổ sung không được vượt quá 2000 ký tự"
     }
   }
 }

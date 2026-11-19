@@ -1,8 +1,13 @@
 {
+  "disabled": "Asisten AI dinonaktifkan. Aktifkan di Pengaturan Sistem - Konfigurasi Platform - Konfigurasi AI",
   "notConfigured": "Model AI belum dikonfigurasi. Silakan isi di Pengaturan Sistem - Konfigurasi Platform - Konfigurasi AI",
   "incomplete": "Konfigurasi AI tidak lengkap. Silakan isi endpoint, kunci API, dan model",
   "checkSuccess": "Pemeriksaan konektivitas model AI berhasil dalam {0} ms",
   "checkFailed": "Pemeriksaan konektivitas model AI gagal: {0}",
   "callFailed": "Panggilan model AI gagal. Periksa konfigurasi dan jaringan",
-  "rateLimited": "Permintaan AI terlalu sering, silakan coba lagi nanti"
+  "rateLimited": "Permintaan AI terlalu sering, silakan coba lagi nanti",
+  "sessionNotFound": "Sesi AI tidak ditemukan atau akses ditolak",
+  "noMessageToRegenerate": "Tidak ada pesan pengguna untuk dibuat ulang dalam sesi ini",
+  "extraBodyInvalid": "Parameter permintaan tambahan konfigurasi AI harus berupa objek JSON yang valid",
+  "extraBodyReserved": "Parameter permintaan tambahan konfigurasi AI tidak boleh menimpa bidang protokol: {0}"
 }

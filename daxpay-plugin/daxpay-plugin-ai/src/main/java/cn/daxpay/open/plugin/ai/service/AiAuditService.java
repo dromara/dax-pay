@@ -63,13 +63,14 @@ public class AiAuditService {
 
     /// 记录一次对话审计(同步/流式终止点调用)
     ///
-    /// @param context        请求线程采集的上下文
-    /// @param stream         是否流式端点
-    /// @param success        是否成功
-    /// @param errorMsg       失败时的错误摘要
-    /// @param responseLength 本次回答文本长度(流式为累计长度)
+    /// @param context         请求线程采集的上下文
+    /// @param stream          是否流式端点
+    /// @param success         是否成功
+    /// @param errorMsg        失败时的错误摘要
+    /// @param responseLength  本次回答正文长度(流式为累计长度)
+    /// @param reasoningLength 思考过程长度(未开启展示时为 0, 只记长度不记内容)
     public void record(AiAuditContext context, boolean stream, boolean success, String errorMsg,
-                       int responseLength) {
+                       int responseLength, int reasoningLength) {
         try {
             OperateLogParam param = new OperateLogParam()
                     .setTitle(LOG_TITLE)
@@ -91,7 +92,8 @@ public class AiAuditService {
                             "messageDigest", context.messageDigest())))
                     .setOperateReturn(JacksonUtil.toJson(Map.of(
                             "stream", stream,
-                            "responseLength", responseLength)));
+                            "responseLength", responseLength,
+                            "reasoningLength", reasoningLength)));
             operateLogService.add(param);
         } catch (Exception e) {
             // 审计写入失败不影响对话主流程
