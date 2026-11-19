@@ -13,9 +13,6 @@
   "amountType": "ประเภทจำนวนเงิน",
   "fixedAmount": "จำนวนเงินคงที่ (หยวน)",
   "status": "สถานะ",
-  "allocation": "การแบ่งเงิน",
-  "allocation.true": "ใช่",
-  "allocation.false": "ไม่",
   "remark": "หมายเหตุ",
   "createTime": "สร้างเมื่อ"
 }

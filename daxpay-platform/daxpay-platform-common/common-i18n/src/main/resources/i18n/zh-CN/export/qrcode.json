@@ -13,9 +13,6 @@
   "amountType": "金额类型",
   "fixedAmount": "固定金额(元)",
   "status": "状态",
-  "allocation": "是否分账",
-  "allocation.true": "是",
-  "allocation.false": "否",
   "remark": "备注",
   "createTime": "创建时间"
 }

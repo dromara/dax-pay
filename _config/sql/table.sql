@@ -2313,8 +2313,7 @@ CREATE TABLE public.device_qr_code (
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
-    store_no character varying(64),
-    allocation boolean DEFAULT false NOT NULL
+    store_no character varying(64)
 );
 
 --
@@ -2435,7 +2434,6 @@ COMMENT ON COLUMN public.device_qr_code.store_no IS '绑定门店号';
 -- Name: COLUMN device_qr_code.allocation; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.device_qr_code.allocation IS '是否分账码牌';
 
 --
 -- Name: device_terminal; Type: TABLE; Schema: public; Owner: -
@@ -8369,7 +8367,8 @@ CREATE TABLE public.mch_app_info (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    allocation boolean DEFAULT false NOT NULL
 );
 
 --
@@ -8449,6 +8448,12 @@ COMMENT ON COLUMN public.mch_app_info.version IS '版本号';
 --
 
 COMMENT ON COLUMN public.mch_app_info.deleted IS '逻辑删除';
+
+--
+-- Name: COLUMN mch_app_info.allocation; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mch_app_info.allocation IS '扫码付默认分账';
 
 --
 -- Name: mch_channel_merchant; Type: TABLE; Schema: public; Owner: -

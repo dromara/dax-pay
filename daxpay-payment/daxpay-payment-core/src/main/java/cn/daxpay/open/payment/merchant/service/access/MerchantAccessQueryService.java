@@ -66,6 +66,7 @@ public class MerchantAccessQueryService {
         return new MchAppInfoAccessInfo()
                 .setAppId(mchApp.getAppId())
                 .setMchNo(mchApp.getMchNo())
-                .setStatus(mchApp.getStatus());
+                .setStatus(mchApp.getStatus())
+                .setAllocation(mchApp.isAllocation());
     }
 }

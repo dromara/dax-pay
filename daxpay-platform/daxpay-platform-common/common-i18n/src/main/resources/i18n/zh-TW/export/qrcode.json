@@ -13,9 +13,6 @@
   "amountType": "金額類型",
   "fixedAmount": "固定金額(元)",
   "status": "狀態",
-  "allocation": "是否分帳",
-  "allocation.true": "是",
-  "allocation.false": "否",
   "remark": "備註",
   "createTime": "建立時間"
 }

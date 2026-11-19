@@ -178,8 +178,8 @@ public class CodePayAssistService {
         payParam.setSource(TradeSourceEnum.CASHIER_CODE.getCode());
         // 码牌编码: 内部字段, 落普通订单容器供来源审计/详情展示
         payParam.setQrCode(entity.getCode());
-        // 码牌分账开关: 透传分账标识(产品不支持分账时由下单链路降级普通收款, 不阻断支付)
-        payParam.setAllocation(entity.getAllocation());
+        // 应用默认分账开关: 透传分账标识(产品不支持分账时由下单链路降级普通收款, 不阻断支付)
+        payParam.setAllocation(mchApp.isAllocation());
         // 门店: 码牌显式 storeNo 优先; 空则由下单侧 resolve 默认门店, 仍注入 terminal 便于统一路径
         // 此处只传码牌上的显式值(可空), NormalPayAssistService 再 resolveStoreNo
         TerminalInfo terminal = new TerminalInfo();

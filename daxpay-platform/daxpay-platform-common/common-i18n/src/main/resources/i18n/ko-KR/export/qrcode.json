@@ -13,9 +13,6 @@
   "amountType": "금액 유형",
   "fixedAmount": "고정 금액(위안)",
   "status": "상태",
-  "allocation": "분할 정산 여부",
-  "allocation.true": "예",
-  "allocation.false": "아니요",
   "remark": "비고",
   "createTime": "생성 시간"
 }

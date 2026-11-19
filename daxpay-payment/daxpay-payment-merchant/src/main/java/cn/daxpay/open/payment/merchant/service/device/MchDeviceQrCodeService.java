@@ -115,7 +115,7 @@ public class MchDeviceQrCodeService {
     ///
     /// 勾选优先: ids 非空时只导勾选行, 忽略其余筛选条件; ids 为空沿用查询条件全量导出。
     /// 复用 [page] 的取数口径: 商户/应用/门店名称已由翻译服务回填;
-    /// 行转换做金额分→元、枚举与布尔词条翻译、时间按当前用户时区格式化。
+    /// 行转换做金额分→元、枚举翻译、时间按当前用户时区格式化。
     public void export(DeviceQrCodeQuery query, String ids, HttpServletResponse response) {
         ExcelUtils.exportPaged(MchDeviceQrCodeExportResult.class, "export.qrcode.fileName", response,
                 (pageNo, size) -> pageForExport(new PageParam(pageNo, size), query, ids),
@@ -173,7 +173,7 @@ public class MchDeviceQrCodeService {
         return records.stream().map(this::toExportRow).toList();
     }
 
-    /// 单行 → 导出行(固定金额分→元, 枚举/布尔翻译为词条文本, 时间按当前用户时区格式化)
+    /// 单行 → 导出行(固定金额分→元, 枚举翻译为词条文本, 时间按当前用户时区格式化)
     ///
     /// 商户端导出全为本人数据, 不输出商户号/商户名称/应用号/门店号(冗余), 只保留名称列。
     private MchDeviceQrCodeExportResult toExportRow(DeviceQrCodeResult source) {
@@ -187,7 +187,6 @@ public class MchDeviceQrCodeService {
                 .setAmountType(this.toEnumName(QrCodeAmountTypeEnum.values(), source.getAmountType()))
                 .setFixedAmount(this.toYuan(source.getFixedAmount()))
                 .setStatus(this.toEnumName(QrCodeStatusEnum.values(), source.getStatus()))
-                .setAllocation(this.toBoolText("export.qrcode.allocation", source.getAllocation()))
                 .setRemark(source.getRemark())
                 .setCreateTime(CommonExportConvertHelper.formatDateTime(source.getCreateTime()));
     }
@@ -203,14 +202,6 @@ public class MchDeviceQrCodeService {
             }
         }
         return "";
-    }
-
-    /// 布尔状态 → 国际化文本(空值输出空串, 词条形如 `export.qrcode.allocation.true`)
-    private String toBoolText(String keyPrefix, Boolean value) {
-        if (Objects.isNull(value)) {
-            return "";
-        }
-        return I18nUtil.get(keyPrefix + "." + value);
     }
 
     /// 固定金额分 → 元(码牌固定金额固定人民币, 非固定金额为空)
@@ -234,7 +225,7 @@ public class MchDeviceQrCodeService {
     public void update(DeviceQrCodeParam param) {
         DeviceQrCode entity = requireOwnedQrCode(param.getId());
         supportService.applyUpdate(entity, param.getName(), param.getAmountType(),
-                param.getFixedAmount(), param.getAllocation(), param.getRemark());
+                param.getFixedAmount(), param.getRemark());
     }
 
     /// 修改状态(启用/停用)

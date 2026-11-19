@@ -287,7 +287,6 @@ export function buildIdentity(gen) {
   })
 
   // ===== 码牌（9 张 = mini_app×6 + h5×3，随机/固定金额 × 启用/停用，≥2 批次；开源版 program_type 仅 h5/mini_app）=====
-  // 注意：不加 allocation=true 分账码牌（已定稿），全部 allocation=false
   const QR_IDS = [idCfg(18), idCfg(19), idCfg(20), idCfg(43), idCfg(44), idCfg(45), idCfg(46), idCfg(47), idCfg(48)]
   const QR_META = [
     // 首批：两随机 + 一元快收
@@ -316,7 +315,6 @@ export function buildIdentity(gen) {
       fixed_amount: m.fixed,
       status: m.status,
       store_no: storeRows[m.storeIdx].storeNo,
-      allocation: false,
     })
     return { code, name: m.name, program: m.program, amountType: m.amountType, fixed: m.fixed, status: m.status, storeNo: storeRows[m.storeIdx].storeNo }
   })

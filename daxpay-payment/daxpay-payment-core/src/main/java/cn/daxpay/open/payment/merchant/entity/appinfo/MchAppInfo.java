@@ -37,6 +37,9 @@ public class MchAppInfo extends MchBaseEntity implements ToResult<MchAppInfoResu
     /// 是否默认应用(同商户至多一个; 支付未指定 appId 时回落)
     private boolean defaultApp;
 
+    /// 码牌扫码付默认分账(该应用下码牌未单独配置时生效; 产品不支持分账时下单自动降级)
+    private boolean allocation;
+
     @Override
     public MchAppInfoResult toResult() {
         return MchAppInfoConvert.CONVERT.toResult(this);

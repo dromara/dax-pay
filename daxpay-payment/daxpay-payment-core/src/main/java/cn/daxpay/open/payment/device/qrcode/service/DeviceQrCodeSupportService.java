@@ -180,14 +180,13 @@ public class DeviceQrCodeSupportService {
 
     /// 应用业务字段更新(编码/归属不可改; 归属走 bind/unbind), 实体加载与归属校验由调用方壳层完成
     public void applyUpdate(DeviceQrCode entity, String name, String amountTypeCode,
-                            Long fixedAmount, Boolean allocation, String remark) {
+                            Long fixedAmount, String remark) {
         // 金额类型校验
         QrCodeAmountTypeEnum amountType = QrCodeAmountTypeEnum.findByCode(amountTypeCode);
         validateFixedAmount(amountType, fixedAmount);
         entity.setName(name)
                 .setAmountType(amountType.getCode())
                 .setFixedAmount(amountType == QrCodeAmountTypeEnum.FIXED ? fixedAmount : null)
-                .setAllocation(Boolean.TRUE.equals(allocation))
                 .setRemark(remark);
         deviceQrCodeManager.updateById(entity);
     }

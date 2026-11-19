@@ -13,9 +13,6 @@
   "amountType": "金額タイプ",
   "fixedAmount": "固定金額(元)",
   "status": "ステータス",
-  "allocation": "分帳有無",
-  "allocation.true": "はい",
-  "allocation.false": "いいえ",
   "remark": "備考",
   "createTime": "作成日時"
 }

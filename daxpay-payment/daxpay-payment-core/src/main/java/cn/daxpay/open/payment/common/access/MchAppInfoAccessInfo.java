@@ -17,4 +17,7 @@ public class MchAppInfoAccessInfo {
 
     /// 应用状态
     private String status;
+
+    /// 码牌扫码付默认分账
+    private boolean allocation;
 }

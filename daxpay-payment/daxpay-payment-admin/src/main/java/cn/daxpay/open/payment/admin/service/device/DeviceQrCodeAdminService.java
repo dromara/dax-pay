@@ -90,9 +90,7 @@ public class DeviceQrCodeAdminService {
                         .setProgramType(programType.getCode())
                         .setAmountType(amountType.getCode())
                         .setFixedAmount(fixedAmount)
-                        .setStatus(status)
-                        // 空白码默认非分账, 划拨后由商户/运营按需开启
-                        .setAllocation(false))
+                        .setStatus(status))
                 .toList();
         deviceQrCodeManager.saveAll(list);
     }
@@ -188,7 +186,7 @@ public class DeviceQrCodeAdminService {
                 // 码牌: 码牌不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.qrcode.notFound"));
         supportService.applyUpdate(entity, param.getName(), param.getAmountType(),
-                param.getFixedAmount(), param.getAllocation(), param.getRemark());
+                param.getFixedAmount(), param.getRemark());
     }
 
     /// 分页
@@ -203,7 +201,7 @@ public class DeviceQrCodeAdminService {
     ///
     /// 勾选优先: ids 非空时只导勾选行, 忽略其余筛选条件; ids 为空沿用查询条件全量导出。
     /// 复用 [page] 的取数口径: 商户/应用/门店名称已由翻译服务回填;
-    /// 行转换做金额分→元、枚举与布尔词条翻译、时间按当前用户时区格式化。
+    /// 行转换做金额分→元、枚举翻译、时间按当前用户时区格式化。
     public void export(DeviceQrCodeQuery query, String ids, HttpServletResponse response) {
         ExcelUtils.exportPaged(DeviceQrCodeExportResult.class, "export.qrcode.fileName", response,
                 (pageNo, size) -> pageForExport(new PageParam(pageNo, size), query, ids),
@@ -260,7 +258,7 @@ public class DeviceQrCodeAdminService {
         return records.stream().map(this::toExportRow).toList();
     }
 
-    /// 单行 → 导出行(固定金额分→元, 枚举/布尔翻译为词条文本, 时间按当前用户时区格式化)
+    /// 单行 → 导出行(固定金额分→元, 枚举翻译为词条文本, 时间按当前用户时区格式化)
     private DeviceQrCodeExportResult toExportRow(DeviceQrCodeResult source) {
         return new DeviceQrCodeExportResult()
                 .setCode(source.getCode())
@@ -276,7 +274,6 @@ public class DeviceQrCodeAdminService {
                 .setAmountType(this.toEnumName(QrCodeAmountTypeEnum.values(), source.getAmountType()))
                 .setFixedAmount(this.toYuan(source.getFixedAmount()))
                 .setStatus(this.toEnumName(QrCodeStatusEnum.values(), source.getStatus()))
-                .setAllocation(this.toBoolText("export.qrcode.allocation", source.getAllocation()))
                 .setRemark(source.getRemark())
                 .setCreateTime(CommonExportConvertHelper.formatDateTime(source.getCreateTime()));
     }
@@ -292,14 +289,6 @@ public class DeviceQrCodeAdminService {
             }
         }
         return "";
-    }
-
-    /// 布尔状态 → 国际化文本(空值输出空串, 词条形如 `export.qrcode.allocation.true`)
-    private String toBoolText(String keyPrefix, Boolean value) {
-        if (Objects.isNull(value)) {
-            return "";
-        }
-        return I18nUtil.get(keyPrefix + "." + value);
     }
 
     /// 固定金额分 → 元(码牌固定金额固定人民币, 非固定金额为空)

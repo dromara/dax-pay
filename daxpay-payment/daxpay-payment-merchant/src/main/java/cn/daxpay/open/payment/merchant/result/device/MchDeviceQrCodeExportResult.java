@@ -11,7 +11,7 @@ import org.apache.fesod.sheet.annotation.write.style.ColumnWidth;
 /// 商户端导出全为本人数据, 不含商户号/商户名称列(冗余), 与收款设备导出(商户端)口径一致;
 /// 应用号/门店号数值列同样省略, 只保留翻译后的应用名称/门店名称。
 /// 固定金额已换算为元(两位小数)，落地程序/金额类型/状态已翻译为国际化文本，
-/// 是否分账已翻译为是/否，时间已按当前用户时区格式化为字符串。
+/// 时间已按当前用户时区格式化为字符串。
 /// 表头注解值为 i18n 词条 key(`export.qrcode.*`)，渲染时由
 /// [cn.daxpay.open.platform.common.excel.ExcelHeadI18nHandler] 按当前请求语言翻译，
 /// 中文文案真相源见 `common-i18n/src/main/resources/i18n/zh-CN/export/qrcode.json`。
@@ -64,11 +64,6 @@ public class MchDeviceQrCodeExportResult {
     @ExcelProperty("export.qrcode.status")
     @ColumnWidth(12)
     private String status;
-
-    /// 是否分账(是/否)
-    @ExcelProperty("export.qrcode.allocation")
-    @ColumnWidth(12)
-    private String allocation;
 
     /// 备注
     @ExcelProperty("export.qrcode.remark")

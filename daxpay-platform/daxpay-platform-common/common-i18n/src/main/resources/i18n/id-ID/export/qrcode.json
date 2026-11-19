@@ -13,9 +13,6 @@
   "amountType": "Jenis Jumlah",
   "fixedAmount": "Jumlah Tetap (CNY)",
   "status": "Status",
-  "allocation": "Pembagian Dana",
-  "allocation.true": "Ya",
-  "allocation.false": "Tidak",
   "remark": "Catatan",
   "createTime": "Dibuat Pada"
 }

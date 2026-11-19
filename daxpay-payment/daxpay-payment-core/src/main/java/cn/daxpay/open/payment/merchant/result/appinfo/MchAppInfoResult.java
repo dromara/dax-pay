@@ -40,5 +40,9 @@ public class MchAppInfoResult extends BaseResult {
     @Schema(description = "默认应用")
     private boolean defaultApp;
 
+    /// 码牌扫码付默认分账
+    @Schema(description = "码牌扫码付默认分账")
+    private boolean allocation;
+
 }
 

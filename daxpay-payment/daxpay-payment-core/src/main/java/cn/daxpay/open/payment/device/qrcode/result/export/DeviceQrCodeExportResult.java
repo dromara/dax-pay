@@ -9,7 +9,7 @@ import org.apache.fesod.sheet.annotation.write.style.ColumnWidth;
 /// # 支付码牌导出结果
 ///
 /// 固定金额已换算为元(两位小数)，落地程序/金额类型/状态已翻译为国际化文本，
-/// 是否分账已翻译为是/否，时间已按当前用户时区格式化为字符串。
+/// 时间已按当前用户时区格式化为字符串。
 /// 表头注解值为 i18n 词条 key(`export.qrcode.*`)，渲染时由
 /// [cn.daxpay.open.platform.common.excel.ExcelHeadI18nHandler] 按当前请求语言翻译，
 /// 中文文案真相源见 `common-i18n/src/main/resources/i18n/zh-CN/export/qrcode.json`。
@@ -82,11 +82,6 @@ public class DeviceQrCodeExportResult {
     @ExcelProperty("export.qrcode.status")
     @ColumnWidth(12)
     private String status;
-
-    /// 是否分账(是/否)
-    @ExcelProperty("export.qrcode.allocation")
-    @ColumnWidth(12)
-    private String allocation;
 
     /// 备注
     @ExcelProperty("export.qrcode.remark")

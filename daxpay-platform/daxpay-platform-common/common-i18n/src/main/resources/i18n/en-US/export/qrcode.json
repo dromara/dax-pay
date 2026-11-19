@@ -13,9 +13,6 @@
   "amountType": "Amount Type",
   "fixedAmount": "Fixed Amount (CNY)",
   "status": "Status",
-  "allocation": "Profit Sharing",
-  "allocation.true": "Yes",
-  "allocation.false": "No",
   "remark": "Remark",
   "createTime": "Created At"
 }

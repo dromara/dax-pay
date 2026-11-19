@@ -13,9 +13,6 @@
   "amountType": "Loại số tiền",
   "fixedAmount": "Số tiền cố định (CNY)",
   "status": "Trạng thái",
-  "allocation": "Chia sẻ lợi nhuận",
-  "allocation.true": "Có",
-  "allocation.false": "Không",
   "remark": "Ghi chú",
   "createTime": "Thời gian tạo"
 }
