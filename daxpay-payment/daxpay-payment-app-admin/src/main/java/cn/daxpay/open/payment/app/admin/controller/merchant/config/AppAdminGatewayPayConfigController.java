@@ -64,12 +64,13 @@ public class AppAdminGatewayPayConfigController {
         return Res.ok(payRouteStrategyCapabilitySupport.listDirectChannelMchCandidates(mchNo, provider));
     }
 
-    /// DIRECT 模式: 按通道商户列全部已挂载支付能力
+    /// DIRECT 模式: 按通道商户+支付渠道列已挂载支付能力(provider 为空返回全部)
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "直接指定-支付能力候选")
     @GetMapping("/direct-capability-candidates")
     public Result<List<LabelValue>> listDirectCapabilityCandidates(
-            @NotBlank(message = "{validation.field.channelMchNo.notBlank}") String channelMchNo) {
-        return Res.ok(payRouteStrategyCapabilitySupport.listDirectCapabilityCandidates(channelMchNo));
+            @NotBlank(message = "{validation.field.channelMchNo.notBlank}") String channelMchNo,
+            String provider) {
+        return Res.ok(payRouteStrategyCapabilitySupport.listDirectCapabilityCandidates(channelMchNo, provider));
     }
 }

@@ -59,8 +59,8 @@ public class AppMerchantGatewayPayConfigService {
         return payRouteStrategyCapabilitySupport.listDirectChannelMchCandidates(requireMchNo(), provider);
     }
 
-    /// DIRECT 模式: 支付能力候选
-    public List<LabelValue> listDirectCapabilityCandidates(String channelMchNo) {
-        return payRouteStrategyCapabilitySupport.listDirectCapabilityCandidates(channelMchNo);
+    /// DIRECT 模式: 支付能力候选(按 provider 过滤, 为空返回全部)
+    public List<LabelValue> listDirectCapabilityCandidates(String channelMchNo, String provider) {
+        return payRouteStrategyCapabilitySupport.listDirectCapabilityCandidates(channelMchNo, provider);
     }
 }

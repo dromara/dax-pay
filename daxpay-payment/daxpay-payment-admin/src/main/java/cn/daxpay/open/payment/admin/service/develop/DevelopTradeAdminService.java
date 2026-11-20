@@ -52,6 +52,7 @@ public class DevelopTradeAdminService {
 
     /// 直接指定：按通道商户(产品)返回全部启用支付能力候选
     public List<LabelValue> listCapabilityCandidates(String channelMchNo) {
-        return payRouteStrategyCapabilitySupport.listDirectCapabilityCandidates(channelMchNo);
+        // 支付调试不区分环境, 不按渠道过滤
+        return payRouteStrategyCapabilitySupport.listDirectCapabilityCandidates(channelMchNo, null);
     }
 }

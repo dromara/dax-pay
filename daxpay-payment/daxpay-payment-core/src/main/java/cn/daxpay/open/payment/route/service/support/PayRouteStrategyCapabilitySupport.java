@@ -243,7 +243,11 @@ public class PayRouteStrategyCapabilitySupport {
     }
 
     /// 直接指定: 按通道商户(产品)返回全部启用支付能力候选(不按支付方式过滤)
-    public List<LabelValue> listDirectCapabilityCandidates(String channelMchNo) {
+    ///
+    /// `providerCode` 为支付渠道编码(PayProviderEnum, 如 wechat/alipay/union_pay),
+    /// 非空时仅返回其支付方式归属该渠道的能力(能力→支付方式→渠道), 防止把 A 渠道能力配到 B 渠道环境;
+    /// 为空返回全部。
+    public List<LabelValue> listDirectCapabilityCandidates(String channelMchNo, String providerCode) {
         // 单条路径：走 Manager 一次查询
         String product = channelMerchantManager.findProductByChannelMchNo(channelMchNo);
         if (StrUtil.isBlank(product) || !PaymentStrategyFactory.existsByProduct(product, AbsProductStrategy.class)) {
@@ -252,10 +256,20 @@ public class PayRouteStrategyCapabilitySupport {
         AbsProductStrategy strategy = PaymentStrategyFactory.createByProduct(product, AbsProductStrategy.class);
         // 预加载该产品已挂载且主数据存在的能力集合（替代逐能力查库）
         Set<String> enabledCodes = loadEnabledCapabilityCodes(product);
+        PayProviderEnum provider = StrUtil.isBlank(providerCode) ? null : PayProviderEnum.findByCode(providerCode);
         return ProductStrategySupport.supportedPayCapabilities(strategy).stream()
                 .filter(capability -> enabledCodes.contains(capability.getCode()))
+                // provider 非空时仅保留归属该支付渠道的能力
+                .filter(capability -> Objects.isNull(provider) || capabilitySupportsProvider(strategy, capability, provider))
                 .map(capability -> new LabelValue(I18nUtil.getEnumName(capability), capability.getCode()))
                 .toList();
+    }
+
+    /// 能力是否归属指定支付渠道(能力→支付方式→方式声明的渠道)
+    private boolean capabilitySupportsProvider(
+            AbsProductStrategy strategy, PayCapabilityEnum capability, PayProviderEnum provider) {
+        PayMethodEnum method = ProductStrategySupport.methodForCapability(strategy, capability);
+        return Objects.nonNull(method) && method.getProvider() == provider;
     }
 
     /// 校验场景配置项所选能力在候选集合内
