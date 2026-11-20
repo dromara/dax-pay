@@ -169,6 +169,22 @@ class SensitiveInfoSerializeTest {
         assertEquals(stripped.substring(0, 24) + "******" + stripped.substring(stripped.length() - 24), masked);
     }
 
+    @Test
+    @DisplayName("中间星号不足最小连击数时补齐为 4 颗: 9 字符值(默认 4/4)产出 4+4星+4")
+    void shortMiddleRun_shouldClampToFourStars() {
+        Holder holder = new Holder();
+        holder.setValue("abcdefghi");
+        assertEquals("abcd****fghi", this.roundTrip(holder).getValue());
+    }
+
+    @Test
+    @DisplayName("中间星号达到最小连击数时不干预: 12 字符值保持 4+4星+4 原形态")
+    void enoughMiddleRun_shouldNotClamp() {
+        Holder holder = new Holder();
+        holder.setValue("abcdefghijkl");
+        assertEquals("abcd****ijkl", this.roundTrip(holder).getValue());
+    }
+
     /// 以 24/24 压缩注解序列化再反序列化, 取出脱敏后的字段值
     private String maskCompact24(String value) {
         CompactHolder holder = new CompactHolder();

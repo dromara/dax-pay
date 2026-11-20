@@ -28,6 +28,9 @@ public class SensitiveInfoSerialize extends ValueSerializer<String> {
     /// PEM 正文中间顶替 base64 主体的星号行数
     private static final int PEM_STAR_LINES = 2;
 
+    /// 中间隐藏区星号最小连击数(不足时补齐; 短值全量脱敏与凭据反序列化器的掩码识别均对齐此值)
+    private static final int MIN_STAR_RUN = 4;
+
     /// PEM 起始行前缀
     private static final String PEM_BEGIN = "-----BEGIN";
 
@@ -119,10 +122,15 @@ public class SensitiveInfoSerialize extends ValueSerializer<String> {
         }
         // 保留位数之和超过原长度时, hide 区间为空或反转可能导致明文暴露, 统一全量脱敏
         if (front + end >= text.length()) {
-            return StrUtil.repeat('*', 4);
+            return StrUtil.repeat('*', MIN_STAR_RUN);
         }
         if (compact) {
             return text.substring(0, front) + StrUtil.repeat('*', 6) + text.substring(text.length() - end);
+        }
+        // 中间星号不足最小连击数时补齐: 保住脱敏强度, 并保持掩码串"恒含连续 4 星"的稳定形态
+        // (CredentialKeepWhenBlankDeserializer 依赖该形态识别掩码回传)
+        if (text.length() - front - end < MIN_STAR_RUN) {
+            return text.substring(0, front) + StrUtil.repeat('*', MIN_STAR_RUN) + text.substring(text.length() - end);
         }
         return StrUtil.hide(text, front, text.length() - end);
     }
