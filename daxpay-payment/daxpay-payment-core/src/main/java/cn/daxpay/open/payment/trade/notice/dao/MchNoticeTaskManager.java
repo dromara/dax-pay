@@ -44,6 +44,15 @@ public class MchNoticeTaskManager extends BaseManager<MchNoticeTaskMapper, MchNo
                 .oneOpt();
     }
 
+    /// 根据业务单号查询通知任务(忽略租户, AI 运营端工具查询专用)
+    @IgnoreTenant
+    public List<MchNoticeTask> findAllByBizNoNotTenant(String bizNo) {
+        return lambdaQuery()
+                .eq(MchNoticeTask::getBizNo, bizNo)
+                .orderByDesc(MchNoticeTask::getId)
+                .list();
+    }
+
     /// 扫描未成功且(nextTime 为空 或 nextTime <= now)的孤儿任务(投递失败兜底)
     ///
     /// 覆盖 [cn.daxpay.open.payment.trade.notice.service.NoticeTaskScheduleService#scheduleImmediateAfterCommit]

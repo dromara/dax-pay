@@ -93,6 +93,10 @@ public class PlatformAiConfigService {
     /// extraBody 在保存前校验, 非法 JSON 或保留字段直接拒绝.
     /// 其余可空参数按"表单整体提交"语义覆盖: 空值表示恢复默认(不下发), 避免清空后仍保留旧值.
     public void updateAiConfig(PlatformAiConfigParam param) {
+        // 掩码串回传防护: 读取接口返回的 apiKey 为脱敏掩码(含*), 原样回传视为未修改, 保持原值
+        if (StrUtil.isNotBlank(param.getApiKey()) && param.getApiKey().contains("*")) {
+            param.setApiKey(null);
+        }
         this.checkExtraBody(param.getExtraBody());
         PlatformAiConfig data = this.getAiConfig();
         // baseUrl/model 必填, apiKey 留空保持原值, 由 MapStruct 的 IGNORE 策略处理

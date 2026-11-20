@@ -79,6 +79,15 @@ public class MchAppInfoManager extends BaseManager<MchAppInfoMapper, MchAppInfo>
                 .list();
     }
 
+    /// 根据商户号查询全部应用(忽略租户, AI 运营端工具查询专用)
+    @IgnoreTenant
+    public List<MchAppInfo> findAllByMchNoNotTenant(String mchNo) {
+        return lambdaQuery()
+                .eq(MchAppInfo::getMchNo, mchNo)
+                .orderByDesc(MchAppInfo::getId)
+                .list();
+    }
+
     /// 根据商户号查询启用状态的应用(下拉选择器用)
     public List<MchAppInfo> findEnableByMchNo(String mchNo) {
         return lambdaQuery()

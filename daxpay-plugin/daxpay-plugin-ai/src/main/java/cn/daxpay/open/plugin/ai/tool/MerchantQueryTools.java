@@ -15,6 +15,8 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /// # 商户资料查询工具组
 ///
 /// 商户/应用/门店/通道商户的只读点查工具, 只返回非敏感业务字段,
@@ -23,6 +25,9 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class MerchantQueryTools implements AiToolGroup {
+
+    /// 应用列表最大输出条数(超过时仅展示最新前 10 个并明示总数)
+    private static final int APP_MAX_ROWS = 10;
 
     private final MerchantInfoManager merchantInfoManager;
     private final MchAppInfoManager mchAppInfoManager;
@@ -49,6 +54,34 @@ public class MerchantQueryTools implements AiToolGroup {
                 mchAppInfoManager.findByAppIdNotTenant(appId)
                         .map(MerchantQueryTools::formatApp)
                         .orElse("未找到应用号为 " + appId + " 的应用。"));
+    }
+
+    /// 根据商户号查询该商户的全部应用列表
+    @Tool(description = "根据商户号(mchNo)查询该商户的全部应用列表: 每个应用的应用号、应用名称、状态、是否默认应用。当用户问某商户有哪些应用/开通了几个应用时调用")
+    public String queryAppsByMerchant(
+            @ToolParam(description = "商户号 mchNo") String mchNo,
+            ToolContext toolContext) {
+        return AiToolCallRecorder.wrap(toolContext, "queryAppsByMerchant", () -> {
+            List<MchAppInfo> apps = mchAppInfoManager.findAllByMchNoNotTenant(mchNo);
+            if (apps.isEmpty()) {
+                return "未找到商户号为 " + mchNo + " 的应用。";
+            }
+            StringBuilder builder = new StringBuilder("商户号 ").append(mchNo)
+                    .append(" 共 ").append(apps.size()).append(" 个应用:\n");
+            List<MchAppInfo> shown = apps.size() > APP_MAX_ROWS
+                    ? apps.subList(0, APP_MAX_ROWS) : apps;
+            if (shown.size() < apps.size()) {
+                builder.append("(仅展示最新 ").append(shown.size()).append(" 个)\n");
+            }
+            for (MchAppInfo app : shown) {
+                builder.append("- 应用号: ").append(ToolFormatSupport.text(app.getAppId()))
+                        .append(", 应用名称: ").append(ToolFormatSupport.text(app.getAppName()))
+                        .append(", 状态: ").append(ToolFormatSupport.text(app.getStatus()))
+                        .append(", 是否默认应用: ").append(ToolFormatSupport.bool(app.isDefaultApp()))
+                        .append("\n");
+            }
+            return builder.toString();
+        });
     }
 
     /// 根据门店号查询门店

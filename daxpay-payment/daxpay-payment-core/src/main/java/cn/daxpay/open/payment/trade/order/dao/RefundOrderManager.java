@@ -48,6 +48,15 @@ public class RefundOrderManager extends BaseManager<RefundOrderMapper, RefundOrd
         return findByField(RefundOrder::getRefundNo, refundNo);
     }
 
+    /// 根据资金交易号查询全部退款单(忽略租户, AI 运营端工具查询专用)
+    @IgnoreTenant
+    public List<RefundOrder> findAllByTradeNoNotTenant(String tradeNo) {
+        return lambdaQuery()
+                .eq(RefundOrder::getTradeNo, tradeNo)
+                .orderByDesc(RefundOrder::getId)
+                .list();
+    }
+
     /// 按创建时间窗口扫描退款中订单(定时同步任务用)
     ///
     /// 跨租户扫描(定时任务无 HTTP 上下文), 单次上限 500 防积压爆量。

@@ -1,5 +1,7 @@
 package cn.daxpay.open.plugin.ai.tool;
 
+import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
+import cn.daxpay.open.payment.trade.abnormal.entity.AbnormalOrder;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocDetailManager;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocOrderManager;
 import cn.daxpay.open.payment.trade.alloc.entity.AllocDetail;
@@ -34,6 +36,7 @@ public class TradeQueryTools implements AiToolGroup {
     private final AllocOrderManager allocOrderManager;
     private final AllocDetailManager allocDetailManager;
     private final TransferTradeManager transferTradeManager;
+    private final AbnormalOrderManager abnormalOrderManager;
 
     /// 根据资金交易号查询支付交易详情
     @Tool(description = "根据资金交易号(tradeNo)查询一笔支付交易: 标题、金额、实收金额、可退余额、状态、支付时间、商户号、通道信息。当用户提供交易号需要查单时调用")
@@ -88,6 +91,17 @@ public class TradeQueryTools implements AiToolGroup {
                 transferTradeManager.findByTradeNoNotTenant(tradeNo)
                         .map(TradeQueryTools::formatTransfer)
                         .orElse("未找到交易号为 " + tradeNo + " 的转账记录。"));
+    }
+
+    /// 根据交易号查待处置异常单
+    @Tool(description = "根据资金交易号(tradeNo)查询该交易的待处置异常订单: 异常类型、发现来源、订单资金状态、金额、通道信息、处置状态。当排查终态订单又收到通道收款证据等异常场景时调用")
+    public String queryAbnormalOrder(
+            @ToolParam(description = "资金交易号 tradeNo") String tradeNo,
+            ToolContext toolContext) {
+        return AiToolCallRecorder.wrap(toolContext, "queryAbnormalOrder", () ->
+                abnormalOrderManager.findPendingByTradeNoNotTenant(tradeNo)
+                        .map(TradeQueryTools::formatAbnormalOrder)
+                        .orElse("交易号为 " + tradeNo + " 的交易无待处置异常订单。"));
     }
 
     /// 格式化支付交易摘要
@@ -239,5 +253,47 @@ public class TradeQueryTools implements AiToolGroup {
                 ToolFormatSupport.text(trade.getChannel()),
                 ToolFormatSupport.text(trade.getProvider()),
                 ToolFormatSupport.text(trade.getOutTransferNo()));
+    }
+
+    /// 格式化待处置异常单摘要
+    private static String formatAbnormalOrder(AbnormalOrder order) {
+        return """
+                异常单ID: %s
+                交易号: %s
+                商户订单号: %s
+                订单标题: %s
+                异常类型: %s
+                发现来源: %s
+                发现时资金状态: %s
+                金额: %s 元
+                商户号: %s
+                通道: %s
+                支付渠道: %s
+                通道商户号: %s
+                通道交易号: %s
+                通道侧订单状态: %s
+                处置状态: %s
+                处置时间: %s
+                处理人: %s
+                处置备注: %s
+                """.formatted(
+                ToolFormatSupport.text(String.valueOf(order.getId())),
+                ToolFormatSupport.text(order.getTradeNo()),
+                ToolFormatSupport.text(order.getBizOrderNo()),
+                ToolFormatSupport.text(order.getTitle()),
+                ToolFormatSupport.text(order.getAbnormalType()),
+                ToolFormatSupport.text(order.getSource()),
+                ToolFormatSupport.text(order.getTradeStatus()),
+                ToolFormatSupport.yuan(order.getAmount()),
+                ToolFormatSupport.text(order.getMchNo()),
+                ToolFormatSupport.text(order.getChannel()),
+                ToolFormatSupport.text(order.getProvider()),
+                ToolFormatSupport.text(order.getChannelMchNo()),
+                ToolFormatSupport.text(order.getOutOrderNo()),
+                ToolFormatSupport.text(order.getChannelStatus()),
+                ToolFormatSupport.text(order.getHandleStatus()),
+                ToolFormatSupport.time(order.getHandleTime()),
+                ToolFormatSupport.text(order.getHandler()),
+                ToolFormatSupport.text(order.getHandleRemark()));
     }
 }

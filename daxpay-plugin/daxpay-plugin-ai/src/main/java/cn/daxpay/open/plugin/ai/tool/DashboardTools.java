@@ -4,6 +4,7 @@ import cn.daxpay.open.payment.admin.service.dashboard.AdminDashboardTradeService
 import cn.daxpay.open.payment.trade.report.param.TradeRangeQuery;
 import cn.daxpay.open.payment.trade.report.result.MerchantRankItemResult;
 import cn.daxpay.open.payment.trade.report.result.ProviderDistItemResult;
+import cn.daxpay.open.payment.trade.report.result.RefundTrendItemResult;
 import cn.daxpay.open.payment.trade.report.result.ProviderSuccessItemResult;
 import cn.daxpay.open.payment.trade.report.result.TradeOverviewResult;
 import cn.daxpay.open.payment.trade.report.result.TradeTrendItemResult;
@@ -92,6 +93,33 @@ public class DashboardTools implements AiToolGroup {
             for (TradeTrendItemResult item : shown) {
                 builder.append("- ").append(ToolFormatSupport.date(item.getDate()))
                         .append(": 成交 ").append(ToolFormatSupport.yuan(item.getAmount()))
+                        .append(" 元, ").append(ToolFormatSupport.nvl(item.getCount())).append(" 笔\n");
+            }
+            return builder.toString();
+        });
+    }
+
+    /// 查询按日退款趋势
+    @Tool(description = "查询全平台按日退款趋势: 每天的退款金额与退款笔数。统计区间可选近 N 天(默认 7)或自定义起止日期。当用户问退款走势/每天退款情况时调用")
+    public String refundTrend(
+            @ToolParam(required = false, description = "近 N 天(含今天), 默认 7, 上限 365") Integer days,
+            @ToolParam(required = false, description = "自定义区间开始日期(yyyy-MM-dd, 与 dateEnd 成对传入, 优先于天数)") String dateStart,
+            @ToolParam(required = false, description = "自定义区间结束日期(yyyy-MM-dd, 与 dateStart 成对传入)") String dateEnd,
+            ToolContext toolContext) {
+        return AiToolCallRecorder.wrap(toolContext, "refundTrend", () -> {
+            TradeRangeQuery query = rangeQuery(days, dateStart, dateEnd);
+            List<RefundTrendItemResult> items = adminDashboardTradeService.refundTrend(query);
+            StringBuilder builder = new StringBuilder("按日退款趋势(")
+                    .append(rangeLabel(query, days, dateStart, dateEnd)).append("):\n");
+            List<RefundTrendItemResult> shown = items.size() > TREND_MAX_ROWS
+                    ? items.subList(items.size() - TREND_MAX_ROWS, items.size()) : items;
+            if (shown.size() < items.size()) {
+                builder.append("(区间共 ").append(items.size()).append(" 天, 仅展示最近 ")
+                        .append(shown.size()).append(" 天)\n");
+            }
+            for (RefundTrendItemResult item : shown) {
+                builder.append("- ").append(ToolFormatSupport.date(item.getDate()))
+                        .append(": 退款 ").append(ToolFormatSupport.yuan(item.getAmount()))
                         .append(" 元, ").append(ToolFormatSupport.nvl(item.getCount())).append(" 笔\n");
             }
             return builder.toString();

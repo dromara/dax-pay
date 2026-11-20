@@ -195,6 +195,7 @@ public class MerchantAdminService {
         MPJLambdaWrapper<MerchantInfo> wrapper = new MPJLambdaWrapper<>();
         wrapper.selectAll(MerchantInfo.class)
                 .like(StrUtil.isNotBlank(query.getMchName()),MerchantInfo::getMchName, query.getMchName())
+                .eq(StrUtil.isNotBlank(query.getMchNo()), MerchantInfo::getMchNo, query.getMchNo())
                 .eq(StrUtil.isNotBlank(query.getSubjectType()),MerchantInfo::getSubjectType, query.getSubjectType())
                 .eq(StrUtil.isNotBlank(query.getStatus()),MerchantInfo::getStatus, query.getStatus());
         var page = merchantInfoManager.selectJoinListPage(mpPage, MerchantInfoResult.class, wrapper);

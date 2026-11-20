@@ -19,6 +19,11 @@ public class MerchantInfoQuery {
     @Schema(description = "商户名称")
     private String mchName;
 
+    /// 商户号精确查询
+    @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
+    @Schema(description = "商户号")
+    private String mchNo;
+
     /// 主体类型
     /// @see SubjectTypeEnum
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)

@@ -14,6 +14,7 @@ import cn.daxpay.open.payment.trade.report.result.RefundTrendItemResult;
 import cn.daxpay.open.payment.trade.report.result.TradeOverviewResult;
 import cn.daxpay.open.payment.trade.report.result.TradeTrendItemResult;
 import cn.daxpay.open.payment.trade.report.support.TradeReportSupport;
+import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.iam.dao.user.UserInfoManager;
 import cn.daxpay.open.platform.iam.entity.user.UserInfo;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,10 @@ import java.util.Objects;
 /// # 工作台/分析页交易统计(运营端)
 ///
 /// 编排 [AdminTradeReportMapper]（全平台口径）与 [TradeReportSupport]。
+/// 全平台聚合口径(无 mch_no 过滤): 类级忽略租户, 使运营端 HTTP 之外的调用方
+/// (AI 运营端工具在 Reactive IO 线程执行, 无请求上下文)也能安全直查, 不触发租户 fail-closed。
 @Service
+@IgnoreTenant
 @RequiredArgsConstructor
 public class AdminDashboardTradeService {
 
