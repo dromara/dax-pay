@@ -161,7 +161,7 @@ public class MchUserAdminController {
     @PostMapping("/delete")
     @OperateLog(title = "删除商户用户", businessType = OperateLogType.DELETE, saveParam = true, maskParam = true)
     public Result<Void> delete(@NotNull(message = "{validation.field.userId.notNull}") Long userId) {
-        // 注销式删除: 名下最后一名管理员被拒; 级联清理 iam 侧数据并脱敏, 事务提交后踢全部会话
+        // 注销式删除: 主管理员与主体绑定被拒; 级联清理 iam 侧数据并脱敏, 事务提交后踢全部会话
         merchantUserAdminService.delete(userId);
         return Res.ok();
     }

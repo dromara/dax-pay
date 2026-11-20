@@ -328,7 +328,8 @@ public class MerchantUserAdminService {
 
     /// 删除商户用户(注销: 删挂靠行 + 委托 iam 侧注销)
     ///
-    /// 最后管理员护栏: 该商户名下唯一的 administrator 用户不可删, 防止主体失管;
+    /// 主管理员护栏: 主管理员(administrator 标记)与商户主体绑定, 任何入口均不可单独注销,
+    /// 防止主体上的 admin_user_id 悬空与主体失管; 商户注销时走 [#deleteByMchNo] 级联;
     /// 先删除 [MerchantUser] 挂靠行再调 [UserAdminService#delete](iam 侧挂靠钩子校验依赖行已删)。
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long userId) {
@@ -337,16 +338,11 @@ public class MerchantUserAdminService {
                 .orElseThrow(() -> new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.mchUserRelationNotExist"));
         // 商户端校验目标用户归属当前商户, 防跨商户篡改
         this.checkBelongCurrentMerchant(merchantUser);
-        // 最后管理员护栏
+        // 主管理员护栏: 主管理员与商户主体绑定(建商户时一并生成并回写 mch_info.admin_user_id),
+        // 不允许单独注销, 否则主体上的 admin_user_id 将悬空; 商户注销时由 deleteByMchNo 级联删除
         if (merchantUser.isAdministrator()) {
-            long adminCount = merchantUserManager.lambdaQuery()
-                    .eq(MerchantUser::getMchNo, merchantUser.getMchNo())
-                    .eq(MerchantUser::isAdministrator, true)
-                    .count();
-            if (adminCount <= 1) {
-                // 商户: 商户至少保留一名管理员用户, 请先转移管理员角色
-                throw new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.lastAdminCannotDelete");
-            }
+            // 商户: 商户主管理员不可删除, 如需移除请注销商户
+            throw new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.administratorCannotDelete");
         }
         merchantUserManager.deleteByField(MerchantUser::getUserId, userId);
         userAdminService.delete(userId);
@@ -354,7 +350,7 @@ public class MerchantUserAdminService {
 
     /// 按商户号注销名下全部用户(商户删除的级联专用入口)
     ///
-    /// 与单删 [#delete] 的差异: 不做最后管理员护栏(主体即将删除, 无失管问题);
+    /// 与单删 [#delete] 的差异: 不做主管理员护栏(主体即将注销, 主管理员须随之注销);
     /// 逐用户先删挂靠行再委托 iam 注销, 全程复用外层事务。
     /// 跨主体护栏: 删本商户挂靠行后仍存在挂靠记录的用户仅解绑不注销,
     /// 防止 iam 挂靠钩子拦截导致整个商户删除事务失败; 与 mch_user 的 user_id 唯一索引构成双保险

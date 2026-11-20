@@ -37,7 +37,7 @@
   "roleNotExist": "지정한 역할이 존재하지 않습니다",
   "hasGatewayOrder": "머천트에 게이트웨이 결제 주문이 있어 삭제할 수 없습니다",
   "hasBoundDevice": "머천트에 연결된 디바이스가 있습니다. 삭제 전에 연결 해제 또는 처리를 먼저 진행하세요",
-  "lastAdminCannotDelete": "머천트는 최소 1명의 관리자 사용자를 유지해야 합니다. 먼저 관리자 역할을 이전하세요",
+  "administratorCannotDelete": "머천트 관리자는 삭제할 수 없습니다. 제거하려면 머천트를 폐쇄하세요",
   "productNotAuthorized": "가맹점이 결제 상품 [{0}] 권한을 받지 않았습니다. 플랫폼에 문의하세요",
   "channelNotAuthorized": "가맹점이 채널 [{0}] 권한을 받지 않았습니다. 플랫폼에 문의하세요",
   "productDisabled": "결제 상품 [{0}]이(가) 비활성화되어 개설할 수 없습니다",
