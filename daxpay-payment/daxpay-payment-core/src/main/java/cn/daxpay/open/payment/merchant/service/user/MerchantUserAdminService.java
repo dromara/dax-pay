@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.merchant.service.user;
 
+import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.client.ClientEnum;
@@ -338,6 +339,12 @@ public class MerchantUserAdminService {
                 .orElseThrow(() -> new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.mchUserRelationNotExist"));
         // 商户端校验目标用户归属当前商户, 防跨商户篡改
         this.checkBelongCurrentMerchant(merchantUser);
+        // 任何人不能删除自己: 注销会脱敏改写账号并踢掉全部会话, 属不可逆的自伤操作;
+        // 运营端代删时操作人与目标分属不同身份域, 不会命中
+        if (Objects.equals(userId, SecurityUtil.getUserId())) {
+            // 商户: 不能删除当前登录账号
+            throw new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.deleteSelfDenied");
+        }
         // 主管理员护栏: 主管理员与商户主体绑定(建商户时一并生成并回写 mch_info.admin_user_id),
         // 不允许单独注销, 否则主体上的 admin_user_id 将悬空; 商户注销时由 deleteByMchNo 级联删除
         if (merchantUser.isAdministrator()) {

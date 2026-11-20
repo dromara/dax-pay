@@ -35,6 +35,7 @@
   "hasGatewayOrder": "Merchant memiliki pesanan pembayaran gateway, tidak dapat dihapus",
   "hasBoundDevice": "Merchant memiliki perangkat terikat, silakan lepaskan atau proses perangkat terlebih dahulu sebelum menghapus",
   "administratorCannotDelete": "Administrator merchant tidak dapat dihapus. Untuk menghapusnya, batalkan merchant",
+  "deleteSelfDenied": "Tidak dapat menghapus akun yang sedang login",
   "hasTrade": "Pedagang memiliki catatan transaksi, tidak boleh dihapus",
   "hasOrder": "Pedagang memiliki catatan pesanan, tidak boleh dihapus",
   "hasRefund": "Pedagang memiliki catatan pengembalian dana, tidak boleh dihapus",
