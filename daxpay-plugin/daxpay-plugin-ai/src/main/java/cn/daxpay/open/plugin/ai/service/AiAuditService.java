@@ -9,6 +9,7 @@ import cn.daxpay.open.platform.common.request.context.RequestContextHolder;
 import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.core.code.WebHeaderCode;
 import cn.daxpay.open.platform.core.entity.UserDetail;
+import cn.daxpay.open.plugin.ai.tool.ToolCallSummary;
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import cn.hutool.http.useragent.UserAgent;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -69,9 +72,20 @@ public class AiAuditService {
     /// @param errorMsg        失败时的错误摘要
     /// @param responseLength  本次回答正文长度(流式为累计长度)
     /// @param reasoningLength 思考过程长度(未开启展示时为 0, 只记长度不记内容)
+    /// @param toolCalls       工具执行摘要(可空; 只记工具名/耗时/成败, 不记入参与返回内容)
     public void record(AiAuditContext context, boolean stream, boolean success, String errorMsg,
-                       int responseLength, int reasoningLength) {
+                       int responseLength, int reasoningLength, List<ToolCallSummary> toolCalls) {
         try {
+            // 工具调用明细: 空时也记 toolCount=0, 便于区分"未走工具"与"漏记"
+            List<String> toolSummaries = Objects.isNull(toolCalls)
+                    ? List.of()
+                    : toolCalls.stream().map(ToolCallSummary::summary).toList();
+            Map<String, Object> operateReturn = new HashMap<>();
+            operateReturn.put("stream", stream);
+            operateReturn.put("responseLength", responseLength);
+            operateReturn.put("reasoningLength", reasoningLength);
+            operateReturn.put("toolCalls", toolSummaries);
+            operateReturn.put("toolCount", toolSummaries.size());
             OperateLogParam param = new OperateLogParam()
                     .setTitle(LOG_TITLE)
                     .setOperateId(context.userId())
@@ -90,10 +104,7 @@ public class AiAuditService {
                     .setOperateParam(JacksonUtil.toJson(Map.of(
                             "messageLength", context.messageLength(),
                             "messageDigest", context.messageDigest())))
-                    .setOperateReturn(JacksonUtil.toJson(Map.of(
-                            "stream", stream,
-                            "responseLength", responseLength,
-                            "reasoningLength", reasoningLength)));
+                    .setOperateReturn(JacksonUtil.toJson(operateReturn));
             operateLogService.add(param);
         } catch (Exception e) {
             // 审计写入失败不影响对话主流程

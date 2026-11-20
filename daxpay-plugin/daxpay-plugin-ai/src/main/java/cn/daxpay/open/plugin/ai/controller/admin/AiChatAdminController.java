@@ -18,6 +18,7 @@ import cn.daxpay.open.plugin.ai.service.AiAvailabilityGuard;
 import cn.daxpay.open.plugin.ai.service.AiChatService;
 import cn.daxpay.open.plugin.ai.service.AiChatSessionService;
 import cn.daxpay.open.plugin.ai.service.AiRateLimitService;
+import cn.daxpay.open.plugin.ai.tool.ToolCallSummary;
 import cn.hutool.core.util.StrUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,8 +35,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -80,19 +83,21 @@ public class AiChatAdminController {
         AiChatSession session = aiChatSessionService.resolve(param.getSessionId(), param.getMessage(), userId);
         // 审计上下文须在请求线程采集(用户/终端/IP/UA)
         AiAuditService.AiAuditContext audit = aiAuditService.capture(param.getMessage());
+        // 工具执行摘要收集器: 工具在模型调用过程中并发写入, 审计时读取
+        List<ToolCallSummary> toolCollector = new CopyOnWriteArrayList<>();
         try {
-            AiChatService.AiReply reply = aiChatService.chat(session, param.getMessage(), userId);
-            aiAuditService.record(audit, false, true, null, reply.content().length(), length(reply.reasoning()));
+            AiChatService.AiReply reply = aiChatService.chat(session, param.getMessage(), userId, toolCollector);
+            aiAuditService.record(audit, false, true, null, reply.content().length(), length(reply.reasoning()), toolCollector);
             return Res.ok(new AiChatResult()
                     .setSessionId(session.getId())
                     .setContent(reply.content())
                     .setReasoning(reply.reasoning()));
         } catch (BizException e) {
-            aiAuditService.record(audit, false, false, e.resolveMessageKey(), 0, 0);
+            aiAuditService.record(audit, false, false, e.resolveMessageKey(), 0, 0, toolCollector);
             throw e;
         } catch (Exception e) {
             log.error("AI 同步对话失败", e);
-            aiAuditService.record(audit, false, false, e.getMessage(), 0, 0);
+            aiAuditService.record(audit, false, false, e.getMessage(), 0, 0, toolCollector);
             // 通用: AI 模型调用失败, 请检查配置与网络
             throw new BizException("error.system.ai.callFailed");
         }
@@ -118,7 +123,9 @@ public class AiChatAdminController {
         }
         AiChatSession session = aiChatSessionService.resolve(param.getSessionId(), param.getMessage(), userId);
         AiAuditService.AiAuditContext audit = aiAuditService.capture(param.getMessage());
-        return streamWithMeta(session, aiChatService.chatStream(session, param.getMessage(), userId), audit, locale);
+        // 工具摘要收集器与流同生命周期, 完成回调时读取审计
+        List<ToolCallSummary> toolCollector = new CopyOnWriteArrayList<>();
+        return streamWithMeta(session, aiChatService.chatStream(session, param.getMessage(), userId, toolCollector), audit, locale, toolCollector);
     }
 
     /// 重新生成(同步), 重跑当前会话最后一条用户消息
@@ -133,19 +140,20 @@ public class AiChatAdminController {
         // 审计口径与原始提问一致: 记录被重跑的用户消息摘要
         AiChatMessage lastUser = aiChatSessionService.findLastUserMessage(session.getId(), userId);
         AiAuditService.AiAuditContext audit = aiAuditService.capture(lastUser.getContent());
+        List<ToolCallSummary> toolCollector = new CopyOnWriteArrayList<>();
         try {
-            AiChatService.AiReply reply = aiChatService.regenerate(session, userId);
-            aiAuditService.record(audit, false, true, null, reply.content().length(), length(reply.reasoning()));
+            AiChatService.AiReply reply = aiChatService.regenerate(session, userId, toolCollector);
+            aiAuditService.record(audit, false, true, null, reply.content().length(), length(reply.reasoning()), toolCollector);
             return Res.ok(new AiChatResult()
                     .setSessionId(session.getId())
                     .setContent(reply.content())
                     .setReasoning(reply.reasoning()));
         } catch (BizException e) {
-            aiAuditService.record(audit, false, false, e.resolveMessageKey(), 0, 0);
+            aiAuditService.record(audit, false, false, e.resolveMessageKey(), 0, 0, toolCollector);
             throw e;
         } catch (Exception e) {
             log.error("AI 重新生成失败", e);
-            aiAuditService.record(audit, false, false, e.getMessage(), 0, 0);
+            aiAuditService.record(audit, false, false, e.getMessage(), 0, 0, toolCollector);
             throw new BizException("error.system.ai.callFailed");
         }
     }
@@ -169,13 +177,15 @@ public class AiChatAdminController {
         AiChatSession session = aiChatSessionService.getForUser(param.getSessionId(), userId);
         AiChatMessage lastUser = aiChatSessionService.findLastUserMessage(session.getId(), userId);
         AiAuditService.AiAuditContext audit = aiAuditService.capture(lastUser.getContent());
-        return streamWithMeta(session, aiChatService.regenerateStream(session, userId), audit, locale);
+        List<ToolCallSummary> toolCollector = new CopyOnWriteArrayList<>();
+        return streamWithMeta(session, aiChatService.regenerateStream(session, userId, toolCollector), audit, locale, toolCollector);
     }
 
     /// 组装 SSE 输出流: 首事件下发会话 id, 思考过程为 event:reasoning, 其后为文本增量
     private Flux<ServerSentEvent<String>> streamWithMeta(AiChatSession session,
                                                          Flux<AiChatService.AiStreamChunk> contentStream,
-                                                         AiAuditService.AiAuditContext audit, Locale locale) {
+                                                         AiAuditService.AiAuditContext audit, Locale locale,
+                                                         List<ToolCallSummary> toolCollector) {
         // 完成/错误终止点可能各触发一次, 原子标记保证只记一条审计
         AtomicBoolean audited = new AtomicBoolean(false);
         AtomicInteger responseLength = new AtomicInteger(0);
@@ -194,14 +204,14 @@ public class AiChatAdminController {
                 .doOnComplete(() -> {
                     if (audited.compareAndSet(false, true)) {
                         aiAuditService.record(audit, true, true, null,
-                                responseLength.get(), reasoningLength.get());
+                                responseLength.get(), reasoningLength.get(), toolCollector);
                     }
                 })
                 .onErrorResume(e -> {
                     log.warn("AI 流式对话失败: {}", e.getMessage());
                     if (audited.compareAndSet(false, true)) {
                         aiAuditService.record(audit, true, false, e.getMessage(),
-                                responseLength.get(), reasoningLength.get());
+                                responseLength.get(), reasoningLength.get(), toolCollector);
                     }
                     // BizException 的 message 是 i18n key, 其余异常统一归为调用失败
                     String key = e instanceof BizException biz ? biz.resolveMessageKey() : "error.system.ai.callFailed";

@@ -5,7 +5,9 @@ import cn.daxpay.open.platform.system.service.config.ai.PlatformAiConfigService;
 import cn.daxpay.open.plugin.ai.entity.AiChatMessage;
 import cn.daxpay.open.plugin.ai.entity.AiChatSession;
 import cn.daxpay.open.plugin.ai.enums.AiChatMessageRoleEnum;
-import cn.daxpay.open.plugin.ai.tool.PayQueryTools;
+import cn.daxpay.open.plugin.ai.tool.AiToolCallRecorder;
+import cn.daxpay.open.plugin.ai.tool.AiToolGroup;
+import cn.daxpay.open.plugin.ai.tool.ToolCallSummary;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,13 +23,16 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /// # AI 对话服务
 ///
 /// 编排模型调用、工具调用与会话持久化:
 /// - 每轮对话先落用户消息, 模型成功返回后落助手消息(失败时保留用户消息, 便于继续追问)
 /// - 多轮上下文取最近 N 条历史消息, 见 [AiChatSessionService#loadHistory]
-/// - 工具由 [PayQueryTools] 提供(只读)
+/// - 工具为全平台只读查询, 由实现 [AiToolGroup] 的工具组自动聚合注册(新增工具组零改动)
+/// - 工具执行摘要经 toolCollector 收集, 随对话审计落库(见 [AiAuditService#record])
 /// - 开启"展示思考过程"时, 从响应元数据提取 reasoning_content 并随回答返回/落库
 @Slf4j
 @Service
@@ -44,34 +49,42 @@ public class AiChatService {
     private static final String REASONING_CONTENT_KEY = "reasoningContent";
 
     /// 系统提示词
+    ///
+    /// 不手写工具清单: Spring AI 会把 tools schema 自动下发给模型, 手写清单会随工具增减漂移。
     private static final String SYSTEM_PROMPT = """
             你是 DaxPay 支付平台的运营助理, 服务对象是平台运营人员。
             ## 能力
-            你可以调用工具查询: 1) 按资金交易号查支付交易; 2) 按平台订单号查支付订单; 3) 全平台今日交易概览。
+            你可以调用下列支付平台查询工具, 工具能力以工具说明为准(涵盖交易/退款/分账/转账/商户资料/审计日志查询与交易统计, 全部只读)。
             ## 规则
             1. 涉及具体数据时必须先调用工具, 禁止编造; 工具返回"未找到"时如实告知用户
             2. 回答简洁, 使用 Markdown 格式, 金额单位转换为元并保留两位小数
             3. 用户问题与支付业务无关时, 礼貌说明你只能协助支付平台相关问题
             4. 工具调用失败时说明原因, 不要假装成功
             5. 结合上下文理解用户追问(如"那笔退款呢"), 必要时明确复述你理解的对象
+            6. 分页类工具只返回前 10 条: 回答时必须明示总数, 超过 10 条时说明"仅展示前 10 条"
+            ## 诊断剧本(多工具串联排查)
+            - 排查失败交易: 先用交易号调 queryPayTrade 查交易; 若失败/异常, 再用返回的商户号调 queryUnipayApiLog(成功=false)找当期失败请求, 综合给出结论
+            - 排查"商户说没收到通知": 先查交易确认支付状态; 当前没有按单号查通知的工具, 可请用户提供通知任务 ID 后再深入排查, 勿编造通知状态
+            - 评估通道表现: 用 providerSuccess 查成功率排行 + providerDist 查交易分布, 对成功率异常偏低的通道给出关注提示
             """;
 
     private final AiModelFactory aiModelFactory;
-    private final PayQueryTools payQueryTools;
+    private final List<AiToolGroup> toolGroups;
     private final AiChatSessionService aiChatSessionService;
     private final PlatformAiConfigService platformAiConfigService;
 
     /// 同步对话(含工具调用与多轮上下文)
     ///
-    /// @param session 会话(新会话已在 [AiChatSessionService#resolve] 落库)
-    /// @param message 用户消息
-    /// @param userId  当前用户 id, 通过 [Map] 形式的 ToolContext 传给工具(不经过模型)
+    /// @param session      会话(新会话已在 [AiChatSessionService#resolve] 落库)
+    /// @param message      用户消息
+    /// @param userId       当前用户 id, 通过 [Map] 形式的 ToolContext 传给工具(不经过模型)
+    /// @param toolCollector 工具执行摘要收集器(由调用方创建并传入, 审计用; 可空)
     /// @return 回答正文与思考过程
-    public AiReply chat(AiChatSession session, String message, Long userId) {
+    public AiReply chat(AiChatSession session, String message, Long userId, List<ToolCallSummary> toolCollector) {
         // 历史必须在落本次用户消息之前读取, 否则本次消息会重复进入上下文
         List<Message> history = aiChatSessionService.loadHistory(session.getId());
         aiChatSessionService.appendMessage(session, AiChatMessageRoleEnum.USER.getCode(), message, null, userId);
-        AiReply reply = call(history, message, userId);
+        AiReply reply = call(history, message, userId, toolCollector);
         aiChatSessionService.appendMessage(session, AiChatMessageRoleEnum.ASSISTANT.getCode(),
                 reply.content(), reply.reasoning(), userId);
         return reply;
@@ -80,12 +93,12 @@ public class AiChatService {
     /// 重新生成当前会话的最后一条回答
     ///
     /// 删除末尾助手消息后, 以最后一条用户消息重跑模型(历史窗口不变, 不重复落用户消息).
-    public AiReply regenerate(AiChatSession session, Long userId) {
+    public AiReply regenerate(AiChatSession session, Long userId, List<ToolCallSummary> toolCollector) {
         aiChatSessionService.deleteTrailingAssistant(session.getId());
         AiChatMessage lastUser = aiChatSessionService.findLastUserMessage(session.getId(), userId);
         // 删除末尾助手消息后, 历史窗口的最后一条即为待重跑的用户消息
         List<Message> history = aiChatSessionService.loadHistory(session.getId());
-        AiReply reply = call(history, null, userId);
+        AiReply reply = call(history, null, userId, toolCollector);
         aiChatSessionService.appendMessage(session, AiChatMessageRoleEnum.ASSISTANT.getCode(),
                 reply.content(), reply.reasoning(), userId);
         log.debug("AI 重新生成完成: sessionId={}, userMessageId={}", session.getId(), lastUser.getId());
@@ -100,18 +113,20 @@ public class AiChatService {
     /// 导致"流式 + 工具调用"组合不可用.
     /// 因此此处降级为"同步执行 + 切片下行": 对前端仍是同一套 SSE 事件流, 工具调用稳定;
     /// 待 Spring AI 修复该问题后, 将本方法恢复为 `.stream().content()` 即可(其余代码不变).
-    public Flux<AiStreamChunk> chatStream(AiChatSession session, String message, Long userId) {
+    public Flux<AiStreamChunk> chatStream(AiChatSession session, String message, Long userId,
+                                          List<ToolCallSummary> toolCollector) {
         return Flux.defer(() -> {
-            AiReply reply = chat(session, message, userId);
+            AiReply reply = chat(session, message, userId, toolCollector);
             return Flux.fromIterable(splitForStream(reply))
                     .delayElements(Duration.ofMillis(STREAM_CHUNK_DELAY_MILLIS));
         });
     }
 
     /// 重新生成的流式形态(同 [#chatStream] 的伪流式说明)
-    public Flux<AiStreamChunk> regenerateStream(AiChatSession session, Long userId) {
+    public Flux<AiStreamChunk> regenerateStream(AiChatSession session, Long userId,
+                                                List<ToolCallSummary> toolCollector) {
         return Flux.defer(() -> {
-            AiReply reply = regenerate(session, userId);
+            AiReply reply = regenerate(session, userId, toolCollector);
             return Flux.fromIterable(splitForStream(reply))
                     .delayElements(Duration.ofMillis(STREAM_CHUNK_DELAY_MILLIS));
         });
@@ -119,15 +134,20 @@ public class AiChatService {
 
     /// 调用模型(历史消息 + 本轮用户消息), 同时按配置提取思考过程
     ///
-    /// @param history 历史消息(可为空)
-    /// @param message 本轮用户消息(重新生成时传 null, 用户消息已在历史窗口末尾)
-    private AiReply call(List<Message> history, String message, Long userId) {
+    /// @param history       历史消息(可为空)
+    /// @param message       本轮用户消息(重新生成时传 null, 用户消息已在历史窗口末尾)
+    /// @param toolCollector 工具执行摘要收集器(可空, 空时降级为不收集)
+    private AiReply call(List<Message> history, String message, Long userId, List<ToolCallSummary> toolCollector) {
         ChatClient chatClient = aiModelFactory.getChatClient();
+        // collector 传入工具线程记录执行摘要; 空值兜底为本地列表, 保证 Map.of 无 null value
+        List<ToolCallSummary> collector = Objects.isNull(toolCollector)
+                ? new CopyOnWriteArrayList<>() : toolCollector;
         var spec = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 // 工具方法声明了 ToolContext 参数, 必须显式传入, 否则工具执行时报 "ToolContext is required"
-                .toolContext(Map.of("userId", userId))
-                .tools(payQueryTools);
+                .toolContext(Map.of("userId", userId, AiToolCallRecorder.COLLECTOR_KEY, collector))
+                // 工具组聚合注册: 所有实现 AiToolGroup 的 @Component 自动进入工具列表
+                .tools(toolGroups.toArray());
         if (!history.isEmpty()) {
             spec.messages(history);
         }
