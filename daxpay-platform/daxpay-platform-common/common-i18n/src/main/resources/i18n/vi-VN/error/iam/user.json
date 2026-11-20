@@ -14,6 +14,7 @@
   "administratorEditDenied": "Không thể chỉnh sửa quản trị viên siêu cấp tích hợp sẵn",
   "subjectAdminBanDenied": "Không thể cấm hoặc khóa quản trị viên chủ thể [{0}]",
   "administratorDeleteDenied": "Không được phép xóa quản trị viên siêu cấp tích hợp sẵn",
+  "administratorUnbindEmailDenied": "Không thể hủy liên kết email của quản trị viên cấp cao tích hợp",
   "stillAffiliated": "Người dùng này vẫn liên thuộc {0}, vui lòng xóa trong quản lý người dùng của chủ thể tương ứng trước",
   "deleteSelfDenied": "Không thể xóa tài khoản đang đăng nhập"
 }

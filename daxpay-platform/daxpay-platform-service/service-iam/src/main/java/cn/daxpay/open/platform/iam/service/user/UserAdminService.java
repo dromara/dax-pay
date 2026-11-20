@@ -452,6 +452,12 @@ public class UserAdminService {
             // 权限: 不能编辑非运营端用户
             throw new BizException(CommonCode.FAIL_CODE, "error.iam.user.cannotEditNonAdmin");
         }
+        // 内置超管的安全凭证不可由运营端代管, 与删除/编辑/封禁同口径(账号变更走 DB);
+        // 超管本人走 /user/auth/email 自助换绑不受此限
+        if (userInfo.isAdministrator()) {
+            // 权限: 内置超管不允许解绑邮箱
+            throw new BizException(CommonCode.FAIL_CODE, "error.iam.user.administratorUnbindEmailDenied");
+        }
         userEmailService.adminUnbind(userId);
     }
 
