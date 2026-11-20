@@ -14,5 +14,6 @@
   "administratorEditDenied": "The built-in super admin cannot be edited",
   "subjectAdminBanDenied": "Subject administrator [{0}] cannot be banned or locked",
   "administratorDeleteDenied": "Built-in super administrator cannot be deleted",
-  "stillAffiliated": "The user is still affiliated with {0}, please delete it in the corresponding subject user management first"
+  "stillAffiliated": "The user is still affiliated with {0}, please delete it in the corresponding subject user management first",
+  "deleteSelfDenied": "Cannot delete the currently logged-in account"
 }

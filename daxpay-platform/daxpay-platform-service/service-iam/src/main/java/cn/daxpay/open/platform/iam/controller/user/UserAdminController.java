@@ -1,9 +1,12 @@
 package cn.daxpay.open.platform.iam.controller.user;
 
+import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.core.annotation.OperateLog;
 import cn.daxpay.open.platform.core.annotation.PermCode;
+import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.enums.common.OperateLogType;
+import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
@@ -26,6 +29,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @PermCode(menuCode = PermCodes.Iam.User.MENU)
 @Validated
@@ -158,6 +162,12 @@ public class UserAdminController {
     @PostMapping("/delete")
     public Result<Void> delete(@NotNull(message = "{validation.field.userId.notNull}") Long userId) {
         // 注销式删除: 挂靠商户的用户被拒并引导去商户侧; 级联清理安全资产并脱敏, 事务提交后踢全部会话
+        // 禁止删除当前登录账号: 注销会脱敏改写并踢掉全部会话, 自删等于当场失去系统入口;
+        // 生产默认关闭内置超管登录(enable-admin=false), 不存在"超管兜底", 故必须在此拦截
+        if (Objects.equals(userId, SecurityUtil.getUserId())) {
+            // 权限: 不能删除当前登录账号
+            throw new BizException(CommonCode.FAIL_CODE, "error.iam.user.deleteSelfDenied");
+        }
         userAdminService.delete(userId);
         return Res.ok();
     }

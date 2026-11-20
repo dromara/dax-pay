@@ -14,5 +14,6 @@
   "administratorEditDenied": "内蔵スーパーユーザーは編集できません",
   "subjectAdminBanDenied": "主体管理者[{0}]は禁止・ロックできません",
   "administratorDeleteDenied": "内蔵スーパー管理者は削除できません",
-  "stillAffiliated": "このユーザーはまだ {0} に所属しています。先に該当主体のユーザー管理で削除してください"
+  "stillAffiliated": "このユーザーはまだ {0} に所属しています。先に該当主体のユーザー管理で削除してください",
+  "deleteSelfDenied": "現在ログイン中のアカウントは削除できません"
 }

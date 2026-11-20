@@ -14,5 +14,6 @@
   "administratorEditDenied": "Pentadbir super terbina dalam tidak boleh diedit",
   "subjectAdminBanDenied": "Pentadbir subjek [{0}] tidak boleh disekat atau dikunci",
   "administratorDeleteDenied": "Pentadbir super terbina dalam tidak boleh dipadamkan",
-  "stillAffiliated": "Pengguna ini masih berafiliasi dengan {0}, silakan padam dalam pengurusan pengguna subjek berkenaan terlebih dahulu"
+  "stillAffiliated": "Pengguna ini masih berafiliasi dengan {0}, silakan padam dalam pengurusan pengguna subjek berkenaan terlebih dahulu",
+  "deleteSelfDenied": "Tidak boleh memadam akaun yang sedang log masuk"
 }

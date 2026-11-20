@@ -14,5 +14,6 @@
   "administratorEditDenied": "Admin super bawaan tidak dapat diedit",
   "subjectAdminBanDenied": "Admin subjek [{0}] tidak dapat diblokir atau dikunci",
   "administratorDeleteDenied": "Administrator super bawaan tidak dapat dihapus",
-  "stillAffiliated": "Pengguna masih berafiliasi dengan {0}, silakan hapus di manajemen pengguna subjek terkait terlebih dahulu"
+  "stillAffiliated": "Pengguna masih berafiliasi dengan {0}, silakan hapus di manajemen pengguna subjek terkait terlebih dahulu",
+  "deleteSelfDenied": "Tidak dapat menghapus akun yang sedang login"
 }
