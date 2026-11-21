@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.merchant.enums.ClientEnvEnum;
 import cn.daxpay.open.payment.trade.alloc.runtime.bo.AllocatableContainer;
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
+import cn.daxpay.open.payment.trade.order.handler.GoodsDetailJsonbTypeHandler;
 import cn.daxpay.open.payment.unipay.param.trade.pay.GoodsDetail;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
@@ -14,7 +15,6 @@ import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -176,7 +176,7 @@ public class GatewayPayOrder extends MchBaseEntity implements AllocatableContain
     private String appId;
 
     /// 订单商品明细列表（jsonb 存储）
-    @TableField(typeHandler = JacksonTypeHandler.class)
+    @TableField(typeHandler = GoodsDetailJsonbTypeHandler.class)
     private List<GoodsDetail> goodsDetail;
 
     /// 下单客户端 IP；关单/同步/退款透传通道的单一事实源，兼审计排查
