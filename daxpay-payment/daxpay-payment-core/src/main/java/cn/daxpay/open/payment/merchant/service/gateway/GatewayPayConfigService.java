@@ -63,8 +63,10 @@ public class GatewayPayConfigService {
         GatewayPayConfig config = configManager.findByAppId(param.getAppId())
                 .orElseGet(() -> new GatewayPayConfig().setAppId(param.getAppId()));
         config.setLevel(level.getCode());
-        config.setAutoLaunch(param.getAutoLaunch());
-        if (Objects.isNull(config.getAutoLaunch())) {
+        // 自动启动: 未传时保留库中原值(Web 配置页无该开关, 任意一次保存不应把已开启的自动拉起复位); 新建默认关闭
+        if (!Objects.isNull(param.getAutoLaunch())) {
+            config.setAutoLaunch(param.getAutoLaunch());
+        } else if (Objects.isNull(config.getAutoLaunch())) {
             config.setAutoLaunch(false);
         }
         // 运营端无商户上下文, 主表/子表均需显式 mchNo(MchBaseEntity insert 填充依赖上下文会失败)

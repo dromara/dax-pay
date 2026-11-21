@@ -72,12 +72,14 @@ public class GatewayPayConfigResolveService {
         };
     }
 
-    /// 必须已有网关支付配置
+    /// 码牌/聚合/收款单解析入口(无配置 → AUTO)
+    ///
+    /// 与 [#resolve] 同语义: 配置页在未配置时即展示「跟随通道路由(生效中)」,
+    /// 若此处把无配置视为错误, 会出现"页面显示已生效、实际支付报未配置"的口径分裂。
+    /// 通道路由自身未配置时由 [PayRouteService] 给出准确的未命中报错。
     public Resolved resolveRequired(String appId, ClientEnvEnum clientEnv, CodePayFormEnum payForm) {
         if (configManager.findByAppId(appId).isEmpty()) {
-            // 网关: 应用未配置网关支付策略
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                    "pay.error.gateway.payConfigMissing");
+            log.warn("应用未配置网关支付策略, 按 AUTO(跟随通道路由)处理: appId={}", appId);
         }
         return resolve(appId, clientEnv, payForm);
     }
