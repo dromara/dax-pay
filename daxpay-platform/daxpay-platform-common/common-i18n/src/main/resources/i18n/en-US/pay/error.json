@@ -43,6 +43,7 @@
     "clientEnvNotConfigured": "Payment method not configured for this client environment",
     "payConfigMissing": "Gateway pay config missing for app",
     "openIdRequired": "This payment method requires openId, please authorize first",
+    "openIdEnvUnsupported": "This payment method is not supported in the current environment. Please choose another payment method",
     "clientEnvsRequired": "Configure at least one environment and form",
     "clientEnvMethodRequired": "Payment method is required for filled rows",
     "clientEnvMethodMismatch": "Client environment [{0}] does not support payment method [{1}], please adjust before saving",
@@ -154,8 +155,10 @@
   },
   "fundFlow": {
     "notFound": "Fund flow not found"
-  }
-,
+  },
+  "result": {
+    "failReason": "Payment was not completed. Please try again or choose another payment method."
+  },
   "cashier": {
     "processing": "Cashier is processing, please do not repeat the operation",
     "bizOrderAmountMismatch": "The merchant order number already exists with a different amount; please scan again"

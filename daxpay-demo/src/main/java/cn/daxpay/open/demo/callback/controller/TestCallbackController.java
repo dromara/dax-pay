@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,8 +40,10 @@ import java.util.Objects;
 /// 管理端点(list/clear)走统一 [Result] 格式, 供人工查看。
 ///
 /// 鉴权: `/test/**` 已在白名单, 类上叠加 `@IgnoreAuth` 双保险。
+/// 仅在 dev 环境装配, 生产 profile 不注册该控制器。
 @Slf4j
 @IgnoreAuth
+@Profile("dev")
 @Tag(name = "测试商户回调接收控制器")
 @RestController
 @RequestMapping("/test/callback")

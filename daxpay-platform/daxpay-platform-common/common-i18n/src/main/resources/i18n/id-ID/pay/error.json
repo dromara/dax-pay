@@ -43,6 +43,7 @@
     "clientEnvNotConfigured": "Metode pembayaran belum dikonfigurasi untuk lingkungan klien ini",
     "payConfigMissing": "Konfigurasi pembayaran gateway tidak ada untuk aplikasi",
     "openIdRequired": "Metode pembayaran ini memerlukan openId, silakan otorisasi terlebih dahulu",
+    "openIdEnvUnsupported": "Metode pembayaran ini tidak didukung di lingkungan saat ini. Silakan pilih metode lain",
     "clientEnvsRequired": "Konfigurasi setidaknya satu lingkungan dan formulir",
     "clientEnvMethodRequired": "Metode pembayaran diperlukan untuk baris yang diisi",
     "clientEnvMethodMismatch": "Lingkungan klien [{0}] tidak mendukung metode pembayaran [{1}], silakan sesuaikan sebelum menyimpan",
@@ -154,5 +155,8 @@
   },
   "fundFlow": {
     "notFound": "Arus dana tidak ditemukan"
+  },
+  "result": {
+    "failReason": "Pembayaran belum selesai. Silakan coba lagi atau pilih metode pembayaran lain."
   }
 }

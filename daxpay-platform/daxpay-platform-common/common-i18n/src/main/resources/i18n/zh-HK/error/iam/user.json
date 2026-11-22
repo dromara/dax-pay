@@ -15,6 +15,7 @@
   "subjectAdminBanDenied": "主體管理員[{0}]不可封鎖或鎖定",
   "administratorDeleteDenied": "內建超級管理員不允許刪除",
   "administratorUnbindEmailDenied": "內置超級管理員不允許解綁郵箱",
+  "administratorUnbindSocialDenied": "內置超級管理員不允許解綁第三方帳號",
   "stillAffiliated": "該用戶仍掛靠{0}, 請先在對應主體的用戶管理中刪除",
   "deleteSelfDenied": "不能刪除當前登錄帳號"
 }

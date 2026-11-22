@@ -15,6 +15,7 @@
   "subjectAdminBanDenied": "Admin subjek [{0}] tidak dapat diblokir atau dikunci",
   "administratorDeleteDenied": "Administrator super bawaan tidak dapat dihapus",
   "administratorUnbindEmailDenied": "Super administrator bawaan tidak dapat melepaskan email",
+  "administratorUnbindSocialDenied": "Super administrator bawaan tidak dapat melepaskan akun pihak ketiga",
   "stillAffiliated": "Pengguna masih berafiliasi dengan {0}, silakan hapus di manajemen pengguna subjek terkait terlebih dahulu",
   "deleteSelfDenied": "Tidak dapat menghapus akun yang sedang login"
 }

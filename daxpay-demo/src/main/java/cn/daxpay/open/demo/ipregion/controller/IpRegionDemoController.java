@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,7 +26,9 @@ import java.util.Objects;
 /// 基于 ip2region 离线库（与审计日志 location 字段同源），演示 IP 归属地查询能力。
 ///
 /// 鉴权：URL 前缀 `/demo/**` 已在白名单，类上叠加 `@IgnoreAuth` 双保险。
+/// 仅在 dev 环境装配, 生产 profile 不注册该控制器。
 @IgnoreAuth
+@Profile("dev")
 @Tag(name = "IP归属地查询演示")
 @RestController
 @RequestMapping("/demo/ip-region")

@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -36,8 +37,10 @@ import java.util.Objects;
 /// 若未注册类型且经 L2 反序列化, 会得到 java.util.LinkedHashMap(泛型擦除下赋值不报错, 探针可检出)。
 ///
 /// 鉴权：URL 前缀 `/demo/**` 已在白名单，类上叠加 `@IgnoreAuth` 双保险。
+/// 仅在 dev 环境装配, 生产 profile 不注册该控制器。
 @Slf4j
 @IgnoreAuth
+@Profile("dev")
 @Tag(name = "缓存读写演示")
 @RestController
 @RequestMapping("/demo/cache")

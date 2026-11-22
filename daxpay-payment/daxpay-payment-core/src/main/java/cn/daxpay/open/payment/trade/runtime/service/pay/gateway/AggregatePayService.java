@@ -72,6 +72,15 @@ public class AggregatePayService {
                 .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                         "pay.error.gateway.payConfigMissing"));
 
+        // 支付方式要求 openId 但当前环境无 OAuth 时机(云闪付等): 支付方式与环境失配,
+        // 入口即拒绝, 避免前端拿到 needOpenId=true 后无处授权而停在加载态
+        if (PayMethodOpenIdSupport.needsOpenId(resolved.method())
+                && !PayMethodOpenIdSupport.canAcquireOpenId(resolved.method(), clientEnv)) {
+            // 网关: 支付方式不支持当前环境
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.gateway.openIdEnvUnsupported");
+        }
+
         return new AggregatePayMetaResult()
                 .setAutoLaunch(Boolean.TRUE.equals(config.getAutoLaunch()))
                 // openId 触发判定: 业务必需(JSAPI/MINI) 或 存在 openId 黑名单且当前环境可 OAuth

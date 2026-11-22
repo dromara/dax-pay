@@ -16,6 +16,7 @@ import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import org.slf4j.MDC;
+import org.springframework.context.annotation.Profile;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +34,9 @@ import java.util.Objects;
 /// 消费记录暂存于内存，前端通过 `/list` 轮询拉取。
 ///
 /// 鉴权：URL 前缀 `/demo/**` 已在白名单，类上叠加 `@IgnoreAuth` 双保险。
+/// 仅在 dev 环境装配, 生产 profile 不注册该控制器。
 @IgnoreAuth
+@Profile("dev")
 @Validated
 @Tag(name = "Artemis 消息队列演示")
 @RestController

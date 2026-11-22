@@ -43,6 +43,7 @@
     "clientEnvNotConfigured": "該用戶端環境未配置支付方式",
     "payConfigMissing": "應用未配置網關支付策略",
     "openIdRequired": "目前支付方式需要 openId, 請先完成授權",
+    "openIdEnvUnsupported": "當前支付方式不支援在該環境下支付，請更換支付方式",
     "clientEnvsRequired": "請至少配置一項環境與形態",
     "clientEnvMethodRequired": "已填寫的環境與形態須選擇支付方式",
     "clientEnvMethodMismatch": "用戶端環境[{0}]不支援支付方式[{1}]，請調整後保存",
@@ -154,8 +155,10 @@
   },
   "fundFlow": {
     "notFound": "資金流水不存在"
-  }
-,
+  },
+  "result": {
+    "failReason": "支付未完成，請重試或更換支付方式"
+  },
   "cashier": {
     "processing": "收銀處理中，請勿重複操作",
     "bizOrderAmountMismatch": "商戶訂單號已存在且金額不一致，請重新掃碼"

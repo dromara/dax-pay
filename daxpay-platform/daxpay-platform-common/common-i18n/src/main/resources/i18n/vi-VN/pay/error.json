@@ -43,6 +43,7 @@
     "clientEnvNotConfigured": "Môi trường máy khách này chưa cấu hình phương thức thanh toán",
     "payConfigMissing": "Thiếu cấu hình thanh toán gateway cho ứng dụng",
     "openIdRequired": "Phương thức thanh toán này cần openId, vui lòng xác thực trước",
+    "openIdEnvUnsupported": "Phương thức thanh toán này không được hỗ trợ trong môi trường hiện tại. Vui lòng chọn phương thức khác",
     "clientEnvsRequired": "Cấu hình ít nhất một môi trường và hình thức",
     "clientEnvMethodRequired": "Phương thức thanh toán là bắt buộc cho các hàng đã điền",
     "clientEnvMethodMismatch": "Môi trường máy khách [{0}] không hỗ trợ phương thức thanh toán [{1}], vui lòng điều chỉnh trước khi lưu",
@@ -154,5 +155,8 @@
   },
   "fundFlow": {
     "notFound": "Dòng tiền không tồn tại"
+  },
+  "result": {
+    "failReason": "Thanh toán chưa hoàn tất. Vui lòng thử lại hoặc chọn phương thức thanh toán khác."
   }
 }

@@ -43,6 +43,7 @@
     "clientEnvNotConfigured": "このクライアント環境には支払い方法が設定されていません",
     "payConfigMissing": "アプリのゲートウェイ支払い構成がありません",
     "openIdRequired": "この支払い方法には openId が必要です。先に認証を完了してください",
+    "openIdEnvUnsupported": "この支払い方法は現在の環境では利用できません。別の支払い方法を選択してください",
     "clientEnvsRequired": "少なくとも1つの環境と形態を設定してください",
     "clientEnvMethodRequired": "入力済みの環境と形態には支払い方法を選択してください",
     "clientEnvMethodMismatch": "クライアント環境[{0}]は支払い方法[{1}]をサポートしていません。修正してから保存してください",
@@ -154,8 +155,10 @@
   },
   "fundFlow": {
     "notFound": "資金フローが存在しません"
-  }
-,
+  },
+  "result": {
+    "failReason": "お支払いが完了していません。再試行するか、別の支払い方法をお選びください。"
+  },
   "cashier": {
     "processing": "レジ処理中です。繰り返し操作しないでください",
     "bizOrderAmountMismatch": "加盟店注文番号は既に存在し、金額が一致しません。再スキャンしてください"

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -31,7 +32,9 @@ import java.util.List;
 ///
 /// 鉴权：URL 前缀 `/demo/**` 在 dev 环境已加入白名单; 生产环境不白名单, 需登录后访问
 /// (导出为较重的服务端运算, 不作为匿名开放接口)。
+/// 仅在 dev 环境装配, 生产 profile 不注册该控制器。
 @IgnoreAuth(login = true)
+@Profile("dev")
 @Tag(name = "Excel 导出演示")
 @RestController
 @RequestMapping("/demo/excel")
