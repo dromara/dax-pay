@@ -73,17 +73,15 @@ public class DyAppResolveService implements DouyinAppFacade {
         }
         // 2. 通道能力绑定（同能力优先 merchant，其次 platform）
         if (StrUtil.isNotBlank(channelMchNo) && StrUtil.isNotBlank(capability)) {
-            var merchantBind = dyChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                    channelMchNo, capability, AppScopeEnum.MERCHANT.getCode());
-            if (merchantBind.isPresent()) {
-                return this.getById(AppScopeEnum.MERCHANT, merchantBind.get().getDyAppRefId());
+            DyAppView bound = this.resolveBind(channelMchNo, capability, AppScopeEnum.MERCHANT);
+            if (Objects.nonNull(bound)) {
+                return bound;
             }
             // 直连商户不使用平台档应用, 跳过平台能力绑定
             if (!direct) {
-                var platformBind = dyChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                        channelMchNo, capability, AppScopeEnum.PLATFORM.getCode());
-                if (platformBind.isPresent()) {
-                    return this.getById(AppScopeEnum.PLATFORM, platformBind.get().getDyAppRefId());
+                bound = this.resolveBind(channelMchNo, capability, AppScopeEnum.PLATFORM);
+                if (Objects.nonNull(bound)) {
+                    return bound;
                 }
             }
         }
@@ -111,16 +109,8 @@ public class DyAppResolveService implements DouyinAppFacade {
         DyAppView merchant = null;
         // 通道绑定：platform / merchant 各取一行
         if (StrUtil.isNotBlank(channelMchNo) && StrUtil.isNotBlank(capability)) {
-            var platformBind = dyChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                    channelMchNo, capability, AppScopeEnum.PLATFORM.getCode());
-            if (platformBind.isPresent()) {
-                platform = this.getById(AppScopeEnum.PLATFORM, platformBind.get().getDyAppRefId());
-            }
-            var merchantBind = dyChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                    channelMchNo, capability, AppScopeEnum.MERCHANT.getCode());
-            if (merchantBind.isPresent()) {
-                merchant = this.getById(AppScopeEnum.MERCHANT, merchantBind.get().getDyAppRefId());
-            }
+            platform = this.resolveBind(channelMchNo, capability, AppScopeEnum.PLATFORM);
+            merchant = this.resolveBind(channelMchNo, capability, AppScopeEnum.MERCHANT);
         }
         // channelAppId 命中某侧时按命中侧覆盖
         if (StrUtil.isNotBlank(channelAppId)) {
@@ -145,6 +135,25 @@ public class DyAppResolveService implements DouyinAppFacade {
                     "error.payment.douyin.appNotConfigured", capability);
         }
         return new DyIsvAppPair(platform, merchant);
+    }
+
+    /// 按通道能力绑定解析指定档位应用(含应用类型与能力兼容校验), 未绑定返回 null
+    ///
+    /// 存量绑定可能为旧兼容映射下的错误类型(如 JSAPI 绑了小程序应用), 提前拦截给出明确提示,
+    /// 避免到通道侧才暴露 appid/openId 主体不一致的报错。
+    private DyAppView resolveBind(String channelMchNo, String capability, AppScopeEnum scope) {
+        var bind = dyChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
+                channelMchNo, capability, scope.getCode());
+        if (bind.isEmpty()) {
+            return null;
+        }
+        DyAppView app = this.getById(scope, bind.get().getDyAppRefId());
+        if (!DyAppTypeEnum.isCompatible(app.appType(), capability)) {
+            // 抖音: 应用类型与支付能力不匹配
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "error.payment.douyin.appTypeCapabilityMismatch");
+        }
+        return app;
     }
 
     /// 按 channelAppId 解析单应用

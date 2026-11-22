@@ -29,11 +29,12 @@ public enum DyAppTypeEnum implements I18nSupport {
 
     /// 支付能力 → 兼容应用类型集合(有序, 首个为兜底推导优先级)
     ///
-    /// - JSAPI → 小程序(场景强绑 openId)
+    /// - JSAPI → 网站应用(官方文档: JSAPI 在抖音内网页经 JS-SDK 调起, 下单 appid 与静默授权
+    ///   openId 均须网站应用; 小程序内支付走 `tt.pay` 另一条产品线, 不属于本通道 JSAPI)
     /// - APP支付 → 移动应用
     /// - 扫码/H5 → 网站应用优先, 兼容小程序/移动应用(不依赖 openId)
     private static final Map<String, List<String>> CAPABILITY_APP_TYPE_MAP = Map.of(
-            PayCapabilityEnum.DOUYIN_JSAPI.getCode(), List.of(MINI_PROGRAM.code),
+            PayCapabilityEnum.DOUYIN_JSAPI.getCode(), List.of(WEB_APP.code),
             PayCapabilityEnum.DOUYIN_APP.getCode(), List.of(MOBILE_APP.code),
             PayCapabilityEnum.DOUYIN_QR.getCode(), List.of(WEB_APP.code, MINI_PROGRAM.code, MOBILE_APP.code),
             PayCapabilityEnum.DOUYIN_H5.getCode(), List.of(WEB_APP.code, MINI_PROGRAM.code, MOBILE_APP.code));

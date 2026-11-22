@@ -7,7 +7,7 @@ package cn.daxpay.open.channel.douyin.client.enums;
 public enum DouyinPayMethod {
     /// 扫码支付(NATIVE)
     QR,
-    /// 小程序/JSAPI 支付
+    /// JSAPI 支付(网站应用, 抖音内网页经 JS-SDK 调起)
     JSAPI,
     /// H5 支付
     H5,
