@@ -5,10 +5,12 @@ import cn.daxpay.open.platform.common.json.jdk.Java8TimeFormatModule;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ValueSerializer;
 import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -45,6 +47,24 @@ public class UnipayJson {
     /// 序列化为 unipay 契约报文
     public String toJson(Object value) {
         return objectMapper.writeValueAsString(value);
+    }
+
+    /// 序列化为 unipay 契约报文, 并剔除指定字段
+    ///
+    /// 通知快照复用运营端/商户端共用的内部 DTO, 其中平台内部字段(如订单来源标识)
+    /// 不应随商户通知下发, 故在契约序列化后按字段名剔除(其余字段类型/时间格式保持不变)。
+    public String toJsonExclude(Object value, String... excludeFields) {
+        String json = objectMapper.writeValueAsString(value);
+        if (excludeFields == null || excludeFields.length == 0) {
+            return json;
+        }
+        JsonNode node = objectMapper.readTree(json);
+        if (node instanceof ObjectNode objectNode) {
+            for (String field : excludeFields) {
+                objectNode.remove(field);
+            }
+        }
+        return objectMapper.writeValueAsString(node);
     }
 
     /// 时间格式模块: OffsetDateTime → 北京时间(秒精度, 无时区后缀)

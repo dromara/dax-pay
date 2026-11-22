@@ -45,6 +45,9 @@ public class TradeNoticeBridge {
     /// 而内部订单 DTO 不能加字段注解(会连带影响运营端/商户端接口)
     private final UnipayJson unipayJson;
 
+    /// 通知报文中需剔除的平台内部字段: 订单来源标识(参与风控场景判定, 不对商户暴露)
+    private static final String FIELD_TRADE_SOURCE = "source";
+
     /// 支付终态通知
     public void dispatchPay(PayTrade trade, NoticeEventEnum event) {
         if (Objects.isNull(trade) || Objects.isNull(event)) {
@@ -56,7 +59,8 @@ public class TradeNoticeBridge {
                 log.warn("网关订单不存在, 跳过通知: containerId={}", trade.getContainerId());
                 return;
             }
-            String content = unipayJson.toJson(GatewayPayOrderConvert.CONVERT.toResult(order));
+            String content = unipayJson.toJsonExclude(
+                    GatewayPayOrderConvert.CONVERT.toResult(order), FIELD_TRADE_SOURCE);
             noticeDispatcher.dispatch(new NoticeDispatchCommand()
                     .setMchNo(order.getMchNo())
                     .setAppId(order.getAppId())
@@ -74,7 +78,8 @@ public class TradeNoticeBridge {
             log.warn("普通支付订单不存在, 跳过通知: containerId={}", trade.getContainerId());
             return;
         }
-        String content = unipayJson.toJson(NormalPayOrderConvert.CONVERT.toResult(order));
+        String content = unipayJson.toJsonExclude(
+                NormalPayOrderConvert.CONVERT.toResult(order), FIELD_TRADE_SOURCE);
         noticeDispatcher.dispatch(new NoticeDispatchCommand()
                 .setMchNo(order.getMchNo())
                 .setAppId(order.getAppId())
