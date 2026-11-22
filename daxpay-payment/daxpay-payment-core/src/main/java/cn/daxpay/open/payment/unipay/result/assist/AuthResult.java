@@ -23,6 +23,14 @@ public class AuthResult {
     @Schema(description = "AccessToken")
     private String accessToken;
 
+    /// 消费端会话令牌(仅 /client/consumer/auth 发放)
+    ///
+    /// 认证成功后由服务端生成并写入 Redis 会话, 消费端后续查询接口以
+    /// `Authorization: Bearer <token>` 携带, 服务端据此取回 `appId/channel/openId` 身份,
+    /// 前端不再裸传身份三元组, 避免伪造他人 openId 查询。
+    @Schema(description = "消费端会话令牌")
+    private String consumerToken;
+
     /// 状态
     /// @see ChannelAuthStatusEnum
     @Schema(description = "状态")

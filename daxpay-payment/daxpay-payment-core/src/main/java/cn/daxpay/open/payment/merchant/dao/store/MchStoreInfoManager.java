@@ -8,12 +8,14 @@ import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.enums.merchant.StoreStatusEnum;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -105,5 +107,16 @@ public class MchStoreInfoManager extends BaseManager<MchStoreInfoMapper, MchStor
                 .set(MchStoreInfo::getRemark, null)
                 .eq(MchStoreInfo::getMchNo, mchNo)
                 .update();
+    }
+
+    /// 按门店号批量查询(忽略租户: 消费端订单跨商户聚合, 无商户上下文)
+    @IgnoreTenant
+    public List<MchStoreInfo> findAllByStoreNosNotTenant(Collection<String> storeNos) {
+        if (CollUtil.isEmpty(storeNos)) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(MchStoreInfo::getStoreNo, storeNos)
+                .list();
     }
 }

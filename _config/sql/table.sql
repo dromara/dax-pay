@@ -21867,6 +21867,18 @@ CREATE INDEX idx_normal_order_app_biz ON public.pay_normal_order USING btree (ap
 COMMENT ON INDEX public.idx_normal_order_app_biz IS '按应用+业务订单号查询';
 
 --
+-- Name: idx_normal_order_consumer; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_normal_order_consumer ON public.pay_normal_order (channel, openid, pay_time DESC) WHERE deleted = false AND status = 'paid';
+
+--
+-- Name: INDEX idx_normal_order_consumer; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_normal_order_consumer IS '消费端订单查询';
+
+--
 -- Name: idx_normal_order_mch_create_time; Type: INDEX; Schema: public; Owner: -
 --
 
