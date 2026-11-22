@@ -20,5 +20,6 @@
   "isvPayDisabled": "Nhà cung cấp dịch vụ mô phỏng [{0}] đã đóng thanh toán, không thể khởi tạo thanh toán mới",
   "globalCredentialNotConfigured": "Khóa truy cập kênh mô phỏng chưa được cấu hình, vui lòng hoàn tất cấu hình ở phía vận hành trước",
   "authSimExchangeFailed": "Không thể đổi định danh người dùng qua mô phỏng xác thực mock: {0}",
-  "authSimCallFailed": "Gọi dịch vụ mô phỏng xác thực mock thất bại: {0}"
+  "authSimCallFailed": "Gọi dịch vụ mô phỏng xác thực mock thất bại: {0}",
+  "authSimDisabled": "Ủy quyền mô phỏng chưa được bật, không thể xử lý mã ủy quyền mock"
 }

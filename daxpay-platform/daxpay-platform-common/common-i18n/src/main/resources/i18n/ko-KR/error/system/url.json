@@ -4,6 +4,7 @@
   "notConfiguredMerchant": "상점 액세스 URL이 구성되지 않았습니다.",
   "notConfiguredPaymentGateway": "결제 게이트웨이 URL이 구성되지 않았습니다.",
   "notConfiguredBackend": "백엔드 API URL이 구성되지 않았습니다.",
+  "notConfiguredMock": "모의 채널 서브 애플리케이션 주소가 구성되지 않았습니다",
   "checkSuccess": "연결 확인 통과",
   "checkFailed": "연결 확인 실패, HTTP 상태: {0}",
   "notExposed": "연결 확인 실패, 엔드포인트 {0}이(가) 404를 반환했습니다. 「채널 콜백」인터페이스 그룹이 게이트웨이 또는 리버스 프록시에서 허용되지 않았습니다. 액세스 계층에서 해당 접두사를 허용한 후 다시 시도하세요",

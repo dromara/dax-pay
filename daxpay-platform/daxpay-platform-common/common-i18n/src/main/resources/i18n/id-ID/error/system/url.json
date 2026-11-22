@@ -4,6 +4,7 @@
   "notConfiguredMerchant": "URL akses merchant tidak dikonfigurasi",
   "notConfiguredPaymentGateway": "URL gateway pembayaran tidak dikonfigurasi",
   "notConfiguredBackend": "URL API backend tidak dikonfigurasi",
+  "notConfiguredMock": "Alamat sub-aplikasi kanal mock belum dikonfigurasi",
   "checkSuccess": "Pemeriksaan konektivitas berhasil",
   "checkFailed": "Pemeriksaan konektivitas gagal, status HTTP: {0}",
   "notExposed": "Pemeriksaan konektivitas gagal, endpoint {0} mengembalikan 404: grup antarmuka \"Callback Kanal\" tidak diizinkan oleh gateway atau reverse proxy. Izinkan prefiks ini di lapisan akses Anda lalu coba lagi",

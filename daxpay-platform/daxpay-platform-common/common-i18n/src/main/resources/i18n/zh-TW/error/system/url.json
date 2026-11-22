@@ -4,6 +4,7 @@
   "notConfiguredMerchant": "商戶端訪問地址未配置",
   "notConfiguredPaymentGateway": "支付網關前端地址未配置",
   "notConfiguredBackend": "後端 API 地址未配置",
+  "notConfiguredMock": "模擬通道子應用地址未配置",
   "checkSuccess": "連通性檢查通過",
   "checkFailed": "連通性檢查失敗, HTTP 狀態碼: {0}",
   "notExposed": "連通性檢查失敗, 介面 {0} 回傳 404: 「通道回調」介面組未被網關或反向代理放行, 請在接入層放行該前綴後重試",

@@ -1,8 +1,8 @@
 package cn.daxpay.open.payment.auth.core;
 
-import cn.daxpay.open.platform.common.config.properties.DaxpayChannelProperties;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.system.service.config.infra.PlatformDevDebugConfigService;
 import cn.hutool.core.util.StrUtil;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -18,13 +18,16 @@ import java.util.Map;
 
 /// # mock 子应用授权模拟客户端
 ///
-/// DEV 演示联调专用: 开关([DaxpayChannelProperties#mockAuthSimEnabled])开启时,
+/// DEV 演示联调专用: 运营端「平台配置 → 开发调试」开启模拟授权开关后,
 /// 支付网关的通道授权链接改指 mock 子应用(daxpay-mock-channel)的拟真授权页,
 /// `mockcode_` 前缀授权码经 mock 子应用明文 exchange 端点换用户标识(openId/userId),
 /// 替代调用真实微信/支付宝 OAuth 接口。明文端点仅限开发机/内网, 生产环境严禁开启。
 ///
 /// 拟真链路: H5 跳 mock 授权页 → 选用户点「同意授权」→ 签发一次性 mockcode_ 回跳
 /// {paymentGatewayBaseUrl}/auth/{channel} 落地页 → 授权回调经本客户端 exchange 换用户标识。
+///
+/// 生产防线: [PlatformDevDebugConfigService#isMockAuthSimActive] 在生产模式恒返回 false,
+/// 授权链接生成与回调兑换两处都据此拒绝 mock 链路。
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -33,11 +36,13 @@ public class MockAuthSimClient {
     /// mock 拟真授权码前缀(与 mock 子应用签发口径一致, 真实微信/支付宝 code 不可能以此开头)
     public static final String MOCK_AUTH_CODE_PREFIX = "mockcode_";
 
-    private final DaxpayChannelProperties channelProperties;
+    private final PlatformDevDebugConfigService devDebugConfigService;
 
-    /// 授权模拟开关是否开启
+    /// 授权模拟开关是否实际生效
+    ///
+    /// 开发调试配置开启且非生产模式才生效; 生产模式由 [PlatformDevDebugConfigService#isMockAuthSimActive] 强制关闭
     public boolean isEnabled() {
-        return channelProperties.isMockAuthSimEnabled();
+        return devDebugConfigService.isMockAuthSimActive();
     }
 
     /// 是否 mock 子应用签发的拟真授权码
@@ -69,7 +74,15 @@ public class MockAuthSimClient {
     }
 
     /// 调 mock 子应用 exchange 端点(DaxResult 封装, code=0 成功; HTTP 恒 200)
+    ///
+    /// 生产模式或模拟授权未开启时一律拒绝: 授权码来自回调入参, 可能被伪造为 `mockcode_` 前缀,
+    /// 若不加校验, 生产环境可凭伪造码换取任意 mock 用户标识。
     private ExchangeData exchange(String path, String authCode) {
+        if (!this.isEnabled()) {
+            // 通道: 模拟授权未启用, 无法处理 mock 授权码
+            throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
+                    "error.channel.mock.authSimDisabled");
+        }
         String url = mockBaseUrl() + path;
         try {
             SimResult result = RestClient.create().post()
@@ -96,7 +109,8 @@ public class MockAuthSimClient {
     }
 
     private String mockBaseUrl() {
-        return StrUtil.removeSuffix(channelProperties.getMock().getBaseUrl(), "/");
+        // 开发调试配置优先, 未覆盖时回退字段默认值(已去尾斜杠)
+        return devDebugConfigService.getMockChannelBaseUrl();
     }
 
     private static String encode(String value) {

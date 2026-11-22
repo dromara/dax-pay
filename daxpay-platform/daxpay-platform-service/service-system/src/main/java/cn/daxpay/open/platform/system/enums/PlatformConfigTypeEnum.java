@@ -38,7 +38,9 @@ public enum PlatformConfigTypeEnum implements I18nSupport {
     /// 敏感词策略配置
     SENSITIVE_WORD("sensitive_word"),
     /// MQTT 接入配置(设备/终端消息通道接入地址与账号, 虚拟设备激活时随凭证下发)
-    DEVICE_MQTT("device_mqtt");
+    DEVICE_MQTT("device_mqtt"),
+    /// 开发调试配置(模拟授权开关与 mock 子应用地址, 仅非生产环境可改)
+    DEV_DEBUG("dev_debug");
 
     /// 编码
     private final String code;

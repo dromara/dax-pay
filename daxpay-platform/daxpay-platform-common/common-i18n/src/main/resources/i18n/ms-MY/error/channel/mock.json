@@ -20,5 +20,6 @@
   "isvPayDisabled": "Pembekal perkhidmatan simulasi [{0}] telah menutup pembayaran, tidak boleh memulakan pembayaran baharu",
   "globalCredentialNotConfigured": "Kunci akses saluran simulasi belum dikonfigurasikan, sila selesaikan konfigurasi di bahagian operasi dahulu",
   "authSimExchangeFailed": "Gagal menukar identiti pengguna melalui simulasi pengesahan mock: {0}",
-  "authSimCallFailed": "Gagal memanggil perkhidmatan simulasi pengesahan mock: {0}"
+  "authSimCallFailed": "Gagal memanggil perkhidmatan simulasi pengesahan mock: {0}",
+  "authSimDisabled": "Kebenaran simulasi tidak didayakan, tidak boleh memproses kod kebenaran mock"
 }

@@ -11,5 +11,6 @@
   "sensitive_word": "Cấu hình từ nhạy cảm",
   "pay_security": "Cấu hình bảo mật thanh toán",
   "security_social_auto": "Cấu hình đăng nhập xã hội tự động trong app",
-  "device_mqtt": "Cấu hình truy cập MQTT"
+  "device_mqtt": "Cấu hình truy cập MQTT",
+  "dev_debug": "Cấu hình gỡ lỗi phát triển"
 }

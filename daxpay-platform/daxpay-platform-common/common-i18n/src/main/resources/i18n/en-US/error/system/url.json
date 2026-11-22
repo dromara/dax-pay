@@ -4,6 +4,7 @@
   "notConfiguredMerchant": "Merchant portal URL is not configured",
   "notConfiguredPaymentGateway": "Payment gateway URL is not configured",
   "notConfiguredBackend": "Backend API URL is not configured",
+  "notConfiguredMock": "Mock channel sub-application URL is not configured",
   "checkSuccess": "Connectivity check passed",
   "checkFailed": "Connectivity check failed, HTTP status: {0}",
   "notExposed": "Connectivity check failed, endpoint {0} returned 404: the \"Channel Callback\" interface group is not allowed by the gateway or reverse proxy. Allow this prefix in your access layer and retry",

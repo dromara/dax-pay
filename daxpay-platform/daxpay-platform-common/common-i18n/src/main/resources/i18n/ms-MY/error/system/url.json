@@ -4,6 +4,7 @@
   "notConfiguredMerchant": "URL akses pedagang tidak dikonfigurasikan",
   "notConfiguredPaymentGateway": "URL gerbang pembayaran tidak dikonfigurasikan",
   "notConfiguredBackend": "URL API bahagian belakang tidak dikonfigurasikan",
+  "notConfiguredMock": "Alamat sub-aplikasi saluran mock belum dikonfigurasikan",
   "checkSuccess": "Semakan ketersambungan lulus",
   "checkFailed": "Semakan kesambungan gagal, status HTTP: {0}",
   "notExposed": "Semakan ketersambungan gagal, titik akhir {0} mengembalikan 404: kumpulan antara muka 「Panggil Balik Saluran」 tidak dibenarkan oleh gateway atau proksi balik. Benarkan awalan ini pada lapisan akses anda kemudian cuba lagi",

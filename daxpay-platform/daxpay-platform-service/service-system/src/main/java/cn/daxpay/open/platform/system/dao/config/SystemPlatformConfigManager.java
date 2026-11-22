@@ -34,4 +34,9 @@ public class SystemPlatformConfigManager extends BaseManager<SystemPlatformConfi
                 .eq(SystemPlatformConfig::getConfigType, configType.getCode())
                 .exists();
     }
+
+    /// 根据配置类型删除配置(逻辑删除, 恢复默认值场景)
+    public boolean deleteByConfigType(PlatformConfigTypeEnum configType) {
+        return this.deleteByField(SystemPlatformConfig::getConfigType, configType.getCode());
+    }
 }

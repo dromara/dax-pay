@@ -11,5 +11,6 @@
   "pay_security": "決済セキュリティ設定",
   "iam_replay_protect": "IAMドメインリプレイ防止設定",
   "security_social_auto": "アプリ内ソーシャル自動ログイン設定",
-  "device_mqtt": "MQTT接続設定"
+  "device_mqtt": "MQTT接続設定",
+  "dev_debug": "開発デバッグ設定"
 }

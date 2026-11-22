@@ -11,5 +11,6 @@
   "sensitive_word": "Kebijakan kata sensitif",
   "pay_security": "Konfigurasi keamanan pembayaran",
   "security_social_auto": "Login otomatis sosial in-app",
-  "device_mqtt": "Konfigurasi Akses MQTT"
+  "device_mqtt": "Konfigurasi Akses MQTT",
+  "dev_debug": "Konfigurasi Debug Pengembangan"
 }

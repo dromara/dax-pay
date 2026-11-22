@@ -183,9 +183,6 @@ daxpay:
       sandbox-enabled: true
   # 通道适配子应用配置
   channel:
-    # mock 授权模拟: 微信/支付宝 OAuth 授权链接指向 mock 子应用拟真授权页(10400),
-    # mockcode_ 前缀授权码经 mock exchange 换用户标识; 仅 DEV 演示联调, 生产严禁开启
-    mock-auth-sim-enabled: true
     # 子应用1: 支付宝/微信/抖音/云闪付/银联商务(已启用, 本机启动的 dax-pay-channel-one 服务)
     one:
       base-url: http://127.0.0.1:20100

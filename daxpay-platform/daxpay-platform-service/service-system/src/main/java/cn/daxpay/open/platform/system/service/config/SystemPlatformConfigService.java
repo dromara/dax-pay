@@ -89,6 +89,12 @@ public class SystemPlatformConfigService {
         return configManager.existsByConfigType(configType);
     }
 
+    /// 删除配置数据(恢复默认值场景: 删除后读取方回落到字段默认值)
+    /// @param configType 配置类型
+    public void deleteConfig(PlatformConfigTypeEnum configType) {
+        configManager.deleteByConfigType(configType);
+    }
+
     /// 获取原始配置实体
     /// @param configType 配置类型
     /// @return 配置实体

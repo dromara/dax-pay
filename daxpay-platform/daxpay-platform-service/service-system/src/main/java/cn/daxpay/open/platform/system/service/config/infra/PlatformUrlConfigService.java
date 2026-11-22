@@ -26,6 +26,8 @@ import java.util.Objects;
 public class PlatformUrlConfigService {
 
     private final SystemPlatformConfigService systemConfigService;
+    /// 开发调试配置(mock 子应用地址归属该配置, 未保存时使用内置默认地址)
+    private final PlatformDevDebugConfigService devDebugConfigService;
 
     /// HTTP 探测超时(毫秒)
     private static final int CHECK_TIMEOUT_MS = 5000;
@@ -128,6 +130,8 @@ public class PlatformUrlConfigService {
             case "merchant" -> config.getMerchantBaseUrl();
             case "paymentgateway" -> config.getPaymentGatewayBaseUrl();
             case "backend" -> config.getBackendBaseUrl();
+            // mock 子应用地址: 归属开发调试配置, 未保存时使用内置默认地址
+            case "mock" -> devDebugConfigService.getMockChannelBaseUrl();
             default -> null;
         };
     }
@@ -139,6 +143,7 @@ public class PlatformUrlConfigService {
             case "merchant" -> "error.system.url.notConfiguredMerchant";
             case "paymentgateway" -> "error.system.url.notConfiguredPaymentGateway";
             case "backend" -> "error.system.url.notConfiguredBackend";
+            case "mock" -> "error.system.url.notConfiguredMock";
             default -> "error.system.url.notConfigured";
         };
     }
