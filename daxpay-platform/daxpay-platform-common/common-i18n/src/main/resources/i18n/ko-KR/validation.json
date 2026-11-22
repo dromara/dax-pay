@@ -896,6 +896,9 @@
     "bizNo": {
       "notBlank": "결제 번호는 필수입니다"
     },
+    "messageBizNo": {
+      "notBlank": "메시지 배치 번호는 비워 둘 수 없습니다"
+    },
     "broadcastEnable": {
       "notNull": "방송 스위치는 필수입니다"
     },

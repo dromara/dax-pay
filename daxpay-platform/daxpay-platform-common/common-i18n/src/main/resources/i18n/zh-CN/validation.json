@@ -900,6 +900,9 @@
     "bizNo": {
       "notBlank": "支付单号不可为空"
     },
+    "messageBizNo": {
+      "notBlank": "消息批次号不能为空"
+    },
     "broadcastEnable": {
       "notNull": "播报开关不可为空"
     },

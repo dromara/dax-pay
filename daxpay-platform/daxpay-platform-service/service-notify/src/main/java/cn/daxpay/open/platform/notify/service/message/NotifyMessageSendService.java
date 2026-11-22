@@ -1,8 +1,10 @@
 package cn.daxpay.open.platform.notify.service.message;
 
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.notify.dao.message.NotifyMessageManager;
 import cn.daxpay.open.platform.notify.entity.message.NotifyMessage;
 import cn.daxpay.open.platform.notify.param.message.NotifyMessagePayload;
+import cn.daxpay.open.platform.notify.result.message.NotifySendReport;
 import cn.daxpay.open.platform.notify.service.notice.NotifySseService;
 import cn.daxpay.open.platform.notify.util.NotifyTxUtil;
 import cn.hutool.core.collection.CollUtil;
@@ -40,24 +42,27 @@ public class NotifyMessageSendService {
     /// 向指定用户列表投递站内消息
     /// @param userIds 收件人用户ID列表(由业务侧收件人解析器解析)
     /// @param payload 已渲染的投递载荷
-    /// @return 实际影响行数(普通事件为新增行数; 聚合事件含计数累加行)
+    /// @return 投递报告(目标数/实际投递数/未全投原因; 截断不再是静默降级, 由调用方决定是否提示)
     @Transactional(rollbackFor = Exception.class)
-    public int sendToUsers(List<Long> userIds, NotifyMessagePayload payload) {
+    public NotifySendReport sendToUsers(List<Long> userIds, NotifyMessagePayload payload) {
         if (CollUtil.isEmpty(userIds)) {
             // 无人可通知不算错误(如商户下没有管理员账号), 只留痕
             log.warn("站内消息无收件人, 跳过投递: event={}, targetBizNo={}",
                 payload.getBizType(), payload.getBizNo());
-            return 0;
+            return NotifySendReport.ofSkipped(I18nUtil.get("notify.message.noRecipient"));
         }
         List<Long> distinct = userIds.stream().filter(Objects::nonNull).distinct().toList();
         if (distinct.isEmpty()) {
-            return 0;
+            return NotifySendReport.ofSkipped(I18nUtil.get("notify.message.noRecipient"));
         }
         final List<Long> targets;
+        String failReason = null;
         if (distinct.size() > MAX_RECIPIENTS_PER_SEND) {
             log.error("站内消息收件人超出单次上限, 截断投递: event={}, 解析到 {} 人, 仅投递前 {} 人",
                 payload.getBizType(), distinct.size(), MAX_RECIPIENTS_PER_SEND);
             targets = distinct.subList(0, MAX_RECIPIENTS_PER_SEND);
+            failReason = I18nUtil.get("notify.message.truncated",
+                distinct.size() - MAX_RECIPIENTS_PER_SEND, MAX_RECIPIENTS_PER_SEND);
         } else {
             targets = distinct;
         }
@@ -70,7 +75,10 @@ public class NotifyMessageSendService {
             : messageManager.saveIgnoreConflict(rows);
         // 事务提交后推送: 让在线端立即刷新未读角标与铃铛列表
         NotifyTxUtil.afterCommit(() -> targets.forEach(sseService::publishMessageCreated));
-        return affected;
+        return new NotifySendReport()
+            .setTargetCount(distinct.size())
+            .setDeliveredCount(affected)
+            .setFailReason(failReason);
     }
 
     /// 组装单行消息

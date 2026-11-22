@@ -5,5 +5,7 @@
   "targetUsersRequired": "수신 사용자를 선택해 주세요",
   "titleRequired": "제목은 필수입니다",
   "contentRequired": "내용은 필수입니다",
-  "noEnabledRecipient": "메시지를 수신할 수 있는 활성화된 계정을 찾을 수 없습니다"
+  "noEnabledRecipient": "메시지를 수신할 수 있는 활성화된 계정을 찾을 수 없습니다",
+  "batchNotExist": "메시지 배치가 존재하지 않습니다",
+  "systemRevokeUnsupported": "시스템 이벤트 메시지는 철회할 수 없습니다"
 }

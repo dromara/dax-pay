@@ -5,5 +5,7 @@
   "targetUsersRequired": "Please select recipient users",
   "titleRequired": "Title cannot be empty",
   "contentRequired": "Content cannot be empty",
-  "noEnabledRecipient": "No enabled account found that can receive the message"
+  "noEnabledRecipient": "No enabled account found that can receive the message",
+  "batchNotExist": "Message batch does not exist",
+  "systemRevokeUnsupported": "System event messages cannot be revoked"
 }

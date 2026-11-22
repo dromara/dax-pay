@@ -900,6 +900,9 @@
     "bizNo": {
       "notBlank": "Payment order number cannot be empty"
     },
+    "messageBizNo": {
+      "notBlank": "Message batch number cannot be empty"
+    },
     "broadcastEnable": {
       "notNull": "Broadcast switch cannot be empty"
     },

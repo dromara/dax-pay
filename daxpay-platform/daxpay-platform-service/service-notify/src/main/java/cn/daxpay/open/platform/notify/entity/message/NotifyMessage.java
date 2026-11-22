@@ -77,6 +77,9 @@ public class NotifyMessage extends MpBaseEntity implements ToResult<NotifyNotice
     /// 发送人端编码(admin运营; 为空表示系统自动)
     private String senderClient;
 
+    /// 批次撤回标记(运营整批撤回后对所有收件人隐藏, 行保留供台账追溯)
+    private Boolean revoked;
+
     @Override
     public NotifyNoticeBriefResult toResult() {
         return NotifyNoticeConvert.CONVERT.convert(this);

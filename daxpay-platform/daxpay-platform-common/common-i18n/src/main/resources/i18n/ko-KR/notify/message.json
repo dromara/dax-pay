@@ -1,0 +1,12 @@
+{
+  "paramMissing": "발신 파라미터가 비어 있습니다",
+  "targetTypeMissing": "수신자 유형이 지정되지 않았습니다",
+  "titleMissing": "수동 사내 메시지에 제목이 없습니다",
+  "noRecipient": "배달 가능한 수신자가 없습니다",
+  "renderFailed": "사내 메시지 분석 또는 렌더링에 실패했습니다: {0}",
+  "truncated": "{0}명이 1회 배달 상한 {1}을 초과하여 잘렸습니다",
+  "manualType": "수동 발신",
+  "eventMchEnabled": "가맹점 활성화됨",
+  "eventMchDisabled": "가맹점 비활성화됨",
+  "eventTradeNoticeExhausted": "비동기 알림 재시도 소진"
+}

@@ -896,6 +896,9 @@
     "bizNo": {
       "notBlank": "支払番号は必須です"
     },
+    "messageBizNo": {
+      "notBlank": "メッセージバッチ番号は必須です"
+    },
     "broadcastEnable": {
       "notNull": "放報スイッチは必須です"
     },

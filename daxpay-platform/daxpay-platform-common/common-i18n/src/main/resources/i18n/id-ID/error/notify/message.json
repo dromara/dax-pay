@@ -5,5 +5,7 @@
   "targetUsersRequired": "Silakan pilih pengguna penerima",
   "titleRequired": "Judul tidak boleh kosong",
   "contentRequired": "Konten tidak boleh kosong",
-  "noEnabledRecipient": "Tidak ditemukan akun aktif yang dapat menerima pesan"
+  "noEnabledRecipient": "Tidak ditemukan akun aktif yang dapat menerima pesan",
+  "batchNotExist": "Batch pesan tidak ditemukan",
+  "systemRevokeUnsupported": "Pesan peristiwa sistem tidak dapat ditarik"
 }

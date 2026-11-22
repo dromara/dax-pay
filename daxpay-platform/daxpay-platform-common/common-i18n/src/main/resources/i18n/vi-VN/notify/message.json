@@ -1,0 +1,12 @@
+{
+  "paramMissing": "Tham số gửi trống",
+  "targetTypeMissing": "Chưa chỉ định loại người nhận",
+  "titleMissing": "Tin nhắn nội bộ thủ công thiếu tiêu đề",
+  "noRecipient": "Không có người nhận nào có thể gửi",
+  "renderFailed": "Phân tích hoặc kết xuất tin nhắn nội bộ thất bại: {0}",
+  "truncated": "{0} người nhận vượt quá giới hạn mỗi lần gửi {1} và đã bị cắt bớt",
+  "manualType": "Gửi thủ công",
+  "eventMchEnabled": "Thương nhân đã kích hoạt",
+  "eventMchDisabled": "Thương nhân đã vô hiệu hóa",
+  "eventTradeNoticeExhausted": "Hết số lần thử lại thông báo bất đồng bộ"
+}

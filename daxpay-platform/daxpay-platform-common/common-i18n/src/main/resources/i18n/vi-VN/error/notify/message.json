@@ -5,5 +5,7 @@
   "targetUsersRequired": "Vui lòng chọn người dùng nhận",
   "titleRequired": "Tiêu đề không được để trống",
   "contentRequired": "Nội dung không được để trống",
-  "noEnabledRecipient": "Không tìm thấy tài khoản đang hoạt động nào có thể nhận tin nhắn"
+  "noEnabledRecipient": "Không tìm thấy tài khoản đang hoạt động nào có thể nhận tin nhắn",
+  "batchNotExist": "Lô tin nhắn không tồn tại",
+  "systemRevokeUnsupported": "Tin nhắn sự kiện hệ thống không thể thu hồi"
 }

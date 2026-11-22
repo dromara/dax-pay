@@ -1,0 +1,12 @@
+{
+  "paramMissing": "Send parameters are empty",
+  "targetTypeMissing": "Recipient type is not specified",
+  "titleMissing": "Manual in-app message is missing a title",
+  "noRecipient": "No deliverable recipients",
+  "renderFailed": "Failed to resolve or render the in-app message: {0}",
+  "truncated": "{0} recipients exceeded the per-send limit of {1} and were truncated",
+  "manualType": "Manual send",
+  "eventMchEnabled": "Merchant Enabled",
+  "eventMchDisabled": "Merchant Disabled",
+  "eventTradeNoticeExhausted": "Async Notice Retries Exhausted"
+}

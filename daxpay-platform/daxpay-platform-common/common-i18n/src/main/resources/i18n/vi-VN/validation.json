@@ -951,6 +951,9 @@
     "bizNo": {
       "notBlank": "Số đơn thanh toán không được để trống"
     },
+    "messageBizNo": {
+      "notBlank": "Mã lô tin nhắn không được để trống"
+    },
     "broadcastEnable": {
       "notNull": "Công tắc phát sóng không được để trống"
     },

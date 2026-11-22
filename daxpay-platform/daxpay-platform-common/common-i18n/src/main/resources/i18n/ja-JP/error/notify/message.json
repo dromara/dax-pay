@@ -5,5 +5,7 @@
   "targetUsersRequired": "受信ユーザーを選択してください",
   "titleRequired": "タイトルは必須です",
   "contentRequired": "本文は必須です",
-  "noEnabledRecipient": "メッセージを受信できる有効なアカウントが見つかりません"
+  "noEnabledRecipient": "メッセージを受信できる有効なアカウントが見つかりません",
+  "batchNotExist": "メッセージバッチが存在しません",
+  "systemRevokeUnsupported": "システムイベントメッセージは撤回できません"
 }

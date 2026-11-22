@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.admin.controller.notify;
 
+import cn.daxpay.open.payment.admin.param.notify.NotifyMessageRevokeParam;
 import cn.daxpay.open.payment.admin.param.notify.NotifyMessageSendAdminParam;
 import cn.daxpay.open.payment.admin.service.notify.NotifyMessageAdminService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -11,8 +12,11 @@ import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.daxpay.open.platform.core.util.ValidationUtil;
 import cn.daxpay.open.platform.notify.param.message.NotifyManualMessageQuery;
 import cn.daxpay.open.platform.notify.result.message.NotifyManualMessageResult;
+import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResult;
+import cn.daxpay.open.platform.notify.result.message.NotifySendReport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +43,7 @@ public class NotifyMessageAdminController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "发送站内消息")
     @PostMapping("/send")
-    public Result<Integer> send(@RequestBody NotifyMessageSendAdminParam param) {
+    public Result<NotifySendReport> send(@RequestBody NotifyMessageSendAdminParam param) {
         ValidationUtil.validateParam(param);
         return Res.ok(messageAdminService.send(param));
     }
@@ -49,5 +53,24 @@ public class NotifyMessageAdminController {
     @GetMapping("/page")
     public Result<PageResult<NotifyManualMessageResult>> page(PageParam pageParam, NotifyManualMessageQuery query) {
         return Res.ok(messageAdminService.page(pageParam, query));
+    }
+
+    /// 收件人明细是台账的批次下钻: 已撤回批次照常可查(撤回只影响收件人侧可见性), 保证阅读率分母稳定.
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "收件人明细分页(按批次号下钻)")
+    @GetMapping("/recipient-page")
+    public Result<PageResult<NotifyMessageRecipientResult>> recipientPage(PageParam pageParam,
+            @NotBlank(message = "{validation.field.messageBizNo.notBlank}") String bizNo, String readState) {
+        return Res.ok(messageAdminService.recipientPage(pageParam, bizNo, readState));
+    }
+
+    /// 只允许撤回运营端手工发送的消息: 系统事件消息由业务事实驱动, 撤回会造成对账混乱.
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "撤回消息批次(整批对收件人隐藏)")
+    @PostMapping("/revoke")
+    public Result<Void> revoke(@RequestBody NotifyMessageRevokeParam param) {
+        ValidationUtil.validateParam(param);
+        messageAdminService.revoke(param.getBizNo());
+        return Res.ok();
     }
 }

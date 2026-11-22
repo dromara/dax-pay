@@ -84,11 +84,12 @@ public class NotifyUserNoticeService {
             list.add(brief);
         }
 
-        // 个人消息(未删除的全部展示, 已读后前端可删除)
+        // 个人消息(未删除且未撤回的全部展示, 已读后前端可删除)
         // 上限 100 条: 铃铛是"最近通知"视图, 消息量随业务事件增长后不加限会越拉越慢;
         // 更早的历史走通知中心分页(后续增项), 铃铛只保证近期事件可见.
         List<NotifyMessage> messages = messageManager.lambdaQuery()
             .eq(NotifyMessage::getUserId, userId)
+            .eq(NotifyMessage::getRevoked, false)
             .likeRight(StrUtil.isNotBlank(query.getBizTypePrefix()), NotifyMessage::getBizType, query.getBizTypePrefix())
             .eq(StrUtil.isNotBlank(query.getLevel()), NotifyMessage::getLevel, query.getLevel())
             .orderByDesc(MpIdEntity::getId)

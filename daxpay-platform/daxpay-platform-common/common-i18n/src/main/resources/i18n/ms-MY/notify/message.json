@@ -1,0 +1,12 @@
+{
+  "paramMissing": "Parameter penghantaran kosong",
+  "targetTypeMissing": "Jenis penerima tidak dinyatakan",
+  "titleMissing": "Mesej dalam aplikasi manual tiada tajuk",
+  "noRecipient": "Tiada penerima yang boleh dihantar",
+  "renderFailed": "Gagal menghurai atau memaparkan mesej dalam aplikasi: {0}",
+  "truncated": "{0} penerima melebihi had setiap penghantaran {1} dan telah dipotong",
+  "manualType": "Hantar manual",
+  "eventMchEnabled": "Pedagang Diaktifkan",
+  "eventMchDisabled": "Pedagang Dinyahaktifkan",
+  "eventTradeNoticeExhausted": "Cubaan Semula Pemberitahuan Asing Dihabiskan"
+}

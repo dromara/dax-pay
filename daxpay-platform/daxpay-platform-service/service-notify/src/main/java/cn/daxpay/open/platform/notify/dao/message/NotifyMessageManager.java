@@ -6,6 +6,7 @@ import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.notify.entity.message.NotifyMessage;
 import cn.daxpay.open.platform.notify.param.message.NotifyManualMessageQuery;
 import cn.daxpay.open.platform.notify.result.message.NotifyManualMessageResult;
+import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResult;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.AllArgsConstructor;
@@ -19,11 +20,12 @@ import java.util.List;
 @AllArgsConstructor
 public class NotifyMessageManager extends BaseManager<NotifyMessageMapper, NotifyMessage> {
 
-    /// 统计用户未读个人消息数(SQL 端 count, 不拉全量行到内存取 size)
+    /// 统计用户未读个人消息数(SQL 端 count, 不拉全量行到内存取 size; 排除已撤回)
     public long countByUserAndUnread(Long userId) {
         return lambdaQuery()
             .eq(NotifyMessage::getUserId, userId)
             .eq(NotifyMessage::getIsRead, false)
+            .eq(NotifyMessage::getRevoked, false)
             .count();
     }
 
@@ -60,5 +62,31 @@ public class NotifyMessageManager extends BaseManager<NotifyMessageMapper, Notif
     public Page<NotifyManualMessageResult> pageManualGroup(PageParam pageParam, NotifyManualMessageQuery query) {
         Page<NotifyManualMessageResult> page = MpUtil.getMpPage(pageParam);
         return baseMapper.pageManualGroup(page, query);
+    }
+
+    /// 收件人明细分页(按批次号下钻)
+    public Page<NotifyMessageRecipientResult> pageRecipientDetail(PageParam pageParam, String bizNo, String readState) {
+        Page<NotifyMessageRecipientResult> page = MpUtil.getMpPage(pageParam);
+        return baseMapper.pageRecipientDetail(page, bizNo, readState);
+    }
+
+    /// 按批次号取批次内任意一行(批次存在性与属性校验用)
+    ///
+    /// 同一批次号的全部行由一次发送写入, 共享 biz_type/sender_client 等批次属性, 取任意一行即可代表批次.
+    public NotifyMessage findAnyByBizNo(String bizNo) {
+        return lambdaQuery()
+            .eq(NotifyMessage::getBizNo, bizNo)
+            .last("limit 1")
+            .one();
+    }
+
+    /// 整批撤回(按批次号对全部收件人行打撤回标记)
+    ///
+    /// 软口径: 只置 revoked 不删行, 收件人侧被过滤隐藏, 台账与收件人明细保持可查可审计; 重复撤回幂等.
+    public void revokeByBizNo(String bizNo) {
+        lambdaUpdate()
+            .eq(NotifyMessage::getBizNo, bizNo)
+            .set(NotifyMessage::getRevoked, true)
+            .update();
     }
 }

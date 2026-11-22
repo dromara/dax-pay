@@ -5,5 +5,7 @@
   "targetUsersRequired": "请选择收件用户",
   "titleRequired": "标题不可为空",
   "contentRequired": "正文不可为空",
-  "noEnabledRecipient": "未找到可接收消息的启用账号"
+  "noEnabledRecipient": "未找到可接收消息的启用账号",
+  "batchNotExist": "消息批次不存在",
+  "systemRevokeUnsupported": "系统事件消息不支持撤回"
 }

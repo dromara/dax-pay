@@ -5,5 +5,7 @@
   "targetUsersRequired": "กรุณาเลือกผู้ใช้ผู้รับ",
   "titleRequired": "หัวข้อห้ามว่าง",
   "contentRequired": "เนื้อหาห้ามว่าง",
-  "noEnabledRecipient": "ไม่พบบัญชีที่เปิดใช้งานซึ่งรับข้อความได้"
+  "noEnabledRecipient": "ไม่พบบัญชีที่เปิดใช้งานซึ่งรับข้อความได้",
+  "batchNotExist": "ไม่พบแบตช์ข้อความ",
+  "systemRevokeUnsupported": "ไม่สามารถเรียกคืนข้อความเหตุการณ์ระบบได้"
 }

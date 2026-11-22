@@ -951,6 +951,9 @@
     "bizNo": {
       "notBlank": "Nomor pesanan pembayaran tidak boleh kosong"
     },
+    "messageBizNo": {
+      "notBlank": "Nomor batch pesan tidak boleh kosong"
+    },
     "broadcastEnable": {
       "notNull": "Sakelar siaran wajib diisi"
     },

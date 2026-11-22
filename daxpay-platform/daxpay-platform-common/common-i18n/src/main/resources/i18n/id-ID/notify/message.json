@@ -1,0 +1,12 @@
+{
+  "paramMissing": "Parameter pengiriman kosong",
+  "targetTypeMissing": "Jenis penerima tidak ditentukan",
+  "titleMissing": "Pesan dalam aplikasi manual tidak memiliki judul",
+  "noRecipient": "Tidak ada penerima yang dapat dikirim",
+  "renderFailed": "Gagal mengurai atau merender pesan dalam aplikasi: {0}",
+  "truncated": "{0} penerima melebihi batas per pengiriman {1} dan dipotong",
+  "manualType": "Kirim manual",
+  "eventMchEnabled": "Pedagang Diaktifkan",
+  "eventMchDisabled": "Pedagang Dinonaktifkan",
+  "eventTradeNoticeExhausted": "Percobaan Ulang Pemberitahuan Asinkron Habis"
+}

@@ -1,0 +1,12 @@
+{
+  "paramMissing": "发送参数为空",
+  "targetTypeMissing": "未指定收件人类型",
+  "titleMissing": "手工站内消息缺少标题",
+  "noRecipient": "无可投递收件人",
+  "renderFailed": "站内消息解析或渲染失败：{0}",
+  "truncated": "{0} 人超出单次投递上限 {1}，已截断",
+  "manualType": "手工发送",
+  "eventMchEnabled": "商户已启用",
+  "eventMchDisabled": "商户已停用",
+  "eventTradeNoticeExhausted": "异步通知重试耗尽"
+}

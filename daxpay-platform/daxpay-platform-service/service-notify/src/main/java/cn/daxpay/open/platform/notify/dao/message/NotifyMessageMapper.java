@@ -3,6 +3,7 @@ package cn.daxpay.open.platform.notify.dao.message;
 import cn.daxpay.open.platform.notify.entity.message.NotifyMessage;
 import cn.daxpay.open.platform.notify.param.message.NotifyManualMessageQuery;
 import cn.daxpay.open.platform.notify.result.message.NotifyManualMessageResult;
+import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResult;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.yulichang.base.MPJBaseMapper;
 import org.apache.ibatis.annotations.Insert;
@@ -63,31 +64,73 @@ public interface NotifyMessageMapper extends MPJBaseMapper<NotifyMessage> {
         """)
     int upsertAggregateCount(@Param("list") List<NotifyMessage> list);
 
-    /// 手工消息按批次聚合分页
+    /// 台账按批次聚合分页(手工 + 系统事件)
     ///
     /// 一次发送对 N 个收件人写 N 行, 列表必须按 biz_no(批次号) 收敛成一行, 否则运营看到的是收件人明细而非发送记录.
-    /// 只查 biz_type='manual': 事件驱动的系统消息由各自业务页承担, 不进运营的已发消息台账.
+    /// bizType 分流: manual=仅手工发送(维持发送端隔离, 只看本端运营发出的);
+    /// system=仅系统事件(biz_type&lt;&gt;'manual', 事件投递无发送端概念不做 sender_client 过滤);
+    /// 空=两类都查(手工仍限本端, 系统全量). keyword/senderId/revoked 筛选对两类一致生效.
+    /// 发送人姓名经 iam_user_info 关联, 系统消息(sender_id 为空)或用户已删时为空, 由前端回退展示.
+    /// 撤回为批次级标记, 聚合用 BOOL_OR 呈现(整批同值, 防御未来部分撤回口径).
+    /// bizType 用于 `? = 'manual'` 与 `? IS NULL` 双形态判断, 显式 jdbcType 避免 PG 无法推断 `? IS NULL` 类型.
     @Select("""
         <script>
         SELECT m.biz_no AS biz_no, m.title, m.content, m.link, m.level,
+               m.biz_type AS biz_type,
                m.sender_id AS sender_id, m.sender_client AS sender_client,
+               u.name AS sender_name,
                COUNT(*) AS recipient_count,
                SUM(CASE WHEN m.is_read = true THEN 1 ELSE 0 END) AS read_count,
+               BOOL_OR(m.revoked) AS revoked,
                MIN(m.create_time) AS create_time
         FROM notify_message m
+        LEFT JOIN iam_user_info u ON u.id = m.sender_id AND u.deleted = false
         WHERE m.deleted = false
-          AND m.biz_type = 'manual'
-          AND m.sender_client = #{query.senderClient}
+          AND (
+               (#{query.bizType,jdbcType=VARCHAR} = 'manual'
+                 AND m.biz_type = 'manual'
+                 AND m.sender_client = #{query.senderClient})
+            OR (#{query.bizType,jdbcType=VARCHAR} = 'system'
+                 AND m.biz_type &lt;&gt; 'manual')
+            OR (#{query.bizType,jdbcType=VARCHAR} IS NULL
+                 AND (m.biz_type &lt;&gt; 'manual'
+                      OR m.sender_client = #{query.senderClient}))
+          )
           <if test="query.senderId != null">
               AND m.sender_id = #{query.senderId}
+          </if>
+          <if test="query.revoked != null">
+              AND m.revoked = #{query.revoked}
           </if>
           <if test="query.keyword != null and query.keyword != ''">
               AND m.title LIKE CONCAT('%', #{query.keyword}, '%')
           </if>
-        GROUP BY m.biz_no, m.title, m.content, m.link, m.level, m.sender_id, m.sender_client
+        GROUP BY m.biz_no, m.title, m.content, m.link, m.level, m.biz_type, m.sender_id, m.sender_client, u.name
         ORDER BY MIN(m.create_time) DESC
         </script>
         """)
     Page<NotifyManualMessageResult> pageManualGroup(Page<NotifyManualMessageResult> page,
                                                      @Param("query") NotifyManualMessageQuery query);
+
+    /// 收件人明细分页(按批次号下钻批次内全部收件人行)
+    ///
+    /// 已撤回批次照常可查: 撤回只影响收件人侧可见性, 台账与明细的分母口径保持稳定.
+    /// readState 语义与公告回执一致: read=已读 / unread=未读 / 空=全部;
+    /// readState 参与 `? IS NULL` 判断, 显式 jdbcType(PG 无法推断 `? IS NULL` 的类型, 公告回执踩过).
+    @Select("""
+        SELECT m.user_id AS user_id, u.name AS user_name, u.account AS username,
+               m.client_code AS client_code,
+               m.is_read AS is_read, m.read_time AS read_time
+        FROM notify_message m
+        LEFT JOIN iam_user_info u ON u.id = m.user_id AND u.deleted = false
+        WHERE m.deleted = false
+          AND m.biz_no = #{bizNo,jdbcType=VARCHAR}
+          AND (#{readState,jdbcType=VARCHAR} IS NULL
+               OR (#{readState,jdbcType=VARCHAR} = 'read' AND m.is_read = true)
+               OR (#{readState,jdbcType=VARCHAR} = 'unread' AND m.is_read = false))
+        ORDER BY m.id DESC
+        """)
+    Page<NotifyMessageRecipientResult> pageRecipientDetail(Page<NotifyMessageRecipientResult> page,
+                                                            @Param("bizNo") String bizNo,
+                                                            @Param("readState") String readState);
 }

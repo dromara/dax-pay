@@ -1,0 +1,12 @@
+{
+  "paramMissing": "發送參數為空",
+  "targetTypeMissing": "未指定收件人類型",
+  "titleMissing": "手工站內訊息缺少標題",
+  "noRecipient": "無可投遞收件人",
+  "renderFailed": "站內訊息解析或渲染失敗：{0}",
+  "truncated": "{0} 人超出單次投遞上限 {1}，已截斷",
+  "manualType": "手工發送",
+  "eventMchEnabled": "商戶已啟用",
+  "eventMchDisabled": "商戶已停用",
+  "eventTradeNoticeExhausted": "非同步通知重試耗盡"
+}

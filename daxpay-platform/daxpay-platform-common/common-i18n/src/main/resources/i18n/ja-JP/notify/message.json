@@ -1,0 +1,12 @@
+{
+  "paramMissing": "送信パラメータが空です",
+  "targetTypeMissing": "宛先タイプが指定されていません",
+  "titleMissing": "手動サイト内メッセージにタイトルがありません",
+  "noRecipient": "配信可能な宛先がありません",
+  "renderFailed": "サイト内メッセージの解析またはレンダリングに失敗しました: {0}",
+  "truncated": "{0} 人が1回の配信上限 {1} を超えたため切り捨てられました",
+  "manualType": "手動送信",
+  "eventMchEnabled": "マーチャント有効化",
+  "eventMchDisabled": "マーチャント無効化",
+  "eventTradeNoticeExhausted": "非同期通知の再試行上限到達"
+}
