@@ -49,6 +49,7 @@ import cn.daxpay.open.payment.merchant.param.info.MerchantInfoParam;
 import cn.daxpay.open.payment.merchant.param.info.MerchantInfoQuery;
 import cn.daxpay.open.payment.merchant.param.info.MerchantRegisterParam;
 import cn.daxpay.open.payment.merchant.result.info.MerchantInfoResult;
+import cn.daxpay.open.payment.merchant.result.info.MerchantOptionResult;
 import cn.daxpay.open.payment.merchant.service.appinfo.MchAppInfoService;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
 import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
@@ -73,6 +74,7 @@ import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
 import cn.daxpay.open.platform.capability.file.service.PlatformFileService;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.RequiredArgsConstructor;
@@ -402,6 +404,40 @@ public class MerchantAdminService {
                                 : m.getMchShortName(),
                         m.getMchNo()))
                 .collect(Collectors.toList());
+    }
+
+    /// 商户下拉选项(远程搜索)
+    ///
+    /// 供统一商户选择器使用: 关键字同时匹配商户号/全称/简称, 只返回识别所需最小字段。
+    /// includeDisabled 默认 true(查询场景需能选到停用商户查历史数据), 创建/绑定等业务动作场景显式传 false。
+    /// limit 为单次返回上限, 超出 1~50 时夹紧到边界, 防止一次拖全表。
+    /// 按创建时间倒序, 返回 total 供前端展示匹配总数。
+    public PageResult<MerchantOptionResult> options(String keyword, boolean includeDisabled, Integer limit) {
+        int size = limit == null ? 20 : Math.min(Math.max(limit, 1), 50);
+        String kw = StrUtil.trimToNull(keyword);
+        LambdaQueryWrapper<MerchantInfo> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(!includeDisabled, MerchantInfo::getStatus, MerchantStatusEnum.ENABLE.getCode());
+        if (kw != null) {
+            wrapper.and(w -> w.like(MerchantInfo::getMchNo, kw)
+                    .or().like(MerchantInfo::getMchName, kw)
+                    .or().like(MerchantInfo::getMchShortName, kw));
+        }
+        wrapper.orderByDesc(MerchantInfo::getCreateTime);
+        Page<MerchantInfo> page = new Page<>(1, size);
+        page.setSearchCount(true);
+        merchantInfoManager.page(page, wrapper);
+        List<MerchantOptionResult> records = page.getRecords().stream()
+                .map(m -> new MerchantOptionResult()
+                        .setMchNo(m.getMchNo())
+                        .setMchName(m.getMchName())
+                        .setMchShortName(m.getMchShortName())
+                        .setStatus(m.getStatus()))
+                .toList();
+        return new PageResult<MerchantOptionResult>()
+                .setRecords(records)
+                .setTotal(page.getTotal())
+                .setSize(size)
+                .setCurrent(1);
     }
 
 }

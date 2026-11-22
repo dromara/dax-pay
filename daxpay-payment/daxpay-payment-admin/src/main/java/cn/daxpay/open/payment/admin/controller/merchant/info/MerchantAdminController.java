@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.merchant.param.info.MerchantInfoParam;
 import cn.daxpay.open.payment.merchant.param.info.MerchantInfoQuery;
 import cn.daxpay.open.payment.merchant.param.info.MerchantRegisterParam;
 import cn.daxpay.open.payment.merchant.result.info.MerchantInfoResult;
+import cn.daxpay.open.payment.merchant.result.info.MerchantOptionResult;
 import cn.daxpay.open.platform.iam.result.user.UserPasswordResult;
 import cn.daxpay.open.payment.admin.service.merchant.info.MerchantAdminService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -97,6 +98,17 @@ public class MerchantAdminController {
     @GetMapping("/dropdown")
     public Result<?> dropdown(@RequestParam(value = "includeDisabled", required = false, defaultValue = "false") boolean includeDisabled) {
         return Res.ok(merchantService.dropdown(includeDisabled));
+    }
+
+    /// 统一商户选择器数据源: 关键字过滤 + limit, 返回 total 供前端展示匹配数
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "商户下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<MerchantOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "true") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(merchantService.options(keyword, includeDisabled, limit));
     }
 
 }
