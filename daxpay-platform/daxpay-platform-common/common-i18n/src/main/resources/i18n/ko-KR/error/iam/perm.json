@@ -1,4 +1,5 @@
 {
   "codeDefinitionConflict": "충돌하는 권한 코드 정의: {0}",
-  "codeNotConfigured": "권한 코드 선언 누락 코드"
+  "codeNotConfigured": "권한 코드 선언 누락 코드",
+  "menuAnchorMissing": "다음 권한 코드의 메뉴 앵커가 메뉴 관리에 존재하지 않습니다. 해당 메뉴를 생성한 후 스캔하세요: {0}"
 }

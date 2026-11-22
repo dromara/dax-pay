@@ -1,4 +1,5 @@
 {
   "codeDefinitionConflict": "Takrifan kod kebenaran yang bercanggah: {0}",
-  "codeNotConfigured": "Pengisytiharan kod kebenaran tiada kod"
+  "codeNotConfigured": "Pengisytiharan kod kebenaran tiada kod",
+  "menuAnchorMissing": "Penambat menu bagi kod kebenaran berikut tidak wujud dalam pengurusan menu, sila cipta menu berkaitan sebelum mengimbas: {0}"
 }

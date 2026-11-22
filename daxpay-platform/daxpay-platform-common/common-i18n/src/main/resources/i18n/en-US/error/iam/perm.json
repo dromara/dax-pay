@@ -1,4 +1,5 @@
 {
   "codeDefinitionConflict": "Conflicting permission code definitions: {0}",
-  "codeNotConfigured": "Permission code declaration missing code"
+  "codeNotConfigured": "Permission code declaration missing code",
+  "menuAnchorMissing": "The menu anchors of the following permission codes do not exist in menu management, please create the menus before scanning: {0}"
 }

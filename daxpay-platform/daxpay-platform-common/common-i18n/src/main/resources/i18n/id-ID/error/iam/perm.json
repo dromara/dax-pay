@@ -1,4 +1,5 @@
 {
   "codeDefinitionConflict": "Definisi kode izin yang bertentangan: {0}",
-  "codeNotConfigured": "Deklarasi kode izin kode tidak ada"
+  "codeNotConfigured": "Deklarasi kode izin kode tidak ada",
+  "menuAnchorMissing": "Anchor menu untuk kode izin berikut tidak ada di manajemen menu, silakan buat menu terlebih dahulu sebelum memindai: {0}"
 }

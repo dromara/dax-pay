@@ -1,4 +1,5 @@
 {
   "codeDefinitionConflict": "同一許可權碼定義衝突: {0}",
-  "codeNotConfigured": "存在未配置 code 的許可權碼宣告"
+  "codeNotConfigured": "存在未配置 code 的許可權碼宣告",
+  "menuAnchorMissing": "以下權限碼的菜單錨點在菜單管理中不存在, 請先建立對應菜單後再掃描: {0}"
 }

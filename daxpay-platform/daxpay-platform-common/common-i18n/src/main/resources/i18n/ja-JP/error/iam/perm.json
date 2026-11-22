@@ -1,4 +1,5 @@
 {
   "codeDefinitionConflict": "競合する権限コード定義: {0}",
-  "codeNotConfigured": "許可コード宣言の欠落コード"
+  "codeNotConfigured": "許可コード宣言の欠落コード",
+  "menuAnchorMissing": "次の権限コードのメニューアンカーがメニュー管理に存在しません。対応するメニューを作成してからスキャンしてください: {0}"
 }

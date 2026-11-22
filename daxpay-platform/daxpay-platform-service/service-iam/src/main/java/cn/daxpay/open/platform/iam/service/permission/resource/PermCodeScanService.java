@@ -4,8 +4,10 @@ import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.exception.ValidationFailedException;
 import cn.daxpay.open.platform.core.util.PermCodeUtil;
 import cn.daxpay.open.platform.iam.dao.permission.PermCodeManager;
+import cn.daxpay.open.platform.iam.dao.permission.PermMenuManager;
 import cn.daxpay.open.platform.iam.dao.upms.RoleCodeManager;
 import cn.daxpay.open.platform.iam.entity.permission.PermCodeData;
+import cn.daxpay.open.platform.iam.entity.permission.PermMenu;
 import cn.daxpay.open.platform.iam.param.permission.resource.PermCodeScanParam;
 import cn.daxpay.open.platform.iam.result.permission.resource.PermCodeScanResult;
 import cn.daxpay.open.platform.iam.service.upms.IamPermCodeCacheService;
@@ -31,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /// # 权限码扫描服务
@@ -42,7 +45,11 @@ import java.util.stream.Collectors;
 /// 2. 代码中存在、数据库中也存在，但名称或菜单编码变化：更新主数据。
 /// 3. 代码中与数据库中完全一致：跳过。
 /// 4. 数据库中存在、代码中已不存在：删除权限码，并联动删除角色权限关系。
+/// 注解未声明菜单锚点(只写完整 code)时, 扫描不接管库中已有的 menu_code, 避免把「码即菜单」形态的码
+/// 清空菜单归属、从统一授权树摘除(非超管恒 403)。
 /// 该服务用于保证 `@PermCode` 声明与权限码主数据长期一致，避免人工维护偏差。
+/// 同步前会校验本次解析出的菜单锚点(menuCode)在 `iam_perm_menu` 中真实存在(任意终端),
+/// 缺失时硬失败并列出清单——菜单缺失的权限码在统一授权树上挂不出码节点, 非超管恒 403 且无告警。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -57,6 +64,8 @@ public class PermCodeScanService {
     private final PermCodeManager permCodeManager;
     /// 角色与权限码关系管理器，用于删除失效权限码对应的关系数据。
     private final RoleCodeManager roleCodeManager;
+    /// 菜单主数据管理器，用于校验权限码菜单锚点(menuCode)的存在性。
+    private final PermMenuManager permMenuManager;
     /// 权限码缓存失效(事务提交后定序失效)
     private final IamPermCodeCacheService iamPermCodeCacheService;
 
@@ -69,6 +78,7 @@ public class PermCodeScanService {
         iamPermCodeCacheService.evictAllAfterCommit();
         Map<String, PermCodeDefinition> definitionMap = this.collectDefinitions();
         this.validateDefinitions(definitionMap);
+        this.validateMenuAnchors(definitionMap);
 
         var result = new PermCodeScanResult();
         Map<String, PermCodeData> existedMap = permCodeManager.findAll().stream()
@@ -93,12 +103,17 @@ public class PermCodeScanService {
                         result.setAddedCount(result.getAddedCount() + 1);
                         return;
                     }
+                    // 注解未声明菜单锚点(只写完整 code 的「码即菜单」形态)时, 不接管库中已有的菜单归属:
+                    // 置空会让权限码从统一授权树消失(非超管恒 403)
+                    boolean keepAnchor = StrUtil.isBlank(definition.getMenuCode())
+                            && StrUtil.isNotBlank(existed.getMenuCode());
+                    String targetMenuCode = keepAnchor ? existed.getMenuCode() : definition.getMenuCode();
                     boolean changed = !Objects.equals(existed.getI18nKey(), definition.getI18nKey())
-                            || !Objects.equals(existed.getMenuCode(), definition.getMenuCode())
+                            || !Objects.equals(existed.getMenuCode(), targetMenuCode)
                             || !existed.isInternal();
                     if (changed) {
                         existed.setI18nKey(definition.getI18nKey());
-                        existed.setMenuCode(definition.getMenuCode());
+                        existed.setMenuCode(targetMenuCode);
                         existed.setInternal(true);
                         updateList.add(existed);
                         result.getUpdatedCodes().add(definition.getCode());
@@ -199,6 +214,33 @@ public class PermCodeScanService {
         if (definitionMap.values().stream().map(PermCodeDefinition::getCode).anyMatch(StrUtil::isBlank)) {
             // 权限: 存在未配置 code 的权限码声明
             throw new ValidationFailedException("error.iam.perm.codeNotConfigured");
+        }
+    }
+
+    /// 校验本次扫描涉及的菜单锚点(menuCode)在菜单主数据中真实存在(任意终端)。
+    ///
+    /// 权限码在统一授权树上以 menuCode 为锚点挂载, 菜单缺失则授权树挂不出码节点,
+    /// 非超管角色永远勾不到该码(接口恒 403 且无任何告警)。只对**本次解析出的** menuCode 校验,
+    /// 不全表翻数据库旧账; 缺失时硬失败并列出清单, 操作者须先在菜单管理中种入对应菜单再扫描。
+    private void validateMenuAnchors(Map<String, PermCodeDefinition> definitionMap) {
+        Set<String> menuCodes = definitionMap.values().stream()
+                .map(PermCodeDefinition::getMenuCode)
+                .filter(StrUtil::isNotBlank)
+                .collect(Collectors.toCollection(TreeSet::new));
+        if (menuCodes.isEmpty()) {
+            return;
+        }
+        Set<String> existedMenuCodes = permMenuManager.findAll().stream()
+                .map(PermMenu::getMenuCode)
+                .filter(StrUtil::isNotBlank)
+                .collect(Collectors.toSet());
+        List<String> missingMenuCodes = menuCodes.stream()
+                .filter(menuCode -> !existedMenuCodes.contains(menuCode))
+                .toList();
+        if (!missingMenuCodes.isEmpty()) {
+            // 权限: 权限码的菜单锚点在菜单管理中不存在
+            throw new ValidationFailedException("error.iam.perm.menuAnchorMissing",
+                    String.join(", ", missingMenuCodes));
         }
     }
 
