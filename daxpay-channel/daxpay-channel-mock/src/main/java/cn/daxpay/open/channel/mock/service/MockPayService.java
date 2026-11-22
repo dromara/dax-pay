@@ -5,6 +5,7 @@ import cn.daxpay.open.channel.mock.client.enums.MockPayBodyType;
 import cn.daxpay.open.channel.mock.client.req.MockPayReq;
 import cn.daxpay.open.channel.mock.client.resp.MockPayResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.common.util.PayResultLandingUrl;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
@@ -113,6 +114,8 @@ public class MockPayService {
         req.setAuthCode(payParam.getAuthCode());
         // 通道通知地址: 始终使用平台生成的回调地址(mock→平台), 不使用 payParam.notifyUrl(语义为平台→商户)
         req.setNotifyUrl(this.buildNotifyUrl(order, channelMchNo));
+        // 同步回跳地址: 仅该支付方式支持同步回跳时下发平台结果页, 模拟真实通道回跳链路
+        req.setReturnUrl(this.buildReturnUrl(payParam.getMethod(), order.getTradeNo()));
         req.setMchNo(payParam.getMchNo());
         req.setChannelMchNo(channelMchNo);
         req.setCredential(mockCredentialSupport.build(channelMchNo));
@@ -145,6 +148,21 @@ public class MockPayService {
         }
         return StrUtil.format("{}/unipay/callback/{}/{}/mock",
                 base, order.getMchNo(), channelMchNo);
+    }
+
+    /// 生成模拟通道同步回跳地址(用户支付完成后由 mock 确认页把浏览器带回)
+    ///
+    /// 与支付宝 `return_url` / 微信 H5 `wap_url` 同口径: 恒为平台结果页
+    /// `{paymentGatewayBaseUrl}/pay-result/{tradeNo}`, 商户 returnUrl 由结果页查单后签名下发。
+    /// 仅 [PayMethodEnum#supportsSyncReturn] 登记的方式下发; 未配置支付网关地址或方式不支持时返回 null,
+    /// 不阻断支付(mock 的同步回跳属增强能力, 与真实通道 H5 必填字段语义不同)。
+    private String buildReturnUrl(String methodCode, String tradeNo) {
+        PayMethodEnum method = PayMethodEnum.findByCode(methodCode);
+        String base = platformUrlConfigService.getUrlConfig().getPaymentGatewayBaseUrl();
+        if (StrUtil.isBlank(base)) {
+            return null;
+        }
+        return PayResultLandingUrl.buildIfSupported(method, StrUtil.removeSuffix(base, "/"), tradeNo);
     }
 
     /// 订单过期时间格式化为 mock 契约字符串(yyyy-MM-dd HH:mm:ss, 东八区)

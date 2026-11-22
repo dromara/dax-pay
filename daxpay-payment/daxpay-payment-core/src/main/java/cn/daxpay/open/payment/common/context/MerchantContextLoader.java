@@ -28,6 +28,7 @@ import java.util.Optional;
 ///
 /// - `initMch`:商户身份进上下文(交易/网关/开放 API 等场景),含启用校验
 /// - `bindMchNoForCallback`:通道回调身份装载,仅写入 mchNo,不校验启用
+/// - `bindMchNoForResultPage`:支付结果页身份装载,仅写入 mchNo,不校验启用
 /// - `resolveApp`:**内部链路**的应用解析(应用优先, 其次门店默认应用, 最后商户默认应用);
 ///   两参重载仅供不涉及门店的调用方使用, 开放 API/网关内核保持两参语义不变
 ///
@@ -56,6 +57,14 @@ public class MerchantContextLoader {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.assist.mchContextMissing");
         }
         paymentContext.setMchNo(mchNo);
+    }
+
+    /// 支付结果页身份装载:仅将 tradeNo 反查到的商户号写入上下文,不查库、不校验商户启用。
+    ///
+    /// 结果页由消费者浏览器凭 tradeNo 回访, 与通道回调同属"顾客侧入口":
+    /// 商户停用后, 其历史已支付订单的结果页仍须可打开(否则消费者点回跳链接会落到错误页)。
+    public void bindMchNoForResultPage(String mchNo) {
+        this.bindMchNoForCallback(mchNo);
     }
 
     /// 初始化商户身份:校验商户启用,将商户号写入线程上下文。

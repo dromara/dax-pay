@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.alipay.client.enums.AlipayPayMethod;
 import cn.daxpay.open.channel.alipay.client.req.AlipayPayReq;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayPayResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.common.util.PayResultLandingUrl;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
@@ -99,7 +100,7 @@ public class AlipayPayService {
 
     /// 生成支付完成后同步跳转地址(平台 H5 结果页)
     ///
-    /// 路径约定: `{paymentGatewayBaseUrl}/pay-result/{tradeNo}`
+    /// 路径约定见 [PayResultLandingUrl]: `{paymentGatewayBaseUrl}/pay-result/{tradeNo}`
     /// 仅 PC/WAP 网页支付生效, 支付完成后用户浏览器被带回此地址;
     /// 该地址仅作"用户回来了"的触发信号, 真实状态由结果页查后端订单为准。
     private String buildPayResultUrl(String tradeNo) {
@@ -108,7 +109,7 @@ public class AlipayPayService {
             // paymentGatewayBaseUrl 未配置时抛清晰异常, 避免 null 透传到支付宝导致回跳失效
             throw new IllegalStateException("平台支付网关地址(paymentGatewayBaseUrl)未配置, 无法生成支付结果跳转地址");
         }
-        return StrUtil.format("{}/pay-result/{}", base, tradeNo);
+        return PayResultLandingUrl.build(base, tradeNo);
     }
 
     /// 平台支付方式([PayMethodEnum] code) -> 支付宝通道支付方式

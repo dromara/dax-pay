@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.wechat.client.enums.WechatPayMethod;
 import cn.daxpay.open.channel.wechat.client.req.WechatPayReq;
 import cn.daxpay.open.channel.wechat.client.resp.WechatPayResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.common.util.PayResultLandingUrl;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
@@ -74,8 +75,8 @@ public class WechatIsvPayService {
         if (req.getMethod() == WechatPayMethod.H5) {
             // 用户终端IP(H5必填): 上游入口(NormalPayService/CashierPayService 等)已对 clientIp 做兜底提取
             req.setPayerClientIp(payParam.getClientIp());
-            // wap_url(H5必填): 发起H5支付的页面地址, 优先商户returnUrl, 为空回退平台支付网关地址(收银台域名)
-            req.setWapUrl(this.buildWapUrl(payParam.getReturnUrl()));
+            // wap_url(H5必填): 恒为平台支付结果页, 支付完成后先落平台结果卡, 再由结果页带回商户
+            req.setWapUrl(this.buildWapUrl(order.getTradeNo()));
             // wap_name(纯展示字段): 平台标题最长100, 微信限64, 超长安全截断
             req.setWapName(StrUtil.subPre(payParam.getTitle(), WECHAT_WAP_NAME_MAX));
         }
@@ -110,12 +111,14 @@ public class WechatIsvPayService {
                 base, order.getMchNo(), channelMchNo);
     }
 
-    /// 构建H5场景地址(wap_url): 发起H5支付的页面URL
+    /// 构建H5场景地址(wap_url): 平台支付结果页
     ///
-    /// 优先商户指定的returnUrl, 未传时回退平台支付网关地址(收银台模式下发起页即收银台域名,
-    /// 该域名需在微信商户平台H5支付场景中登记); 微信限128字符, 超长报错不截断(与直连模式一致)
-    private String buildWapUrl(String returnUrl) {
-        String wapUrl = StrUtil.blankToDefault(returnUrl, this.getPaymentGatewayBaseUrl());
+    /// 恒为 `{paymentGatewayBaseUrl}/pay-result/{tradeNo}`, 不再直跳商户 returnUrl:
+    /// 商户 returnUrl 改由结果页查单后以平台私钥签名的 redirectUrl 形式下发,
+    /// 与支付宝 PC/WAP 口径一致, 保证同步回跳参数可验签。
+    /// 该域名需在微信商户平台H5支付场景中登记; 微信限128字符, 超长报错不截断(与直连模式一致)
+    private String buildWapUrl(String tradeNo) {
+        String wapUrl = PayResultLandingUrl.build(this.getPaymentGatewayBaseUrl(), tradeNo);
         if (StrUtil.length(wapUrl) > WECHAT_WAP_URL_MAX) {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "error.channel.wechat.h5WapUrlTooLong", StrUtil.length(wapUrl));
@@ -123,11 +126,11 @@ public class WechatIsvPayService {
         return wapUrl;
     }
 
-    /// 平台支付网关地址(兜底 wap_url 用), 未配置时抛清晰异常
+    /// 平台支付网关地址(生成 wap_url 用), 未配置时抛清晰异常
     private String getPaymentGatewayBaseUrl() {
         String base = platformUrlConfigService.getUrlConfig().getPaymentGatewayBaseUrl();
         if (StrUtil.isBlank(base)) {
-            // paymentGatewayBaseUrl 未配置且未传returnUrl时抛清晰异常, 与 buildNotifyUrl 对 backendBaseUrl 的处理对齐
+            // paymentGatewayBaseUrl 未配置时抛清晰异常, 与 buildNotifyUrl 对 backendBaseUrl 的处理对齐
             throw new BizInfoException(DaxPayErrorCode.CONFIG_ERROR, "error.common.h5SceneUrlNotConfigured");
         }
         return base;

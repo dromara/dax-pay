@@ -6,7 +6,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 
 /// # 支付方式
 ///
@@ -88,11 +90,28 @@ public enum PayMethodEnum implements I18nSupport {
     OTHER("other", null),
     ;
 
+    /// 同步回跳能力清单: 生态上该支付方式会由通道把用户浏览器带回平台结果页
+    ///
+    /// 只登记「通道实现已配套把落地页地址下发到同步回跳字段」的方式,
+    /// 生态支持但通道未接入的(银联/抖音 H5 等)暂不列入, 避免出现标记支持却不下发的假能力。
+    /// 扫码类(QR)不列入: 支付动作发生在付款人手机, 回跳落在付款人设备而非发起页, 语义不同。
+    /// 由支付核心的结果页落地地址工具统一消费, 各通道据此决定是否下发同步回跳字段。
+    private static final Set<PayMethodEnum> SYNC_RETURN_METHODS =
+            EnumSet.of(ALIPAY_PC, ALIPAY_H5, WECHAT_H5);
+
     /// 编码
     private final String code;
 
     /// 所属支付渠道(OTHER 等无固定归属时为 null)
     private final PayProviderEnum provider;
+
+    /// 该支付方式是否支持同步回跳(通道会把用户浏览器带回平台结果页)
+    ///
+    /// 能力清单见 [SYNC_RETURN_METHODS]; 通道实现须配套下发落地页地址,
+    /// 否则本方法返回 true 而实际无回跳, 属通道侧缺陷。
+    public boolean supportsSyncReturn() {
+        return SYNC_RETURN_METHODS.contains(this);
+    }
 
     /// 翻译 key 前缀
     @Override
