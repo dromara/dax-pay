@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-19T14:59:52.980Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-22T04:49:01.408Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 171 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -10303,7 +10303,8 @@ CREATE TABLE public.notify_message (
     client_code character varying(32),
     biz_count integer DEFAULT 1 NOT NULL,
     sender_id bigint,
-    sender_client character varying(32)
+    sender_client character varying(32),
+    revoked boolean DEFAULT false NOT NULL
 );
 
 --
@@ -10461,6 +10462,12 @@ COMMENT ON COLUMN public.notify_message.sender_id IS '发送人用户ID';
 --
 
 COMMENT ON COLUMN public.notify_message.sender_client IS '发送人端编码';
+
+--
+-- Name: COLUMN notify_message.revoked; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.notify_message.revoked IS '是否撤回';
 
 --
 -- Name: notify_notice; Type: TABLE; Schema: public; Owner: -
