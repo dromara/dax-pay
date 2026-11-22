@@ -42,5 +42,6 @@
   "productNotAuthorized": "マーチャントは決済商品[{0}]の認可を受けていません。プラットフォームにお問い合わせください",
   "channelNotAuthorized": "マーチャントはチャネル[{0}]の認可を受けていません。プラットフォームにお問い合わせください",
   "productDisabled": "決済商品[{0}]は停止中のため利用できません",
+  "productRuntimeBlocked": "マーチャントの決済商品[{0}]は停止されています。プラットフォームにお問い合わせください",
   "productChannelMismatch": "商品とチャネルが一致しません: {0}"
 }

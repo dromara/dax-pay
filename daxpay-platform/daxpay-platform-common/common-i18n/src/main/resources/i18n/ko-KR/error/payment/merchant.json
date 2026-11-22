@@ -42,5 +42,6 @@
   "productNotAuthorized": "가맹점이 결제 상품 [{0}] 권한을 받지 않았습니다. 플랫폼에 문의하세요",
   "channelNotAuthorized": "가맹점이 채널 [{0}] 권한을 받지 않았습니다. 플랫폼에 문의하세요",
   "productDisabled": "결제 상품 [{0}]이(가) 비활성화되어 개설할 수 없습니다",
+  "productRuntimeBlocked": "가맹점 결제 상품 [{0}]이(가) 비활성화되었습니다. 플랫폼에 문의하세요",
   "productChannelMismatch": "상품과 채널이 일치하지 않습니다: {0}"
 }

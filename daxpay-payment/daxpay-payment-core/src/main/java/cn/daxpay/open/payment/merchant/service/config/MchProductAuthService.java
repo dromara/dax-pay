@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 /// # 商户支付产品授权校验(平台 → 商户)
 ///
 /// 运行时唯一生效口径, 供通道商户创建([cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager#save])调用。
+/// 下单运行态另经 [#isRuntimeAllowed]/[#assertRuntimeAllowed] 做保守封禁校验(仅显式封禁拒绝, 配置缺失放行)。
 ///
 /// 语义(两层):
 /// - 平台产品总闸 `pay_md_product.enabled` 停用时, 任何商户都不可用;
@@ -102,6 +103,36 @@ public class MchProductAuthService {
     /// @param explicitEnable 商户显式配置值(null=无显式配置, 默认放行)
     public boolean effective(boolean platformEnabled, Boolean explicitEnable) {
         return platformEnabled && (explicitEnable != null ? explicitEnable : true);
+    }
+
+    /// 运行时下单产品是否允许(保守口径: 仅显式封禁拒绝, 配置缺失视为允许)
+    ///
+    /// 与进件口径 [#isProductEnabled] 的差异: 仅在「平台产品总闸停用」或「商户显式封禁」时拒绝,
+    /// 避免存量商户在未维护授权明细时被支付链路误杀; 产品编码未解析时按放行处理, 交由路由/策略层报错。
+    ///
+    /// @return true=允许下单, false=显式封禁
+    public boolean isRuntimeAllowed(String mchNo, String channel, String product) {
+        if (StrUtil.isBlank(mchNo) || StrUtil.isBlank(product)) {
+            return true;
+        }
+        if (!this.isPlatformProductEnabled(product)) {
+            return false;
+        }
+        Boolean explicit = mchProductConfigManager
+                .findByMchNoAndChannelAndProduct(mchNo, channel, product)
+                .map(MchProductConfig::isEnable)
+                .orElse(null);
+        return this.effective(true, explicit);
+    }
+
+    /// 运行时校验下单产品未被显式封禁, 对应错误码 20107; 配置缺失放行
+    public void assertRuntimeAllowed(String mchNo, String channel, String product) {
+        if (this.isRuntimeAllowed(mchNo, channel, product)) {
+            return;
+        }
+        // 运行时: 商户支付产品已被停用
+        throw new BizInfoException(PayErrorCode.MCH_PRODUCT_NOT_AUTHORIZED,
+                "error.payment.merchant.productRuntimeBlocked", this.productDisplayName(product));
     }
 
     /// 平台产品总闸(产品在 `pay_md_product` 无行时按启用处理, 与产品主数据口径一致)

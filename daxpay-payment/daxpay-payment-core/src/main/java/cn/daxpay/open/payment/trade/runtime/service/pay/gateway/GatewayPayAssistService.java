@@ -4,6 +4,7 @@ import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
+import cn.daxpay.open.payment.merchant.service.config.MchProductAuthService;
 import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
@@ -18,6 +19,7 @@ import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeSourceEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
@@ -52,6 +54,8 @@ public class GatewayPayAssistService {
     private final LockExecutor lockExecutor;
     private final NormalPayAssistService payAssistService;
     private final MchStoreInfoService mchStoreInfoService;
+    /// 商户支付产品授权(运行时保守口径: 仅显式封禁拒绝, 配置缺失放行)
+    private final MchProductAuthService mchProductAuthService;
 
     /// 自注入，保证 [GatewayPayAssistService#doPrePay] 走 Spring 事务代理
     private final GatewayPayAssistService self;
@@ -63,6 +67,7 @@ public class GatewayPayAssistService {
                                    LockExecutor lockExecutor,
                                    NormalPayAssistService payAssistService,
                                    MchStoreInfoService mchStoreInfoService,
+                                   MchProductAuthService mchProductAuthService,
                                    @Lazy GatewayPayAssistService self) {
         this.gatewayPayOrderManager = gatewayPayOrderManager;
         this.merchantContextLoader = merchantContextLoader;
@@ -71,6 +76,7 @@ public class GatewayPayAssistService {
         this.lockExecutor = lockExecutor;
         this.payAssistService = payAssistService;
         this.mchStoreInfoService = mchStoreInfoService;
+        this.mchProductAuthService = mchProductAuthService;
         this.self = self;
     }
 
@@ -129,6 +135,14 @@ public class GatewayPayAssistService {
                         "pay.error.gateway.bizOrderTypeImmutable");
             }
             return this.buildPrePayResult(order);
+        }
+
+        // 产品封禁校验: 网关预下单是新建交易, 显式声明产品时按保守口径校验(配置缺失放行);
+        // 未声明产品交由后续收银台/路由解析, 此处跳过; 订单创建后的收银台/聚合支付属在途支付, 不重复校验
+        String product = param.getProduct();
+        ProductEnum productEnum = ProductEnum.findByCodeOrNull(product);
+        if (Objects.nonNull(productEnum)) {
+            mchProductAuthService.assertRuntimeAllowed(param.getMchNo(), productEnum.getChannel(), productEnum.getCode());
         }
 
         OffsetDateTime expiredTime = payAssistService.getExpiredTime(param.getExpiredTime());

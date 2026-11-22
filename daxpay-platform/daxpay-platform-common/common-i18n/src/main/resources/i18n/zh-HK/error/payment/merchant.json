@@ -42,5 +42,6 @@
   "productNotAuthorized": "商戶未獲支付產品[{0}]授權, 請聯絡平台開通",
   "channelNotAuthorized": "商戶未獲通道[{0}]授權, 請聯絡平台開通",
   "productDisabled": "支付產品[{0}]已停用, 無法開通",
+  "productRuntimeBlocked": "商戶支付產品[{0}]已被停用, 請聯絡平台",
   "productChannelMismatch": "產品與通道不匹配: {0}"
 }

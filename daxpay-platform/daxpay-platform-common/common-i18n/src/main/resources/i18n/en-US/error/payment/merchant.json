@@ -42,5 +42,6 @@
   "productNotAuthorized": "Merchant is not authorized for payment product [{0}], please contact the platform",
   "channelNotAuthorized": "Merchant is not authorized for channel [{0}], please contact the platform",
   "productDisabled": "Payment product [{0}] has been disabled and cannot be enabled",
+  "productRuntimeBlocked": "Merchant payment product [{0}] has been disabled, please contact the platform",
   "productChannelMismatch": "Product does not match the channel: {0}"
 }

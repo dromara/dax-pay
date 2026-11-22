@@ -42,5 +42,6 @@
   "productNotAuthorized": "Merchant belum diberi kebenaran produk pembayaran [{0}], sila hubungi platform",
   "channelNotAuthorized": "Merchant belum diberi kebenaran saluran [{0}], sila hubungi platform",
   "productDisabled": "Produk pembayaran [{0}] telah dilumpuhkan dan tidak boleh diaktifkan",
+  "productRuntimeBlocked": "Produk pembayaran pedagang [{0}] telah dilumpuhkan, sila hubungi platform",
   "productChannelMismatch": "Produk tidak sepadan dengan saluran: {0}"
 }

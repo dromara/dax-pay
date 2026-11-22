@@ -42,5 +42,6 @@
   "productNotAuthorized": "Merchant belum diizinkan untuk produk pembayaran [{0}], silakan hubungi platform",
   "channelNotAuthorized": "Merchant belum diizinkan untuk channel [{0}], silakan hubungi platform",
   "productDisabled": "Produk pembayaran [{0}] telah dinonaktifkan dan tidak dapat diaktifkan",
+  "productRuntimeBlocked": "Produk pembayaran merchant [{0}] telah dinonaktifkan, silakan hubungi platform",
   "productChannelMismatch": "Produk tidak sesuai dengan channel: {0}"
 }

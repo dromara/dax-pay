@@ -106,6 +106,51 @@ class MchProductAuthServiceTest {
         assertDoesNotThrow(() -> mchProductAuthService.assertProductEnabled(null, CHANNEL, PRODUCT));
     }
 
+    @Test
+    @DisplayName("运行态: 无显式配置默认放行(存量商户不受影响)")
+    void runtimeDefaultAllowed() {
+        this.mockPlatformEnabled(true);
+        when(mchProductConfigManager.findByMchNoAndChannelAndProduct(MCH_NO, CHANNEL, PRODUCT))
+                .thenReturn(Optional.empty());
+
+        assertTrue(mchProductAuthService.isRuntimeAllowed(MCH_NO, CHANNEL, PRODUCT));
+        assertDoesNotThrow(() -> mchProductAuthService.assertRuntimeAllowed(MCH_NO, CHANNEL, PRODUCT));
+    }
+
+    @Test
+    @DisplayName("运行态: 商户显式封禁时拒绝并抛 20107")
+    void runtimeExplicitBlockRejected() {
+        this.mockPlatformEnabled(true);
+        when(mchProductConfigManager.findByMchNoAndChannelAndProduct(MCH_NO, CHANNEL, PRODUCT))
+                .thenReturn(Optional.of(new MchProductConfig()
+                        .setMchNo(MCH_NO)
+                        .setChannel(CHANNEL)
+                        .setProduct(PRODUCT)
+                        .setEnable(false)));
+
+        assertFalse(mchProductAuthService.isRuntimeAllowed(MCH_NO, CHANNEL, PRODUCT));
+        assertThrows(BizInfoException.class,
+                () -> mchProductAuthService.assertRuntimeAllowed(MCH_NO, CHANNEL, PRODUCT));
+    }
+
+    @Test
+    @DisplayName("运行态: 平台产品停用时拒绝")
+    void runtimePlatformDisabled() {
+        this.mockPlatformEnabled(false);
+
+        assertFalse(mchProductAuthService.isRuntimeAllowed(MCH_NO, CHANNEL, PRODUCT));
+        assertThrows(BizInfoException.class,
+                () -> mchProductAuthService.assertRuntimeAllowed(MCH_NO, CHANNEL, PRODUCT));
+    }
+
+    @Test
+    @DisplayName("运行态: 产品未解析/商户号为空时放行")
+    void runtimeBlankPassThrough() {
+        assertTrue(mchProductAuthService.isRuntimeAllowed(MCH_NO, CHANNEL, null));
+        assertTrue(mchProductAuthService.isRuntimeAllowed(null, CHANNEL, PRODUCT));
+        assertDoesNotThrow(() -> mchProductAuthService.assertRuntimeAllowed(MCH_NO, CHANNEL, ""));
+    }
+
     /// 平台产品启停(mock 单行)
     private void mockPlatformEnabled(boolean enabled) {
         when(payProductManager.findByCode(any())).thenReturn(Optional.of(

@@ -7,8 +7,10 @@ import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.core.exception.PayFailureException;
 import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeSourceEnum;
 import cn.daxpay.open.payment.device.terminal.service.TerminalResolveService;
+import cn.daxpay.open.payment.merchant.service.config.MchProductAuthService;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
@@ -52,18 +54,38 @@ public class NormalPayService {
     private final SensitiveWordCheckService sensitiveWordCheckService;
     private final PayRiskAssistService payRiskAssistService;
     private final TerminalResolveService terminalResolveService;
+    /// 商户支付产品授权(运行时保守口径: 仅显式封禁拒绝, 配置缺失放行)
+    private final MchProductAuthService mchProductAuthService;
 
     /// 自注入，保证 [NormalPayService#paySuccess] 走 Spring 事务代理
     @Lazy
     private final NormalPayService self;
 
     /// 支付入口(对外, 返回契约响应)
+    ///
+    /// 商户主动下单口径(开放 API/商户收银台/易支付协议): 校验商户产品封禁。
     public NormalPayResult pay(NormalPayParam payParam) {
-        return payInternal(payParam).getResult();
+        return payInternal(payParam, true).getResult();
+    }
+
+    /// 支付入口(顾客侧下单: 码牌扫码)
+    ///
+    /// 本入口自身不做平台产品封禁校验: 产品封禁是"平台对商户"的管理动作, 不应阻断顾客已在进行的支付
+    /// (在途支付零影响); 新建交易的顾客侧入口已由 [cn.daxpay.open.payment.unipay.client.service.CodePayAssistService#pay]
+    /// 按保守口径校验([MchProductAuthService#assertRuntimeAllowed])。
+    public NormalPayResult payByCustomer(NormalPayParam payParam) {
+        return payInternal(payParam, false).getResult();
     }
 
     /// 支付入口(内部, 附带容器 ID 供易支付等插件回写关联字段)
     public NormalPayExecutionResult payInternal(NormalPayParam payParam) {
+        return payInternal(payParam, true);
+    }
+
+    /// 支付入口内聚实现
+    ///
+    /// @param checkProductAuth 是否校验商户产品封禁(仅商户主动下单为 true)
+    private NormalPayExecutionResult payInternal(NormalPayParam payParam, boolean checkProductAuth) {
         // 客户端IP兜底: 商户未传时从当前HTTP请求提取, 供通道 location_info 等场景使用
         if (StrUtil.isBlank(payParam.getClientIp())) {
             payParam.setClientIp(WebServletUtil.getClientIp());
@@ -78,7 +100,7 @@ public class NormalPayService {
         return lockExecutor.execute(
                 TradeLockKeys.pay(payParam.getMchNo(), bizOrderNo),
                 TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT,
-                () -> this.payHandle(payParam),
+                () -> this.payHandle(payParam, checkProductAuth),
                 // 交易处理中(20043): 同号并发请求锁等待超时, 语义化告知勿重复发起
                 () -> new BizInfoException(PayErrorCode.TRADE_PROCESSING, "pay.error.pay.processing")
         );
@@ -105,7 +127,9 @@ public class NormalPayService {
 
     /// 支付操作
     /// 拆分为多阶段: 1.应用解析与校验 2.付款码识别 3.通道路由 4.通道预处理 5.风控 6.建单 7.发起支付 8.成功后处理
-    public NormalPayExecutionResult payHandle(NormalPayParam payParam) {
+    ///
+    /// @param checkProductAuth 是否校验商户产品封禁(仅商户主动下单入口为 true, 顾客侧下单为 false)
+    public NormalPayExecutionResult payHandle(NormalPayParam payParam, boolean checkProductAuth) {
         // 应用解析: 空则取商户默认应用, 校验启用与归属, 回填到 payParam
         var mchApp = merchantContextLoader.resolveApp(payParam.getMchNo(), payParam.getAppId());
         payParam.setAppId(mchApp.getAppId());
@@ -113,6 +137,8 @@ public class NormalPayService {
         this.resolveBarcodeMethodIfNeeded(payParam);
         // 路由解析：直接指定(已传 channelMchNo)优先，否则按 appId+method 跟随通道路由匹配
         payRouteService.resolve(payParam);
+        // 产品封禁运行态校验: 路由已确定当前产品, 保守口径(配置缺失放行, 仅显式封禁拒绝)
+        this.checkProductRuntimeAllowed(payParam, checkProductAuth);
         // 终端校验与通道侧终端号解析: 路由落定(channelMchNo 就绪)后执行, 建单前拦截无效终端号
         this.resolveTerminalIfNeeded(payParam);
         var payStrategy = PaymentStrategyFactory.createByProduct(payParam.getProduct(), AbsNormalPayStrategy.class);
@@ -161,6 +187,21 @@ public class NormalPayService {
         }
         // 事后风控在 payAfterHandel(SUCCESS) 内统一补录
         return self.paySuccess(trade, result);
+    }
+
+    /// 产品封禁运行态校验(保守口径: 仅显式封禁拒绝, 配置缺失放行)
+    ///
+    /// 仅在商户主动下单入口执行: 产品封禁是平台对商户的管理动作, 不应阻断顾客在途支付;
+    /// 产品未解析或不在枚举内时跳过, 由路由/策略层按既有语义报错。
+    private void checkProductRuntimeAllowed(NormalPayParam payParam, boolean checkProductAuth) {
+        if (!checkProductAuth || StrUtil.isBlank(payParam.getProduct())) {
+            return;
+        }
+        ProductEnum productEnum = ProductEnum.findByCodeOrNull(payParam.getProduct());
+        if (Objects.isNull(productEnum)) {
+            return;
+        }
+        mchProductAuthService.assertRuntimeAllowed(payParam.getMchNo(), productEnum.getChannel(), payParam.getProduct());
     }
 
     /// 付款码 method 回填: 仅 authCode 时识别; 已传分钱包条码 method 时校验前缀一致

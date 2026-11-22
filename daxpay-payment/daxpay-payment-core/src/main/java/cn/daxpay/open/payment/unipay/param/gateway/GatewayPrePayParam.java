@@ -53,6 +53,12 @@ public class GatewayPrePayParam extends MerchantPaymentCommonParam {
     @Size(max = 32, message = "{validation.field.gatewayPayType.size}")
     private String gatewayPayType;
 
+    /// 支付产品编码(可选): 预下单时显式声明后按该产品校验商户封禁; 不传则由收银台/聚合支付阶段路由解析
+    /// @see cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum
+    @Schema(description = "支付产品编码(可选)")
+    @Size(max = 32, message = "{validation.field.product.size}")
+    private String product;
+
     @Schema(description = "异步通知地址")
     @Size(max = 256, message = "{validation.field.notifyUrl.size}")
     private String notifyUrl;

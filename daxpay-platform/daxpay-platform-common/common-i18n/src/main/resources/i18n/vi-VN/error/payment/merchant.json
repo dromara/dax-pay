@@ -42,5 +42,6 @@
   "productNotAuthorized": "Merchant chưa được cấp quyền sản phẩm thanh toán [{0}], vui lòng liên hệ nền tảng",
   "channelNotAuthorized": "Merchant chưa được cấp quyền kênh [{0}], vui lòng liên hệ nền tảng",
   "productDisabled": "Sản phẩm thanh toán [{0}] đã bị vô hiệu hóa, không thể kích hoạt",
+  "productRuntimeBlocked": "Sản phẩm thanh toán của merchant [{0}] đã bị vô hiệu hóa, vui lòng liên hệ nền tảng",
   "productChannelMismatch": "Sản phẩm không khớp với kênh: {0}"
 }
