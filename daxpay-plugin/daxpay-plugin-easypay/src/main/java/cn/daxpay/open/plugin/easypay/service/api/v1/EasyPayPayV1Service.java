@@ -112,13 +112,12 @@ public class EasyPayPayV1Service {
     private EasyPayCreateV1Result fillResult(EasyPayCreateV1Result result, EasyPayOrder order) {
         // 彩虹 V1 协议 mapi.php 成功返回 code=1(其它值为失败), 注意与 V2 的 0=成功 口径不同
         result.setCode(1).setMsg("success").setTradeNo(order.getTradeNo());
-        String body = StrUtil.blankToDefault(order.getPayBody(), order.getPayUrl());
-        String callType = order.getPcCallType();
-        if (ObjectsEqualsQr(callType) || StrUtil.isBlank(order.getPayBody())) {
-            result.setQrcode(body);
-            result.setPayurl(order.getPayUrl());
+        // 彩虹 V1 协议 payurl/qrcode/urlscheme 三者只返回其一: 二维码内容走 qrcode, 收银台地址与其它走 payurl
+        String payBody = order.getPayBody();
+        if (StrUtil.isNotBlank(payBody) && ObjectsEqualsQr(order.getPcCallType())) {
+            result.setQrcode(payBody);
         } else {
-            result.setPayurl(body);
+            result.setPayurl(StrUtil.blankToDefault(payBody, order.getPayUrl()));
         }
         return result;
     }
