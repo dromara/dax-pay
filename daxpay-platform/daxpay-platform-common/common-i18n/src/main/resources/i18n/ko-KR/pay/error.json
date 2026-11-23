@@ -131,6 +131,7 @@
   },
   "barcode": {
     "invalid": "유효하지 않은 결제 바코드입니다",
+    "required": "결제 바코드는 비워둘 수 없습니다.",
     "unsupportedType": "지원하지 않는 결제 바코드 유형입니다",
     "methodMismatch": "바코드와 결제 방식이 일치하지 않습니다",
     "wechatFormatInvalid": "위챗 결제 바코드는 18자리 숫자여야 합니다",

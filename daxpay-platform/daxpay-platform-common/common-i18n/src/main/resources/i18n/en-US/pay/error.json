@@ -131,6 +131,7 @@
   },
   "barcode": {
     "invalid": "Invalid payment barcode",
+    "required": "Payment barcode cannot be empty",
     "unsupportedType": "Unsupported payment barcode type",
     "methodMismatch": "Barcode does not match the payment method",
     "wechatFormatInvalid": "WeChat payment barcode should be 18 digits",

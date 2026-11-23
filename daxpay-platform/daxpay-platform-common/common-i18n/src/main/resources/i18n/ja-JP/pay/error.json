@@ -131,6 +131,7 @@
   },
   "barcode": {
     "invalid": "無効な決済バーコードです",
+    "required": "決済バーコードを空白にすることはできません",
     "unsupportedType": "未対応の決済バーコード種別です",
     "methodMismatch": "バーコードと支払方法が一致しません",
     "wechatFormatInvalid": "WeChat決済バーコードは18桁の数字である必要があります",

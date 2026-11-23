@@ -131,6 +131,7 @@
   },
   "barcode": {
     "invalid": "Barcode pembayaran tidak valid",
+    "required": "Barcode pembayaran tidak boleh kosong",
     "unsupportedType": "Jenis barcode pembayaran tidak didukung",
     "methodMismatch": "Barcode tidak cocok dengan metode pembayaran",
     "wechatFormatInvalid": "Barcode pembayaran WeChat harus berupa 18 digit angka",

@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /// # 付款码识别工具单元测试
 ///
 /// 锁定识别层两级规则: 前两位白名单(微信 10–15 / 支付宝 25–30 / 银联 62) + 完整格式校验
-/// (纯数字与精确长度), 以及显式传入分钱包 method 时与 authCode 的一致性校验。
+/// (纯数字与精确长度), 显式传入分钱包 method 时与 authCode 的一致性校验, 以及付款码方式的付款码必填校验。
 /// 错误码统一为 [CommonErrorCode#VALIDATE_PARAMETERS_ERROR], 仅 messageKey 随失败原因分化。
 class PayBarCodeUtilTest {
 
@@ -160,6 +160,38 @@ class PayBarCodeUtilTest {
         assertDoesNotThrow(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(
                 PayMethodEnum.WECHAT_BARCODE.getCode(), null));
         assertDoesNotThrow(() -> PayBarCodeUtil.validateMethodMatchesAuthCode("", ""));
+    }
+
+    // ========== 付款码族必填 ==========
+
+    @Test
+    @DisplayName("付款码方式未传付款码(null/空串/纯空白): messageKey 保持「付款码不能为空」")
+    void validateAuthCodeRequired_barcodeWithoutCode_shouldFail() {
+        for (PayMethodEnum method : new PayMethodEnum[]{
+                PayMethodEnum.WECHAT_BARCODE, PayMethodEnum.ALIPAY_BARCODE, PayMethodEnum.UNION_BARCODE}) {
+            assertMessage(() -> PayBarCodeUtil.validateAuthCodeRequired(method.getCode(), null),
+                    "pay.error.barcode.required");
+            assertMessage(() -> PayBarCodeUtil.validateAuthCodeRequired(method.getCode(), ""),
+                    "pay.error.barcode.required");
+            assertMessage(() -> PayBarCodeUtil.validateAuthCodeRequired(method.getCode(), "   "),
+                    "pay.error.barcode.required");
+        }
+    }
+
+    @Test
+    @DisplayName("付款码方式已传付款码 或 非付款码方式/method 为空: 直接放行")
+    void validateAuthCodeRequired_shouldPass() {
+        // 付款码方式码值齐备即放行(码值格式由识别/一致性校验负责)
+        assertDoesNotThrow(() -> PayBarCodeUtil.validateAuthCodeRequired(
+                PayMethodEnum.WECHAT_BARCODE.getCode(), WECHAT_CODE));
+        assertDoesNotThrow(() -> PayBarCodeUtil.validateAuthCodeRequired(
+                PayMethodEnum.ALIPAY_BARCODE.getCode(), ALIPAY_CODE_MIN));
+        assertDoesNotThrow(() -> PayBarCodeUtil.validateAuthCodeRequired(
+                PayMethodEnum.UNION_BARCODE.getCode(), UNION_CODE));
+        // 非付款码方式与付款码无语义关联, 未传付款码也放行; method 为空(未落定)不参与校验
+        assertDoesNotThrow(() -> PayBarCodeUtil.validateAuthCodeRequired(PayMethodEnum.WECHAT_QR.getCode(), null));
+        assertDoesNotThrow(() -> PayBarCodeUtil.validateAuthCodeRequired(null, null));
+        assertDoesNotThrow(() -> PayBarCodeUtil.validateAuthCodeRequired("", ""));
     }
 
     // ========== 断言辅助 ==========

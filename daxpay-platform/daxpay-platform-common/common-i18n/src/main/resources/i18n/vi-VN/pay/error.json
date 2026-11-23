@@ -131,6 +131,7 @@
   },
   "barcode": {
     "invalid": "Mã thanh toán không hợp lệ",
+    "required": "Mã thanh toán không được để trống",
     "unsupportedType": "Loại mã thanh toán không được hỗ trợ",
     "methodMismatch": "Mã thanh toán không khớp với phương thức",
     "wechatFormatInvalid": "Mã thanh toán WeChat phải là 18 chữ số",

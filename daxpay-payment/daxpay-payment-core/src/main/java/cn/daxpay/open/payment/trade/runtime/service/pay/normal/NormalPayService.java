@@ -137,6 +137,8 @@ public class NormalPayService {
         this.resolveBarcodeMethodIfNeeded(payParam);
         // 路由解析：直接指定(已传 channelMchNo)优先，否则按 appId+method 跟随通道路由匹配
         payRouteService.resolve(payParam);
+        // 付款码族必填: method 经路由/直接指定落定后校验, 空码在建单前拦截(纯参数问题不产生失败单)
+        PayBarCodeUtil.validateAuthCodeRequired(payParam.getMethod(), payParam.getAuthCode());
         // 产品封禁运行态校验: 路由已确定当前产品, 保守口径(配置缺失放行, 仅显式封禁拒绝)
         this.checkProductRuntimeAllowed(payParam, checkProductAuth);
         // 终端校验与通道侧终端号解析: 路由落定(channelMchNo 就绪)后执行, 建单前拦截无效终端号

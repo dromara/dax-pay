@@ -98,6 +98,18 @@ public class PayBarCodeUtil {
                 || PayMethodEnum.UNION_BARCODE.getCode().equals(methodCode);
     }
 
+    /// 付款码族必填校验: 付款码方式未传付款码时抛「参数校验错误」
+    ///
+    /// 供普通支付在通道路由解析后、建单前调用(此时 method 已落定, 跟路由与直接指定两种模式均覆盖):
+    /// 纯参数问题在平台侧拦截, 不产生失败订单、不占用商户订单号, 不再放行到通道侧由通道拒单;
+    /// 非付款码方式不参与校验, 直接放行。
+    public void validateAuthCodeRequired(String methodCode, String authCode) {
+        if (!isBarcodeMethod(methodCode) || StrUtil.isNotBlank(authCode)) {
+            return;
+        }
+        throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.barcode.required");
+    }
+
     /// 校验付款码完整格式: 纯数字且长度落在指定区间, 不合规抛「参数校验错误」
     ///
     /// @param authCode   付款码
