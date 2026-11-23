@@ -110,7 +110,8 @@ public class EasyPayPayV1Service {
 
     /// 组装 V1 下单成功响应
     private EasyPayCreateV1Result fillResult(EasyPayCreateV1Result result, EasyPayOrder order) {
-        result.setCode(0).setMsg("success").setTradeNo(order.getTradeNo());
+        // 彩虹 V1 协议 mapi.php 成功返回 code=1(其它值为失败), 注意与 V2 的 0=成功 口径不同
+        result.setCode(1).setMsg("success").setTradeNo(order.getTradeNo());
         String body = StrUtil.blankToDefault(order.getPayBody(), order.getPayUrl());
         String callType = order.getPcCallType();
         if (ObjectsEqualsQr(callType) || StrUtil.isBlank(order.getPayBody())) {
