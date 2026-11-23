@@ -10,6 +10,9 @@ import lombok.experimental.Accessors;
 @Schema(title = "用户端通知查询")
 public class NotifyUserNoticeQuery {
 
+    @Schema(description = "通知类型(notice公告/message个人消息, 为空=全部)")
+    private String type;
+
     @Schema(description = "是否只看未读")
     private Boolean onlyUnread;
 

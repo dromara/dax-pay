@@ -28,8 +28,13 @@ public final class MarkdownRenderUtil {
         .extensions(EXTENSIONS)
         .build();
 
+    /// 渲染器开启 HTML 转义与 URL 净化:
+    /// 公告可由外部写入, 正文中的原始 HTML(如 `<script>`)与 `javascript:` 链接
+    /// 若原样透出会经 APP 的 mp-html 直接渲染形成注入面, 故一律转义为文本.
     private static final HtmlRenderer RENDERER = HtmlRenderer.builder()
         .extensions(EXTENSIONS)
+        .escapeHtml(true)
+        .sanitizeUrls(true)
         .build();
 
     private MarkdownRenderUtil() {

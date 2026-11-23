@@ -63,40 +63,55 @@ public class NotifyUserNoticeService {
     }
 
     /// 铃铛列表(可见公告 + 个人消息聚合)
+    ///
+    /// 支持按通知类型分桶查询: 为空返回公告与个人消息(公告在前), notice 只查公告, message 只查个人消息,
+    /// 未知类型按空结果返回, 不抛异常(前端筛选参数错误时不打断铃铛展示).
     public List<NotifyNoticeBriefResult> list(NotifyUserNoticeQuery query) {
         Long userId = SecurityUtil.getUserId();
 
-        // 可见公告(摘要查询, 不拉正文全文, 正文渲染收敛到详情接口)
-        List<NotifyNotice> visibleNotices = noticeManager.listVisibleSummaries(currentClientCode(), OffsetDateTime.now());
-        // 用户对当批公告的阅读记录(in 查询, 不再拉用户全量历史回执)
-        List<NotifyNoticeRead> reads = readManager.findAllByUserAndNoticeIds(userId,
-            visibleNotices.stream().map(MpIdEntity::getId).toList());
-        Map<Long, NotifyNoticeRead> readMap = reads.stream()
-            .collect(Collectors.toMap(NotifyNoticeRead::getNoticeId, Function.identity(), (a, b) -> a));
-
-        List<NotifyNoticeBriefResult> list = new ArrayList<>();
-        // 组装公告
-        for (NotifyNotice notice : visibleNotices) {
-            NotifyNoticeBriefResult brief = NotifyNoticeConvert.CONVERT.toBrief(notice);
-            NotifyNoticeRead read = readMap.get(notice.getId());
-            // 有阅读记录视为已读
-            brief.setIsRead(Objects.nonNull(read));
-            list.add(brief);
+        String type = query.getType();
+        // 空值=全部; 已知类型=只查对应分支; 未知类型两个分支都不查
+        boolean includeNotice = StrUtil.isBlank(type) || NotifyTypeEnum.notice.getCode().equals(type);
+        boolean includeMessage = StrUtil.isBlank(type) || NotifyTypeEnum.message.getCode().equals(type);
+        if (!includeNotice && !includeMessage) {
+            return new ArrayList<>();
         }
 
-        // 个人消息(未删除且未撤回的全部展示, 已读后前端可删除)
-        // 上限 100 条: 铃铛是"最近通知"视图, 消息量随业务事件增长后不加限会越拉越慢;
-        // 更早的历史走通知中心分页(后续增项), 铃铛只保证近期事件可见.
-        List<NotifyMessage> messages = messageManager.lambdaQuery()
-            .eq(NotifyMessage::getUserId, userId)
-            .eq(NotifyMessage::getRevoked, false)
-            .likeRight(StrUtil.isNotBlank(query.getBizTypePrefix()), NotifyMessage::getBizType, query.getBizTypePrefix())
-            .eq(StrUtil.isNotBlank(query.getLevel()), NotifyMessage::getLevel, query.getLevel())
-            .orderByDesc(MpIdEntity::getId)
-            .last("limit 100")
-            .list();
-        for (NotifyMessage message : messages) {
-            list.add(NotifyNoticeConvert.CONVERT.convert(message));
+        List<NotifyNoticeBriefResult> list = new ArrayList<>();
+        if (includeNotice) {
+            // 可见公告(摘要查询, 不拉正文全文, 正文渲染收敛到详情接口)
+            List<NotifyNotice> visibleNotices = noticeManager.listVisibleSummaries(currentClientCode(), OffsetDateTime.now());
+            // 用户对当批公告的阅读记录(in 查询, 不再拉用户全量历史回执)
+            List<NotifyNoticeRead> reads = readManager.findAllByUserAndNoticeIds(userId,
+                visibleNotices.stream().map(MpIdEntity::getId).toList());
+            Map<Long, NotifyNoticeRead> readMap = reads.stream()
+                .collect(Collectors.toMap(NotifyNoticeRead::getNoticeId, Function.identity(), (a, b) -> a));
+
+            // 组装公告
+            for (NotifyNotice notice : visibleNotices) {
+                NotifyNoticeBriefResult brief = NotifyNoticeConvert.CONVERT.toBrief(notice);
+                NotifyNoticeRead read = readMap.get(notice.getId());
+                // 有阅读记录视为已读
+                brief.setIsRead(Objects.nonNull(read));
+                list.add(brief);
+            }
+        }
+
+        if (includeMessage) {
+            // 个人消息(未删除且未撤回的全部展示, 已读后前端可删除)
+            // 上限 100 条: 铃铛是"最近通知"视图, 消息量随业务事件增长后不加限会越拉越慢;
+            // 更早的历史走通知中心分页(后续增项), 铃铛只保证近期事件可见.
+            List<NotifyMessage> messages = messageManager.lambdaQuery()
+                .eq(NotifyMessage::getUserId, userId)
+                .eq(NotifyMessage::getRevoked, false)
+                .likeRight(StrUtil.isNotBlank(query.getBizTypePrefix()), NotifyMessage::getBizType, query.getBizTypePrefix())
+                .eq(StrUtil.isNotBlank(query.getLevel()), NotifyMessage::getLevel, query.getLevel())
+                .orderByDesc(MpIdEntity::getId)
+                .last("limit 100")
+                .list();
+            for (NotifyMessage message : messages) {
+                list.add(NotifyNoticeConvert.CONVERT.convert(message));
+            }
         }
 
         // 只看未读
@@ -128,6 +143,19 @@ public class NotifyUserNoticeService {
     ///
     /// 可见性校验含端级受众(audience 命中本端或全员), 运营内部公告不透出给商户端.
     private NotifyNoticeBriefResult detailNotice(Long id, Long userId) {
+        NotifyNotice notice = requireVisibleNotice(id);
+        NotifyNoticeBriefResult brief = NotifyNoticeConvert.CONVERT.toBrief(notice);
+        // 服务端渲染 Markdown 正文为 HTML, 供前端直接展示
+        brief.setHtmlContent(MarkdownRenderUtil.toHtml(notice.getContent()));
+        brief.setIsRead(readManager.findByUserAndNotice(userId, id).isPresent());
+        return brief;
+    }
+
+    /// 校验公告对当前用户可见并返回公告实体, 不可见时按"不存在"处理
+    ///
+    /// 可见性判定: 能找到 + 已发布 + 端级受众命中本端(或全员) + 当前时间在生效/过期窗口内.
+    /// 详情与"标记已读"共用本方法, 避免两份判定各自演进后漂移.
+    private NotifyNotice requireVisibleNotice(Long id) {
         NotifyNotice notice = noticeManager.findById(id)
             // 通知: 通知不存在
             .orElseThrow(() -> new DataNotExistException("error.notify.notice.notExist"));
@@ -140,11 +168,7 @@ public class NotifyUserNoticeService {
         if (!visible) {
             throw new DataNotExistException("error.notify.notice.notExist");
         }
-        NotifyNoticeBriefResult brief = NotifyNoticeConvert.CONVERT.toBrief(notice);
-        // 服务端渲染 Markdown 正文为 HTML, 供前端直接展示
-        brief.setHtmlContent(MarkdownRenderUtil.toHtml(notice.getContent()));
-        brief.setIsRead(readManager.findByUserAndNotice(userId, id).isPresent());
-        return brief;
+        return notice;
     }
 
     /// 个人消息详情(校验归属当前用户, 防越权查看他人消息)
@@ -194,8 +218,11 @@ public class NotifyUserNoticeService {
     }
 
     /// 标记公告已读(upsert: 无记录则插入, 已有则更新, 唯一约束兜底并发)
+    ///
+    /// 先按详情同口径校验可见性, 防止对上线前的草稿、已下线/已过期/他端受众的公告 id 直连刷已读记录.
     private void markNoticeRead(Long noticeId) {
         Long userId = SecurityUtil.getUserId();
+        requireVisibleNotice(noticeId);
         readManager.upsertRead(userId, noticeId, OffsetDateTime.now());
     }
 
