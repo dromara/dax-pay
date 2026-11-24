@@ -10,8 +10,10 @@ import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.daxpay.open.payment.merchant.service.trade.MchRefundOrderService;
+import cn.daxpay.open.payment.merchant.service.trade.detail.MchTradeDetailService;
 import cn.daxpay.open.payment.trade.order.convert.export.RefundOrderExportConvert;
 import cn.daxpay.open.payment.trade.order.param.RefundOrderQuery;
+import cn.daxpay.open.payment.trade.order.result.RefundOrderDetailResult;
 import cn.daxpay.open.payment.trade.order.result.RefundOrderResult;
 import cn.daxpay.open.payment.trade.order.result.export.RefundOrderExportResult;
 import cn.daxpay.open.payment.trade.runtime.param.RefundParam;
@@ -40,12 +42,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class MchRefundOrderController {
 
     private final MchRefundOrderService mchRefundOrderService;
+    private final MchTradeDetailService mchTradeDetailService;
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "退款订单分页")
     @GetMapping("/page")
     public Result<PageResult<RefundOrderResult>> page(PageParam pageParam, RefundOrderQuery query) {
         return Res.ok(mchRefundOrderService.page(pageParam, query));
+    }
+
+    /// 聚合详情: 退款单 + 原支付交易 + 原支付单摘要 + 回调/通知分节(分节按权限码过滤)
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "退款订单聚合详情")
+    @GetMapping("/detail")
+    public Result<RefundOrderDetailResult> detail(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(mchTradeDetailService.refundDetail(id));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

@@ -1,9 +1,11 @@
 package cn.daxpay.open.payment.merchant.controller.trade;
 
 import cn.daxpay.open.payment.merchant.service.trade.MchGatewayPayOrderService;
+import cn.daxpay.open.payment.merchant.service.trade.detail.MchTradeDetailService;
 import cn.daxpay.open.payment.trade.order.convert.export.GatewayOrderExportConvert;
 import cn.daxpay.open.payment.trade.order.param.GatewayPayOrderQuery;
 import cn.daxpay.open.payment.trade.order.result.GatewayPayOrderResult;
+import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult;
 import cn.daxpay.open.payment.trade.order.result.export.GatewayOrderExportResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
 import cn.daxpay.open.platform.common.excel.ExcelUtils;
@@ -39,12 +41,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class MchGatewayPayOrderController {
 
     private final MchGatewayPayOrderService mchGatewayPayOrderService;
+    private final MchTradeDetailService mchTradeDetailService;
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "网关支付业务单分页")
     @GetMapping("/page")
     public Result<PageResult<GatewayPayOrderResult>> page(PageParam pageParam, GatewayPayOrderQuery query) {
         return Res.ok(mchGatewayPayOrderService.page(pageParam, query));
+    }
+
+    /// 聚合详情: 主单 + 资金交易 + 退款/分账/流水/回调/通知/异常分节(分节按权限码过滤)
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "网关支付订单聚合详情")
+    @GetMapping("/detail")
+    public Result<PayOrderDetailResult> detail(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(mchTradeDetailService.gatewayPayDetail(id));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

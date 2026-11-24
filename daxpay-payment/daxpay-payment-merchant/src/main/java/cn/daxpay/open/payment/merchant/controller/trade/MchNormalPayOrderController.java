@@ -10,9 +10,11 @@ import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.daxpay.open.payment.merchant.service.trade.MchNormalPayOrderService;
+import cn.daxpay.open.payment.merchant.service.trade.detail.MchTradeDetailService;
 import cn.daxpay.open.payment.trade.order.convert.export.NormalOrderExportConvert;
 import cn.daxpay.open.payment.trade.order.param.NormalPayOrderQuery;
 import cn.daxpay.open.payment.trade.order.result.NormalPayOrderResult;
+import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult;
 import cn.daxpay.open.payment.trade.order.result.export.NormalOrderExportResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,12 +41,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class MchNormalPayOrderController {
 
     private final MchNormalPayOrderService mchNormalPayOrderService;
+    private final MchTradeDetailService mchTradeDetailService;
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "普通支付业务单分页")
     @GetMapping("/page")
     public Result<PageResult<NormalPayOrderResult>> page(PageParam pageParam, NormalPayOrderQuery query) {
         return Res.ok(mchNormalPayOrderService.page(pageParam, query));
+    }
+
+    /// 聚合详情: 主单 + 资金交易 + 退款/分账/流水/回调/通知/异常分节(分节按权限码过滤)
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "普通支付订单聚合详情")
+    @GetMapping("/detail")
+    public Result<PayOrderDetailResult> detail(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(mchTradeDetailService.normalPayDetail(id));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)
