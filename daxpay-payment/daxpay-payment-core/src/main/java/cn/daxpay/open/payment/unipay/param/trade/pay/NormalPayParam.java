@@ -122,8 +122,10 @@ public class NormalPayParam extends MerchantPaymentCommonParam {
     private String notifyUrl;
 
     /// 同步跳转地址，支付完毕后用户浏览器返回到该地址
+    /// 仅允许 http/https 绝对地址, 防止被当作开放重定向跳板(空串按未传处理)
     @Schema(description = "同步通知URL")
     @Size(max = 200, message = "{validation.field.returnUrl.size}")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.returnUrl.pattern}")
     private String returnUrl;
 
     /// 商户扩展参数，回调时会原样返回

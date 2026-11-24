@@ -296,6 +296,7 @@
       "size": "商戶擴充套件引數不可超過500位"
     },
     "returnUrl": {
+      "pattern": "同步通知URL必須以 http:// 或 https:// 開頭",
       "size": "同步通知URL不可超過200位"
     },
     "notifyUrl": {

@@ -296,6 +296,7 @@
       "size": "商户扩展参数不可超过500位"
     },
     "returnUrl": {
+      "pattern": "同步通知URL必须以 http:// 或 https:// 开头",
       "size": "同步通知URL不可超过200位"
     },
     "notifyUrl": {

@@ -63,8 +63,11 @@ public class GatewayPrePayParam extends MerchantPaymentCommonParam {
     @Size(max = 256, message = "{validation.field.notifyUrl.size}")
     private String notifyUrl;
 
+    /// 同步跳转地址，支付完毕后用户浏览器返回到该地址
+    /// 仅允许 http/https 绝对地址, 防止被当作开放重定向跳板(空串按未传处理)
     @Schema(description = "同步跳转地址")
-    @Size(max = 256, message = "{validation.field.returnUrl.size}")
+    @Size(max = 200, message = "{validation.field.returnUrl.size}")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.returnUrl.pattern}")
     private String returnUrl;
 
     @Schema(description = "商户附加参数")

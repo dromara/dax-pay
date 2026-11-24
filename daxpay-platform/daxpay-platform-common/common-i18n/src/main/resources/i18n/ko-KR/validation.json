@@ -296,6 +296,7 @@
       "size": "첨부는 500자를 초과할 수 없습니다."
     },
     "returnUrl": {
+      "pattern": "반환 URL은 http:// 또는 https://로 시작해야 합니다.",
       "size": "반환 URL은 200자를 초과할 수 없습니다."
     },
     "notifyUrl": {
