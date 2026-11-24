@@ -82,12 +82,14 @@
     "mchNo": {
       "notBlank": "商户编号不可为空",
       "size": "商户编号不可超过32位",
-      "notNull": "商户编号不可为空"
+      "notNull": "商户编号不可为空",
+      "size64": "商户编号不可超过64位"
     },
     "appId": {
       "notBlank": "商户AppId不可为空",
       "size": "应用号不可超过32位",
-      "notNull": "应用ID不可为空"
+      "notNull": "应用ID不可为空",
+      "size64": "应用号不可超过64位"
     },
     "channelMchNo": {
       "size": "通道商户号长度超出限制",

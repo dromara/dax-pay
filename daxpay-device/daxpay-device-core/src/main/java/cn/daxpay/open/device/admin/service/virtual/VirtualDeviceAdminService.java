@@ -78,10 +78,11 @@ public class VirtualDeviceAdminService {
     private final MerchantInfoManager merchantInfoManager;
     private final MchAppInfoManager mchAppInfoManager;
 
-    /// 原子生成一批虚拟设备(产号 + 入库一个事务; 生成即入平台库存, 归属绑定走本页操作)
+    /// 原子生成一批虚拟设备(产号 + 入库一个事务; 默认入平台库存, 传商户号时生成即绑定该商户)
     ///
     /// 生成即启用(创建出来就是给用的); 需要暂停时走列表的停用操作。
     /// 批次号本表唯一, 设备号由 [VirtualDeviceNoService] 产号查重。
+    /// 归属校验与绑定操作共用 [DeviceBindSupport](开源版无代理商域, 归属仅商户/应用/门店)。
     @Transactional(rollbackFor = Exception.class)
     public List<String> generate(VirtualDeviceGenerateParam param) {
         String batchNo = StrUtil.trim(param.getBatchNo());
@@ -89,16 +90,28 @@ public class VirtualDeviceAdminService {
             // 设备: 批次号已存在
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.virtual.batchNoExists");
         }
+        // 可选归属: 空=入平台库存; 非空=生成即绑定该商户(应用/门店须归属该商户)
+        String trimmedMchNo = StrUtil.trim(param.getMchNo());
+        String mchNo = StrUtil.isBlank(trimmedMchNo) ? null : trimmedMchNo;
+        if (mchNo != null) {
+            deviceBindSupport.validateMerchant(mchNo);
+        }
+        String appId = mchNo == null ? null : deviceBindSupport.resolveOptionalAppId(mchNo, param.getAppId());
+        String storeNo = mchNo == null ? null : deviceBindSupport.resolveOptionalStoreNo(mchNo, param.getStoreNo());
         List<String> deviceNos = virtualDeviceNoService.generate(param.getCount());
         List<DeviceVirtual> list = deviceNos.stream()
                 .map(deviceNo -> new DeviceVirtual()
                         .setName(deviceNo)
                         .setDeviceNo(deviceNo)
                         .setBatchNo(batchNo)
+                        .setMchNo(mchNo)
+                        .setAppId(appId)
+                        .setStoreNo(storeNo)
                         .setEnable(true))
                 .toList();
         virtualDeviceManager.saveAll(list);
-        log.info("生成 {} 台虚拟设备, 批次号: {}", list.size(), batchNo);
+        log.info("生成 {} 台虚拟设备, 批次号: {}, 归属: {}", list.size(), batchNo,
+                mchNo == null ? "平台库存" : "商户 " + mchNo);
         return deviceNos;
     }
 

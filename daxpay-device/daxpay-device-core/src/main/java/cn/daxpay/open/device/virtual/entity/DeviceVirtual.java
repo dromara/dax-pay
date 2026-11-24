@@ -19,7 +19,7 @@ import java.time.OffsetDateTime;
 ///
 /// 播报打印一体机(DaxPay 收款播报 APP): 台账/生成/激活/推送链路全自持于虚拟设备域。
 /// 设备号(SN)为平台自造号段(VD+日期+随机段), 激活凭证为每设备 secret(AES-256-GCM)。
-/// 归属模型(开源版无代理商域): 生成时入平台库存(mchNo 空), 绑定商户写 mchNo。
+/// 归属模型(开源版无代理商域): 生成默认入平台库存(mchNo 空), 也可在生成时指定商户即绑定; 绑定后写 mchNo。
 /// 实现 [PrintTerminal] 使小票渲染管线(内置版式渲染 ESC/POS)与设备台账共用同一契约。
 @EqualsAndHashCode(callSuper = true)
 @Data

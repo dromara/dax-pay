@@ -51,12 +51,14 @@
     "mchNo": {
       "notBlank": "Thương gia không. không thể để trống",
       "size": "Thương gia không. không thể vượt quá 32 ký tự",
-      "notNull": "Thương gia không. không thể để trống"
+      "notNull": "Thương gia không. không thể để trống",
+      "size64": "Thương gia không. không thể vượt quá 64 ký tự"
     },
     "appId": {
       "notBlank": "ID ứng dụng người bán không được để trống",
       "size": "ID ứng dụng người bán không được vượt quá 32 ký tự",
-      "notNull": "ID ứng dụng không thể rỗng"
+      "notNull": "ID ứng dụng không thể rỗng",
+      "size64": "ID ứng dụng người bán không được vượt quá 64 ký tự"
     },
     "channelMchNo": {
       "size": "Số người bán kênh vượt quá giới hạn độ dài",

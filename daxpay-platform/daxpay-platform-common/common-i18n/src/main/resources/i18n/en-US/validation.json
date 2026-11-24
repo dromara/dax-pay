@@ -82,12 +82,14 @@
     "mchNo": {
       "notBlank": "Merchant no. cannot be blank",
       "size": "Merchant no. cannot exceed 32 characters",
-      "notNull": "Merchant no. cannot be blank"
+      "notNull": "Merchant no. cannot be blank",
+      "size64": "Merchant no. cannot exceed 64 characters"
     },
     "appId": {
       "notBlank": "Merchant app ID cannot be blank",
       "size": "Merchant app ID cannot exceed 32 characters",
-      "notNull": "Application ID cannot be null"
+      "notNull": "Application ID cannot be null",
+      "size64": "Merchant app ID cannot exceed 64 characters"
     },
     "channelMchNo": {
       "size": "Channel merchant no exceeds the length limit",

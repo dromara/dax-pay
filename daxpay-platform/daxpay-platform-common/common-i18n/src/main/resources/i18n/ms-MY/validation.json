@@ -51,12 +51,14 @@
     "mchNo": {
       "notBlank": "Peniaga no. tidak boleh kosong",
       "size": "Peniaga no. tidak boleh melebihi 32 aksara",
-      "notNull": "Peniaga no. tidak boleh kosong"
+      "notNull": "Peniaga no. tidak boleh kosong",
+      "size64": "Peniaga no. tidak boleh melebihi 64 aksara"
     },
     "appId": {
       "notBlank": "ID apl pedagang tidak boleh kosong",
       "size": "ID apl pedagang tidak boleh melebihi 32 aksara",
-      "notNull": "ID permohonan tidak boleh batal"
+      "notNull": "ID permohonan tidak boleh batal",
+      "size64": "ID apl pedagang tidak boleh melebihi 64 aksara"
     },
     "channelMchNo": {
       "size": "No pedagang saluran melebihi had panjang",
