@@ -2,11 +2,13 @@ package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
 
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
+import cn.daxpay.open.payment.trade.order.convert.GatewayOrderPublicConvert;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.unipay.param.gateway.GatewayOrderQueryParam;
+import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderPublicResult;
 import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderResult;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -50,15 +52,18 @@ public class GatewayOrderQueryService {
         return this.toResult(order);
     }
 
-    /// H5 侧按 orderNo 引导查询
+    /// H5 侧按 orderNo 引导查询(C 端免签名端点用)
     ///
     /// Manager 引导读可跨租户定位订单；装载 mchNo 后附属 Trade 走租户内查询。
-    public GatewayOrderResult queryByOrderNoNotTenant(String orderNo) {
+    /// 返回非契约的 [GatewayOrderPublicResult]：时间字段不带北京时间注解, 输出 ISO UTC,
+    /// 避免契约时间字面量被 H5 按设备时区解读(见 [cn.daxpay.open.payment.common.json.UnipayTimeFormat])。
+    public GatewayOrderPublicResult queryByOrderNoNotTenant(String orderNo) {
         GatewayPayOrder order = gatewayPayOrderManager.findByOrderNoNotTenant(orderNo)
                 .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                         "pay.error.payOrderNotExist"));
         merchantContextLoader.initMch(order.getMchNo());
-        return this.toResult(order);
+        // 先组装契约结果(含关联资金交易号), 再同名字段映射到 H5 侧公开结果
+        return GatewayOrderPublicConvert.CONVERT.toPublicResult(this.toResult(order));
     }
 
     /// 网关订单实体 → 查询结果 DTO(含关联资金交易号)

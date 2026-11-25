@@ -16,7 +16,7 @@ import cn.daxpay.open.payment.unipay.result.assist.AuthResult;
 import cn.daxpay.open.payment.unipay.result.assist.AuthUrlResult;
 import cn.daxpay.open.payment.unipay.result.gateway.AggregatePayMetaResult;
 import cn.daxpay.open.payment.unipay.result.gateway.CashierItemPublicResult;
-import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderResult;
+import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderPublicResult;
 import cn.daxpay.open.payment.unipay.result.trade.PayResultResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayResult;
 import cn.daxpay.open.platform.core.annotation.IgnoreAuth;
@@ -53,9 +53,10 @@ public class GatewayClientController {
     private final GatewayAuthService gatewayAuthService;
     private final UnifiedAuthService unifiedAuthService;
 
+    /// 返回 H5 侧公开结果(时间 ISO UTC), 不复用商户签名面的契约类
     @Operation(summary = "查询网关订单摘要")
     @GetMapping("/order")
-    public Result<GatewayOrderResult> getOrder(
+    public Result<GatewayOrderPublicResult> getOrder(
             @NotBlank(message = "{validation.field.orderNo.notBlank}") String orderNo) {
         return Res.ok(gatewayOrderQueryService.queryByOrderNoNotTenant(orderNo));
     }

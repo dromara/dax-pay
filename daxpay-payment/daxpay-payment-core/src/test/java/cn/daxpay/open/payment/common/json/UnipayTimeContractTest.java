@@ -8,6 +8,8 @@ import cn.daxpay.open.payment.unipay.param.MerchantPaymentCommonParam;
 import cn.daxpay.open.payment.unipay.param.PaymentCommonParam;
 import cn.daxpay.open.payment.unipay.param.gateway.GatewayPrePayParam;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
+import cn.daxpay.open.payment.trade.order.convert.GatewayOrderPublicConvert;
+import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderPublicResult;
 import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderResult;
 import cn.daxpay.open.payment.unipay.result.gateway.GatewayPrePayResult;
 import cn.daxpay.open.payment.unipay.result.trade.alloc.AllocOrderResult;
@@ -221,6 +223,33 @@ class UnipayTimeContractTest {
         String beijingTimeSignStr = PaySignUtil.buildSignStr(beijingTime);
         assertTrue(isoSignStr.contains("reqTime=2026-09-11 10:58:12"), isoSignStr);
         assertEquals(isoSignStr, beijingTimeSignStr, "同一瞬时不同入参写法的规范签名串应一致");
+    }
+
+    /// C 端免签名端点(GET /unipay/gateway/order)不复用契约类: 公开结果的时间字段不带契约注解, 输出 ISO UTC。
+    /// 否则北京时间字面量会被 H5 按设备时区解读, 非东八区设备的倒计时与过期判定偏移一个时区差
+    @Test
+    @DisplayName("H5侧网关订单公开结果时间输出ISO UTC")
+    void gatewayOrderPublicResultUsesIsoUtc() {
+        OffsetDateTime time = OffsetDateTime.parse("2026-09-11T10:46:45Z");
+        GatewayOrderResult contract = new GatewayOrderResult().setExpiredTime(time).setPayTime(time);
+
+        // 对照: 契约类同一瞬时输出北京时间字面量
+        String contractJson = JacksonUtil.toJson(contract, false);
+        assertTrue(assertBeijingTime(contractJson, "expiredTime"), "契约类应为北京时间: " + contractJson);
+
+        // 公开结果: 时间字段一律不得带契约注解
+        for (Field field : GatewayOrderPublicResult.class.getDeclaredFields()) {
+            if (OffsetDateTime.class.equals(field.getType())) {
+                assertNull(field.getAnnotation(JsonFormat.class),
+                        "H5 侧公开结果的时间字段不得带契约注解: " + field.getName());
+            }
+        }
+        GatewayOrderPublicResult result = GatewayOrderPublicConvert.CONVERT.toPublicResult(contract);
+        assertEquals(time, result.getExpiredTime());
+        assertEquals(time, result.getPayTime());
+        String json = JacksonUtil.toJson(result, false);
+        assertTrue(json.contains("\"expiredTime\":\"2026-09-11T10:46:45Z\""), "公开结果应为 ISO UTC: " + json);
+        assertTrue(json.contains("\"payTime\":\"2026-09-11T10:46:45Z\""), "公开结果应为 ISO UTC: " + json);
     }
 
     /// 校验 JSON 中指定字段是否为北京时间字面量

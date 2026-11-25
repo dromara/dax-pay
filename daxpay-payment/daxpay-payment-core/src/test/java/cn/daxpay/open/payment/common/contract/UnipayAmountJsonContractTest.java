@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.common.util.PaySignUtil;
 import cn.daxpay.open.payment.testsupport.JacksonTestSupport;
 import cn.daxpay.open.payment.unipay.result.assist.UnipayPingResult;
 import cn.daxpay.open.payment.unipay.result.gateway.CashierItemPublicResult;
+import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderPublicResult;
 import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderResult;
 import cn.daxpay.open.payment.unipay.result.gateway.GatewayPrePayResult;
 import cn.daxpay.open.payment.unipay.result.trade.PayResultRedirectResult;
@@ -53,6 +54,8 @@ class UnipayAmountJsonContractTest {
             AllocOrderResult.class,
             GatewayPrePayResult.class,
             GatewayOrderResult.class,
+            // C 端免签名响应(非 SDK 契约): 金额同样须为数字
+            GatewayOrderPublicResult.class,
             PayResultResult.class,
             PayResultRedirectResult.class,
             UnipayPingResult.class
