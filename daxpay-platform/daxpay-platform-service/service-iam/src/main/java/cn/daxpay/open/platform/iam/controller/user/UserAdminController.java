@@ -17,6 +17,7 @@ import cn.daxpay.open.platform.iam.param.user.RestartPwdParam;
 import cn.daxpay.open.platform.iam.param.user.UserBatchParam;
 import cn.daxpay.open.platform.iam.param.user.UserInfoParam;
 import cn.daxpay.open.platform.iam.param.user.UserInfoQuery;
+import cn.daxpay.open.platform.iam.result.user.UserOptionResult;
 import cn.daxpay.open.platform.iam.result.user.UserPasswordResult;
 import cn.daxpay.open.platform.iam.result.user.UserWholeInfoResult;
 import cn.daxpay.open.platform.iam.service.user.UserAdminService;
@@ -154,6 +155,19 @@ public class UserAdminController {
     @GetMapping("/page")
     public Result<PageResult<UserWholeInfoResult>> page(PageParam pageParam, UserInfoQuery query) {
         return Res.ok(userAdminService.page(pageParam, query));
+    }
+
+    /// 统一用户选择器数据源: 关键字/身份域/状态过滤 + limit, 返回 total 供前端展示匹配数; ids 非空时按 id 精确回显
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "用户下拉选项(远程搜索/按id回显)")
+    @GetMapping("/options")
+    public Result<PageResult<UserOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String clientCode,
+            @RequestParam(required = false, defaultValue = "false") Boolean includeDisabled,
+            @RequestParam(required = false) List<String> ids,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(userAdminService.options(keyword, clientCode, includeDisabled, ids, limit));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

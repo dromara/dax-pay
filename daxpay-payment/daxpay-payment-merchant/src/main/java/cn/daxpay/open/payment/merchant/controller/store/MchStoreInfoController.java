@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.merchant.controller.store;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoParam;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoQuery;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreInfoResult;
+import cn.daxpay.open.payment.merchant.result.store.MchStoreOptionResult;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreOverviewResult;
 import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -53,6 +54,17 @@ public class MchStoreInfoController {
     @GetMapping("/page")
     public Result<PageResult<MchStoreInfoResult>> page(PageParam pageParam, MchStoreInfoQuery query) {
         return Res.ok(mchStoreInfoService.page(pageParam, query));
+    }
+
+    /// 统一门店选择器数据源(商户上下文强制): 关键字/状态过滤 + limit
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "门店下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<MchStoreOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(mchStoreInfoService.options(keyword, null, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

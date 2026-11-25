@@ -12,6 +12,7 @@ import cn.daxpay.open.payment.device.terminal.param.TerminalBindStoreParam;
 import cn.daxpay.open.payment.device.terminal.param.TerminalDeviceQuery;
 import cn.daxpay.open.payment.device.terminal.result.ChannelTerminalResult;
 import cn.daxpay.open.payment.device.terminal.result.TerminalDeviceResult;
+import cn.daxpay.open.payment.device.terminal.result.TerminalOptionResult;
 import cn.daxpay.open.payment.device.terminal.service.TerminalChannelFillSupport;
 import cn.daxpay.open.payment.merchant.dao.info.MerchantInfoManager;
 import cn.daxpay.open.payment.merchant.dao.store.MchStoreInfoManager;
@@ -27,6 +28,8 @@ import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -108,6 +111,55 @@ public class TerminalDeviceAdminService {
         terminalChannelFillSupport.fill(pageResult.getRecords());
         transService.translate(pageResult);
         return pageResult;
+    }
+
+    /// 商户终端下拉选项(远程搜索)
+    ///
+    /// 供统一系统终端选择器使用: 关键字同时匹配终端号/终端名称, 只返回识别所需最小字段,
+    /// 商户/门店名称按 [cn.daxpay.open.platform.core.annotation.Trans] 批量回填(避免逐行 N+1)。
+    /// limit 为单次返回上限, 超出 1~50 时夹紧到边界, 防止一次拖全表。
+    /// 按创建时间倒序 + 主键倒序兜底, 保证同批次内排序稳定; 返回 total 供前端展示匹配总数。
+    public PageResult<TerminalOptionResult> options(String keyword, String mchNo, String storeNo,
+                                                    Boolean storeUnassigned, boolean includeDisabled,
+                                                    Integer limit) {
+        int size = limit == null ? 20 : Math.min(Math.max(limit, 1), 50);
+        String kw = StrUtil.trimToNull(keyword);
+        LambdaQueryWrapper<DeviceTerminal> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StrUtil.isNotBlank(mchNo), DeviceTerminal::getMchNo, mchNo)
+                .eq(!includeDisabled, DeviceTerminal::getEnable, true);
+        if (StrUtil.isNotBlank(storeNo)) {
+            wrapper.eq(DeviceTerminal::getStoreNo, storeNo);
+        } else if (Boolean.TRUE.equals(storeUnassigned)) {
+            wrapper.isNull(DeviceTerminal::getStoreNo);
+        } else if (Boolean.FALSE.equals(storeUnassigned)) {
+            wrapper.isNotNull(DeviceTerminal::getStoreNo);
+        }
+        if (kw != null) {
+            wrapper.and(w -> w.like(DeviceTerminal::getTerminalNo, kw)
+                    .or().like(DeviceTerminal::getName, kw));
+        }
+        wrapper.orderByDesc(DeviceTerminal::getCreateTime)
+                .orderByDesc(DeviceTerminal::getId);
+        Page<DeviceTerminal> page = new Page<>(1, size);
+        page.setSearchCount(true);
+        terminalDeviceManager.page(page, wrapper);
+        List<TerminalOptionResult> records = page.getRecords().stream()
+                .map(terminal -> new TerminalOptionResult()
+                        .setId(terminal.getId())
+                        .setTerminalNo(terminal.getTerminalNo())
+                        .setName(terminal.getName())
+                        .setMchNo(terminal.getMchNo())
+                        .setStoreNo(terminal.getStoreNo())
+                        .setEnable(terminal.getEnable())
+                        .setDefaultTerminal(terminal.getDefaultTerminal()))
+                .collect(Collectors.toList());
+        // 回填商户/门店名称(@Trans 字段, 批量 IN 查询)
+        transService.translate(records);
+        return new PageResult<TerminalOptionResult>()
+                .setRecords(records)
+                .setTotal(page.getTotal())
+                .setSize(size)
+                .setCurrent(1);
     }
 
     /// 详情

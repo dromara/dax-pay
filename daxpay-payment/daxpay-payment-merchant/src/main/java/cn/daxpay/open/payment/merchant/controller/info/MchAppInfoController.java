@@ -10,6 +10,7 @@ import cn.daxpay.open.platform.core.validation.ValidationGroup;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
 import cn.daxpay.open.payment.merchant.result.appinfo.MchAppInfoResult;
+import cn.daxpay.open.payment.merchant.result.appinfo.MchAppOptionResult;
 import cn.daxpay.open.payment.merchant.service.appinfo.MchAppInfoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -52,6 +53,17 @@ public class MchAppInfoController {
     @GetMapping("/page")
     public Result<PageResult<MchAppInfoResult>> page(PageParam pageParam, MchAppInfoQuery query){
         return Res.ok(mchAppInfoService.page(pageParam, query));
+    }
+
+    /// 统一应用选择器数据源(商户上下文强制): 关键字/状态过滤 + limit
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "商户应用下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<MchAppOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(mchAppInfoService.options(keyword, null, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

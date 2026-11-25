@@ -23,7 +23,11 @@ import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
 import cn.daxpay.open.payment.merchant.result.appinfo.MchAppInfoResult;
+import cn.daxpay.open.payment.merchant.result.appinfo.MchAppOptionResult;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -147,6 +151,57 @@ public class MchAppInfoService {
     /// 分页
     public PageResult<MchAppInfoResult> page(PageParam pageParam, MchAppInfoQuery query) {
         return MpUtil.toPageResult(mchAppInfoManager.page(pageParam, query));
+    }
+
+    /// 商户应用下拉选项(远程搜索)
+    ///
+    /// 供统一应用选择器使用: 关键字同时匹配应用号/应用名称, 只返回识别所需最小字段。
+    /// 商户端强制登录态商户号(缺失直接拒绝), 运营端采用入参(可空=跨商户)。
+    /// limit 为单次返回上限, 超出 1~50 时夹紧到边界, 防止一次拖全表。
+    /// 按创建时间倒序 + 主键倒序兜底, 保证同批次内排序稳定; 返回 total 供前端展示匹配总数。
+    public PageResult<MchAppOptionResult> options(String keyword, String mchNo,
+                                                  boolean includeDisabled, Integer limit) {
+        mchNo = this.resolveOptionsMchNo(mchNo);
+        int size = limit == null ? 20 : Math.min(Math.max(limit, 1), 50);
+        String kw = StrUtil.trimToNull(keyword);
+        LambdaQueryWrapper<MchAppInfo> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StrUtil.isNotBlank(mchNo), MchAppInfo::getMchNo, mchNo)
+                .eq(!includeDisabled, MchAppInfo::getStatus, MchAppStatusEnum.ENABLE.getCode());
+        if (kw != null) {
+            wrapper.and(w -> w.like(MchAppInfo::getAppId, kw)
+                    .or().like(MchAppInfo::getAppName, kw));
+        }
+        wrapper.orderByDesc(MchAppInfo::getCreateTime)
+                .orderByDesc(MchAppInfo::getId);
+        Page<MchAppInfo> page = new Page<>(1, size);
+        page.setSearchCount(true);
+        mchAppInfoManager.page(page, wrapper);
+        List<MchAppOptionResult> records = page.getRecords().stream()
+                .map(app -> new MchAppOptionResult()
+                        .setAppId(app.getAppId())
+                        .setAppName(app.getAppName())
+                        .setMchNo(app.getMchNo())
+                        .setStatus(app.getStatus())
+                        .setDefaultApp(app.isDefaultApp()))
+                .collect(Collectors.toList());
+        return new PageResult<MchAppOptionResult>()
+                .setRecords(records)
+                .setTotal(page.getTotal())
+                .setSize(size)
+                .setCurrent(1);
+    }
+
+    /// 下拉选项商户号解析: 商户端强制登录态商户号(缺失直接拒绝), 运营端采用入参(可空=跨商户)
+    private String resolveOptionsMchNo(String paramMchNo) {
+        if (!clientCodeService.getClientCode().equals(ClientEnum.MERCHANT.getCode())) {
+            return paramMchNo;
+        }
+        String mchNo = paymentContext.getMchNo();
+        if (StrUtil.isBlank(mchNo)) {
+            // 商户: 商户上下文未装载, 无法进行数据隔离查询
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.assist.mchContextMissing");
+        }
+        return mchNo;
     }
 
     /// 商户应用列表

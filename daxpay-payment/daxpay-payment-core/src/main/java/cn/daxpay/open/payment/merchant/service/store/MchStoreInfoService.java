@@ -15,6 +15,7 @@ import cn.daxpay.open.payment.merchant.entity.store.MchStoreInfo;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoParam;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoQuery;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreInfoResult;
+import cn.daxpay.open.payment.merchant.result.store.MchStoreOptionResult;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreOverviewResult;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
@@ -32,6 +33,8 @@ import cn.daxpay.open.platform.iam.service.client.ClientCodeService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -150,6 +153,57 @@ public class MchStoreInfoService {
         PageResult<MchStoreInfoResult> result = MpUtil.toPageResult(mchStoreInfoManager.page(pageParam, query));
         this.fillAppName(result.getRecords());
         return result;
+    }
+
+    /// 门店下拉选项(远程搜索)
+    ///
+    /// 供统一门店选择器使用: 关键字同时匹配门店号/门店名称, 只返回识别所需最小字段。
+    /// 商户端强制登录态商户号(缺失直接拒绝), 运营端采用入参(可空=跨商户)。
+    /// limit 为单次返回上限, 超出 1~50 时夹紧到边界, 防止一次拖全表。
+    /// 按创建时间倒序 + 主键倒序兜底, 保证同批次内排序稳定; 返回 total 供前端展示匹配总数。
+    public PageResult<MchStoreOptionResult> options(String keyword, String mchNo,
+                                                    boolean includeDisabled, Integer limit) {
+        mchNo = this.resolveOptionsMchNo(mchNo);
+        int size = limit == null ? 20 : Math.min(Math.max(limit, 1), 50);
+        String kw = StrUtil.trimToNull(keyword);
+        LambdaQueryWrapper<MchStoreInfo> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StrUtil.isNotBlank(mchNo), MchStoreInfo::getMchNo, mchNo)
+                .eq(!includeDisabled, MchStoreInfo::getStatus, StoreStatusEnum.ENABLE.getCode());
+        if (kw != null) {
+            wrapper.and(w -> w.like(MchStoreInfo::getStoreNo, kw)
+                    .or().like(MchStoreInfo::getStoreName, kw));
+        }
+        wrapper.orderByDesc(MchStoreInfo::getCreateTime)
+                .orderByDesc(MchStoreInfo::getId);
+        Page<MchStoreInfo> page = new Page<>(1, size);
+        page.setSearchCount(true);
+        mchStoreInfoManager.page(page, wrapper);
+        List<MchStoreOptionResult> records = page.getRecords().stream()
+                .map(store -> new MchStoreOptionResult()
+                        .setStoreNo(store.getStoreNo())
+                        .setStoreName(store.getStoreName())
+                        .setMchNo(store.getMchNo())
+                        .setStatus(store.getStatus())
+                        .setDefaultStore(store.isDefaultStore()))
+                .collect(Collectors.toList());
+        return new PageResult<MchStoreOptionResult>()
+                .setRecords(records)
+                .setTotal(page.getTotal())
+                .setSize(size)
+                .setCurrent(1);
+    }
+
+    /// 下拉选项商户号解析: 商户端强制登录态商户号(缺失直接拒绝), 运营端采用入参(可空=跨商户)
+    private String resolveOptionsMchNo(String paramMchNo) {
+        if (!clientCodeService.getClientCode().equals(ClientEnum.MERCHANT.getCode())) {
+            return paramMchNo;
+        }
+        String mchNo = paymentContext.getMchNo();
+        if (StrUtil.isBlank(mchNo)) {
+            // 商户: 商户上下文未装载, 无法进行数据隔离查询
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.assist.mchContextMissing");
+        }
+        return mchNo;
     }
 
     /// 根据id查询

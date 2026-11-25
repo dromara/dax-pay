@@ -4,6 +4,7 @@ import cn.daxpay.open.payment.device.terminal.param.TerminalBindStoreParam;
 import cn.daxpay.open.payment.device.terminal.param.TerminalDeviceQuery;
 import cn.daxpay.open.payment.device.terminal.result.ChannelTerminalResult;
 import cn.daxpay.open.payment.device.terminal.result.TerminalDeviceResult;
+import cn.daxpay.open.payment.device.terminal.result.TerminalOptionResult;
 import cn.daxpay.open.payment.merchant.param.device.TerminalDeviceParam;
 import cn.daxpay.open.payment.merchant.service.device.MchTerminalDeviceService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -59,6 +60,20 @@ public class MchTerminalDeviceController {
     @GetMapping("/page")
     public Result<PageResult<TerminalDeviceResult>> page(PageParam pageParam, TerminalDeviceQuery query) {
         return Res.ok(mchTerminalDeviceService.page(pageParam, query));
+    }
+
+    /// 统一系统终端选择器数据源(商户上下文强制): 关键字/门店/状态过滤 + limit
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "商户终端下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<TerminalOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String storeNo,
+            @RequestParam(required = false) Boolean storeUnassigned,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(mchTerminalDeviceService.options(
+                keyword, storeNo, storeUnassigned, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

@@ -25,6 +25,7 @@ import cn.daxpay.open.platform.iam.entity.user.UserPasswordSecurity;
 import cn.daxpay.open.platform.iam.exception.user.UserInfoNotExistsException;
 import cn.daxpay.open.platform.iam.param.user.UserInfoParam;
 import cn.daxpay.open.platform.iam.param.user.UserInfoQuery;
+import cn.daxpay.open.platform.iam.result.user.UserOptionResult;
 import cn.daxpay.open.platform.iam.result.user.UserPasswordResult;
 import cn.daxpay.open.platform.iam.result.user.UserWholeInfoResult;
 import cn.daxpay.open.platform.iam.service.session.OnlineUserService;
@@ -40,8 +41,11 @@ import cn.daxpay.open.platform.iam.entity.passkey.UserPasskey;
 import cn.daxpay.open.platform.iam.entity.social.IamUserSocial;
 import cn.daxpay.open.platform.iam.entity.twofactor.UserTwoFactor;
 import cn.daxpay.open.platform.capability.file.service.PlatformFileService;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.RequiredArgsConstructor;
@@ -164,6 +168,85 @@ public class UserAdminService {
                 .setCurrent(page.getCurrent())
                 .setSize(page.getSize())
                 .setTotal(page.getTotal());
+    }
+
+    /// 用户下拉选项(远程搜索 / 按id回显)
+    ///
+    /// 供统一用户选择器使用: 关键字同时匹配名称/登录账号, 只查识别所需列, 密码/手机号/邮箱等敏感列不出库。
+    /// ids 非空时按主键批量精确查询(忽略 keyword 与 clientCode, 不受 limit 限制, 最多 50 个), 供前端回显已选用户;
+    /// 否则按身份域/状态过滤 + keyword 模糊 + limit(夹紧 1~50) 查询。
+    /// 内置超管的可见性沿用与 [#page] 一致的超管能力开关口径, 但不限定身份域(见 [#showAdminInOptions])。
+    /// 按主键倒序, 保证同批次内排序稳定; 返回 total 供前端展示匹配总数。
+    public PageResult<UserOptionResult> options(String keyword, String clientCode, Boolean includeDisabled,
+                                                List<String> ids, Integer limit) {
+        LambdaQueryWrapper<UserInfo> wrapper = new LambdaQueryWrapper<>();
+        // 只查识别所需列, 密码/手机号/邮箱等敏感列不出库
+        wrapper.select(UserInfo::getId, UserInfo::getName, UserInfo::getAccount,
+                UserInfo::getClientCode, UserInfo::getStatus);
+        List<Long> idList = this.parseOptionIds(ids);
+        if (!idList.isEmpty()) {
+            wrapper.in(UserInfo::getId, idList)
+                    .orderByDesc(UserInfo::getId);
+            List<UserOptionResult> records = userInfoManager.findAll(wrapper).stream()
+                    .map(this::toOption)
+                    .toList();
+            return new PageResult<UserOptionResult>()
+                    .setRecords(records)
+                    .setTotal(records.size())
+                    .setSize(records.size())
+                    .setCurrent(1);
+        }
+        // 关键字路径: 内置超管排除由超管能力开关决定(不限定身份域)
+        wrapper.eq(!this.showAdminInOptions(), UserInfo::isAdministrator, false);
+        wrapper.eq(StrUtil.isNotBlank(clientCode), UserInfo::getClientCode, clientCode)
+                .eq(!Boolean.TRUE.equals(includeDisabled), UserInfo::getStatus, UserStatusEnum.NORMAL.getCode());
+        String kw = StrUtil.trimToNull(keyword);
+        if (kw != null) {
+            wrapper.and(w -> w.like(UserInfo::getName, kw)
+                    .or().like(UserInfo::getAccount, kw));
+        }
+        wrapper.orderByDesc(UserInfo::getId);
+        int size = limit == null ? 20 : Math.min(Math.max(limit, 1), 50);
+        Page<UserInfo> page = new Page<>(1, size);
+        page.setSearchCount(true);
+        userInfoManager.page(page, wrapper);
+        List<UserOptionResult> records = page.getRecords().stream()
+                .map(this::toOption)
+                .toList();
+        return new PageResult<UserOptionResult>()
+                .setRecords(records)
+                .setTotal(page.getTotal())
+                .setSize(size)
+                .setCurrent(1);
+    }
+
+    /// 内置超管是否可在下拉选项中出现(仅看超管能力两个开关, 不限定身份域)
+    private boolean showAdminInOptions() {
+        return platformStarterProperties.getAuth().isEnableAdmin()
+                && platformStarterProperties.getAuth().isAdminInList();
+    }
+
+    /// 解析回显用主键列表: 空白/非数字项丢弃, 去重后最多保留 50 个
+    private List<Long> parseOptionIds(List<String> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return List.of();
+        }
+        return ids.stream()
+                .filter(id -> StrUtil.isNotBlank(id) && NumberUtil.isLong(id.trim()))
+                .map(id -> Long.valueOf(id.trim()))
+                .distinct()
+                .limit(50)
+                .toList();
+    }
+
+    /// 用户实体转下拉选项(id 转字符串防 JS 精度丢失)
+    private UserOptionResult toOption(UserInfo user) {
+        return new UserOptionResult()
+                .setId(String.valueOf(user.getId()))
+                .setName(user.getName())
+                .setAccount(user.getAccount())
+                .setClientCode(user.getClientCode())
+                .setStatus(user.getStatus());
     }
 
     /// 查询用户详情(管理端展示用)
