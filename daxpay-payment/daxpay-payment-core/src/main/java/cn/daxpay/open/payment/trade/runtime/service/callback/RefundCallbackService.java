@@ -12,7 +12,6 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 
@@ -32,8 +31,12 @@ public class RefundCallbackService {
     private final RefundSettleService refundSettleService;
     private final LockExecutor lockExecutor;
 
-    /// 退款统一回调处理
-    @Transactional(rollbackFor = Exception.class)
+    /// 退款统一回调处理(锁外层, 无事务)
+    ///
+    /// 本方法自身不写库: 查退款单只读, 终态判定只改入参 DTO(由回调适配器落库), 全部数据写入在
+    /// [RefundSettleService] 的「锁外持锁 + 代理事务内层」方法内。所以这里不能加 @Transactional:
+    /// 否则结算的内层事务会加入外层事务, 内层锁释放时外层尚未提交, 重新出现"锁释放早于事务提交"窗口
+    /// (与 [PayCallbackService] 锁包事务模式的约束一致)。
     public void refundCallback(RefundCallbackData callbackData) {
         String lockId = StrUtil.blankToDefault(callbackData.getRefundNo(),
                 StrUtil.blankToDefault(callbackData.getRelationOrderNo(), callbackData.getOutRefundNo()));
