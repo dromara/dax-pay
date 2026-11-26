@@ -2,6 +2,7 @@ package cn.daxpay.open.plugin.easypay.param.api.v1;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 /// # 易支付 V1 页面跳转支付参数（submit.php）
@@ -26,6 +27,7 @@ public class EasyPaySubmitV1Param {
     /// 异步通知地址
     @Schema(description = "异步通知地址")
     @JsonProperty("notify_url")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.notifyUrl.pattern}")
     private String notifyUrl;
 
     /// 同步跳转地址

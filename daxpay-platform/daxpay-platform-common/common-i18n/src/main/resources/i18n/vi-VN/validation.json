@@ -274,7 +274,8 @@
       "size": "URL trả về không được vượt quá 200 ký tự"
     },
     "notifyUrl": {
-      "size": "URL thông báo không được vượt quá 200 ký tự"
+      "size": "URL thông báo không được vượt quá 200 ký tự",
+      "pattern": "URL thông báo phải bắt đầu bằng http:// hoặc https://"
     },
     "outOrderNo": {
       "size": "Số thứ tự kênh không thể vượt quá 150 ký tự",

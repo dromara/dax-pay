@@ -1,0 +1,18 @@
+{
+  "blank": "URL pemberitahuan tidak boleh kosong",
+  "tooLong": "URL pemberitahuan tidak boleh melebihi {0} aksara",
+  "malformed": "Format URL pemberitahuan tidak sah",
+  "scheme": "URL pemberitahuan hanya menyokong protokol http:// atau https://",
+  "userInfo": "URL pemberitahuan tidak sah: maklumat pengguna tidak dibenarkan",
+  "hostMissing": "URL pemberitahuan tidak sah: nama hos tiada",
+  "portInvalid": "URL pemberitahuan tidak sah: port mesti antara 1-65535",
+  "unresolvable": "URL pemberitahuan tidak sah: hos tidak dapat diselesaikan",
+  "denyZeroNetwork": "URL pemberitahuan tidak sah: alamat 0.0.0.0/8 tidak dibenarkan",
+  "denyLoopback": "URL pemberitahuan tidak sah: alamat gelung balik tidak dibenarkan",
+  "denyLinkLocal": "URL pemberitahuan tidak sah: alamat pautan setempat tidak dibenarkan",
+  "denyMulticast": "URL pemberitahuan tidak sah: alamat berbilang siar tidak dibenarkan",
+  "denyReserved": "URL pemberitahuan tidak sah: alamat simpanan tidak dibenarkan",
+  "denyUnspecified": "URL pemberitahuan tidak sah: alamat tidak ditentukan tidak dibenarkan",
+  "denyUniqueLocal": "URL pemberitahuan tidak sah: alamat setempat unik IPv6 tidak dibenarkan",
+  "denyIpv6LinkLocal": "URL pemberitahuan tidak sah: alamat pautan setempat IPv6 tidak dibenarkan"
+}

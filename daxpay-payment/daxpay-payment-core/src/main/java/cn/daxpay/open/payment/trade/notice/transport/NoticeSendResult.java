@@ -16,8 +16,11 @@ public class NoticeSendResult {
     /// HTTP 状态码（MQ 投递时可空）
     private Integer httpStatus;
 
-    /// 错误或非 SUCCESS 响应摘要
+    /// 错误摘要（只放状态码等摘要, 不含目标响应原文）
     private String errorMsg;
+
+    /// 目标响应原文摘要（限 300 字, 供流水记录与运营端排查, 按端裁剪后展示）
+    private String responseExcerpt;
 
     /// 请求摘要（便于排查）
     private String requestDigest;

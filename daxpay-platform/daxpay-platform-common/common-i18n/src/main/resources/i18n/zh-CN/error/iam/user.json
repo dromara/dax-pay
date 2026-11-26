@@ -17,5 +17,6 @@
   "administratorUnbindEmailDenied": "内置超级管理员不允许解绑邮箱",
   "administratorUnbindSocialDenied": "内置超级管理员不允许解绑三方账号",
   "stillAffiliated": "该用户仍挂靠{0}, 请先在对应主体的用户管理中删除",
-  "deleteSelfDenied": "不能删除当前登录账号"
+  "deleteSelfDenied": "不能删除当前登录账号",
+  "clientScopeForbidden": "无权校验其他身份域的账号"
 }

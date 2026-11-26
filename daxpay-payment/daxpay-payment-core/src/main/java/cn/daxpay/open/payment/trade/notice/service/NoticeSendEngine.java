@@ -121,15 +121,17 @@ public class NoticeSendEngine {
         NoticePayloadBuilder payloadBuilder = payloadBuilderMap.get(task.getFormat());
         if (Objects.isNull(payloadBuilder)) {
             log.error("未找到通知报文构建器: format={}, taskId={}", task.getFormat(), taskId);
-            record.setSuccess(false).setErrorMsg("payload builder not found: " + task.getFormat());
-            failUpdate(task, sendTime, autoSend, record);
+            String errorMsg = "payload builder not found: " + task.getFormat();
+            record.setSuccess(false).setErrorMsg(errorMsg);
+            failUpdate(task, sendTime, autoSend, record, errorMsg);
             return;
         }
         NoticeTransportSender transportSender = transportSenderMap.get(task.getTransport());
         if (Objects.isNull(transportSender)) {
             log.error("未找到通知传输发送器: transport={}, taskId={}", task.getTransport(), taskId);
-            record.setSuccess(false).setErrorMsg("transport sender not found: " + task.getTransport());
-            failUpdate(task, sendTime, autoSend, record);
+            String errorMsg = "transport sender not found: " + task.getTransport();
+            record.setSuccess(false).setErrorMsg(errorMsg);
+            failUpdate(task, sendTime, autoSend, record, errorMsg);
             return;
         }
 
@@ -140,7 +142,7 @@ public class NoticeSendEngine {
         } catch (Exception e) {
             log.error("出站通知报文组装异常: taskId={}", taskId, e);
             record.setSuccess(false).setErrorMsg(e.getMessage());
-            failUpdate(task, sendTime, autoSend, record);
+            failUpdate(task, sendTime, autoSend, record, e.getMessage());
             return;
         }
 
@@ -150,7 +152,7 @@ public class NoticeSendEngine {
         } catch (Exception e) {
             log.error("出站通知投递异常: taskId={}", taskId, e);
             record.setSuccess(false).setErrorMsg(e.getMessage());
-            failUpdate(task, sendTime, autoSend, record);
+            failUpdate(task, sendTime, autoSend, record, e.getMessage());
             return;
         }
 
@@ -168,16 +170,21 @@ public class NoticeSendEngine {
             return;
         }
 
-        record.setSuccess(false).setErrorMsg(sendResult.getErrorMsg());
-        failUpdate(task, sendTime, autoSend, record);
+        record.setSuccess(false);
+        // 流水保留目标响应原文(限 300 字, 仅运营端查询时返回), 任务表只落摘要且不含响应体
+        record.setErrorMsg(StrUtil.blankToDefault(sendResult.getResponseExcerpt(), sendResult.getErrorMsg()));
+        failUpdate(task, sendTime, autoSend, record, sendResult.getErrorMsg());
     }
 
     /// 失败：更新任务并按需排期重试
-    private void failUpdate(MchNoticeTask task, OffsetDateTime sendTime, boolean autoSend, MchNoticeRecord record) {
+    ///
+    /// @param taskErrorMsg 写入任务表的错误摘要, 不得含目标响应原文
+    private void failUpdate(MchNoticeTask task, OffsetDateTime sendTime, boolean autoSend,
+                            MchNoticeRecord record, String taskErrorMsg) {
         int reqCount = Objects.isNull(record.getReqCount()) ? 1 : record.getReqCount();
         task.setSendCount(reqCount).setLatestTime(sendTime);
-        if (StrUtil.isNotBlank(record.getErrorMsg())) {
-            task.setErrorMsg(record.getErrorMsg());
+        if (StrUtil.isNotBlank(taskErrorMsg)) {
+            task.setErrorMsg(taskErrorMsg);
         }
         // 手动重发失败时(含重发已成功任务)需将 success 置回 false, 与实际发送结果一致
         if (!autoSend) {

@@ -1,0 +1,18 @@
+{
+  "blank": "Notify URL cannot be empty",
+  "tooLong": "Notify URL cannot exceed {0} characters",
+  "malformed": "Notify URL format is invalid",
+  "scheme": "Notify URL only supports http:// or https:// protocol",
+  "userInfo": "Invalid notify URL: user info is not allowed",
+  "hostMissing": "Invalid notify URL: missing host name",
+  "portInvalid": "Invalid notify URL: port must be between 1 and 65535",
+  "unresolvable": "Invalid notify URL: host cannot be resolved",
+  "denyZeroNetwork": "Invalid notify URL: 0.0.0.0/8 addresses are not allowed",
+  "denyLoopback": "Invalid notify URL: loopback addresses are not allowed",
+  "denyLinkLocal": "Invalid notify URL: link-local addresses are not allowed",
+  "denyMulticast": "Invalid notify URL: multicast addresses are not allowed",
+  "denyReserved": "Invalid notify URL: reserved addresses are not allowed",
+  "denyUnspecified": "Invalid notify URL: unspecified addresses are not allowed",
+  "denyUniqueLocal": "Invalid notify URL: IPv6 unique local addresses are not allowed",
+  "denyIpv6LinkLocal": "Invalid notify URL: IPv6 link-local addresses are not allowed"
+}

@@ -1,0 +1,18 @@
+{
+  "blank": "알림 URL은 비워 둘 수 없습니다.",
+  "tooLong": "알림 URL은 {0}자를 초과할 수 없습니다.",
+  "malformed": "알림 URL 형식이 올바르지 않습니다.",
+  "scheme": "알림 URL은 http:// 또는 https:// 프로토콜만 지원합니다.",
+  "userInfo": "알림 URL이 올바르지 않습니다: 사용자 정보를 포함할 수 없습니다.",
+  "hostMissing": "알림 URL이 올바르지 않습니다: 호스트 이름이 없습니다.",
+  "portInvalid": "알림 URL이 올바르지 않습니다: 포트는 1~65535 사이여야 합니다.",
+  "unresolvable": "알림 URL이 올바르지 않습니다: 호스트를 확인할 수 없습니다.",
+  "denyZeroNetwork": "알림 URL이 올바르지 않습니다: 0.0.0.0/8 주소는 허용되지 않습니다.",
+  "denyLoopback": "알림 URL이 올바르지 않습니다: 루프백 주소는 허용되지 않습니다.",
+  "denyLinkLocal": "알림 URL이 올바르지 않습니다: 링크 로컬 주소는 허용되지 않습니다.",
+  "denyMulticast": "알림 URL이 올바르지 않습니다: 멀티캐스트 주소는 허용되지 않습니다.",
+  "denyReserved": "알림 URL이 올바르지 않습니다: 예약 주소는 허용되지 않습니다.",
+  "denyUnspecified": "알림 URL이 올바르지 않습니다: 미지정 주소는 허용되지 않습니다.",
+  "denyUniqueLocal": "알림 URL이 올바르지 않습니다: IPv6 고유 로컬 주소는 허용되지 않습니다.",
+  "denyIpv6LinkLocal": "알림 URL이 올바르지 않습니다: IPv6 링크 로컬 주소는 허용되지 않습니다."
+}

@@ -7,10 +7,12 @@ import cn.daxpay.open.payment.trade.notice.result.MchNoticeRecordResult;
 import cn.daxpay.open.payment.trade.notice.result.MchNoticeTaskResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
+import cn.daxpay.open.platform.core.enums.client.ClientEnum;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
+import cn.daxpay.open.platform.iam.service.client.ClientCodeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MchNoticeController {
 
     private final MchNoticeService mchNoticeService;
+    private final ClientCodeService clientCodeService;
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "通知任务分页")
@@ -61,6 +64,16 @@ public class MchNoticeController {
     @Operation(summary = "发送记录分页")
     @GetMapping("/record/page")
     public Result<PageResult<MchNoticeRecordResult>> pageRecord(PageParam pageParam, MchNoticeRecordQuery query) {
-        return Res.ok(mchNoticeService.pageRecord(pageParam, query));
+        PageResult<MchNoticeRecordResult> page = mchNoticeService.pageRecord(pageParam, query);
+        maskRecordErrorMsg(page);
+        return Res.ok(page);
+    }
+
+    /// 非运营端隐藏错误摘要里的目标响应原文(记录的 error_msg 存的是目标地址返回的响应体)
+    private void maskRecordErrorMsg(PageResult<MchNoticeRecordResult> page) {
+        if (ClientEnum.ADMIN.getCode().equals(clientCodeService.getClientCode())) {
+            return;
+        }
+        page.getRecords().forEach(MchNoticeRecordResult::maskErrorMsg);
     }
 }

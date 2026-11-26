@@ -17,5 +17,6 @@
   "administratorUnbindEmailDenied": "Pentadbir super terbina tidak boleh menyahikat e-mel",
   "administratorUnbindSocialDenied": "Pentadbir super terbina tidak boleh menyahikat akaun pihak ketiga",
   "stillAffiliated": "Pengguna ini masih berafiliasi dengan {0}, silakan padam dalam pengurusan pengguna subjek berkenaan terlebih dahulu",
-  "deleteSelfDenied": "Tidak boleh memadam akaun yang sedang log masuk"
+  "deleteSelfDenied": "Tidak boleh memadam akaun yang sedang log masuk",
+  "clientScopeForbidden": "Tiada kebenaran untuk mengesahkan akaun jenis klien lain"
 }

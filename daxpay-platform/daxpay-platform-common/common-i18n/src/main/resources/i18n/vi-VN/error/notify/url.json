@@ -1,0 +1,18 @@
+{
+  "blank": "URL thông báo không được để trống",
+  "tooLong": "URL thông báo không được vượt quá {0} ký tự",
+  "malformed": "Định dạng URL thông báo không hợp lệ",
+  "scheme": "URL thông báo chỉ hỗ trợ giao thức http:// hoặc https://",
+  "userInfo": "URL thông báo không hợp lệ: không được chứa thông tin người dùng",
+  "hostMissing": "URL thông báo không hợp lệ: thiếu tên máy chủ",
+  "portInvalid": "URL thông báo không hợp lệ: cổng phải nằm trong khoảng 1-65535",
+  "unresolvable": "URL thông báo không hợp lệ: không thể phân giải máy chủ",
+  "denyZeroNetwork": "URL thông báo không hợp lệ: không cho phép địa chỉ 0.0.0.0/8",
+  "denyLoopback": "URL thông báo không hợp lệ: không cho phép địa chỉ loopback",
+  "denyLinkLocal": "URL thông báo không hợp lệ: không cho phép địa chỉ link-local",
+  "denyMulticast": "URL thông báo không hợp lệ: không cho phép địa chỉ multicast",
+  "denyReserved": "URL thông báo không hợp lệ: không cho phép địa chỉ dành riêng",
+  "denyUnspecified": "URL thông báo không hợp lệ: không cho phép địa chỉ không xác định",
+  "denyUniqueLocal": "URL thông báo không hợp lệ: không cho phép địa chỉ IPv6 unique local",
+  "denyIpv6LinkLocal": "URL thông báo không hợp lệ: không cho phép địa chỉ IPv6 link-local"
+}

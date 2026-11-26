@@ -17,5 +17,6 @@
   "administratorUnbindEmailDenied": "Super administrator bawaan tidak dapat melepaskan email",
   "administratorUnbindSocialDenied": "Super administrator bawaan tidak dapat melepaskan akun pihak ketiga",
   "stillAffiliated": "Pengguna masih berafiliasi dengan {0}, silakan hapus di manajemen pengguna subjek terkait terlebih dahulu",
-  "deleteSelfDenied": "Tidak dapat menghapus akun yang sedang login"
+  "deleteSelfDenied": "Tidak dapat menghapus akun yang sedang login",
+  "clientScopeForbidden": "Tidak memiliki izin untuk memverifikasi akun jenis klien lain"
 }

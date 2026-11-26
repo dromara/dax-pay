@@ -1,0 +1,18 @@
+{
+  "blank": "通知地址不能为空",
+  "tooLong": "通知地址长度不能超过 {0} 个字符",
+  "malformed": "通知地址格式不合法",
+  "scheme": "通知地址仅支持 http:// 或 https:// 协议",
+  "userInfo": "通知地址不合法：不允许携带用户信息",
+  "hostMissing": "通知地址不合法：缺少主机名",
+  "portInvalid": "通知地址不合法：端口必须在 1-65535 之间",
+  "unresolvable": "通知地址不合法：主机无法解析",
+  "denyZeroNetwork": "通知地址不合法：不允许指向 0.0.0.0/8 地址",
+  "denyLoopback": "通知地址不合法：不允许指向环回地址",
+  "denyLinkLocal": "通知地址不合法：不允许指向链路本地地址",
+  "denyMulticast": "通知地址不合法：不允许指向组播地址",
+  "denyReserved": "通知地址不合法：不允许指向保留地址",
+  "denyUnspecified": "通知地址不合法：不允许指向未指定地址",
+  "denyUniqueLocal": "通知地址不合法：不允许指向 IPv6 唯一本地地址",
+  "denyIpv6LinkLocal": "通知地址不合法：不允许指向 IPv6 链路本地地址"
+}

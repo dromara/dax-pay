@@ -1,0 +1,18 @@
+{
+  "blank": "通知 URL は空にできません",
+  "tooLong": "通知 URL は {0} 文字を超えることはできません",
+  "malformed": "通知 URL の形式が不正です",
+  "scheme": "通知 URL は http:// または https:// のみ対応しています",
+  "userInfo": "通知 URL が不正です：ユーザー情報を含めることはできません",
+  "hostMissing": "通知 URL が不正です：ホスト名がありません",
+  "portInvalid": "通知 URL が不正です：ポートは 1〜65535 の範囲で指定してください",
+  "unresolvable": "通知 URL が不正です：ホストを解決できません",
+  "denyZeroNetwork": "通知 URL が不正です：0.0.0.0/8 のアドレスは指定できません",
+  "denyLoopback": "通知 URL が不正です：ループバックアドレスは指定できません",
+  "denyLinkLocal": "通知 URL が不正です：リンクローカルアドレスは指定できません",
+  "denyMulticast": "通知 URL が不正です：マルチキャストアドレスは指定できません",
+  "denyReserved": "通知 URL が不正です：予約アドレスは指定できません",
+  "denyUnspecified": "通知 URL が不正です：未指定アドレスは指定できません",
+  "denyUniqueLocal": "通知 URL が不正です：IPv6 ユニークローカルアドレスは指定できません",
+  "denyIpv6LinkLocal": "通知 URL が不正です：IPv6 リンクローカルアドレスは指定できません"
+}

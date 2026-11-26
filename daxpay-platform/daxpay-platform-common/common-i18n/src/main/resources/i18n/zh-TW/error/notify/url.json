@@ -1,0 +1,18 @@
+{
+  "blank": "通知位址不能為空",
+  "tooLong": "通知位址長度不能超過 {0} 個字元",
+  "malformed": "通知位址格式不合法",
+  "scheme": "通知位址僅支援 http:// 或 https:// 協議",
+  "userInfo": "通知位址不合法：不允許攜帶使用者資訊",
+  "hostMissing": "通知位址不合法：缺少主機名稱",
+  "portInvalid": "通知位址不合法：連接埠必須在 1-65535 之間",
+  "unresolvable": "通知位址不合法：主機無法解析",
+  "denyZeroNetwork": "通知位址不合法：不允許指向 0.0.0.0/8 位址",
+  "denyLoopback": "通知位址不合法：不允許指向迴環位址",
+  "denyLinkLocal": "通知位址不合法：不允許指向鏈路本地位址",
+  "denyMulticast": "通知位址不合法：不允許指向群播位址",
+  "denyReserved": "通知位址不合法：不允許指向保留位址",
+  "denyUnspecified": "通知位址不合法：不允許指向未指定位址",
+  "denyUniqueLocal": "通知位址不合法：不允許指向 IPv6 唯一本地位址",
+  "denyIpv6LinkLocal": "通知位址不合法：不允許指向 IPv6 鏈路本地位址"
+}

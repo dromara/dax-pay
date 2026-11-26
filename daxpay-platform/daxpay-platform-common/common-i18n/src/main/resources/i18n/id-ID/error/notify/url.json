@@ -1,0 +1,18 @@
+{
+  "blank": "URL pemberitahuan tidak boleh kosong",
+  "tooLong": "URL pemberitahuan tidak boleh melebihi {0} karakter",
+  "malformed": "Format URL pemberitahuan tidak valid",
+  "scheme": "URL pemberitahuan hanya mendukung protokol http:// atau https://",
+  "userInfo": "URL pemberitahuan tidak valid: informasi pengguna tidak diperbolehkan",
+  "hostMissing": "URL pemberitahuan tidak valid: nama host tidak ada",
+  "portInvalid": "URL pemberitahuan tidak valid: port harus antara 1-65535",
+  "unresolvable": "URL pemberitahuan tidak valid: host tidak dapat diselesaikan",
+  "denyZeroNetwork": "URL pemberitahuan tidak valid: alamat 0.0.0.0/8 tidak diperbolehkan",
+  "denyLoopback": "URL pemberitahuan tidak valid: alamat loopback tidak diperbolehkan",
+  "denyLinkLocal": "URL pemberitahuan tidak valid: alamat link-local tidak diperbolehkan",
+  "denyMulticast": "URL pemberitahuan tidak valid: alamat multicast tidak diperbolehkan",
+  "denyReserved": "URL pemberitahuan tidak valid: alamat cadangan tidak diperbolehkan",
+  "denyUnspecified": "URL pemberitahuan tidak valid: alamat tidak ditentukan tidak diperbolehkan",
+  "denyUniqueLocal": "URL pemberitahuan tidak valid: alamat unique local IPv6 tidak diperbolehkan",
+  "denyIpv6LinkLocal": "URL pemberitahuan tidak valid: alamat link-local IPv6 tidak diperbolehkan"
+}

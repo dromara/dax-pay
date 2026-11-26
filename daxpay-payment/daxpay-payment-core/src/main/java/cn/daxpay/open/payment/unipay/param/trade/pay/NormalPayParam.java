@@ -116,9 +116,10 @@ public class NormalPayParam extends MerchantPaymentCommonParam {
 
     // ===== 通知回调 =====
 
-    /// 异步通知地址
+    /// 异步通知地址(仅允许 http/https 绝对地址, 实际发送前另有通知地址安全守卫校验地址族)
     @Schema(description = "异步通知地址")
     @Size(max = 200, message = "{validation.field.notifyUrl.size}")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.notifyUrl.pattern}")
     private String notifyUrl;
 
     /// 同步跳转地址，支付完毕后用户浏览器返回到该地址

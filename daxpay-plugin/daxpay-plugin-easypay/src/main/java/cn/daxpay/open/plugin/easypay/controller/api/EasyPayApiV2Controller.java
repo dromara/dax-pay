@@ -6,14 +6,10 @@ import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.daxpay.open.plugin.easypay.param.api.v1.EasyPayH5PayParam;
 import cn.daxpay.open.plugin.easypay.param.api.v2.*;
-import cn.daxpay.open.plugin.easypay.result.api.EasyPayOrderStatusResult;
-import cn.daxpay.open.plugin.easypay.result.api.EasyPaySubmitInfoResult;
 import cn.daxpay.open.plugin.easypay.result.api.v2.*;
-import cn.daxpay.open.plugin.easypay.service.api.EasyPayAssistService;
 import cn.daxpay.open.plugin.easypay.service.api.v2.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +29,6 @@ public class EasyPayApiV2Controller {
     private final EasyPayQueryV2Service easyPayQueryV2Service;
     private final EasyPayRefundV2Service easyPayRefundV2Service;
     private final EasyPayCloseV2Service easyPayCloseV2Service;
-    private final EasyPayAssistService easyPayAssistService;
 
     @Operation(summary = "页面跳转支付")
     @RequestMapping(value = "/api/pay/submit", method = {RequestMethod.GET, RequestMethod.POST})
@@ -69,18 +64,6 @@ public class EasyPayApiV2Controller {
     @RequestMapping(value = "/api/pay/close", method = {RequestMethod.GET, RequestMethod.POST})
     public EasyPayCloseV2Result close(EasyPayCloseV2Param param) {
         return easyPayCloseV2Service.close(param);
-    }
-
-    @Operation(summary = "查询订单状态(内部)")
-    @GetMapping("/order/status")
-    public Result<EasyPayOrderStatusResult> queryOrderStatus(@NotNull Long orderId) {
-        return Res.ok(easyPayAssistService.queryOrderStatus(orderId));
-    }
-
-    @Operation(summary = "收银台订单信息(内部)")
-    @GetMapping("/order/info")
-    public Result<EasyPaySubmitInfoResult> orderInfo(@NotNull Long id) {
-        return Res.ok(easyPayAssistService.findSubmitInfo(id));
     }
 
     @Operation(summary = "H5支付(内部)")

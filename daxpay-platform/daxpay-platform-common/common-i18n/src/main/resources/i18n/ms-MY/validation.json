@@ -274,7 +274,8 @@
       "size": "URL pemulangan tidak boleh melebihi 200 aksara"
     },
     "notifyUrl": {
-      "size": "Beritahu URL tidak boleh melebihi 200 aksara"
+      "size": "Beritahu URL tidak boleh melebihi 200 aksara",
+      "pattern": "URL pemberitahuan mesti bermula dengan http:// atau https://"
     },
     "outOrderNo": {
       "size": "Nombor pesanan saluran tidak boleh melebihi 150 aksara",

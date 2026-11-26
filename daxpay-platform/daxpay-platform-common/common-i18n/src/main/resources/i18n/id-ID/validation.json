@@ -274,7 +274,8 @@
       "size": "URL pengembalian tidak boleh melebihi 200 karakter"
     },
     "notifyUrl": {
-      "size": "URL Pemberitahuan tidak boleh melebihi 200 karakter"
+      "size": "URL Pemberitahuan tidak boleh melebihi 200 karakter",
+      "pattern": "URL pemberitahuan harus diawali dengan http:// atau https://"
     },
     "outOrderNo": {
       "size": "Nomor pesanan saluran. tidak boleh melebihi 150 karakter",

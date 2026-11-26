@@ -1,7 +1,6 @@
 package cn.daxpay.open.plugin.easypay.service.api;
 
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
-import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
@@ -10,12 +9,9 @@ import cn.daxpay.open.platform.core.enums.pay.trade.TradeSourceEnum;
 import cn.daxpay.open.platform.core.enums.unipay.PayBodyTypeEnum;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.exception.ValidationFailedException;
-import cn.daxpay.open.plugin.easypay.dao.EasyPayOrderManager;
 import cn.daxpay.open.plugin.easypay.entity.EasyPayCredential;
 import cn.daxpay.open.plugin.easypay.entity.EasyPayOrder;
 import cn.daxpay.open.plugin.easypay.enums.EasyPayMethodEnum;
-import cn.daxpay.open.plugin.easypay.result.api.EasyPayOrderStatusResult;
-import cn.daxpay.open.plugin.easypay.result.api.EasyPaySubmitInfoResult;
 import cn.daxpay.open.plugin.easypay.util.EasyPayUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
@@ -31,9 +27,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class EasyPayAssistService {
 
-    private final EasyPayOrderManager easyPayOrderManager;
     private final MerchantContextLoader merchantContextLoader;
-    private final NormalPayOrderManager normalPayOrderManager;
     private final PayTradeManager payTradeManager;
 
     /// V2 RSA 验签并校验版本开关
@@ -128,34 +122,6 @@ public class EasyPayAssistService {
             return "html";
         }
         return "qrcode";
-    }
-
-    /// 查询协议订单状态（内部轮询）
-    public EasyPayOrderStatusResult queryOrderStatus(Long id) {
-        var order = easyPayOrderManager.findByIdNotTenant(id)
-                .orElseThrow(() -> new DataNotExistException("error.plugin.easypay.orderNotFound"));
-        return new EasyPayOrderStatusResult()
-                .setStatus(order.getStatus())
-                .setReturnUrl(order.getReturnUrl())
-                .setTradeNo(order.getTradeNo())
-                .setOutTradeNo(order.getOutTradeNo());
-    }
-
-    /// 查询收银台订单信息（内部）
-    public EasyPaySubmitInfoResult findSubmitInfo(Long id) {
-        var order = easyPayOrderManager.findByIdNotTenant(id)
-                .orElseThrow(() -> new DataNotExistException("error.plugin.easypay.orderNotFound"));
-        return new EasyPaySubmitInfoResult()
-                .setId(order.getId())
-                .setType(order.getType())
-                .setName(order.getName())
-                // 收银台信息对外仍为元金额, 实体金额为分需转换
-                .setMoney(Objects.isNull(order.getMoney()) ? null : EasyPayUtil.fenToYuan(order.getMoney()))
-                .setPayUrl(order.getPayUrl())
-                .setPayBody(order.getPayBody())
-                .setPcCallType(order.getPcCallType())
-                .setStatus(order.getStatus())
-                .setReturnUrl(order.getReturnUrl());
     }
 
     /// 根据协议单定位资金交易

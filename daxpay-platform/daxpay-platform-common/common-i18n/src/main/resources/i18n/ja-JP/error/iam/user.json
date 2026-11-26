@@ -17,5 +17,6 @@
   "administratorUnbindEmailDenied": "組み込みスーパー管理者のメールアドレスはバインド解除できません",
   "administratorUnbindSocialDenied": "組み込みスーパー管理者のサードパーティアカウントはバインド解除できません",
   "stillAffiliated": "このユーザーはまだ {0} に所属しています。先に該当主体のユーザー管理で削除してください",
-  "deleteSelfDenied": "現在ログイン中のアカウントは削除できません"
+  "deleteSelfDenied": "現在ログイン中のアカウントは削除できません",
+  "clientScopeForbidden": "他のクライアント種別のアカウントを検証する権限がありません"
 }

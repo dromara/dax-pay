@@ -14,6 +14,9 @@ import lombok.experimental.Accessors;
 @Schema(title = "商户出站通知发送记录")
 public class MchNoticeRecordResult extends MchBaseResult {
 
+    /// 非运营端展示时替换错误摘要的固定文案
+    public static final String ERROR_MSG_HIDDEN = "目标响应内容已隐藏, 仅运营端可查看原文";
+
     @Schema(description = "通知任务ID")
     private Long taskId;
 
@@ -34,4 +37,12 @@ public class MchNoticeRecordResult extends MchBaseResult {
 
     @Schema(description = "请求摘要")
     private String requestDigest;
+
+    /// 隐藏错误摘要(记录里的 error_msg 存的是目标地址返回的响应原文, 仅运营端可见)
+    public MchNoticeRecordResult maskErrorMsg() {
+        if (this.errorMsg != null && !this.errorMsg.isBlank()) {
+            this.errorMsg = ERROR_MSG_HIDDEN;
+        }
+        return this;
+    }
 }

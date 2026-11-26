@@ -17,5 +17,6 @@
   "administratorUnbindEmailDenied": "內置超級管理員不允許解綁電子郵件",
   "administratorUnbindSocialDenied": "內置超級管理員不允許解綁第三方帳號",
   "stillAffiliated": "該用戶仍掛靠{0}, 請先在對應主體的用戶管理中刪除",
-  "deleteSelfDenied": "不能刪除目前登入帳號"
+  "deleteSelfDenied": "不能刪除目前登入帳號",
+  "clientScopeForbidden": "無權校驗其他身分域的帳號"
 }
