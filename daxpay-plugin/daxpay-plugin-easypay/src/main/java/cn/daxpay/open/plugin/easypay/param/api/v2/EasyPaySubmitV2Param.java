@@ -32,9 +32,10 @@ public class EasyPaySubmitV2Param {
     @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.notifyUrl.pattern}")
     private String notifyUrl;
 
-    /// 同步跳转地址
+    /// 同步跳转地址(仅允许 http/https 绝对地址, 防止 javascript: 等伪协议在收银台域执行脚本)
     @Schema(description = "同步跳转地址")
     @JsonProperty("return_url")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.returnUrl.pattern}")
     private String returnUrl;
 
     /// 商品名称

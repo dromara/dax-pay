@@ -58,6 +58,9 @@ public class GatewayAuthService {
             ChannelAuthTypeEnum.DOUYIN
     );
 
+    /// 授权回跳允许的站内业务路由前缀(与网关 H5 路由一致: cashier 收银台 / aggregate 聚合 / h 码牌)
+    private static final Set<String> RETURN_PATH_PREFIXES = Set.of("cashier", "aggregate", "h");
+
     private final GatewayPayAssistService gatewayPayAssistService;
     private final UnifiedAuthService unifiedAuthService;
     private final GatewayPayConfigResolveService gatewayPayConfigResolveService;
@@ -286,23 +289,39 @@ public class GatewayAuthService {
     private record RouteSnapshot(String product, String channelMchNo, String capability, String channelAppId) {
     }
 
-    /// 校验授权回跳 returnPath: 仅允许站内相对路径(以 / 开头), 禁止 // 与协议外链
+    /// 校验授权回跳 returnPath: 仅允许站内业务页相对路径, 禁止外链与伪协议
     ///
     /// 本接口经 [cn.daxpay.open.payment.unipay.client.controller.GatewayClientController] 对外公开(无商户签名),
     /// 若允许任意 URL 会被构造用于开放重定向。网关 H5 的 returnPath 原本是前端落地页跳回业务页的站内路径,
-    /// 限制为相对路径不影响正常业务。
+    /// 限制为已知路由前缀下的相对路径不影响正常业务。
+    ///
+    /// ## 拒绝规则(与 H5 `shared/utils/auth-return.ts` 的校验保持一致)
+    /// - 含反斜杠 `\`: 浏览器把 `/\` 视作 `//`(等价于 `//evil.com` 外链), 必须整体拒绝
+    /// - 以 `//` 开头或含 `://`: 协议地址 / 协议相对地址
+    /// - 不以 `/` 开头: 站内相对路径必须以单个 `/` 起头
+    /// - 首段路径不属于 [RETURN_PATH_PREFIXES]: 防任意站内路径被当作跳板
     private String validateReturnPath(String returnPath) {
         if (StrUtil.isBlank(returnPath)) {
             return null;
         }
-        // // 与 协议(http://、https://、//evil) 视为外链, 拒绝
-        if (returnPath.startsWith("//") || returnPath.contains("://")) {
+        // 浏览器把 "/\" 视作 "//"(协议相对地址), 含反斜杠一律拒绝
+        if (returnPath.contains("\\")) {
             // 网关: 授权回跳地址不允许外链
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "pay.error.gateway.returnPathExternalDenied");
         }
-        if (!returnPath.startsWith("/")) {
-            returnPath = "/" + returnPath;
+        // "//" 与 协议(http://、https://) 视为外链, 拒绝
+        if (returnPath.contains("://") || !returnPath.startsWith("/") || returnPath.startsWith("//")) {
+            // 网关: 授权回跳地址不允许外链
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.gateway.returnPathExternalDenied");
+        }
+        // 仅允许网关 H5 已知业务路由(cashier/aggregate/h)下的路径
+        String firstSegment = returnPath.substring(1).split("[/?#]", 2)[0];
+        if (!RETURN_PATH_PREFIXES.contains(firstSegment)) {
+            // 网关: 授权回跳地址不合法
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.gateway.returnPathInvalid");
         }
         return returnPath;
     }

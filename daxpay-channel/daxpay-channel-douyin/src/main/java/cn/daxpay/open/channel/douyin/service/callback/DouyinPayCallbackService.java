@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -36,6 +37,9 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class DouyinPayCallbackService {
+
+    /// 验签失败报文预览长度上限(字符)
+    private static final int REJECT_PREVIEW_MAX = 200;
 
     private final DouyinChannelClient douyinChannelClient;
     private final DouyinDirectKeyConfigService keyConfigService;
@@ -57,10 +61,8 @@ public class DouyinPayCallbackService {
         if (Objects.isNull(resp) || !resp.isVerified()) {
             log.error("抖音支付回调验签失败: channelMchNo={}", channelMchNo);
             CallbackData failData = new CallbackData();
-            Map<String, Object> notify = new HashMap<>();
-            notify.put("body", body);
-            notify.put("headers", headerMap);
-            failData.setCallbackData(notify);
+            // 验签失败只留报文摘要(长度 + 前 200 字符 + header 名), 匿名请求不得把全量报文写入回调记录表
+            failData.setCallbackData(this.buildRejectDigest(body, headerMap));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("抖音支付回调验签失败");
             payCallbackRecordService.savePay(channelMchNo, failData);
@@ -140,6 +142,23 @@ public class DouyinPayCallbackService {
             data.setCallbackErrorMsg("抖音回调状态非成功: " + resp.getTradeState());
         }
         return data;
+    }
+
+    /// 验签失败报文摘要(保留排查所需的最小信息, 不落全量报文)
+    ///
+    /// 只取 body 长度、前 [REJECT_PREVIEW_MAX] 字符预览与 header 名列表;
+    /// header 值为签名/时间戳等敏感头, 一律不入摘要。
+    private Map<String, Object> buildRejectDigest(String body, Map<String, String> headerMap) {
+        Map<String, Object> digest = new HashMap<>();
+        digest.put("bodyLength", Objects.isNull(body) ? 0 : body.length());
+        digest.put("bodyPreview", truncate(body, REJECT_PREVIEW_MAX));
+        digest.put("headerNames", new ArrayList<>(headerMap.keySet()));
+        return digest;
+    }
+
+    /// 截断到上限字符数(不加省略号, 保证不超出落库列宽)
+    private static String truncate(String text, int max) {
+        return Objects.isNull(text) || text.length() <= max ? text : text.substring(0, max);
     }
 
     /// 获取 header(大小写兼容)

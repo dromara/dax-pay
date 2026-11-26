@@ -59,7 +59,8 @@
     "cashierItemNameRequired": "支払い項目名を空白にすることはできません",
     "codeRuntimeMismatch": "QRのプログラム種別とランタイムが一致しません",
     "bizOrderTypeImmutable": "この注文番号は使用済みで、注文タイプは途中変更できません。新しい注文番号をご使用ください",
-    "returnPathExternalDenied": "認証リダイレクトアドレスに外部リンクは許可されていません"
+    "returnPathExternalDenied": "認証リダイレクトアドレスに外部リンクは許可されていません",
+    "returnPathInvalid": "認証リダイレクトアドレスが不正です"
   },
   "refund": {
     "processing": "返金処理、繰り返さない",

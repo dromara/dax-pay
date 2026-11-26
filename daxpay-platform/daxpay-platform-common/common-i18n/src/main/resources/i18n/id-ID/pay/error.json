@@ -59,7 +59,8 @@
     "cashierItemNameRequired": "Nama item pembayaran tidak boleh kosong",
     "codeRuntimeMismatch": "Jenis landing kode QR tidak cocok dengan runtime",
     "bizOrderTypeImmutable": "Nomor pesanan sudah digunakan dan jenis pesanan tidak dapat diubah, silakan ganti nomor pesanan",
-    "returnPathExternalDenied": "Alamat pengalihan kembali otorisasi tidak boleh berupa tautan eksternal"
+    "returnPathExternalDenied": "Alamat pengalihan kembali otorisasi tidak boleh berupa tautan eksternal",
+    "returnPathInvalid": "Alamat pengalihan kembali otorisasi tidak valid"
   },
   "refund": {
     "processing": "Proses pengembalian dana, jangan ulangi",

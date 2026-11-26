@@ -27,12 +27,12 @@ import cn.daxpay.open.payment.merchant.entity.appinfo.MchAppInfo;
 import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.system.entity.config.platform.infra.PlatformMqttConfig;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformMqttConfigService;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import lombok.RequiredArgsConstructor;
@@ -96,8 +96,11 @@ public class VirtualDeviceClientService {
     private final PrintPushService printPushService;
 
     /// 生成播报密钥(AES-256 密钥, 32 字符)
+    ///
+    /// 该密钥既作 AES-256 加密密钥也作回执签名密钥, 故随机源必须是密码学安全的 [SecureRandoms]
+    /// (原 hutool `RandomUtil` 走 ThreadLocalRandom, 非密码学安全); 字符集保持小写字母+数字不变。
     public static String generateSecret() {
-        return RandomUtil.randomString(SECRET_LENGTH);
+        return SecureRandoms.alphanumeric(SECRET_LENGTH);
     }
 
     /// 激活虚拟设备(免登录, 设备号单因子)

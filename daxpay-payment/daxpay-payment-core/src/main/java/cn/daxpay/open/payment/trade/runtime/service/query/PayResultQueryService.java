@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Set;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /// # 支付结果查询服务
 ///
@@ -58,6 +59,9 @@ public class PayResultQueryService {
 
     /// 回跳参数签名算法标识(恒 RSA2, 即 SHA256withRSA)
     private static final String SIGN_TYPE_RSA2 = "RSA2";
+
+    /// 商户 returnUrl 协议白名单: 仅允许 http/https 绝对地址(空串按未传处理)
+    private static final Pattern RETURN_URL_PATTERN = Pattern.compile("(?i)^https?://.+$");
 
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager normalPayOrderManager;
@@ -122,7 +126,8 @@ public class PayResultQueryService {
                 // 失败原因: 仅失败态给顾客侧固定文案, 其余状态留空
                 .setFailReason(this.resolveFailReason(order.getStatus()))
                 .setCurrency(order.getCurrency())
-                .setReturnUrl(order.getReturnUrl());
+                // 服务端二次校验: 非 http/https 的 returnUrl 置空, 结果页不得把伪协议地址交给浏览器
+                .setReturnUrl(this.sanitizeReturnUrl(order.getReturnUrl()));
         // 容器金额权威
         if (Objects.nonNull(order.getAmount())) {
             result.setAmount(order.getAmount());
@@ -144,7 +149,8 @@ public class PayResultQueryService {
                 // 失败原因: 仅失败态给顾客侧固定文案, 其余状态留空
                 .setFailReason(this.resolveFailReason(order.getStatus()))
                 .setCurrency(order.getCurrency())
-                .setReturnUrl(order.getReturnUrl());
+                // 服务端二次校验: 非 http/https 的 returnUrl 置空, 结果页不得把伪协议地址交给浏览器
+                .setReturnUrl(this.sanitizeReturnUrl(order.getReturnUrl()));
         if (Objects.nonNull(order.getAmount())) {
             result.setAmount(order.getAmount());
         }
@@ -167,6 +173,18 @@ public class PayResultQueryService {
     /// 文案走 i18n key, 按请求语言解析, 不透传通道原始报文。
     private String resolveFailReason(String status) {
         return STATUS_FAILED.equals(status) ? I18nUtil.get(FAIL_REASON_I18N_KEY) : null;
+    }
+
+    /// 商户 returnUrl 协议校验: 仅放行 http/https 绝对地址, 其余(空值/`javascript:` 等伪协议)一律置空
+    ///
+    /// 结果页 H5 拿到 returnUrl(及由其拼装的 redirectUrl)后直接赋给 `location.href`,
+    /// 非 http(s) 协议会在收银台域执行站外脚本; 前端虽有兜底校验, 服务端仍须独立校验一次。
+    private String sanitizeReturnUrl(String returnUrl) {
+        String trimmed = StrUtil.trim(returnUrl);
+        if (StrUtil.isBlank(trimmed) || !RETURN_URL_PATTERN.matcher(trimmed).matches()) {
+            return null;
+        }
+        return trimmed;
     }
 
     /// 构建带平台签名的商户跳转地址

@@ -6,6 +6,7 @@ import cn.daxpay.open.payment.unipay.result.assist.AuthUrlResult;
 import cn.daxpay.open.platform.capability.wechat.auth.result.WechatAuthResult;
 import cn.daxpay.open.platform.capability.wechat.auth.result.WechatAuthUrlResult;
 import cn.daxpay.open.platform.capability.wechat.auth.service.WechatMpAuthService;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.unipay.ChannelAuthStatusEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -13,7 +14,6 @@ import cn.daxpay.open.platform.system.entity.config.platform.auth.PlatformWechat
 import cn.daxpay.open.platform.system.service.config.auth.PlatformWechatMpAuthConfigService;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +51,7 @@ public class WechatMpAuthProvider implements PlatformAuthProvider {
     public AuthUrlResult generateAuthUrl(String returnPath) {
         var config = loadMpAuthConfigOrThrow();
         String authToken = IdUtil.fastSimpleUUID();
-        String queryCode = RandomUtil.randomString(10);
+        String queryCode = SecureRandoms.alphanumeric(10);
         AuthSession session = new AuthSession()
                 .setSource(AuthSourceEnum.PLATFORM_MP.getCode())
                 .setQueryCode(queryCode)

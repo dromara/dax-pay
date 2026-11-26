@@ -1,6 +1,7 @@
 package cn.daxpay.open.device.virtual.service;
 
 import cn.daxpay.open.device.virtual.dao.VirtualDeviceManager;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 
 /// # 虚拟设备号生成器(VD + 日期 + 随机段)
 ///
@@ -74,9 +74,8 @@ public class VirtualDeviceNoService {
     private String randomNo(String datePart) {
         StringBuilder sb = new StringBuilder(PREFIX.length() + datePart.length() + 6);
         sb.append(PREFIX).append(datePart);
-        ThreadLocalRandom random = ThreadLocalRandom.current();
         for (int i = 0; i < 6; i++) {
-            sb.append(RANDOM_CHARS[random.nextInt(RANDOM_CHARS.length)]);
+            sb.append(RANDOM_CHARS[SecureRandoms.nextInt(RANDOM_CHARS.length)]);
         }
         return sb.toString();
     }

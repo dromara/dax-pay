@@ -3,8 +3,8 @@ package cn.daxpay.open.platform.iam.auth.service.twofactor;
 import cn.daxpay.open.platform.iam.auth.service.IamSecurityConfigService;
 import cn.daxpay.open.platform.system.entity.config.platform.security.PlatformTwoFactorAuthConfig;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.hutool.core.codec.Base32;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.util.URLUtil;
 import cn.hutool.crypto.digest.HMac;
@@ -52,8 +52,10 @@ public class TotpService {
     private final IamSecurityConfigService iamSecurityConfigService;
 
     /// 生成新的 TOTP 密钥(Base32 编码)
+    ///
+    /// 随机源为 [SecureRandoms] 的安全随机字节(原 hutool `RandomUtil` 走 ThreadLocalRandom, 非密码学安全)。
     public String generateSecret() {
-        return Base32.encode(RandomUtil.randomBytes(SECRET_BYTES));
+        return Base32.encode(SecureRandoms.bytes(SECRET_BYTES));
     }
 
     /// 构建 otpauth URI, 供前端渲染二维码或手动录入

@@ -6,13 +6,13 @@ import cn.daxpay.open.payment.unipay.result.assist.AuthUrlResult;
 import cn.daxpay.open.platform.capability.alipay.auth.config.AlipayAuthConfig;
 import cn.daxpay.open.platform.capability.alipay.auth.result.AlipayAuthResult;
 import cn.daxpay.open.platform.capability.alipay.auth.service.AlipayAuthCapability;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.unipay.ChannelAuthStatusEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.system.service.config.auth.PlatformAlipayAuthConfigService;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,7 +61,7 @@ public class AlipayAuthProvider implements PlatformAuthProvider {
         // 配置校验前置, 避免配置缺失时 session 残留至 TTL
         AlipayAuthConfig config = loadConfigOrThrow();
         String authToken = IdUtil.fastSimpleUUID();
-        String queryCode = RandomUtil.randomString(10);
+        String queryCode = SecureRandoms.alphanumeric(10);
         AuthSession session = new AuthSession()
                 .setSource(AuthSourceEnum.PLATFORM_ALIPAY.getCode())
                 .setQueryCode(queryCode)
@@ -78,7 +78,7 @@ public class AlipayAuthProvider implements PlatformAuthProvider {
     /// mock 授权模拟: 生成指向 mock 子应用拟真授权页的授权链接(会话/轮询流程与真实分支同构)
     private AuthUrlResult generateMockAuthUrl(String returnPath) {
         String authToken = IdUtil.fastSimpleUUID();
-        String queryCode = RandomUtil.randomString(10);
+        String queryCode = SecureRandoms.alphanumeric(10);
         AuthSession session = new AuthSession()
                 .setSource(AuthSourceEnum.PLATFORM_ALIPAY.getCode())
                 .setQueryCode(queryCode)

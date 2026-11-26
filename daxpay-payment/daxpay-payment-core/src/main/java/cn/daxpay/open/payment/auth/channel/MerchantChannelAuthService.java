@@ -9,10 +9,10 @@ import cn.daxpay.open.payment.unipay.param.assist.AuthCodeParam;
 import cn.daxpay.open.payment.unipay.param.assist.GenerateAuthUrlParam;
 import cn.daxpay.open.payment.unipay.result.assist.AuthResult;
 import cn.daxpay.open.payment.unipay.result.assist.AuthUrlResult;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.enums.unipay.ChannelAuthStatusEnum;
 import cn.daxpay.open.platform.core.exception.business.UnsupportedAbilityException;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -65,7 +65,8 @@ public class MerchantChannelAuthService {
         // 生成认证会话码, 授权回调后凭此恢复
         String authToken = IdUtil.fastSimpleUUID();
         // 生成 queryCode 供调试轮询(微信等 OAuth 重定向通道回调 URL 不含 queryCode, 需随会话保存)
-        String queryCode = RandomUtil.randomString(10);
+        // 随机源为密码学安全的 SecureRandoms(原 hutool RandomUtil 走 ThreadLocalRandom, 可预测)
+        String queryCode = SecureRandoms.alphanumeric(10);
         AuthSession session = buildSession(param, queryCode);
         // 策略往 session 写入回调恢复所需的应用引用(各通道写 appScope/appRefId), 执行后统一持久化
         AuthUrlResult authUrlResult = strategy.generateAuthUrl(param, authToken, session);

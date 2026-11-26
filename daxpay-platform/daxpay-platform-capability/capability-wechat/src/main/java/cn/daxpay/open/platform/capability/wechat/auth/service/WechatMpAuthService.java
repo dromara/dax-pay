@@ -1,9 +1,9 @@
 package cn.daxpay.open.platform.capability.wechat.auth.service;
 
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.capability.wechat.auth.result.WechatAuthResult;
 import cn.daxpay.open.platform.capability.wechat.auth.result.WechatAuthUrlResult;
-import cn.hutool.core.util.RandomUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxConsts;
@@ -28,7 +28,7 @@ public class WechatMpAuthService {
     /// @param state OAuth state 参数(透传会话标识 authToken, 回调后从 state 恢复)
     public WechatAuthUrlResult generateAuthUrl(String redirectUrl, String appId, String appSecret, String state) {
         WxMpService wxMpService = this.getWxMpService(appId, appSecret);
-        String queryCode = RandomUtil.randomString(10);
+        String queryCode = SecureRandoms.alphanumeric(10);
         String authUrl = wxMpService.getOAuth2Service().buildAuthorizationUrl(redirectUrl, WxConsts.OAuth2Scope.SNSAPI_BASE, state);
         return new WechatAuthUrlResult().setAuthUrl(authUrl).setQueryCode(queryCode);
     }

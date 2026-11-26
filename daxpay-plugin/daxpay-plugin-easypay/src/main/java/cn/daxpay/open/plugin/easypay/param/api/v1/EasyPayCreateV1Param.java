@@ -2,6 +2,7 @@ package cn.daxpay.open.plugin.easypay.param.api.v1;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 /// # 易支付 V1 统一下单参数（mapi.php）
@@ -26,11 +27,13 @@ public class EasyPayCreateV1Param {
     /// 异步通知地址
     @Schema(description = "异步通知地址")
     @JsonProperty("notify_url")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.notifyUrl.pattern}")
     private String notifyUrl;
 
-    /// 同步跳转地址
+    /// 同步跳转地址(仅允许 http/https 绝对地址, 防止 javascript: 等伪协议在收银台域执行脚本)
     @Schema(description = "同步跳转地址")
     @JsonProperty("return_url")
+    @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.returnUrl.pattern}")
     private String returnUrl;
 
     /// 商品名称

@@ -59,7 +59,8 @@
     "cashierItemNameRequired": "Payment item name cannot be blank",
     "codeRuntimeMismatch": "QR program type does not match runtime",
     "bizOrderTypeImmutable": "This order no. is already in use and its type cannot be changed midway, please use a new one",
-    "returnPathExternalDenied": "Authorization redirect URL does not allow external links"
+    "returnPathExternalDenied": "Authorization redirect URL does not allow external links",
+    "returnPathInvalid": "Authorization redirect URL is invalid"
   },
   "refund": {
     "processing": "Refund processing, do not repeat",

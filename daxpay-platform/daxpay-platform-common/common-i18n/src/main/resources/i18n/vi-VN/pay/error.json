@@ -59,7 +59,8 @@
     "cashierItemNameRequired": "Tên mục thanh toán không được để trống",
     "codeRuntimeMismatch": "Loại landing mã QR không khớp với runtime",
     "bizOrderTypeImmutable": "Số đơn hàng đã được sử dụng và loại đơn hàng không thể thay đổi, vui lòng đổi số đơn hàng",
-    "returnPathExternalDenied": "Địa chỉ chuyển hướng trả về khi ủy quyền không được là liên kết ngoài"
+    "returnPathExternalDenied": "Địa chỉ chuyển hướng trả về khi ủy quyền không được là liên kết ngoài",
+    "returnPathInvalid": "Địa chỉ chuyển hướng trả về khi ủy quyền không hợp lệ"
   },
   "refund": {
     "processing": "Xử lý hoàn tiền, không lặp lại",

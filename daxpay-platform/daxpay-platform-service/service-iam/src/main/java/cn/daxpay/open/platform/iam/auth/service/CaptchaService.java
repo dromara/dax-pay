@@ -7,14 +7,19 @@ import cn.hutool.captcha.CaptchaUtil;
 import cn.hutool.captcha.LineCaptcha;
 import cn.hutool.core.lang.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 
 /// # 图形验证码服务
 ///
+/// 校验经 Lua 脚本(`lua/captcha_consume.lua`)在 Redis 内原子完成"取出+删除",
+/// 并发提交同一 captchaKey 时只有一方能取到验证码, 保证一次性消费。
 @Service
 @RequiredArgsConstructor
 public class CaptchaService {
@@ -30,6 +35,10 @@ public class CaptchaService {
     private static final int CAPTCHA_LENGTH = 4;
 
     private static final Duration CAPTCHA_EXPIRE = Duration.ofMinutes(5);
+
+    /// 图形验证码一次性取出原子脚本(GET + DEL, 不存在返回 nil)
+    private static final RedisScript<String> CONSUME_SCRIPT =
+            RedisScript.of(new ClassPathResource("lua/captcha_consume.lua"), String.class);
 
     /// 生成图形验证码
     public CaptchaDataResult generateCaptcha() {
@@ -50,11 +59,11 @@ public class CaptchaService {
     /// @return 验证成功返回true，验证码不存在返回false
     public boolean validateCaptcha(String captchaKey, String captchaCode, boolean ignoreCase) {
         String key = CAPTCHA_PREFIX + captchaKey;
-        String storedCode = stringRedisTemplate.opsForValue().get(key);
+        // 取出即删除在 Redis 内原子完成, 并发提交同一 captchaKey 只有一方能读到验证码
+        String storedCode = stringRedisTemplate.execute(CONSUME_SCRIPT, List.of(key));
         if (Objects.isNull(storedCode)) {
             return false;
         }
-        stringRedisTemplate.delete(key);
         if (ignoreCase) {
             return storedCode.equalsIgnoreCase(captchaCode);
         }

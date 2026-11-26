@@ -8,16 +8,21 @@ import cn.hutool.core.lang.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 
 /// # Nonce生成与验证服务
 ///
 /// 配置来源（依赖倒置）: 若容器中注册了 [NonceVerificationConfigProvider] 实现，
 /// 则从其读取 nonce 有效期等参数；否则使用默认值 300 秒，保持向后兼容。
+/// 一次性消费经 Lua 脚本(`lua/nonce_consume.lua`)在 Redis 内原子完成"取出+删除",
+/// 并发提交同一 nonce 时只有一方能通过校验。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,6 +33,10 @@ public class NonceService {
 
     private static final String NONCE_PREFIX = "nonce:";
     private static final int DEFAULT_TIMEOUT_SECONDS = 300;
+
+    /// nonce 一次性消费原子脚本(GET + DEL, 不存在返回 nil)
+    private static final RedisScript<String> CONSUME_SCRIPT =
+            RedisScript.of(new ClassPathResource("lua/nonce_consume.lua"), String.class);
 
     /// 从配置提供者读取 nonce 有效期，无实现时回退默认值
     private int resolveTimeout() {
@@ -71,16 +80,13 @@ public class NonceService {
             throw new TimestampExpiredException();
         }
 
-        // 校验nonce是否存在（一次性消费）
+        // 校验nonce并一次性消费(GET+DEL 在 Redis 内原子完成, 避免并发请求各自读到 nonce 后重复放行)
         String key = NONCE_PREFIX + nonce;
-        String value = stringRedisTemplate.opsForValue().get(key);
+        String value = stringRedisTemplate.execute(CONSUME_SCRIPT, List.of(key));
         if (Objects.isNull(value)) {
             log.warn("Nonce无效或已过期, nonce: {}", nonce);
             throw new NonceInvalidException();
         }
-
-        // 删除nonce，确保一次性消费
-        stringRedisTemplate.delete(key);
     }
 
 }

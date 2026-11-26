@@ -59,7 +59,8 @@
     "cashierItemNameRequired": "支付项名称不能为空",
     "codeRuntimeMismatch": "码牌落地类型与运行形态不匹配",
     "bizOrderTypeImmutable": "该订单号已使用，订单类型不可中途变更，请更换订单号",
-    "returnPathExternalDenied": "授权回跳地址不允许外链"
+    "returnPathExternalDenied": "授权回跳地址不允许外链",
+    "returnPathInvalid": "授权回跳地址不合法"
   },
   "refund": {
     "processing": "退款处理中，请勿重复操作",

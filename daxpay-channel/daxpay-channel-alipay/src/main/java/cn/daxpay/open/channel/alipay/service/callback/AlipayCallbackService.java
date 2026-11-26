@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -53,6 +54,10 @@ public class AlipayCallbackService {
     private static final String NOTIFY_FAIL = "fail";
     /// 支付宝交易状态: 等待买家付款(非终态, 常见于扫码/当面付建单后用户未付款的通知)
     private static final String WAIT_BUYER_PAY = "WAIT_BUYER_PAY";
+    /// 未通过验签的报文预览长度上限(字符)
+    private static final int REJECT_PREVIEW_MAX = 200;
+    /// 单号列宽上限(pay_callback_record.trade_no/out_trade_no 为 varchar(128)/(150), 按最保守的 100 截断)
+    private static final int ID_MAX = 100;
 
     private final AlipayChannelClient alipayChannelClient;
     private final AlipayDirectConfigAssembler alipayDirectConfigAssembler;
@@ -131,8 +136,9 @@ public class AlipayCallbackService {
         if (Objects.isNull(credential)) {
             log.error("支付宝支付回调: 无法解析通道凭证, tradeNo={}, channelMchNo={}", tradeNo, channelMchNo);
             CallbackData failData = new CallbackData();
-            failData.setCallbackData(params);
-            failData.setTradeNo(tradeNo);
+            // 验签前即失败(匿名可达), 只落报文摘要不落全量报文
+            failData.setCallbackData(this.buildRejectDigest(params));
+            failData.setTradeNo(truncate(tradeNo, ID_MAX));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("支付宝支付回调: 无法解析通道凭证");
             payCallbackRecordService.savePay(channelMchNo, failData);
@@ -142,8 +148,9 @@ public class AlipayCallbackService {
         if (Objects.isNull(resp) || !Boolean.TRUE.equals(resp.getSuccess())) {
             log.error("支付宝支付回调验签失败: tradeNo={}", tradeNo);
             CallbackData failData = new CallbackData();
-            failData.setCallbackData(params);
-            failData.setTradeNo(tradeNo);
+            // 验签失败只落报文摘要(长度 + 前 200 字符 + 字段名)
+            failData.setCallbackData(this.buildRejectDigest(params));
+            failData.setTradeNo(truncate(tradeNo, ID_MAX));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("支付宝支付回调验签失败");
             payCallbackRecordService.savePay(channelMchNo, failData);
@@ -193,8 +200,9 @@ public class AlipayCallbackService {
         if (Objects.isNull(refundOrder)) {
             log.error("支付宝退款回调: 退款单不存在 refundNo={}", refundNo);
             RefundCallbackData failData = new RefundCallbackData();
-            failData.setCallbackData(params);
-            failData.setRefundNo(refundNo);
+            // 验签前即失败(匿名可达), 只落报文摘要不落全量报文
+            failData.setCallbackData(this.buildRejectDigest(params));
+            failData.setRefundNo(truncate(refundNo, ID_MAX));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("支付宝退款回调: 退款单不存在");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
@@ -204,8 +212,9 @@ public class AlipayCallbackService {
         if (Objects.isNull(credential)) {
             log.error("支付宝退款回调: 无法解析通道凭证, refundNo={}, channelMchNo={}", refundNo, channelMchNo);
             RefundCallbackData failData = new RefundCallbackData();
-            failData.setCallbackData(params);
-            failData.setRefundNo(refundNo);
+            // 验签前即失败(匿名可达), 只落报文摘要不落全量报文
+            failData.setCallbackData(this.buildRejectDigest(params));
+            failData.setRefundNo(truncate(refundNo, ID_MAX));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("支付宝退款回调: 无法解析通道凭证");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
@@ -215,8 +224,9 @@ public class AlipayCallbackService {
         if (Objects.isNull(resp) || !Boolean.TRUE.equals(resp.getSuccess())) {
             log.error("支付宝退款回调验签失败: refundNo={}", refundNo);
             RefundCallbackData failData = new RefundCallbackData();
-            failData.setCallbackData(params);
-            failData.setRefundNo(refundNo);
+            // 验签失败只落报文摘要(长度 + 前 200 字符 + 字段名)
+            failData.setCallbackData(this.buildRejectDigest(params));
+            failData.setRefundNo(truncate(refundNo, ID_MAX));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("支付宝退款回调验签失败");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
@@ -252,9 +262,10 @@ public class AlipayCallbackService {
         if (Objects.isNull(resp) || !Boolean.TRUE.equals(resp.getSuccess())) {
             log.error("支付宝转账回调验签失败: outBizNo={}", params.get("out_biz_no"));
             CallbackData failData = new CallbackData();
-            failData.setCallbackData(params);
-            failData.setTradeNo(params.get("out_biz_no"));
-            failData.setOutTradeNo(params.get("order_id"));
+            // 验签失败只落报文摘要(长度 + 前 200 字符 + 字段名)
+            failData.setCallbackData(this.buildRejectDigest(params));
+            failData.setTradeNo(truncate(params.get("out_biz_no"), ID_MAX));
+            failData.setOutTradeNo(truncate(params.get("order_id"), ID_MAX));
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("支付宝转账回调验签失败");
             payCallbackRecordService.saveTransfer(channelMchNo, failData);
@@ -348,6 +359,27 @@ public class AlipayCallbackService {
         String channelMchNo = StrUtil.blankToDefault(fields.channelMchNo(), pathChannelMchNo);
         return alipayDirectConfigAssembler.buildConfig(
                 trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId());
+    }
+
+    /// 未通过验签的报文摘要(保留排查所需最小信息, 不落全量表单)
+    ///
+    /// 匿名回调在验签通过前不得把请求报文字段值写入回调记录表(可被无限写库),
+    /// 因此只取参数个数、字段名、报文长度与前 [REJECT_PREVIEW_MAX] 字符预览。
+    private Map<String, Object> buildRejectDigest(Map<String, String> params) {
+        Map<String, Object> digest = new HashMap<>();
+        digest.put("paramCount", params.size());
+        digest.put("fieldNames", new ArrayList<>(params.keySet()));
+        String text = String.join("&", params.entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + entry.getValue())
+                .toList());
+        digest.put("length", text.length());
+        digest.put("preview", truncate(text, REJECT_PREVIEW_MAX));
+        return digest;
+    }
+
+    /// 截断到上限字符数(不加省略号, 保证不超出落库列宽)
+    private static String truncate(String text, int max) {
+        return Objects.isNull(text) || text.length() <= max ? text : text.substring(0, max);
     }
 
     /// 提取 request 全部表单参数为 Map<String,String>(多值取首项)

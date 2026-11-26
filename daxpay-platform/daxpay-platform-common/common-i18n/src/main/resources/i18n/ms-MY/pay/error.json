@@ -59,7 +59,8 @@
     "cashierItemNameRequired": "Nama item pembayaran tidak boleh kosong",
     "codeRuntimeMismatch": "Jenis pendaratan kod QR tidak sepadan dengan runtime",
     "bizOrderTypeImmutable": "Nombor pesanan telah digunakan dan jenis pesanan tidak boleh ditukar, sila tukar nombor pesanan",
-    "returnPathExternalDenied": "Alamat lencongan balik kebenaran tidak dibenarkan pautan luaran"
+    "returnPathExternalDenied": "Alamat lencongan balik kebenaran tidak dibenarkan pautan luaran",
+    "returnPathInvalid": "Alamat lencongan balik kebenaran tidak sah"
   },
   "refund": {
     "processing": "Pemprosesan bayaran balik, jangan ulangi",
