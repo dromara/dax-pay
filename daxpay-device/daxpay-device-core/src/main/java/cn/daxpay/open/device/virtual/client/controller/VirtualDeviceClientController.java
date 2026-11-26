@@ -9,13 +9,12 @@ import cn.daxpay.open.device.virtual.client.result.VirtualDeviceActivateResult;
 import cn.daxpay.open.device.virtual.client.result.VirtualDevicePrintPreviewResult;
 import cn.daxpay.open.device.virtual.client.result.VirtualDeviceReprintResult;
 import cn.daxpay.open.device.virtual.client.service.VirtualDeviceClientService;
+import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreAuth;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.result.Result;
-import cn.hutool.extra.servlet.JakartaServletUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,9 +42,8 @@ public class VirtualDeviceClientController {
 
     @Operation(summary = "激活虚拟音箱(设备号单因子, 返回凭证六件套)")
     @PostMapping("/activate")
-    public Result<VirtualDeviceActivateResult> activate(@RequestBody @Validated VirtualDeviceActivateParam param,
-            HttpServletRequest request) {
-        return Res.ok(audioDeviceClientService.activate(param, JakartaServletUtil.getClientIP(request)));
+    public Result<VirtualDeviceActivateResult> activate(@RequestBody @Validated VirtualDeviceActivateParam param) {
+        return Res.ok(audioDeviceClientService.activate(param, WebServletUtil.getClientIp()));
     }
 
     @Operation(summary = "回执/心跳(HMAC 验签+nonce 防重放, 刷新在线并返回设备状态)")

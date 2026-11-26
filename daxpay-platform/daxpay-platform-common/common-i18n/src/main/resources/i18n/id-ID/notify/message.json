@@ -8,5 +8,6 @@
   "manualType": "Kirim manual",
   "eventMchEnabled": "Pedagang Diaktifkan",
   "eventMchDisabled": "Pedagang Dinonaktifkan",
-  "eventTradeNoticeExhausted": "Percobaan Ulang Pemberitahuan Asinkron Habis"
+  "eventTradeNoticeExhausted": "Percobaan Ulang Pemberitahuan Asinkron Habis",
+  "eventVirtualDeviceReactivated": "Perangkat Virtual Diaktivasi Ulang"
 }

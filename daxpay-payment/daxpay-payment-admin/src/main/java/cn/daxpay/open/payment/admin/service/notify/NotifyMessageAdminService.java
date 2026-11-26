@@ -161,6 +161,7 @@ public class NotifyMessageAdminService {
             case mchEnabled -> I18nUtil.get("notify.message.eventMchEnabled");
             case mchDisabled -> I18nUtil.get("notify.message.eventMchDisabled");
             case tradeNoticeExhausted -> I18nUtil.get("notify.message.eventTradeNoticeExhausted");
+            case virtualDeviceReactivated -> I18nUtil.get("notify.message.eventVirtualDeviceReactivated");
         };
     }
 }

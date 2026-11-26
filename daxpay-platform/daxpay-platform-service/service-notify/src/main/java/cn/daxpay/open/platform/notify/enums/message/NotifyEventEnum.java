@@ -41,7 +41,20 @@ public enum NotifyEventEnum {
         NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
         "交易通知投递失败",
         "订单 {bizNo} 的通知（{eventName}）在重试 {retryCount} 次后仍未送达您的系统，请检查通知地址配置或手动补发通知。",
-        "/mch/app", null, 0);
+        "/mch/app", null, 0),
+
+    // ==================== 设备 ====================
+
+    /// 虚拟设备被重新激活(已激活设备凭设备号再次激活即轮换凭证, 提示商户核查是否本人换机)
+    ///
+    /// 设备号单因子激活无法阻止他人用已知 SN 顶替在线设备, 该事件是事后可见提示(风险已接受, 不回收凭证);
+    /// 首次激活不触发, 仅轮换前 secret 非空(设备此前已激活)时投递.
+    /// 不按设备号幂等: 同一设备每次重新激活都要提示, 按 bizNo 去重会让后续顶替被永久吞掉(调用方不传 bizNo).
+    virtualDeviceReactivated("device.virtual.reactivated", "虚拟设备被重新激活",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "device",
+        "虚拟设备被重新激活",
+        "您的虚拟设备「{deviceNo}」于 {time} 在 IP {ip} 重新激活，原设备的播报凭证已失效。若非本人换机操作，请立即联系平台核查。",
+        "/mch/device/virtual", "/device/virtual", 0);
 
     /// 事件码(业务侧与前端筛选共用, 全局唯一)
     private final String code;

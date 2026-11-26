@@ -8,5 +8,6 @@
   "manualType": "Hantar manual",
   "eventMchEnabled": "Pedagang Diaktifkan",
   "eventMchDisabled": "Pedagang Dinyahaktifkan",
-  "eventTradeNoticeExhausted": "Cubaan Semula Pemberitahuan Asing Dihabiskan"
+  "eventTradeNoticeExhausted": "Cubaan Semula Pemberitahuan Asing Dihabiskan",
+  "eventVirtualDeviceReactivated": "Peranti Maya Diaktifkan Semula"
 }

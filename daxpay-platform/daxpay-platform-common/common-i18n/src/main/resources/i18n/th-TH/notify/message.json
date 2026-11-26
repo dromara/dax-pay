@@ -8,5 +8,6 @@
   "manualType": "ส่งด้วยมือ",
   "eventMchEnabled": "เปิดใช้งานร้านค้าแล้ว",
   "eventMchDisabled": "ปิดใช้งานร้านค้าแล้ว",
-  "eventTradeNoticeExhausted": "การแจ้งเตือนแบบอะซิงโครนัสลองใหม่ครบจำนวนแล้ว"
+  "eventTradeNoticeExhausted": "การแจ้งเตือนแบบอะซิงโครนัสลองใหม่ครบจำนวนแล้ว",
+  "eventVirtualDeviceReactivated": "อุปกรณ์เสมือนถูกเปิดใช้งานอีกครั้ง"
 }

@@ -21,6 +21,7 @@ import cn.daxpay.open.device.virtual.client.result.VirtualDeviceReprintResult;
 import cn.daxpay.open.device.virtual.client.enums.DeviceClientStatusEnum;
 import cn.daxpay.open.device.virtual.dao.VirtualDeviceManager;
 import cn.daxpay.open.device.virtual.entity.DeviceVirtual;
+import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
 import cn.daxpay.open.payment.merchant.dao.appinfo.MchAppInfoManager;
 import cn.daxpay.open.payment.merchant.dao.info.MerchantInfoManager;
 import cn.daxpay.open.payment.merchant.entity.appinfo.MchAppInfo;
@@ -30,6 +31,9 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
+import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
+import cn.daxpay.open.platform.notify.enums.message.NotifyTargetTypeEnum;
+import cn.daxpay.open.platform.notify.param.message.NotifyMessageSendParam;
 import cn.daxpay.open.platform.system.entity.config.platform.infra.PlatformMqttConfig;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformMqttConfigService;
 import cn.hutool.core.date.DateUtil;
@@ -41,6 +45,8 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /// # 虚拟设备自助服务(激活/回执心跳)
 ///
@@ -50,6 +56,7 @@ import java.time.Duration;
 /// 开源版单因子激活(拍板: 砍激活码体系): APP 凭「设备码(SN)」激活(服务器地址由 APP 编译期内置),
 /// 下发凭证六件套; 设备号唯一准入凭据已接受(拍板 12),
 /// 缓解 = 21 亿随机空间 + 激活限流(IP 10/min + SN 20/min) + 可禁用 + 重复激活轮换 secret。
+/// 再次激活(轮换前 secret 非空)时向设备归属商户管理员发送站内信提示(含设备号/时间/来源 IP), 首次激活不提示;
 /// 回执/心跳以 HMAC-SHA256(设备 secret) 验签防伪造, ts 窗口+nonce SETNX 防重放,
 /// 回写回执并返回设备状态供终端校准; 验签通过即刷新 Redis 在线 ZSET(15 分钟窗口)
 /// 并按 30 分钟节流落库 last_online_time。
@@ -83,6 +90,10 @@ public class VirtualDeviceClientService {
     /// 试打取数设备维度限流(次/分钟; 用户手动测试打印, 留足连点与重试余量)
     private static final int PREVIEW_DEVICE_LIMIT = 30;
 
+    /// 再次激活提示文案的时间格式(东八区墙钟)
+    private static final DateTimeFormatter NOTICE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
     private final VirtualDeviceManager virtualDeviceManager;
     private final PlatformMqttConfigService platformMqttConfigService;
     private final PeriodCounterService periodCounterService;
@@ -94,6 +105,7 @@ public class VirtualDeviceClientService {
     private final MerchantInfoManager merchantInfoManager;
     private final MchAppDeviceConfigManager mchAppDeviceConfigManager;
     private final PrintPushService printPushService;
+    private final NotifyMessageFacade notifyMessageFacade;
 
     /// 生成播报密钥(AES-256 密钥, 32 字符)
     ///
@@ -130,10 +142,18 @@ public class VirtualDeviceClientService {
                 || StrUtil.isBlank(mqttConfig.getMqttPassword())) {
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.virtual.mqttNotConfigured");
         }
+        // 再次激活判定: 轮换前 secret 非空说明设备此前已激活(解绑/分拨/收回会清空 secret,
+        // 重新绑定后的首次激活不提示, 避免噪音); 判定必须在轮换之前取值
+        boolean reactivated = StrUtil.isNotBlank(device.getSecret());
         // 轮换 secret(旧密文/旧回执签名即时作废 = 换机语义)
         String secret = generateSecret();
         virtualDeviceManager.rotateSecret(device.getId(), secret);
         log.info("虚拟设备激活: deviceNo={}, ip={}", device.getDeviceNo(), clientIp);
+        if (reactivated) {
+            // 设备号单因子激活无法阻止他人用同一 SN 顶替在线设备: 再次激活时给归属商户一次可见提示
+            // (风险已接受, 不回收凭证、不改激活语义; 首次激活不发送)
+            noticeReactivated(device, clientIp);
+        }
         return new VirtualDeviceActivateResult()
                 .setDeviceNo(device.getDeviceNo())
                 .setSecret(secret)
@@ -143,6 +163,26 @@ public class VirtualDeviceClientService {
                 .setMqttPassword(mqttConfig.getMqttPassword())
                 // 凭据版本随激活下发, 终端持久化后随心跳上报; 凭据轮换时据此自动重新激活
                 .setCredentialVersion(PlatformMqttConfigService.credentialVersion(mqttConfig));
+    }
+
+    /// 再次激活提示(站内信, 含设备号/时间/来源 IP)
+    ///
+    /// 走通知域既有个人消息通道([NotifyMessageFacade] -> notify_message), 收件人取设备档案上的归属商户管理员:
+    /// 免登录入口无可信身份, 商户号只认台账, 不接受请求参数。
+    /// 不设 bizNo: 该事件每次再次激活都要提醒, 若按设备号幂等, 同一台设备后续的重新激活会被永久去重吞掉。
+    /// 通知失败只记日志, 不改激活成功/失败语义(凭证已轮换, 激活结果照常返回)。
+    private void noticeReactivated(DeviceVirtual device, String clientIp) {
+        try {
+            notifyMessageFacade.notify(NotifyMessageSendParam
+                    .of(NotifyEventEnum.virtualDeviceReactivated)
+                    .target(NotifyTargetTypeEnum.mchAdmin, device.getMchNo())
+                    .setBizId(device.getId())
+                    .var("deviceNo", device.getDeviceNo())
+                    .var("time", LocalDateTime.now().format(NOTICE_TIME_FORMATTER))
+                    .var("ip", StrUtil.nullToEmpty(clientIp)));
+        } catch (Exception e) {
+            log.warn("虚拟设备再次激活站内信发送失败: deviceNo={}, ip={}", device.getDeviceNo(), clientIp, e);
+        }
     }
 
     /// 回执/心跳(HMAC 验签 -> nonce 防重放 -> 刷新在线 -> 回写收款回执 -> 返回设备状态供终端校准)

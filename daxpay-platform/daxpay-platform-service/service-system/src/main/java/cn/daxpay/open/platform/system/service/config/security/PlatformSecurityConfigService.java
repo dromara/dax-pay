@@ -49,15 +49,23 @@ public class PlatformSecurityConfigService {
                 defaultPasswordPolicyConfig());
     }
 
-    /// 密码策略默认值: 向后兼容档, 默认不启用强度校验(与配置缺失时的行为一致), 数值字段填充避免消费端拆箱空指针
+    /// 密码策略默认值: 新装默认开启强度校验（8-32 位, 大写字母 + 小写字母 + 数字必需, 特殊字符可选）
+    ///
+    /// 2026-11-26 由「默认关闭」改为「默认开启」: 密码是人账权限的第一道门, 新装实例开箱即应有基本强度要求。
+    /// 默认不要求特殊字符, 保证「大小写 + 数字」的常规密码可正常使用（避免开启后把正常密码全拒）;
+    /// 系统随机生成的初始密码固定 16 位且四类字符齐全, 必定通过本策略（见 `PasswordPolicyService#generateSecurePassword`）。
+    ///
+    /// 存量库不因代码默认值改变而生效——配置早已被 [SystemPlatformConfigService#getOrCreateConfig]
+    /// 按旧默认值落成 `enabled=false`, 需执行升级脚本 `_script/UpgradeSecurityDefaults20261126.sql`
+    /// 或到平台安全配置页手工开启。数值字段填充避免消费端拆箱空指针。
     private PlatformPasswordPolicyConfig defaultPasswordPolicyConfig() {
         return new PlatformPasswordPolicyConfig()
-                .setEnabled(false)
+                .setEnabled(true)
                 .setMinLength(PlatformPasswordPolicyConfig.DEFAULT_MIN_LENGTH)
                 .setMaxLength(PlatformPasswordPolicyConfig.DEFAULT_MAX_LENGTH)
-                .setRequireUppercase(false)
-                .setRequireLowercase(false)
-                .setRequireDigit(false)
+                .setRequireUppercase(true)
+                .setRequireLowercase(true)
+                .setRequireDigit(true)
                 .setRequireSpecialChar(false)
                 .setSpecialChars(PlatformPasswordPolicyConfig.DEFAULT_SPECIAL_CHARS)
                 .setRotationDays(0)
@@ -84,10 +92,19 @@ public class PlatformSecurityConfigService {
                 defaultLoginSecurityConfig());
     }
 
-    /// 登录安全配置默认值: 向后兼容档, 锁定默认不启用(与配置缺失时行为一致), 数值与消费端兜底值对齐
+    /// 登录安全配置默认值: 新装默认开启登录失败锁定（5 次 / 锁定 30 分钟 / 失败计数不自动重置, 登录或验证成功即清零）
+    ///
+    /// 2026-11-26 由「默认关闭」改为「默认开启」: 登录入口是账号爆破的首要目标, 新装实例开箱即应具备锁定能力。
+    /// 数值字段统一取 [PlatformLoginSecurityConfig] 的常量, 与消费端兜底值（未配置时的取值）同源, 不会互相冲突;
+    /// 成功后计数清零, 锁定只作用于「连续认证失败」, 不会把正常用户的历史失败累积成锁定。
+    /// 验证码触发（3 次失败后要求验证码）保持默认开启, 与锁定形成前后两道防线。
+    ///
+    /// 存量库不因代码默认值改变而生效——配置早已被 [SystemPlatformConfigService#getOrCreateConfig]
+    /// 按旧默认值落成 `lockoutEnabled=false`, 需执行升级脚本 `_script/UpgradeSecurityDefaults20261126.sql`
+    /// 或到平台安全配置页手工开启。
     private PlatformLoginSecurityConfig defaultLoginSecurityConfig() {
         return new PlatformLoginSecurityConfig()
-                .setLockoutEnabled(false)
+                .setLockoutEnabled(true)
                 .setMaxFailedAttempts(PlatformLoginSecurityConfig.DEFAULT_MAX_FAILED_ATTEMPTS)
                 .setLockoutDurationMinutes(PlatformLoginSecurityConfig.DEFAULT_LOCKOUT_DURATION_MINUTES)
                 .setFailureResetMinutes(PlatformLoginSecurityConfig.DEFAULT_FAILURE_RESET_MINUTES)

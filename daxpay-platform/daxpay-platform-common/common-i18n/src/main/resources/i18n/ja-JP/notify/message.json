@@ -8,5 +8,6 @@
   "manualType": "手動送信",
   "eventMchEnabled": "マーチャント有効化",
   "eventMchDisabled": "マーチャント無効化",
-  "eventTradeNoticeExhausted": "非同期通知の再試行上限到達"
+  "eventTradeNoticeExhausted": "非同期通知の再試行上限到達",
+  "eventVirtualDeviceReactivated": "仮想デバイスが再アクティベートされました"
 }

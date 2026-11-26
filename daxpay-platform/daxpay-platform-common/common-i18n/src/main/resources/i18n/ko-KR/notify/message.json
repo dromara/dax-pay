@@ -8,5 +8,6 @@
   "manualType": "수동 발신",
   "eventMchEnabled": "가맹점 활성화됨",
   "eventMchDisabled": "가맹점 비활성화됨",
-  "eventTradeNoticeExhausted": "비동기 알림 재시도 소진"
+  "eventTradeNoticeExhausted": "비동기 알림 재시도 소진",
+  "eventVirtualDeviceReactivated": "가상 디바이스가 다시 활성화됨"
 }

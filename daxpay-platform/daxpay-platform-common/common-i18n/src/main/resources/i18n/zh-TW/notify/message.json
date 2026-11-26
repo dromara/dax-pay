@@ -8,5 +8,6 @@
   "manualType": "手工發送",
   "eventMchEnabled": "商戶已啟用",
   "eventMchDisabled": "商戶已停用",
-  "eventTradeNoticeExhausted": "非同步通知重試耗盡"
+  "eventTradeNoticeExhausted": "非同步通知重試耗盡",
+  "eventVirtualDeviceReactivated": "虛擬設備被重新啟用"
 }

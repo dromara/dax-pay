@@ -8,5 +8,6 @@
   "manualType": "Manual send",
   "eventMchEnabled": "Merchant Enabled",
   "eventMchDisabled": "Merchant Disabled",
-  "eventTradeNoticeExhausted": "Async Notice Retries Exhausted"
+  "eventTradeNoticeExhausted": "Async Notice Retries Exhausted",
+  "eventVirtualDeviceReactivated": "Virtual Device Reactivated"
 }

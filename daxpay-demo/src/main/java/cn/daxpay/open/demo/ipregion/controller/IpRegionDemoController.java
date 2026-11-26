@@ -3,15 +3,14 @@ package cn.daxpay.open.demo.ipregion.controller;
 import cn.daxpay.open.demo.ipregion.result.IpRegionDemoResult;
 import cn.daxpay.open.platform.capability.audit.log.service.ip2region.IpRegion;
 import cn.daxpay.open.platform.capability.audit.log.service.ip2region.IpToRegionService;
+import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreAuth;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.servlet.JakartaServletUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,9 +47,9 @@ public class IpRegionDemoController {
     /// 自动获取当前请求者的 IP 并查询归属地
     @Operation(summary = "查询当前请求者 IP 归属地")
     @GetMapping("/current")
-    public Result<IpRegionDemoResult> current(HttpServletRequest request) {
-        // getClientIP 会自动解析 X-Forwarded-For 等代理头
-        String ip = JakartaServletUtil.getClientIP(request);
+    public Result<IpRegionDemoResult> current() {
+        // 统一走 WebServletUtil: 取 X-Forwarded-For 最后一段, 只信任自家反代追加的那一段
+        String ip = WebServletUtil.getClientIp();
         return Res.ok(buildResult(ip));
     }
 
