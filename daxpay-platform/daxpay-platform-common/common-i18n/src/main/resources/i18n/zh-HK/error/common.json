@@ -56,5 +56,6 @@
   "allocDetailResultNotExist": "該分賬明細結果不存在: {0}",
   "allocOrderStatusNotExist": "該分賬訂單狀態不存在: {0}",
   "refundOrderStatusNotExist": "該退款訂單狀態不存在: {0}",
-  "tradeAllocStatusNotExist": "該交易分賬狀態不存在: {0}"
+  "tradeAllocStatusNotExist": "該交易分賬狀態不存在: {0}",
+  "decryptFailed": "敏感資料解密失敗"
 }

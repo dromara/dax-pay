@@ -1,6 +1,9 @@
 package cn.daxpay.open.platform.common.config.encrypt;
 
 import cn.daxpay.open.platform.common.config.properties.EncryptKeyInfo;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.exception.BizErrorException;
+import cn.daxpay.open.platform.core.exception.BizException;
 import cn.hutool.core.collection.CollUtil;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +34,9 @@ public class SecureAesGcmEncryptor {
     private static final int KEY_LENGTH = 32;
     private static final String VERSION_PREFIX = "v";
     private static final String VERSION_SEPARATOR = ":";
+
+    /// 敏感数据解密失败(固定提示的 i18n key, 不含密文原文)
+    public static final String MSG_DECRYPT_FAILED = "error.common.decryptFailed";
 
     /// 当前密钥（用于加密）
     private final EncryptKeyInfo currentKey;
@@ -136,44 +142,37 @@ public class SecureAesGcmEncryptor {
 
     /// 解密（根据版本前缀选择密钥）
     ///
-    /// 容错策略: 遇到非密文格式(如历史明文)或解密失败时, 原样返回输入值而非 null,
+    /// 容错策略: 非密文格式(如历史明文、加密未启用时写入的明文)原样返回,
     /// 保证新增加密字段的上线零风险(历史明文自动透传, 新数据正常加密), 支持渐进式迁移。
-    /// 对已加密字段无影响(其 DB 值均为 v 前缀密文, 走正常解密路径)。
+    ///
+    /// 解密失败(值形如 `v{版本}:...` 但密钥版本缺失或密文损坏)统一抛固定业务异常,
+    /// **不把密文原文返回给上层**, 避免密文被当作业务明文持久化/回显/进日志;
+    /// 日志只记录版本号、长度与异常类型, 不打印密文内容。
     ///
     /// @param ciphertext 密文，格式：v{version}:{encrypted}；或历史明文(原样返回)
-    /// @return 明文；若无法解密则原样返回输入值
+    /// @return 明文
+    /// @throws BizErrorException 形如密文但无法解密(密钥版本缺失/密文损坏)
     public String decrypt(String ciphertext) {
         if (Objects.isNull(ciphertext)) {
             return null;
         }
+        // 非密文格式(历史明文或加密未启用时的明文), 原样透传; 本类 encrypt 的产物必带 v{版本}: 前缀
+        if (!looksLikeCiphertext(ciphertext)) {
+            return ciphertext;
+        }
+
+        int separatorIndex = ciphertext.indexOf(VERSION_SEPARATOR);
+        int version = -1;
         try {
-            // 解析版本前缀
-            if (!ciphertext.startsWith(VERSION_PREFIX)) {
-                // 非密文格式(历史明文或加密未启用时的明文), 原样透传
-                return ciphertext;
-            }
-
-            int separatorIndex = ciphertext.indexOf(VERSION_SEPARATOR);
-            if (separatorIndex == -1) {
-                log.warn("密文格式错误，缺少版本分隔符, 原样返回");
-                return ciphertext;
-            }
-
-            int version;
-            try {
-                version = Integer.parseInt(ciphertext.substring(1, separatorIndex));
-            } catch (NumberFormatException e) {
-                log.warn("密文版本号格式错误, 原样返回");
-                return ciphertext;
-            }
+            version = Integer.parseInt(ciphertext.substring(1, separatorIndex));
 
             String encryptedBase64 = ciphertext.substring(separatorIndex + 1);
 
             // 获取对应版本的密钥
             SecretKey secretKey = secretKeyCache.get(version);
             if (Objects.isNull(secretKey)) {
-                log.warn("找不到版本 v{} 对应的密钥, 原样返回", version);
-                return ciphertext;
+                log.error("敏感数据解密失败: 找不到版本 v{} 对应的密钥, length={}", version, ciphertext.length());
+                throw decryptFailed();
             }
 
             // 解密
@@ -190,10 +189,39 @@ public class SecureAesGcmEncryptor {
 
             byte[] decrypted = cipher.doFinal(encrypted);
             return new String(decrypted, StandardCharsets.UTF_8);
+        } catch (BizException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("解密失败, 原样返回", e);
-            return ciphertext;
+            // 脱敏日志: 只记版本/长度/异常类型, 禁止打印密文或含密文片段的异常原文
+            log.error("敏感数据解密失败: version={}, length={}, error={}",
+                    version, ciphertext.length(), e.getClass().getSimpleName());
+            throw decryptFailed();
         }
+    }
+
+    /// 判断字符串是否为加密器自身产出的密文格式(v{十进制版本号}:{base64})
+    ///
+    /// 仅用于区分历史明文与真正的解密失败: 不符合该格式的值(含恰好以 v 开头的普通明文)
+    /// 一律按历史明文透传, 不当作解密失败处理。
+    private static boolean looksLikeCiphertext(String text) {
+        if (text.length() < 3 || text.charAt(0) != 'v') {
+            return false;
+        }
+        int separatorIndex = text.indexOf(VERSION_SEPARATOR);
+        if (separatorIndex <= 1) {
+            return false;
+        }
+        for (int i = 1; i < separatorIndex; i++) {
+            if (!Character.isDigit(text.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// 构造固定的解密失败业务异常(不携带密文原文)
+    private static BizErrorException decryptFailed() {
+        return new BizErrorException(CommonErrorCode.SYSTEM_ERROR, MSG_DECRYPT_FAILED);
     }
 
     /// 获取当前密钥版本号

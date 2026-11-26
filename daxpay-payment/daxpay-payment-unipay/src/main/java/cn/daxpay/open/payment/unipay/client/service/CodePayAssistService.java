@@ -279,6 +279,8 @@ public class CodePayAssistService {
     }
 
     /// 查询码牌订单状态(忽略租户; 仅 cashier_code 来源)
+    ///
+    /// 匿名调用只回状态(页面轮询用), 金额/标题等业务明细不回。
     public CodePayOrderStatusResult orderStatus(String orderNo) {
         if (StrUtil.isBlank(orderNo)) {
             // 参数校验: 订单号不能为空
@@ -293,9 +295,7 @@ public class CodePayAssistService {
         }
         return new CodePayOrderStatusResult()
                 .setOrderNo(order.getOrderNo())
-                .setStatus(order.getStatus())
-                .setAmount(order.getAmount())
-                .setTitle(order.getTitle());
+                .setStatus(order.getStatus());
     }
 
     /// 请求 runtime 非空时须与 programType 映射的 payForm 一致

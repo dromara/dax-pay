@@ -18,6 +18,11 @@ import java.util.Map;
 ///   不改变点宽, 不破坏 kv 右缘绝对定位口径), 其余不可打印字符替换为 `?`;
 /// - 模板保存阶段拦截(plus 有, 开源版模板为代码常量不走保存链路, 不移植)。
 ///
+/// 另有控制字符防线: C0 段(0x00-0x1F)与 DEL(0x7F)落纸不显形, 但在 ESC/POS 里与指令字节同域,
+/// 商户名/门店名/应用名等变量夹带 `0x1D 0x56`(切纸)、`0x1B 0x70`(弹钱箱)会被固件当指令执行。
+/// 小票换行由独立的 feed 元素(PrintTemplateElement.FeedElement)与每行行尾指令承担,
+/// 文本段内的控制字符(含 `\n`/`\t`)一律剔除, 不作任何保留。
+///
 /// 移植自 plus `daxpay-device-core`(快照 773134af), 无业务改动。
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PrintCharset {
@@ -49,18 +54,26 @@ public final class PrintCharset {
         return String.valueOf((char) codePoint).getBytes(GBK).length == 2;
     }
 
-    /// 编码前兜底: 常见符号折叠为 GBK 等价字符, 其余不可打印字符替换为 [?]
+    /// 是否为控制字符(C0 段 0x00-0x1F 与 DEL 0x7F)
+    ///
+    /// 这类字符与 ESC/POS 指令字节同域(如 0x1D 0x56 切纸、0x1B 0x70 弹钱箱),
+    /// 变量夹带进文本段会被固件当作指令执行, 编码前必须剔除。
+    public static boolean isControl(int codePoint) {
+        return codePoint < 0x20 || codePoint == 0x7F;
+    }
+
+    /// 编码前兜底: 常见符号折叠为 GBK 等价字符, 控制字符直接剔除, 其余不可打印字符替换为 [?]
     ///
     /// 全可打印时原样返回同一个实例(零分配), 热路径无额外开销。
     public static String sanitize(String text) {
         if (text == null || text.isEmpty()) {
             return text;
         }
-        // 先定位首个需要替换的位置: 之前的内容原样拷贝, 之后逐码位改写
+        // 先定位首个需要处理的位置: 之前的内容原样拷贝, 之后逐码位改写/剔除
         int firstChanged = -1;
         for (int i = 0; i < text.length(); ) {
             int codePoint = text.codePointAt(i);
-            if (ALIASES.containsKey(codePoint) || !isPrintable(codePoint)) {
+            if (isControl(codePoint) || ALIASES.containsKey(codePoint) || !isPrintable(codePoint)) {
                 firstChanged = i;
                 break;
             }
@@ -73,7 +86,9 @@ public final class PrintCharset {
         for (int i = firstChanged; i < text.length(); ) {
             int codePoint = text.codePointAt(i);
             Character alias = ALIASES.get(codePoint);
-            if (alias != null) {
+            if (isControl(codePoint)) {
+                // 控制字符不落纸、不占位, 直接剔除(小票换行走独立元素/行尾指令)
+            } else if (alias != null) {
                 sb.append(alias.charValue());
             } else if (isPrintable(codePoint)) {
                 sb.appendCodePoint(codePoint);

@@ -197,7 +197,8 @@ public class DouyinOpenTokenService {
         try (HttpResponse response = request.execute()) {
             respBody = response.body();
         }
-        log.info("抖音开放平台响应: url={}, body={}", url, respBody);
+        // 响应体含 access_token/jsapi_ticket, 不落日志; 仅记录长度用于排查
+        log.info("抖音开放平台响应: url={}, 长度={}", url, respBody == null ? 0 : respBody.length());
         JSONObject obj = JSONUtil.parseObj(respBody);
         JSONObject data = obj.getJSONObject("data");
         if (Objects.isNull(data)) {

@@ -81,6 +81,8 @@ public class PayUniHandleService {
             if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
                 order.setStatus(route.paidCode());
                 order.setPayTime(trade.getPayTime());
+                // 终态不再保留付款码明文(仅支付发起时上送通道)
+                clearAuthCodeOnTerminal(order);
             }
             route.saver().accept(order);
         }
@@ -108,6 +110,8 @@ public class PayUniHandleService {
             // provider 已在 applySyncReceipts 回填, 此处不重复兜底
             order.setStatus(route.paidCode());
             order.setPayTime(trade.getPayTime());
+            // 终态不再保留付款码明文(仅支付发起时上送通道)
+            clearAuthCodeOnTerminal(order);
             route.saver().accept(order);
         }
         this.afterSuccess(trade, Objects.nonNull(syncResult) ? syncResult.getBuyerId() : null);
@@ -270,6 +274,8 @@ public class PayUniHandleService {
         if (StrUtil.isBlank(order.getProvider()) && StrUtil.isNotBlank(trade.getProvider())) {
             order.setProvider(trade.getProvider());
         }
+        // 终态不再保留付款码明文(仅支付发起时上送通道)
+        clearAuthCodeOnTerminal(order);
         route.saver().accept(order);
     }
 
@@ -282,6 +288,8 @@ public class PayUniHandleService {
             order.setStatus(route.failedCode());
             order.setCloseTime(now);
             order.setErrorMsg(msg);
+            // 终态不再保留付款码明文(仅支付发起时上送通道)
+            clearAuthCodeOnTerminal(order);
             route.saver().accept(order);
         }
     }
@@ -298,7 +306,19 @@ public class PayUniHandleService {
             if (Objects.nonNull(errMsg)) {
                 order.setErrorMsg(truncateErrorMsg(errMsg));
             }
+            // 终态不再保留付款码明文(仅支付发起时上送通道)
+            clearAuthCodeOnTerminal(order);
             route.saver().accept(order);
+        }
+    }
+
+    /// 终态清空付款码明文(仅普通支付容器有该字段, 网关容器无付款码)
+    ///
+    /// 付款码为一次性敏感凭证, 仅在支付发起时上送通道; 订单进终态(成功/失败/关闭/超时)后不再保留明文。
+    /// 实体的 authCode 字段为 ALWAYS 更新策略, 置 null 才能落库为空。
+    private static void clearAuthCodeOnTerminal(PayReceiptContainer order) {
+        if (order instanceof NormalPayOrder normalOrder) {
+            normalOrder.setAuthCode(null);
         }
     }
 

@@ -56,5 +56,6 @@
   "allocDetailResultNotExist": "Kết quả chi tiết phân chia không tồn tại: {0}",
   "allocOrderStatusNotExist": "Trạng thái đơn phân chia không tồn tại: {0}",
   "refundOrderStatusNotExist": "Trạng thái đơn hoàn tiền không tồn tại: {0}",
-  "tradeAllocStatusNotExist": "Trạng thái phân chia giao dịch không tồn tại: {0}"
+  "tradeAllocStatusNotExist": "Trạng thái phân chia giao dịch không tồn tại: {0}",
+  "decryptFailed": "Giải mã dữ liệu nhạy cảm thất bại"
 }

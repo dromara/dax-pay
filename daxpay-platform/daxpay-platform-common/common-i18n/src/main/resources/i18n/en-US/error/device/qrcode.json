@@ -17,5 +17,6 @@
   "storeBindMchInconsistent": "Selected QR code boards must belong to the same merchant when binding a store",
   "mchNoMatch": "QR code board does not belong to the current merchant",
   "alreadyAssigned": "QR code board has already been bound or assigned to a merchant",
-  "noneAssigned": "None of the selected QR code boards are bound to a merchant, nothing to unbind"
+  "noneAssigned": "None of the selected QR code boards are bound to a merchant, nothing to unbind",
+  "batchNoTooLong": "Batch No. is too long ({0} chars): the QR code board code consists of batch No. + 3-digit sequence + 8-char random segment, total length cannot exceed 64"
 }

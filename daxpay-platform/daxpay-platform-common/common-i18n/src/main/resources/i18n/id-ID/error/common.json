@@ -56,5 +56,6 @@
   "allocDetailResultNotExist": "Hasil detail pembagian tidak ditemukan: {0}",
   "allocOrderStatusNotExist": "Status pesanan pembagian tidak ditemukan: {0}",
   "refundOrderStatusNotExist": "Status pesanan pengembalian dana tidak ditemukan: {0}",
-  "tradeAllocStatusNotExist": "Status pembagian transaksi tidak ditemukan: {0}"
+  "tradeAllocStatusNotExist": "Status pembagian transaksi tidak ditemukan: {0}",
+  "decryptFailed": "Gagal mendekripsi data sensitif"
 }

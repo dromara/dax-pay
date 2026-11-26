@@ -93,6 +93,21 @@ public class TradeOrderDetailAssembler {
         result.setRelationOrderNo(trade.getRelationOrderNo());
     }
 
+    /// 付款码脱敏: 保留前 6 后 4, 中间以 `*` 填充
+    ///
+    /// 短码(长度 ≤10)整体掩码, 避免"保留前后"后几乎等于原文;
+    /// 付款码为一次性数字串, 详情展示只需人工核对首尾, 不需要完整值。
+    private static String maskAuthCode(String authCode) {
+        if (authCode == null || authCode.isBlank()) {
+            return authCode;
+        }
+        int length = authCode.length();
+        if (length <= 10) {
+            return "*".repeat(length);
+        }
+        return authCode.substring(0, 6) + "*".repeat(length - 10) + authCode.substring(length - 4);
+    }
+
     /// 资金交易详情补充普通支付容器业务字段(产品/通道/买家/过期时间等)
     private void fillFromNormal(PayTradeResult result, NormalPayOrder order) {
         result.setContainerOrderNo(order.getOrderNo());
@@ -105,7 +120,8 @@ public class TradeOrderDetailAssembler {
         result.setChannelAppId(order.getChannelAppId());
         result.setBuyerId(order.getBuyerId());
         result.setOpenid(order.getOpenid());
-        result.setAuthCode(order.getAuthCode());
+        // 付款码详情返回时脱敏(前 6 后 4): 排查核对够用, 不向前端回明文
+        result.setAuthCode(maskAuthCode(order.getAuthCode()));
         result.setTradeProduct(order.getTradeProduct());
         result.setTradeWay(order.getTradeWay());
         result.setBankType(order.getBankType());

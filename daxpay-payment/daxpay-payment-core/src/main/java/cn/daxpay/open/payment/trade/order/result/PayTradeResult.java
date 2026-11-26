@@ -158,8 +158,8 @@ public class PayTradeResult extends BaseResult {
     @Schema(description = "银行卡类型")
     private String bankType;
 
-    /// 付款码(被扫支付)
-    @Schema(description = "付款码")
+    /// 付款码(被扫支付), 详情返回已脱敏(前 6 后 4), 终态订单容器已置空
+    @Schema(description = "付款码(脱敏)")
     private String authCode;
 
     /// 活动类型

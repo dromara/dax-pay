@@ -56,5 +56,6 @@
   "allocDetailResultNotExist": "ไม่พบผลลัพธ์รายการส่วนแบ่ง: {0}",
   "allocOrderStatusNotExist": "ไม่พบสถานะคำสั่งส่วนแบ่ง: {0}",
   "refundOrderStatusNotExist": "ไม่พบสถานะคำสั่งคืนเงิน: {0}",
-  "tradeAllocStatusNotExist": "ไม่พบสถานะส่วนแบ่งธุรกรรม: {0}"
+  "tradeAllocStatusNotExist": "ไม่พบสถานะส่วนแบ่งธุรกรรม: {0}",
+  "decryptFailed": "ถอดรหัสข้อมูลที่ละเอียดอ่อนไม่สำเร็จ"
 }

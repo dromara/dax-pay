@@ -21,8 +21,10 @@ import cn.daxpay.open.payment.trade.util.CurrencyAmountUtil;
 import cn.daxpay.open.platform.common.excel.ExcelUtils;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.code.CommonCode;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -58,6 +60,15 @@ public class DeviceQrCodeAdminService {
     /// 勾选导出的单次主键上限(总量上限另由 ExcelUtils 的 [ExcelUtils#EXPORT_MAX_ROWS] 护栏兜底)
     private static final int EXPORT_SELECTED_MAX = 5000;
 
+    /// 码牌编码总长上限(device_qr_code.code 列宽 varchar(64))
+    private static final int CODE_MAX_LEN = 64;
+
+    /// 编码中的序号段长度(001-999, 便于人工核对同批张数)
+    private static final int CODE_SEQ_LEN = 3;
+
+    /// 编码中的安全随机段长度(至少 8 位, 36^8 组合, 防按批次号+序号枚举)
+    private static final int CODE_RANDOM_LEN = 8;
+
     private final DeviceQrCodeManager deviceQrCodeManager;
     private final DeviceQrCodeSupportService supportService;
     private final MerchantInfoManager merchantInfoManager;
@@ -81,10 +92,16 @@ public class DeviceQrCodeAdminService {
         String status = StrUtil.isBlank(param.getStatus())
                 ? QrCodeStatusEnum.ENABLED.getCode()
                 : QrCodeStatusEnum.findByCode(param.getStatus()).getCode();
-        // 编码: 批次号 + 三位序号(001-999)
+        // 编码: 批次号 + 三位序号(001-999) + 八位安全随机段(防按批次号+序号枚举探测)
+        // 编码总长受 code 列宽(varchar(64))约束: 批次号 + 3 位序号 + 8 位随机段, 超长在落库前给出明确提示
+        if (param.getBatchNo().length() + CODE_SEQ_LEN + CODE_RANDOM_LEN > CODE_MAX_LEN) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.device.qrcode.batchNoTooLong",
+                    param.getBatchNo().length());
+        }
         List<DeviceQrCode> list = IntStream.rangeClosed(1, param.getCount())
                 .mapToObj(i -> new DeviceQrCode()
-                        .setCode(param.getBatchNo() + String.format("%03d", i))
+                        .setCode(param.getBatchNo() + String.format("%03d", i)
+                                + SecureRandoms.alphanumeric(CODE_RANDOM_LEN))
                         .setName(param.getName())
                         .setBatchNo(param.getBatchNo())
                         .setProgramType(programType.getCode())

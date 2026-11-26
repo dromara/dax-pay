@@ -79,7 +79,8 @@ public class DouyinH5AuthService {
         try (HttpResponse response = request.execute()) {
             body = response.body();
         }
-        log.info("抖音 access_token 换取响应: {}", body);
+        // 响应体含 access_token/openid, 不落日志; 仅记录长度用于排查
+        log.info("抖音 access_token 换取响应: 长度={}", body == null ? 0 : body.length());
         JSONObject object = JSONUtil.parseObj(body);
         JSONObject data = object.getJSONObject("data");
         if (Objects.isNull(data)) {

@@ -64,15 +64,19 @@ public class DouyinMaAuthService {
                 .execute()) {
             body = response.body();
         }
-        log.info("抖音小程序 jscode2session 响应: {}", body);
+        // 响应体含 openid/session_key 等敏感凭证: 只记录长度, 禁止整包回显原文
+        log.info("抖音小程序 jscode2session 响应: bodyLength={}", body == null ? 0 : body.length());
 
         JSONObject object = JSONUtil.parseObj(body);
         // v2 接口: err_no 为 0 表示成功
         int errNo = object.getInt("err_no", -1);
+        // 调试信息只保留错误码与错误提示(不含任何凭证)
+        log.info("抖音小程序 jscode2session 结果: err_no={}, err_tips={}", errNo, object.getStr("err_tips"));
         if (errNo != 0) {
             // 抖音: 换取用户标识失败: {0}
+            // 兜底文案固定, 不把响应原文(含 session_key)带进异常消息
             throw new OperationFailException("error.douyin.authFailed",
-                    object.getStr("err_tips", body));
+                    object.getStr("err_tips", "err_tips is null"));
         }
         JSONObject data = object.getJSONObject("data");
         if (Objects.isNull(data)) {

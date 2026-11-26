@@ -17,5 +17,6 @@
   "mchNoMatch": "QR code board does not belong to the current merchant",
   "alreadyAssigned": "QR code board has already been bound or assigned to a merchant",
   "noneAssigned": "None of the selected QR code boards are bound to a merchant, nothing to unbind",
-  "enabledCannotDelete": "คิวอาร์โค้ดกำลังเปิดใช้งาน โปรดปิดใช้งานก่อนลบ"
+  "enabledCannotDelete": "คิวอาร์โค้ดกำลังเปิดใช้งาน โปรดปิดใช้งานก่อนลบ",
+  "batchNoTooLong": "หมายเลขแบทช์ยาวเกินไป ({0} ตัวอักษร): รหัสคิวอาร์โค้ดประกอบด้วยหมายเลขแบทช์ + ลำดับ 3 หลัก + ส่วนสุ่ม 8 หลัก ความยาวรวมต้องไม่เกิน 64"
 }

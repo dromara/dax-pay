@@ -17,5 +17,6 @@
   "mchNoMatch": "QR code board does not belong to the current merchant",
   "alreadyAssigned": "QR code board has already been bound or assigned to a merchant",
   "noneAssigned": "None of the selected QR code boards are bound to a merchant, nothing to unbind",
-  "enabledCannotDelete": "Mã QR đang bật, vui lòng tắt trước khi xóa"
+  "enabledCannotDelete": "Mã QR đang bật, vui lòng tắt trước khi xóa",
+  "batchNoTooLong": "Số lô quá dài ({0} ký tự): mã QR gồm số lô + số thứ tự 3 chữ số + đoạn ngẫu nhiên 8 ký tự, tổng độ dài không được vượt quá 64"
 }

@@ -78,6 +78,23 @@ public class PlatformSecurityConfigService {
         return PlatformSecurityConfigConvert.CONVERT.toPasswordPolicyResult(this.getPasswordPolicyConfig());
     }
 
+    /// 获取密码策略校验配置(匿名端点用)
+    ///
+    /// 只返回前端强度校验提示必需的字段(启用开关/长度区间/四类字符要求/特殊字符集合),
+    /// 轮换周期、过期提醒天数、历史密码次数等策略参数不向匿名调用方暴露。
+    public PlatformPasswordPolicyValidateResult findPasswordPolicyValidateConfig() {
+        PlatformPasswordPolicyConfig config = this.getPasswordPolicyConfig();
+        return new PlatformPasswordPolicyValidateResult()
+                .setEnabled(config.getEnabled())
+                .setMinLength(config.getMinLength())
+                .setMaxLength(config.getMaxLength())
+                .setRequireUppercase(config.getRequireUppercase())
+                .setRequireLowercase(config.getRequireLowercase())
+                .setRequireDigit(config.getRequireDigit())
+                .setRequireSpecialChar(config.getRequireSpecialChar())
+                .setSpecialChars(config.getSpecialChars());
+    }
+
     /// 更新密码策略配置
     public void updatePasswordPolicyConfig(PlatformPasswordPolicyConfigParam param) {
         PlatformPasswordPolicyConfig data = this.getPasswordPolicyConfig();

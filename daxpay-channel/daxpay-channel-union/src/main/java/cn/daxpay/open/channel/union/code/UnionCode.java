@@ -9,6 +9,9 @@ public interface UnionCode {
     /// 银联回调成功应答(银联要求返回 ok)
     String NOTIFY_SUCCESS = "ok";
 
+    /// 银联回调失败应答(非 ok 触发银联重发)
+    String NOTIFY_FAIL = "fail";
+
     /// 统一交易状态-支付成功
     String TRADE_STATUS_SUCCESS = "SUCCESS";
 

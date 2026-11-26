@@ -17,5 +17,6 @@
   "storeBindMchInconsistent": "批量绑定门店时须选择同一商户下的码牌",
   "mchNoMatch": "码牌不属于当前商户",
   "alreadyAssigned": "码牌已被绑定或已分配商户",
-  "noneAssigned": "所选码牌均未绑定商户, 无需解绑"
+  "noneAssigned": "所选码牌均未绑定商户, 无需解绑",
+  "batchNoTooLong": "批次号过长({0}位): 码牌编码由批次号+3位序号+8位随机段组成, 总长不可超过64位"
 }

@@ -36,8 +36,9 @@ public class PlatformSecurityConfigController {
     @IgnoreAuth
     @Operation(summary = "获取密码策略校验配置（供前端校验使用）")
     @GetMapping("/password-policy/validate-config")
-    public Result<PlatformPasswordPolicyConfigResult> getPasswordPolicyValidateConfig() {
-        return Res.ok(platformSecurityConfigService.findPasswordPolicyConfig());
+    public Result<PlatformPasswordPolicyValidateResult> getPasswordPolicyValidateConfig() {
+        // 匿名端点: 只返回前端校验提示必需的字段, 不暴露轮换/过期/历史次数等策略参数
+        return Res.ok(platformSecurityConfigService.findPasswordPolicyValidateConfig());
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

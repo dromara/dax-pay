@@ -56,5 +56,6 @@
   "allocDetailResultNotExist": "Allocation detail result not found: {0}",
   "allocOrderStatusNotExist": "Allocation order status not found: {0}",
   "refundOrderStatusNotExist": "Refund order status not found: {0}",
-  "tradeAllocStatusNotExist": "Trade allocation status not found: {0}"
+  "tradeAllocStatusNotExist": "Trade allocation status not found: {0}",
+  "decryptFailed": "Failed to decrypt sensitive data"
 }

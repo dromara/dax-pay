@@ -60,7 +60,8 @@ public class UnionPayCallbackService {
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("云闪付支付回调验签失败");
             payCallbackRecordService.savePay(channelMchNo, failData);
-            return UnionCode.NOTIFY_SUCCESS;
+            // 验签失败不可应答成功(应答 ok 会让银联停止重发, 未验签报文不得视为已处理)
+            return UnionCode.NOTIFY_FAIL;
         }
 
         // 4. 构建回调数据交由框架处理

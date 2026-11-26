@@ -17,5 +17,6 @@
   "mchNoMatch": "QR code board does not belong to the current merchant",
   "alreadyAssigned": "QR code board has already been bound or assigned to a merchant",
   "noneAssigned": "None of the selected QR code boards are bound to a merchant, nothing to unbind",
-  "enabledCannotDelete": "Kod QR sedang didayakan, sila lumpuhkan dahulu sebelum dipadam"
+  "enabledCannotDelete": "Kod QR sedang didayakan, sila lumpuhkan dahulu sebelum dipadam",
+  "batchNoTooLong": "No. kelompok terlalu panjang ({0} aksara): kod QR terdiri daripada no. kelompok + nombor urutan 3 digit + segmen rawak 8 aksara, jumlah panjang tidak boleh melebihi 64"
 }

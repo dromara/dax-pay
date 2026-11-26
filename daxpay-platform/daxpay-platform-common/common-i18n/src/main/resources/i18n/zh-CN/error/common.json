@@ -56,5 +56,6 @@
   "allocDetailResultNotExist": "该分账明细结果不存在: {0}",
   "allocOrderStatusNotExist": "该分账订单状态不存在: {0}",
   "refundOrderStatusNotExist": "该退款订单状态不存在: {0}",
-  "tradeAllocStatusNotExist": "该交易分账状态不存在: {0}"
+  "tradeAllocStatusNotExist": "该交易分账状态不存在: {0}",
+  "decryptFailed": "敏感数据解密失败"
 }

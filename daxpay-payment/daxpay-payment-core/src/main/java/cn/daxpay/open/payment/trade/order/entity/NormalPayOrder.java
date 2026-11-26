@@ -96,7 +96,9 @@ public class NormalPayOrder extends MchBaseEntity implements AllocatableContaine
     /// 微信 openid（jsapi/app/miniapp）
     private String openid;
 
-    /// 付款码（被扫支付，终态后仍保留供审计）
+    /// 付款码(被扫支付): 仅支付发起时上送通道, 订单进终态(成功/失败/关闭/超时)后由支付统一处理置空, 不再保留明文
+    /// 强更策略: MyBatis-Plus updateById 默认忽略 null 字段, 置空需显式 ALWAYS
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String authCode;
 
     // ===== 时间线（冗余，查询展示用）=====

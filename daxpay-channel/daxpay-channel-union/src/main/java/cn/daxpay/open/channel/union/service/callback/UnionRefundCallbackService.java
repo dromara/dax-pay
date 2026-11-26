@@ -56,7 +56,8 @@ public class UnionRefundCallbackService {
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("云闪付退款回调验签失败");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
-            return UnionCode.NOTIFY_SUCCESS;
+            // 验签失败不可应答成功(应答 ok 会让银联停止重发, 未验签报文不得视为已处理)
+            return UnionCode.NOTIFY_FAIL;
         }
 
         // 4. 构建退款回调数据, 交框架更新退款单状态
