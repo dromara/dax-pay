@@ -46,6 +46,7 @@ public class YeepaySyncService {
         PaySyncResultBo bo = new PaySyncResultBo();
         bo.setOutOrderNo(resp.getTradeNo());
         bo.setRealAmount(resp.getRealAmount());
+        bo.setAmount(resp.getTotalAmount());
         bo.setBuyerId(resp.getBuyerId());
         bo.setFinishTime(resp.getFinishTime());
 

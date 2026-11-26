@@ -80,6 +80,7 @@ public class HelipayPayCallbackService {
         callbackData.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是合利宝系统流水号 rt3_systemSerial
         callbackData.setOutTradeNo(resp.getOutOrderNo());
+        callbackData.setAmount(resp.getAmount());
         callbackData.setFinishTime(resp.getFinishTime());
         // 交易状态映射(rt4_status 标准化: SUCCESS/FAIL)
         if (Objects.equals("SUCCESS", resp.getTradeStatus())) {

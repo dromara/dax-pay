@@ -14,6 +14,7 @@ import cn.daxpay.open.platform.system.enums.UserProtocolVersionStatusEnum;
 import cn.daxpay.open.platform.system.param.protocol.UserProtocolVersionParam;
 import cn.daxpay.open.platform.system.param.protocol.UserProtocolVersionQuery;
 import cn.daxpay.open.platform.system.result.protocol.UserProtocolVersionResult;
+import cn.daxpay.open.platform.system.util.ProtocolContentSanitizer;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class UserProtocolVersionService {
         var version = UserProtocolVersion.init(param);
         version.setContentFormat(this.getContentFormat(param.getContentFormat()));
         version.setStatus(UserProtocolVersionStatusEnum.DRAFT.getCode());
+        this.sanitizeContent(version);
         userProtocolVersionManager.save(version);
     }
 
@@ -54,6 +56,7 @@ public class UserProtocolVersionService {
         }
         UserProtocolVersionConvert.CONVERT.copy(param, version);
         version.setContentFormat(this.getContentFormat(param.getContentFormat()));
+        this.sanitizeContent(version);
         userProtocolVersionManager.updateById(version);
     }
 
@@ -73,6 +76,7 @@ public class UserProtocolVersionService {
     public UserProtocolVersionResult findById(Long id){
         return userProtocolVersionManager.findById(id)
                 .map(UserProtocolVersion::toResult)
+                .map(this::sanitizeResult)
                 // 系统: 协议版本不存在
                 .orElseThrow(() -> new DataNotExistException("error.system.protocol.versionNotExist"));
     }
@@ -111,6 +115,7 @@ public class UserProtocolVersionService {
     public UserProtocolVersionResult findPublished(Long protocolId, String language){
         return userProtocolVersionManager.findPublished(protocolId, language)
                 .map(UserProtocolVersion::toResult)
+                .map(this::sanitizeResult)
                 .orElse(null);
     }
 
@@ -118,6 +123,7 @@ public class UserProtocolVersionService {
     public UserProtocolVersionResult findInheritSource(Long protocolId, String language){
         return userProtocolVersionManager.findLatestForInherit(protocolId, language)
                 .map(UserProtocolVersion::toResult)
+                .map(this::sanitizeResult)
                 .orElse(null);
     }
 
@@ -135,6 +141,7 @@ public class UserProtocolVersionService {
         copy.setContentFormat(source.getContentFormat());
         copy.setStatus(UserProtocolVersionStatusEnum.PUBLISHED.getCode());
         copy.setSummary(source.getSummary());
+        this.sanitizeContent(copy);
         userProtocolVersionManager.save(copy);
     }
 
@@ -148,5 +155,18 @@ public class UserProtocolVersionService {
             return UserProtocolContentFormatEnum.MARKDOWN.getCode();
         }
         return UserProtocolContentFormatEnum.findByCode(contentFormat).getCode();
+    }
+
+    /// 协议内容净化(写入前): Markdown 源与渲染 HTML 均以白名单清洗后落库
+    private void sanitizeContent(UserProtocolVersion version) {
+        version.setContent(ProtocolContentSanitizer.sanitizeMarkdown(version.getContent()));
+        version.setContentHtml(ProtocolContentSanitizer.sanitizeHtml(version.getContentHtml()));
+    }
+
+    /// 协议内容净化(对外读取): 覆盖历史存量数据, 保证匿名协议页等消费端拿到安全内容
+    private UserProtocolVersionResult sanitizeResult(UserProtocolVersionResult result) {
+        result.setContent(ProtocolContentSanitizer.sanitizeMarkdown(result.getContent()));
+        result.setContentHtml(ProtocolContentSanitizer.sanitizeHtml(result.getContentHtml()));
+        return result;
     }
 }

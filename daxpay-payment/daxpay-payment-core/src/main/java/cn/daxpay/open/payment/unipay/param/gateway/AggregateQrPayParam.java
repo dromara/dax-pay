@@ -36,8 +36,4 @@ public class AggregateQrPayParam {
     @Schema(description = "运行形态(h5/mini, 默认 h5)")
     @Size(max = 16, message = "{validation.field.runtime.size}")
     private String runtime;
-
-    @Schema(description = "客户端IP")
-    @Size(max = 64, message = "{validation.field.clientIp.size}")
-    private String clientIp;
 }

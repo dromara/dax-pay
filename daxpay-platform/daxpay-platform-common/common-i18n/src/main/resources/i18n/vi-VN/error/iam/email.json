@@ -9,5 +9,6 @@
   "clientInvalid": "Mã máy khách không hợp lệ",
   "templateNotFound": "Mẫu email không tồn tại: {0}",
   "languageInvalid": "Ngôn ngữ email không hợp lệ: {0}",
-  "unknownVariable": "Có biến không xác định {0} trong văn bản, các biến khả dụng cho kịch bản này: {1}"
+  "unknownVariable": "Có biến không xác định {0} trong văn bản, các biến khả dụng cho kịch bản này: {1}",
+  "accountMismatch": "Tài khoản hoặc thông tin xác minh không khớp, vui lòng kiểm tra và thử lại"
 }

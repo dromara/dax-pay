@@ -89,6 +89,7 @@ public class DougongPayCallbackService {
         callbackData.setTradeNo(resp.getOutTradeNo());
         // 汇付流水号
         callbackData.setOutTradeNo(resp.getTradeNo());
+        callbackData.setAmount(resp.getAmount());
         if ("S".equals(resp.getTradeStatus())) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         } else {

@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -138,6 +139,20 @@ public class MockCallbackService {
             payCallbackRecordService.savePay(channelMchNo, failData);
             return NOTIFY_FAIL;
         }
+        // 通道归属校验: mock 回调只能影响 mock 通道的订单, 且订单通道商户号必须与回调路径一致。
+        // mock 子应用密钥为仓库内置、可公开推演, 不校验归属时可伪造回调把任意通道的在途订单置为已支付
+        if (!Objects.equals(trade.getChannel(), ChannelEnum.MOCK.getCode())
+                || !Objects.equals(trade.getChannelMchNo(), channelMchNo)) {
+            log.error("mock 支付回调: 订单通道归属不符, tradeNo={}, channel={}, channelMchNo={}, pathChannelMchNo={}",
+                    outBizNo, trade.getChannel(), trade.getChannelMchNo(), channelMchNo);
+            CallbackData failData = new CallbackData();
+            failData.setCallbackData(envelope);
+            failData.setTradeNo(outBizNo);
+            failData.setCallbackStatus(CallbackStatusEnum.FAIL);
+            failData.setCallbackErrorMsg("mock 支付回调: 订单通道归属不符");
+            payCallbackRecordService.savePay(channelMchNo, failData);
+            return NOTIFY_FAIL;
+        }
         // 转发 one 验签解析(凭证按回调 URL 的 channelMchNo 反查 product 装配——
         // 回调 URL 的 channelMchNo 即下单订单的通道商户号, 与订单 product 同源)
         MockCallbackParseResp resp = parse(channelMchNo, body, sign, timestamp, nonce, false);
@@ -156,6 +171,7 @@ public class MockCallbackService {
         callbackData.setCallbackData(envelope);
         callbackData.setTradeNo(resp.getOutTradeNo());
         callbackData.setOutTradeNo(resp.getTradeNo());
+        callbackData.setAmount(resp.getAmount());
         if (Objects.equals(resp.getStatus(), "SUCCESS")) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         } else {
@@ -184,6 +200,19 @@ public class MockCallbackService {
             failData.setRefundNo(outBizNo);
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
             failData.setCallbackErrorMsg("mock 退款回调: 退款单不存在");
+            payCallbackRecordService.saveRefund(channelMchNo, failData);
+            return NOTIFY_FAIL;
+        }
+        // 通道归属校验: mock 回调只能影响 mock 通道的退款单, 且通道商户号必须与回调路径一致
+        if (!Objects.equals(refundOrder.getChannel(), ChannelEnum.MOCK.getCode())
+                || !Objects.equals(refundOrder.getChannelMchNo(), channelMchNo)) {
+            log.error("mock 退款回调: 退款单通道归属不符, outRefundNo={}, channel={}, channelMchNo={}, pathChannelMchNo={}",
+                    outBizNo, refundOrder.getChannel(), refundOrder.getChannelMchNo(), channelMchNo);
+            RefundCallbackData failData = new RefundCallbackData();
+            failData.setCallbackData(envelope);
+            failData.setRefundNo(outBizNo);
+            failData.setCallbackStatus(CallbackStatusEnum.FAIL);
+            failData.setCallbackErrorMsg("mock 退款回调: 退款单通道归属不符");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
             return NOTIFY_FAIL;
         }

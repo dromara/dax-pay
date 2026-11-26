@@ -54,6 +54,7 @@ public class UmsSyncService {
         bo.setOutOrderNo(resp.getTargetOrderId());
         // 金额
         bo.setRealAmount(resp.getTotalAmount());
+        bo.setAmount(resp.getTotalAmount());
         // 买家标识
         bo.setBuyerId(resp.getBuyerId());
         // 支付成功时间(银联商务返回东八区本地时间, 由 UmsDateUtil 解析为带偏移的 OffsetDateTime)

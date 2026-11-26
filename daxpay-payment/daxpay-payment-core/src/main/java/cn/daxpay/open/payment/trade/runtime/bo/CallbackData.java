@@ -33,6 +33,12 @@ public class CallbackData {
     /// 交易错误信息
     private String tradeErrorMsg;
 
+    /// 回调金额(最小货币单位)
+    ///
+    /// 通道回调报文解析出的订单金额, 由主应用与订单金额比对(不等时不确认成功, 转异常订单人工核实);
+    /// 通道报文未携带金额时保持 null, 不做比对
+    private Long amount;
+
     /// 完成时间(UTC)
     private OffsetDateTime finishTime;
 

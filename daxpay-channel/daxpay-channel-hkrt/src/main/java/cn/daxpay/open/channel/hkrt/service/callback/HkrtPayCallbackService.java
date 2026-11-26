@@ -122,6 +122,7 @@ public class HkrtPayCallbackService {
         callbackData.setTradeNo(resp.getOutTradeNo());
         // trade_no = 海科融通交易号
         callbackData.setOutTradeNo(resp.getTradeNo());
+        callbackData.setAmount(resp.getAmount());
         // 抽象态 → 框架状态码
         if (Objects.equals(resp.getTradeStatus(), "SUCCESS")) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());

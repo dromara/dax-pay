@@ -82,6 +82,7 @@ public class LlianpayPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是连连平台流水号 platform_txno
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(SUCCESS 成功 / FAILURE,CANCEL 失败)

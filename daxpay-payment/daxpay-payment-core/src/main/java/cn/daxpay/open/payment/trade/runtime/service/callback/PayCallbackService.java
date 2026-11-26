@@ -116,6 +116,11 @@ public class PayCallbackService {
     /// 支付成功: 仅 PROCESSING/INIT 可转入 SUCCESS; 已 SUCCESS 幂等忽略;
     /// FAIL/CLOSE/CANCEL 终态不自动翻转(2026-08-29 决策), 落异常订单人工处置
     private void success(PayTrade trade, CallbackData callbackData) {
+        // 金额一致性: 回调金额与订单金额不等时不确认成功(防伪造/错额回调把订单置为已支付)
+        if (this.amountMismatched(trade, callbackData.getAmount())) {
+            this.handleAmountMismatch(trade, callbackData);
+            return;
+        }
         String status = trade.getStatus();
         if (Objects.equals(status, PayFundStatusEnum.SUCCESS.getCode())) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
@@ -150,5 +155,27 @@ public class PayCallbackService {
             return;
         }
         payUniHandleService.payFail(trade, callbackData.getTradeErrorMsg());
+    }
+
+    /// 回调金额是否与订单金额不一致(回调未携带金额时不判定, 保持既有通道行为)
+    private boolean amountMismatched(PayTrade trade, Long callbackAmount) {
+        return Objects.nonNull(callbackAmount)
+                && Objects.nonNull(trade.getAmount())
+                && !Objects.equals(callbackAmount, trade.getAmount());
+    }
+
+    /// 回调金额不一致: 不置成功; 支付中订单转失败并落异常订单人工核实
+    private void handleAmountMismatch(PayTrade trade, CallbackData callbackData) {
+        String msg = "通道回调金额与订单金额不一致(订单=" + trade.getAmount()
+                + ", 回调=" + callbackData.getAmount() + ")，请人工核实";
+        log.error("支付回调金额不一致: tradeNo={}, orderAmount={}, callbackAmount={}",
+                trade.getTradeNo(), trade.getAmount(), callbackData.getAmount());
+        callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(msg);
+        // 支付中订单: 转失败并落异常订单(FAIL_PAID), 由运营核实通道后人工确认或忽略;
+        // INIT 订单无支付动作, 不翻转, 仅记录回调异常
+        if (Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {
+            payUniHandleService.payFail(trade, msg);
+            abnormalOrderService.recordFromCallback(trade, callbackData);
+        }
     }
 }

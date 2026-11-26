@@ -90,6 +90,7 @@ public class HmpayPayCallbackService {
         callbackData.setTradeNo(resp.getOutTradeNo());
         // 杉德流水号
         callbackData.setOutTradeNo(resp.getTradeNo());
+        callbackData.setAmount(resp.getAmount());
         // 杉德仅推送成功通知
         callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         callbackData.setFinishTime(resp.getFinishTime());

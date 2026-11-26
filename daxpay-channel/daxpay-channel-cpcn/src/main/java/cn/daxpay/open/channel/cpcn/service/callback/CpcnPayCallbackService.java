@@ -83,6 +83,7 @@ public class CpcnPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是中金订单号 OrderNo
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(Status: 30 成功 / 40 失败 / 其他处理中)

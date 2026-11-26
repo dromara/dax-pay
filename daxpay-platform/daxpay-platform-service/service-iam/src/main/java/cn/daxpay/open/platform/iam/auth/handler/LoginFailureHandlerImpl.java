@@ -10,7 +10,6 @@ import cn.daxpay.open.platform.capability.audit.log.util.UserAgentDisplayUtil;
 import cn.daxpay.open.platform.capability.auth.exception.LoginFailureException;
 import cn.daxpay.open.platform.capability.auth.handler.LoginFailureHandler;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
-import cn.hutool.extra.servlet.JakartaServletUtil;
 import cn.hutool.http.useragent.UserAgentUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -41,7 +40,7 @@ public class LoginFailureHandlerImpl implements LoginFailureHandler {
         // ip信息
         String ip = "未知";
         String location = "未知";
-        Optional<String> ipOpt = Optional.ofNullable(WebServletUtil.getRequest()).map(JakartaServletUtil::getClientIP);
+        Optional<String> ipOpt = Optional.ofNullable(WebServletUtil.getClientIp());
         if (ipOpt.isPresent()){
             ip = ipOpt.get();
             location = ipToRegionService.getRegionStrByIp(ip);

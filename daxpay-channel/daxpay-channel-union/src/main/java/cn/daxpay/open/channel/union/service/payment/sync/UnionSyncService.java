@@ -53,6 +53,7 @@ public class UnionSyncService {
         // 银联 queryId 作为通道订单号(退款时作为 origQryId, 由框架存入 trade.outOrderNo)
         bo.setOutOrderNo(resp.getQueryId());
         bo.setRealAmount(resp.getTotalAmount());
+        bo.setAmount(resp.getTotalAmount());
         bo.setBuyerId(resp.getBuyerId());
         bo.setFinishTime(UnionDateUtil.parseCst(resp.getPayTime()));
 

@@ -9,5 +9,6 @@
   "clientInvalid": "終端編碼不合法",
   "templateNotFound": "郵件模板不存在: {0}",
   "languageInvalid": "郵件語言不合法: {0}",
-  "unknownVariable": "文案存在未知變數 {0}, 該場景可用變數: {1}"
+  "unknownVariable": "文案存在未知變數 {0}, 該場景可用變數: {1}",
+  "accountMismatch": "帳號或驗證資訊不相符，請核對後重試"
 }

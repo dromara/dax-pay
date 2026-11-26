@@ -248,7 +248,22 @@ public class PaySyncService {
     }
 
     /// 将交易置为成功并回写支付时间, 通道回执交由 payUniHandleService 统一处理
+    ///
+    /// 金额一致性: 通道同步金额与订单金额不等时不确认成功, 转失败并落异常订单人工核实
     private void success(PayTrade trade, PaySyncResultBo syncResult) {
+        Long syncAmount = syncResult.getAmount();
+        if (Objects.nonNull(syncAmount) && Objects.nonNull(trade.getAmount())
+                && !Objects.equals(syncAmount, trade.getAmount())) {
+            String msg = "通道同步金额与订单金额不一致(订单=" + trade.getAmount()
+                    + ", 通道=" + syncAmount + ")，请人工核实";
+            log.error("支付同步金额不一致: tradeNo={}, orderAmount={}, syncAmount={}",
+                    trade.getTradeNo(), trade.getAmount(), syncAmount);
+            syncResult.setSyncSuccess(false).setSyncErrorMsg(msg);
+            // 走到本方法时资金态必为 PROCESSING(终态+成功在 checkAndAdjust 已转异常), 可安全转失败
+            payUniHandleService.payFail(trade, msg);
+            abnormalOrderService.recordFromSync(trade, syncResult);
+            return;
+        }
         trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
         trade.setPayTime(syncResult.getFinishTime());
         trade.setCloseTime(null);

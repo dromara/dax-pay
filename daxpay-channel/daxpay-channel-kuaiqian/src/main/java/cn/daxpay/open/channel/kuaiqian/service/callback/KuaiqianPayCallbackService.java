@@ -81,6 +81,7 @@ public class KuaiqianPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是快钱订单控制号 idOrderCtrl
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(S 成功 / F,R 失败)

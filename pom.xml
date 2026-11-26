@@ -59,6 +59,8 @@
         <ip2region.version>3.3.7</ip2region.version>
         <wxjava.version>4.8.6.B</wxjava.version>
         <commonmark.version>0.32.0</commonmark.version>
+        <!-- jsoup(用户协议内容 HTML 白名单净化, 见 ProtocolContentSanitizer) -->
+        <jsoup.version>1.24.1</jsoup.version>
         <fesod.version>2.1.0-incubating</fesod.version>
         <!-- Artemis 客户端与运维面板 broker 镜像(2.57.0)对齐（Spring Boot 4.1.1 默认 2.53.0） -->
         <artemis.version>2.57.0</artemis.version>

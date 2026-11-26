@@ -87,6 +87,7 @@ public class XingyiPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.tradeNo 是星驿付订单号(ORDER_NO)
         data.setOutTradeNo(resp.getTradeNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 买家标识

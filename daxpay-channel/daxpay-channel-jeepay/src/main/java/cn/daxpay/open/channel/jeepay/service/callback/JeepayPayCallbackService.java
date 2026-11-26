@@ -81,6 +81,7 @@ public class JeepayPayCallbackService {
         CallbackData callbackData = new CallbackData();
         callbackData.setTradeNo(resp.getOutTradeNo());
         callbackData.setOutTradeNo(resp.getTradeNo());
+        callbackData.setAmount(resp.getAmount());
         if (Objects.equals(resp.getTradeStatus(), "SUCCESS")) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         } else {

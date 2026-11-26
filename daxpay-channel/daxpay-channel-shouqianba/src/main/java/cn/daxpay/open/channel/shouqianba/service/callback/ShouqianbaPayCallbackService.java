@@ -84,6 +84,7 @@ public class ShouqianbaPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是收钱吧流水号 sn
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         data.setBuyerId(resp.getBuyerId());

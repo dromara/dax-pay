@@ -89,6 +89,7 @@ public class DuolabaoPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是哆啦宝订单号(orderNum)
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 买家标识

@@ -51,8 +51,4 @@ public class CodePayParam {
     @Schema(description = "设备(mobile/pc)")
     @Size(max = 16, message = "{validation.field.device.size}")
     private String device;
-
-    @Schema(description = "客户端IP")
-    @Size(max = 64, message = "{validation.field.clientIp.size}")
-    private String clientIp;
 }

@@ -9,5 +9,6 @@
   "clientInvalid": "Kode klien tidak valid",
   "templateNotFound": "Templat email tidak ditemukan: {0}",
   "languageInvalid": "Bahasa email tidak sah: {0}",
-  "unknownVariable": "Variabel tidak dikenal {0} dalam teks, variabel yang tersedia untuk skenario ini: {1}"
+  "unknownVariable": "Variabel tidak dikenal {0} dalam teks, variabel yang tersedia untuk skenario ini: {1}",
+  "accountMismatch": "Akun atau informasi verifikasi tidak cocok, silakan periksa dan coba lagi"
 }

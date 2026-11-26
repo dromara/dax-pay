@@ -10,7 +10,6 @@ import cn.daxpay.open.platform.capability.audit.log.service.log.LoginLogService;
 import cn.daxpay.open.platform.capability.audit.log.util.UserAgentDisplayUtil;
 import cn.daxpay.open.platform.capability.auth.entity.AuthInfoResult;
 import cn.daxpay.open.platform.capability.auth.handler.LoginSuccessHandler;
-import cn.hutool.extra.servlet.JakartaServletUtil;
 import cn.hutool.http.useragent.UserAgentUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,7 +46,7 @@ public class LoginSuccessHandlerImpl implements LoginSuccessHandler {
         var ip = "未知";
         var location = "未知";
         String clientIp = null;
-        Optional<String> ipOpt = Optional.ofNullable(WebServletUtil.getRequest()).map(JakartaServletUtil::getClientIP);
+        Optional<String> ipOpt = Optional.ofNullable(WebServletUtil.getClientIp());
         if (ipOpt.isPresent()){
             clientIp = ipOpt.get();
             ip = clientIp;

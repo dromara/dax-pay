@@ -224,6 +224,12 @@ public class NormalPayAssistService {
             return;
         }
         this.checkOrder(normalOrder, trade);
+        // 幂等重入金额校验: 同号重入必须与首次下单金额一致, 防止小额请求复用原单的已拉起支付参数
+        Long requestAmount = Objects.nonNull(context.getPayParam()) ? context.getPayParam().getAmount() : null;
+        if (Objects.nonNull(requestAmount) && Objects.nonNull(normalOrder.getAmount())
+                && !Objects.equals(requestAmount, normalOrder.getAmount())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderAmountMismatch");
+        }
         context.setTrade(trade);
         context.setNormalOrder(normalOrder);
     }

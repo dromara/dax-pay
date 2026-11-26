@@ -9,5 +9,6 @@
   "clientInvalid": "Kod klien tidak sah",
   "templateNotFound": "Templat e-mel tidak dijumpai: {0}",
   "languageInvalid": "Bahasa e-mel tidak sah: {0}",
-  "unknownVariable": "Pembolehubah tidak dikenali {0} dalam teks, pembolehubah yang tersedia untuk senario ini: {1}"
+  "unknownVariable": "Pembolehubah tidak dikenali {0} dalam teks, pembolehubah yang tersedia untuk senario ini: {1}",
+  "accountMismatch": "Akaun atau maklumat pengesahan tidak sepadan, sila semak dan cuba lagi"
 }

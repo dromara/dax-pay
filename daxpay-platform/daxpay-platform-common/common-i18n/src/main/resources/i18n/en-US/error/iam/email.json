@@ -9,5 +9,6 @@
   "clientInvalid": "Invalid client code",
   "templateNotFound": "Email template not found: {0}",
   "languageInvalid": "Invalid email language: {0}",
-  "unknownVariable": "Unknown variable {0} in text, available variables for this scenario: {1}"
+  "unknownVariable": "Unknown variable {0} in text, available variables for this scenario: {1}",
+  "accountMismatch": "Account or verification information does not match, please check and try again"
 }

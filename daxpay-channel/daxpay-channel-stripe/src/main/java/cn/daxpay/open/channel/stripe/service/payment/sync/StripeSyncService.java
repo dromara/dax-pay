@@ -61,6 +61,7 @@ public class StripeSyncService {
             bo.setFinishTime(OffsetDateTime.parse(resp.getPayTime()));
         }
         bo.setRealAmount(resp.getAmount());
+        bo.setAmount(resp.getAmount());
 
         String tradeStatus = resp.getTradeStatus();
         if (StrUtil.isBlank(tradeStatus)) {

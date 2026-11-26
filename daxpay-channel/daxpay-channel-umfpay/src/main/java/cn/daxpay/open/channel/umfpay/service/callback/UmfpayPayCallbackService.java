@@ -83,6 +83,7 @@ public class UmfpayPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outTransNo 是联动优势交易号 trade_no(通道外部单号)
         data.setOutTradeNo(resp.getOutTransNo());
+        data.setAmount(resp.getAmount());
         // 交易状态映射(TRADE_SUCCESS 成功, 其余传原始值)
         data.setTradeStatus(this.mapStatus(resp.getTradeStatus()));
         return data;

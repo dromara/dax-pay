@@ -9,5 +9,6 @@
   "clientInvalid": "终端编码不合法",
   "templateNotFound": "邮件模板不存在: {0}",
   "languageInvalid": "邮件语言不合法: {0}",
-  "unknownVariable": "文案存在未知变量 {0}, 该场景可用变量: {1}"
+  "unknownVariable": "文案存在未知变量 {0}, 该场景可用变量: {1}",
+  "accountMismatch": "账号或验证信息不匹配，请核对后重试"
 }

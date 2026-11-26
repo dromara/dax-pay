@@ -84,6 +84,7 @@ public class EpaylinksPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outOrderNo 是易票联平台交易号 transactionNo(退款时需上送)
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(00 成功 / 01 失败)

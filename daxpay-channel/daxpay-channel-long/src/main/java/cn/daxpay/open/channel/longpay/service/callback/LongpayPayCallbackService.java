@@ -81,6 +81,7 @@ public class LongpayPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.outTransNo 是建行流水号 INSTALLNUM
         data.setOutTradeNo(resp.getOutTransNo());
+        data.setAmount(resp.getAmount());
         // 入账完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(Y 成功 / N 失败)

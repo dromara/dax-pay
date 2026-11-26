@@ -74,6 +74,9 @@ springdoc:
 # 基础脚手架配置
 daxpay:
   platform:
+    # 部署模式: dev 显式写 DEV, 供 mock 模拟通道等开发态模块按条件装配(未显式配置时不装配)
+    deployment:
+      mode: ${DEPLOY_MODE:DEV}
     common:
       # 错误信息配置
       exception:

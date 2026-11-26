@@ -181,7 +181,7 @@ public class CodePayAssistService {
         payParam.setChannelMchNo(resolved.channelMchNo());
         payParam.setCapability(resolved.capability());
         payParam.setOpenId(param.getOpenId());
-        payParam.setClientIp(StrUtil.blankToDefault(param.getClientIp(), WebServletUtil.getClientIp()));
+        payParam.setClientIp(WebServletUtil.getClientIp());
         payParam.setSource(TradeSourceEnum.CASHIER_CODE.getCode());
         // 码牌编码: 内部字段, 落普通订单容器供来源审计/详情展示
         payParam.setQrCode(entity.getCode());

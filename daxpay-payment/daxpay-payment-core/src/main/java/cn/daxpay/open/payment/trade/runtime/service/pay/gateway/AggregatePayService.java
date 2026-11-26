@@ -107,7 +107,8 @@ public class AggregatePayService {
                     "pay.error.gateway.openIdRequired");
         }
 
-        String clientIp = StrUtil.blankToDefault(param.getClientIp(), WebServletUtil.getClientIp());
+        // 客户端 IP 只取服务端识别的来源, 不再接受请求入参(匿名侧可伪造, 会绕过 IP 类风控)
+        String clientIp = WebServletUtil.getClientIp();
         // product 传 null: AUTO/METHOD 由路由解析, DIRECT 由 channelMchNo 派生
         return gatewayPayHandleService.handle(order, null, resolved.method(),
                 resolved.channelMchNo(), resolved.capability(),

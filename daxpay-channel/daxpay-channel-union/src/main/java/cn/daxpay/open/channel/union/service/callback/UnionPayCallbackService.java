@@ -100,6 +100,7 @@ public class UnionPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // 银联 queryId 作为通道订单号存入(退款时作为 origQryId)
         data.setOutTradeNo(resp.getQueryId());
+        data.setAmount(resp.getAmount());
         data.setFinishTime(UnionDateUtil.parseCst(resp.getFinishTime()));
         data.setTradeStatus(this.mapStatus(resp.getTradeStatus()));
         return data;

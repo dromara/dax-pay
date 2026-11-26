@@ -93,6 +93,7 @@ public class LeshuaPayCallbackService {
         callbackData.setTradeNo(resp.getOutTradeNo());
         // 乐刷订单号
         callbackData.setOutTradeNo(resp.getLeshuaOrderId());
+        callbackData.setAmount(resp.getAmount());
         if (Objects.equals(resp.getTradeStatus(), LeshuaCode.PAY_STATUS_SUCCESS)) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         } else {

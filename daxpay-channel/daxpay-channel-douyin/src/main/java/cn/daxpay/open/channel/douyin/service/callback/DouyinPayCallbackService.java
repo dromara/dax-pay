@@ -127,6 +127,7 @@ public class DouyinPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.transactionId 是抖音交易号
         data.setOutTradeNo(resp.getTransactionId());
+        data.setAmount(resp.getAmount());
         // 支付成功时间
         if (Objects.nonNull(resp.getSuccessTime()) && !resp.getSuccessTime().isBlank()) {
             data.setFinishTime(OffsetDateTime.parse(resp.getSuccessTime()));

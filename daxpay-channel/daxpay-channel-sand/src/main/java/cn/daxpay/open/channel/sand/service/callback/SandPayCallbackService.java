@@ -83,6 +83,7 @@ public class SandPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.tradeNo 是杉德订单流水号 sandSerialNo
         data.setOutTradeNo(resp.getTradeNo());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(success 成功 / fail 失败)

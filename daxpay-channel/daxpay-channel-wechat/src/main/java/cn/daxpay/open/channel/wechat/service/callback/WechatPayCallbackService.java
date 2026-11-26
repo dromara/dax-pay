@@ -126,6 +126,7 @@ public class WechatPayCallbackService {
         CallbackData data = new CallbackData();
         data.setTradeNo(resp.getOutTradeNo());
         data.setOutTradeNo(resp.getTransactionId());
+        data.setAmount(resp.getAmount());
         if (StrUtil.isNotBlank(resp.getSuccessTime())) {
             data.setFinishTime(OffsetDateTime.parse(resp.getSuccessTime()));
         }

@@ -18,6 +18,7 @@ import cn.daxpay.open.platform.system.param.protocol.UserProtocolParam;
 import cn.daxpay.open.platform.system.param.protocol.UserProtocolQuery;
 import cn.daxpay.open.platform.system.result.protocol.UserProtocolContentResult;
 import cn.daxpay.open.platform.system.result.protocol.UserProtocolResult;
+import cn.daxpay.open.platform.system.util.ProtocolContentSanitizer;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -111,8 +112,8 @@ public class UserProtocolService {
             result.setVersionNo(version.getVersionNo());
             result.setVersionLabel(version.getVersionLabel());
             result.setTitle(version.getTitle());
-            result.setContent(version.getContent());
-            result.setContentHtml(version.getContentHtml());
+            result.setContent(ProtocolContentSanitizer.sanitizeMarkdown(version.getContent()));
+            result.setContentHtml(ProtocolContentSanitizer.sanitizeHtml(version.getContentHtml()));
             result.setContentFormat(version.getContentFormat());
             result.setEffectiveTime(version.getEffectiveTime());
         }

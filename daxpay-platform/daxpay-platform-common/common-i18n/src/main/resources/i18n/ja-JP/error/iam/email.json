@@ -9,5 +9,6 @@
   "clientInvalid": "端末コードが無効です",
   "templateNotFound": "メールテンプレートが存在しません: {0}",
   "languageInvalid": "メール言語が不正です: {0}",
-  "unknownVariable": "テキストに不明な変数 {0} があります。このシナリオで使用可能な変数: {1}"
+  "unknownVariable": "テキストに不明な変数 {0} があります。このシナリオで使用可能な変数: {1}",
+  "accountMismatch": "アカウントまたは確認情報が一致しません。確認してもう一度お試しください"
 }

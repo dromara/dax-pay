@@ -47,6 +47,7 @@ public class SandSyncService {
         PaySyncResultBo bo = new PaySyncResultBo();
         bo.setOutOrderNo(resp.getTradeNo());
         bo.setRealAmount(resp.getAmount());
+        bo.setAmount(resp.getAmount());
         bo.setBuyerId(resp.getBuyerId());
         bo.setFinishTime(resp.getFinishTime());
 

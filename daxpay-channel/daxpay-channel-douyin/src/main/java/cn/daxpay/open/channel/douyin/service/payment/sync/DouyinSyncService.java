@@ -63,6 +63,7 @@ public class DouyinSyncService {
         }
         // 订单金额
         bo.setRealAmount(resp.getTotalAmount());
+        bo.setAmount(resp.getTotalAmount());
         // 买家标识
         bo.setBuyerId(resp.getOpenid());
 

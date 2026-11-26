@@ -18,6 +18,7 @@ import cn.daxpay.open.platform.iam.result.auth.ForgetSendCodeResult;
 import cn.daxpay.open.platform.iam.service.session.OnlineUserService;
 import cn.daxpay.open.platform.system.entity.config.platform.security.PlatformPasswordPolicyConfig;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,7 @@ import java.util.Objects;
 ///
 /// 登录页自助找回: 账户+邮箱+图形验证码发送验证码 → 验证码+新密码重置;
 /// 账户与邮箱须匹配(邮箱为该账户绑定且已验证的邮箱), 单独邮箱不可发起找回;
-/// 发码环节对账号不存在/邮箱未绑定直接明确报错(操作直观性优先, 不做防账号枚举哑响应);
+/// 图形验证码先于账号校验, 账号不存在与邮箱不匹配统一文案, 不向未验证方泄露账号与绑定关系;
 /// 重置成功后踢掉该用户全部会话(无保留会话)并通知绑定邮箱
 @Service
 @RequiredArgsConstructor
@@ -73,22 +74,21 @@ public class PasswordForgetService {
         return new ForgetChannelsResult().setEmailEnabled(emailEnabled);
     }
 
-    /// 发送找回密码验证码, 返回流程ID(账号不存在/邮箱未绑定均明确报错)
+    /// 发送找回密码验证码, 返回流程ID
     public ForgetSendCodeResult sendCode(ForgetSendCodeParam param) {
         String clientCode = ClientEnum.findByCode(param.getClientId())
                 .orElseThrow(() -> new BizInfoException("error.iam.email.clientInvalid"))
                 .getCode();
-        // 账号与邮箱校验置于图形验证码之前: 输错邮箱修正后可直接重发, 不连带烧掉图形验证码
-        // 按账户查询(仅邮箱不可定位用户), 账号不存在时明确报错便于用户核对输入
-        UserInfo user = userInfoManager.findByClientCodeAndAccount(clientCode, param.getAccount())
-                .orElseThrow(() -> new BizInfoException("error.iam.user.notExist"));
-        // 邮箱须为该账户绑定的邮箱, 否则明确报错(邮箱落库即已验证, 无需再校验验证状态)
-        if (!param.getEmail().equalsIgnoreCase(user.getEmail())) {
-            // 邮箱: 该账号未绑定此邮箱
-            throw new BizInfoException("error.iam.email.notMatchAccount");
-        }
-        // 图形验证码校验(防脚本批量发码), 请求防重放由 @NonceVerification 切面处理
+        // 图形验证码先于账号校验: 未通过验证码不得获知账号是否存在或绑定关系, 同时防脚本批量发码;
+        // 请求防重放由 @NonceVerification 切面处理
         captchaService.validateCaptchaOrThrow(param.getCaptchaKey(), param.getCaptchaCode(), true);
+        // 账号与邮箱任一不匹配统一文案(不区分账号不存在/未绑定/不匹配)
+        UserInfo user = userInfoManager.findByClientCodeAndAccount(clientCode, param.getAccount())
+                .orElseThrow(() -> new BizInfoException("error.iam.email.accountMismatch"));
+        // 邮箱须为该账户绑定的邮箱, 未绑定与不匹配统一文案
+        if (StrUtil.isBlank(user.getEmail()) || !param.getEmail().equalsIgnoreCase(user.getEmail())) {
+            throw new BizInfoException("error.iam.email.accountMismatch");
+        }
         // 邮件通道预检(未配置时明确报错, 不静默跳过)
         emailTemplateService.checkMailReady();
         String flowId = UUID.fastUUID().toString(true);

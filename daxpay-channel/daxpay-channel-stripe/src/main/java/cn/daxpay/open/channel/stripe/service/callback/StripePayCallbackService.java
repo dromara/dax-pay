@@ -104,6 +104,7 @@ public class StripePayCallbackService {
         data.setTradeNo(resp.getOrderNo());
         // resp.outOrderNo 是 Stripe PaymentIntent ID
         data.setOutTradeNo(resp.getOutOrderNo());
+        data.setAmount(resp.getAmount());
         // 支付成功时间
         if (Objects.nonNull(resp.getFinishTime()) && !resp.getFinishTime().isBlank()) {
             data.setFinishTime(OffsetDateTime.parse(resp.getFinishTime()));

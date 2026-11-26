@@ -116,6 +116,7 @@ public class UmsPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.targetOrderId 是第三方交易号
         data.setOutTradeNo(resp.getTargetOrderId());
+        data.setAmount(resp.getAmount());
         // 完成时间(银联商务返回东八区本地时间, 由 UmsDateUtil 解析为带偏移的 OffsetDateTime)
         data.setFinishTime(UmsDateUtil.parseCst(resp.getFinishTime()));
         // 交易状态映射

@@ -91,6 +91,7 @@ public class YeepayPayCallbackService {
         data.setTradeNo(resp.getOutTradeNo());
         // resp.targetOrderId 是易宝 uniqueOrderNo
         data.setOutTradeNo(resp.getTargetOrderId());
+        data.setAmount(resp.getAmount());
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射

@@ -166,7 +166,8 @@ public class CashierPayService {
             }
         }
 
-        String clientIp = StrUtil.blankToDefault(param.getClientIp(), WebServletUtil.getClientIp());
+        // 客户端 IP 只取服务端识别的来源, 不再接受请求入参(匿名侧可伪造, 会绕过 IP 类风控)
+        String clientIp = WebServletUtil.getClientIp();
         // H5/MINI 带 clientEnv 编码; WEB 分桶 clientEnv 为 null, 仍可把入参原值写入订单快照
         String clientEnvForOrder = typeEnum.requiresClientEnv()
                 ? bucketClientEnv
