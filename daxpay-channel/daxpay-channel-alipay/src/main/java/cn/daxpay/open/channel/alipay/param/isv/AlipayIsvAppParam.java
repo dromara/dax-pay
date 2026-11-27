@@ -27,4 +27,7 @@ public class AlipayIsvAppParam {
     @NotBlank(message = "{validation.field.aliAppId.notBlank}")
     @Schema(description = "支付宝应用ID")
     private String aliAppId;
+
+    @Schema(description = "小程序应用ID(JSAPI支付使用, 作为子商户默认值; 不可填服务商应用自身ID)")
+    private String miniAppId;
 }

@@ -486,6 +486,7 @@ CREATE TABLE public.alipay_direct_app (
     channel_mch_no character varying(64) NOT NULL,
     app_name character varying(64),
     ali_app_id character varying(64),
+    mini_app_id character varying(64),
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
@@ -530,6 +531,12 @@ COMMENT ON COLUMN public.alipay_direct_app.app_name IS '应用名称';
 --
 
 COMMENT ON COLUMN public.alipay_direct_app.ali_app_id IS '支付宝应用ID';
+
+--
+-- Name: COLUMN alipay_direct_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_direct_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落支付宝应用ID)';
 
 --
 -- Name: COLUMN alipay_direct_app.creator; Type: COMMENT; Schema: public; Owner: -
@@ -1053,6 +1060,7 @@ CREATE TABLE public.alipay_isv_app (
     id bigint NOT NULL,
     app_name character varying(64),
     ali_app_id character varying(64),
+    mini_app_id character varying(64),
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
@@ -1084,6 +1092,12 @@ COMMENT ON COLUMN public.alipay_isv_app.app_name IS '应用名称';
 --
 
 COMMENT ON COLUMN public.alipay_isv_app.ali_app_id IS '支付宝应用ID';
+
+--
+-- Name: COLUMN alipay_isv_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_isv_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,服务商下默认值)';
 
 --
 -- Name: COLUMN alipay_isv_app.creator; Type: COMMENT; Schema: public; Owner: -
@@ -1258,6 +1272,7 @@ CREATE TABLE public.alipay_isv_channel_merchant (
     isv_app_id bigint,
     alipay_user_id character varying(64),
     app_auth_token character varying(128),
+    mini_app_id character varying(64),
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
@@ -1313,6 +1328,12 @@ COMMENT ON COLUMN public.alipay_isv_channel_merchant.alipay_user_id IS '子商�
 --
 
 COMMENT ON COLUMN public.alipay_isv_channel_merchant.app_auth_token IS '应用授权令牌';
+
+--
+-- Name: COLUMN alipay_isv_channel_merchant.mini_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_isv_channel_merchant.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落服务商应用默认值)';
 
 --
 -- Name: COLUMN alipay_isv_channel_merchant.creator; Type: COMMENT; Schema: public; Owner: -
@@ -2390,8 +2411,7 @@ CREATE TABLE public.device_mch_app_config (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL,
-    store_strict_match boolean
+    deleted boolean DEFAULT false NOT NULL
 );
 
 --
@@ -2471,12 +2491,6 @@ COMMENT ON COLUMN public.device_mch_app_config.version IS '版本号';
 --
 
 COMMENT ON COLUMN public.device_mch_app_config.deleted IS '删除标志';
-
---
--- Name: COLUMN device_mch_app_config.store_strict_match; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.device_mch_app_config.store_strict_match IS '门店订单严格匹配';
 
 --
 -- Name: device_qr_code; Type: TABLE; Schema: public; Owner: -

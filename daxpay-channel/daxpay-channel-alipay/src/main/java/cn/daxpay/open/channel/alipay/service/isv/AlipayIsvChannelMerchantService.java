@@ -5,6 +5,7 @@ import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvChannelMerchantManager;
 import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvChannelMerchant;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvAppAuthTokenUpdateParam;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvChannelMerchantCreateParam;
+import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvMiniAppIdUpdateParam;
 import cn.daxpay.open.channel.alipay.result.isv.AlipayIsvChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.masterdata.dao.product.PayProductConfigManager;
@@ -70,6 +71,8 @@ public class AlipayIsvChannelMerchantService {
         entity.setIsvAppId(isvApp.getId());
         entity.setAlipayUserId(param.getAlipayUserId());
         entity.setAppAuthToken(param.getAppAuthToken());
+        // 子商户小程序应用ID(JSAPI 支付 op_app_id 来源, 可留空回落服务商应用默认值)
+        entity.setMiniAppId(param.getMiniAppId());
         alipayIsvChannelMerchantManager.save(entity);
     }
 
@@ -96,5 +99,23 @@ public class AlipayIsvChannelMerchantService {
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
         entity.setAppAuthToken(param.getAppAuthToken());
         alipayIsvChannelMerchantManager.updateById(entity);
+    }
+
+    /// 更新子商户小程序应用ID
+    ///
+    /// JSAPI 支付(支付宝 op_app_id)所需的"唤起收银台的小程序应用ID", 与 app_auth_token 独立维护:
+    /// 传空表示清除本行覆盖值, 回落到服务商应用上配置的默认小程序应用ID。
+    @Transactional(rollbackFor = Exception.class)
+    public void updateMiniAppId(AlipayIsvMiniAppIdUpdateParam param) {
+        var entity = alipayIsvChannelMerchantManager.lambdaQuery()
+                .eq(AlipayIsvChannelMerchant::getChannelMchNo, param.getChannelMchNo())
+                .oneOpt()
+                // 支付宝: 通道商户配置不存在
+                .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
+        // 显式 set + updateById 会跳过 null 字段, 清除覆盖值需借助 update wrapper 置空
+        alipayIsvChannelMerchantManager.lambdaUpdate()
+                .eq(AlipayIsvChannelMerchant::getId, entity.getId())
+                .set(AlipayIsvChannelMerchant::getMiniAppId, param.getMiniAppId())
+                .update();
     }
 }

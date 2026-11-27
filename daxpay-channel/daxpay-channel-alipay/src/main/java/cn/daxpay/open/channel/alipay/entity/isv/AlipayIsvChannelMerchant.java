@@ -36,6 +36,10 @@ public class AlipayIsvChannelMerchant extends MchBaseEntity implements ToResult<
     /// 应用授权令牌(服务商代子商户调用接口的凭据, 会过期/刷新)
     private String appAuthToken;
 
+    /// 小程序应用ID(对应支付宝 op_app_id, 仅 JSAPI 支付使用)
+    /// 子商户最终唤起收银台支付所在的小程序应用ID; 为空时回落服务商应用配置的默认值
+    private String miniAppId;
+
     /// 转换
     @Override
     public AlipayIsvChannelMerchantResult toResult() {

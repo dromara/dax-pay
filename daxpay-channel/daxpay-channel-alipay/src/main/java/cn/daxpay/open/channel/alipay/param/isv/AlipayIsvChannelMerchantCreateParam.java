@@ -41,4 +41,8 @@ public class AlipayIsvChannelMerchantCreateParam {
     /// 应用授权令牌，服务商代子商户调用接口的凭据，创建时可留空，后续通过代运营授权补充
     @Schema(description = "应用授权令牌")
     private String appAuthToken;
+
+    /// 小程序应用ID(JSAPI 支付使用, 子商户唤起收银台的小程序; 留空回落服务商应用默认值)
+    @Schema(description = "小程序应用ID(JSAPI支付使用, 留空回落服务商应用默认值)")
+    private String miniAppId;
 }

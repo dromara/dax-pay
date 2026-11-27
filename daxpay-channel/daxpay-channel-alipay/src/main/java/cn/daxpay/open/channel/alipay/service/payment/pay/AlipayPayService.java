@@ -58,6 +58,11 @@ public class AlipayPayService {
         // 付款码(BARCODE) / 买家标识(JSAPI) 通道专属参数透传
         req.setAuthCode(payParam.getAuthCode());
         req.setOpenId(payParam.getOpenId());
+        // 小程序应用ID(支付宝 op_app_id): JSAPI 支付必填, 指最终唤起收银台支付所在的小程序应用
+        // 由凭证按模式下发(直连=小程序类型应用ID, 服务商=子商户小程序应用ID), 为空时子应用会拒绝下单并返回配置错误
+        if (alipayMethod == AlipayPayMethod.JSAPI) {
+            req.setOpAppId(credential.getMiniAppId());
+        }
         // 通道通知地址: 始终使用平台生成的回调地址(支付宝→平台), 不使用 payParam.notifyUrl(语义为平台→商户)
         req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
         // 同步跳转地址(仅 PC/WAP 网页支付生效): 支付完成后浏览器带回平台 H5 结果页, 触发查单 + 跳商户 returnUrl

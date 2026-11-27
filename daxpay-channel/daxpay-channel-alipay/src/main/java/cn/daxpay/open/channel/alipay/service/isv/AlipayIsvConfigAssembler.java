@@ -61,6 +61,9 @@ public class AlipayIsvConfigAssembler {
         credential.setAlipayRootCert(keyConfig.getAlipayRootCert());
         // 应用授权令牌(服务商代子商户调用接口的凭据)
         credential.setAppAuthToken(isvMerchant.getAppAuthToken());
+        // 小程序应用ID: 子商户级配置优先, 未配置时回落服务商应用默认值
+        // 该值即 JSAPI 支付的 op_app_id(唤起收银台的小程序), 与 aliAppId(服务商调用方身份)严格区分
+        credential.setMiniAppId(StrUtil.blankToDefault(isvMerchant.getMiniAppId(), isvApp.getMiniAppId()));
         // 网关地址(非空时覆盖, 留空由子应用按沙箱标志选择官方/沙箱网关; 联调演练指向模拟网关)
         if (StrUtil.isNotBlank(keyConfig.getServerUrl())) {
             credential.setServerUrl(keyConfig.getServerUrl());

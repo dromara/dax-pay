@@ -39,4 +39,7 @@ public class AlipayDirectAppParam {
     @NotBlank(message = "{validation.field.appType.notBlank}")
     @Schema(description = "应用类型: mini_program-小程序 mobile_app-移动应用 web_app-网站应用")
     private String appType;
+
+    @Schema(description = "小程序应用ID(JSAPI支付使用, 留空回落到支付宝应用ID)")
+    private String miniAppId;
 }

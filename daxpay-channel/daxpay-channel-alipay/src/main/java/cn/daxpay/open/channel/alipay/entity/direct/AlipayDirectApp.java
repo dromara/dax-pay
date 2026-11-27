@@ -31,6 +31,10 @@ public class AlipayDirectApp extends MchBaseEntity implements ToResult<AlipayDir
     /// 支付宝应用ID
     private String aliAppId;
 
+    /// 小程序应用ID(对应支付宝 op_app_id, 仅 JSAPI 支付使用)
+    /// 指最终唤起收银台支付所在的小程序应用ID; 仅应用类型为小程序时生效, 留空回落到 [aliAppId]
+    private String miniAppId;
+
     /** 应用类型: mini_program-小程序 mobile_app-移动应用 web_app-网站应用 */
     private String appType;
 

@@ -1,6 +1,7 @@
 package cn.daxpay.open.channel.alipay.check;
 
 import cn.daxpay.open.channel.alipay.code.AlipayCode;
+import cn.daxpay.open.channel.alipay.code.AlipayDirectAppTypeCode;
 import cn.daxpay.open.channel.alipay.dao.direct.AlipayDirectAppCapabilityManager;
 import cn.daxpay.open.channel.alipay.dao.direct.AlipayDirectAppKeyConfigManager;
 import cn.daxpay.open.channel.alipay.dao.direct.AlipayDirectAppManager;
@@ -13,6 +14,7 @@ import cn.daxpay.open.payment.common.check.channel.ChannelConfigFieldEnum;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckResult;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigChecker;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantRef;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
@@ -102,8 +104,13 @@ public class AlipayDirectConfigChecker implements ChannelMerchantConfigChecker {
                 missing.addAll(best);
             }
             // 支付能力绑定
-            if (capsByChannel.getOrDefault(ref.getChannelMchNo(), List.of()).isEmpty()) {
+            List<AlipayDirectAppCapability> caps = capsByChannel.getOrDefault(ref.getChannelMchNo(), List.of());
+            if (caps.isEmpty()) {
                 missing.add(ChannelConfigFieldEnum.NO_CAPABILITY_BOUND);
+            } else if (caps.stream().anyMatch(c -> PayCapabilityEnum.ALIPAY_JSAPI.getCode().equals(c.getCapability()))
+                    && apps.stream().noneMatch(app -> AlipayDirectAppTypeCode.MINI_PROGRAM.equals(app.getAppType()))) {
+                // 已绑定 JSAPI 能力却无小程序类型应用: 下单时无法生成 op_app_id(唤起收银台的小程序应用ID)
+                missing.add(ChannelConfigFieldEnum.MINI_APP_ID);
             }
             resultMap.put(ref.getId(), missing.isEmpty()
                     ? ChannelMerchantConfigCheckResult.configured()

@@ -32,6 +32,8 @@ public enum ChannelConfigFieldEnum {
 
     /// 通道应用(支付宝直连应用未创建或应用 ID 未填)
     APP_ID("appId"),
+    /// 小程序应用ID(JSAPI 支付要求"唤起收银台的小程序应用ID"未配置, 对应支付宝 op_app_id)
+    MINI_APP_ID("miniAppId"),
     /// 应用密钥(抖音等通道应用 secret 未填)
     APP_SECRET("appSecret"),
     /// 应用授权令牌(服务商代子商户调用的授权凭据未获取)

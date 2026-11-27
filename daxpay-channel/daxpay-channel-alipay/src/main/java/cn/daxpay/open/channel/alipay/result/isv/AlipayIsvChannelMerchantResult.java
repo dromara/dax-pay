@@ -32,4 +32,7 @@ public class AlipayIsvChannelMerchantResult extends MchBaseResult {
     @SensitiveInfo(front = 6, end = 6)
     @Schema(description = "应用授权令牌")
     private String appAuthToken;
+
+    @Schema(description = "小程序应用ID(JSAPI支付使用, 为空表示回落服务商应用默认值)")
+    private String miniAppId;
 }
