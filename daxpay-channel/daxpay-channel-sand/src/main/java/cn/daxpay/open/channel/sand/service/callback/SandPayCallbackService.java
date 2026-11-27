@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.sand.client.req.SandCallbackParseReq;
 import cn.daxpay.open.channel.sand.client.resp.SandCallbackParseResp;
 import cn.daxpay.open.channel.sand.code.SandCode;
 import cn.daxpay.open.channel.sand.service.direct.SandDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -65,6 +66,11 @@ public class SandPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让杉德重发(应答成功会让本次回调被丢弃)
+            log.warn("杉德支付回调正在处理中, 应答失败等待杉德重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return SandCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("杉德支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

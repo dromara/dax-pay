@@ -7,10 +7,12 @@ import cn.daxpay.open.channel.ums.client.resp.UmsCallbackParseResp;
 import cn.daxpay.open.channel.ums.code.UmsCode;
 import cn.daxpay.open.channel.ums.service.direct.UmsDirectConfigAssembler;
 import cn.daxpay.open.channel.ums.util.UmsDateUtil;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
@@ -75,6 +77,11 @@ public class UmsPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让银联商务重发(应答成功会让本次回调被丢弃)
+            log.warn("银联商务支付回调正在处理中, 应答失败等待银联商务重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return UmsCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("银联商务支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());
@@ -121,7 +128,26 @@ public class UmsPayCallbackService {
         data.setFinishTime(UmsDateUtil.parseCst(resp.getFinishTime()));
         // 交易状态映射
         data.setTradeStatus(this.mapStatus(resp.getTradeStatus()));
+        // 聚合扫码(一码多付): 回调带回支付厂商(targetSys), 交由框架按实际钱包回填 provider
+        data.setProvider(mapActualProvider(resp.getTargetSys()));
         return data;
+    }
+
+    /// 银联商务支付厂商(targetSys) → 平台付款钱包
+    ///
+    /// 银联商务为聚合通道, 扫码下单时底层钱包由用户扫码决定, 实付钱包只能在回调/查单的
+    /// targetSys 中带回。码值域见子应用响应注释: Alipay / WXPay / UnionPay / ACP / UAC,
+    /// 其中 ACP / UAC 无明确钱包语义证据, 保持 null(不回填, 沿用下单时的 provider), 不做猜测。
+    private static PayProviderEnum mapActualProvider(String targetSys) {
+        if (StrUtil.isBlank(targetSys)) {
+            return null;
+        }
+        return switch (targetSys.trim().toUpperCase()) {
+            case "ALIPAY" -> PayProviderEnum.ALIPAY;
+            case "WXPAY" -> PayProviderEnum.WECHAT;
+            case "UNIONPAY" -> PayProviderEnum.UNION_PAY;
+            default -> null;
+        };
     }
 
     /// 统一状态码 → CallbackStatusEnum

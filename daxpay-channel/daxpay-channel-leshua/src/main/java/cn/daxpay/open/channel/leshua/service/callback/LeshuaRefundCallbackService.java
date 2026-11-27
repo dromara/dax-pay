@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.leshua.client.resp.LeshuaCallbackParseResp;
 import cn.daxpay.open.channel.leshua.code.LeshuaCode;
 import cn.daxpay.open.channel.leshua.dao.isv.LeshuaIsvKeyConfigManager;
 import cn.daxpay.open.channel.leshua.entity.isv.LeshuaIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -101,6 +102,11 @@ public class LeshuaRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让乐刷重发(应答成功会让本次回调被丢弃)
+            log.warn("乐刷退款回调正在处理中, 应答失败等待乐刷重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("乐刷退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

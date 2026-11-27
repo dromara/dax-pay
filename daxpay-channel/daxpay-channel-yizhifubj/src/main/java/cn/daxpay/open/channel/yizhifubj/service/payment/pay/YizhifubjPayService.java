@@ -63,13 +63,10 @@ public class YizhifubjPayService {
         // JsApi 用户标识透传(支付宝 = 买家 userId / 微信 = openid)
         req.setOpenId(payParam.getOpenId());
         req.setCredential(credential);
-        // 微信公众号 JsApi 需 appId 上送拉起收银台;
-        // 通过微信开放应用门面解析商户/平台级微信应用(通道能力绑 → 产品级默认绑 → 平台应用推导)
+        // 微信公众号 JsApi 需 appId 上送拉起收银台; 该 appId 已在 doBeforePay 阶段严格解析并回填 channelAppId
+        // (未绑定微信应用在建单前即失败), 此处直接取回填值, 不再重复解析
         if (isWechatJsapi(payParam.getMethod())) {
-            WxAppView wxApp = wxAppFacade.resolve(
-                    order.getMchNo(), payParam.getChannelMchNo(),
-                    payParam.getCapability(), payParam.getChannelAppId(), ProductEnum.YIZHIFU_PAY.getCode());
-            req.setAppId(wxApp.wxAppId());
+            req.setAppId(payParam.getChannelAppId());
         }
 
         // 调用子应用
@@ -79,6 +76,24 @@ public class YizhifubjPayService {
         }
 
         return toPayResult(result.getData());
+    }
+
+    /// 严格解析微信应用并回填 channelAppId(仅微信公众号 JsApi 支付), 供 doBeforePay 在建单前校验绑定
+    ///
+    /// 解析顺序与 [WxAppFacade#resolve] 一致: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 服务商默认应用;
+    /// 两档均未命中时抛绑定指引异常, 保证「未绑定微信应用」在建单前失败(不再等到建单后调通道才报错)。
+    /// 解析结果回填 [NormalPayParam#channelAppId], 供 doPay 上送子应用、订单落库与风控 openId 名单匹配。
+    ///
+    /// @param payParam 支付参数(路由已落定 product/channelMchNo/capability, channelAppId 回填后供子应用上送)
+    public void resolveWxAppIfRequired(NormalPayParam payParam) {
+        // 仅微信公众号 JsApi 需要 appId, 扫码/付款码等不解析
+        if (!isWechatJsapi(payParam.getMethod())) {
+            return;
+        }
+        WxAppView wxApp = wxAppFacade.resolve(
+                payParam.getMchNo(), payParam.getChannelMchNo(),
+                payParam.getCapability(), payParam.getChannelAppId(), ProductEnum.YIZHIFU_PAY.getCode());
+        payParam.setChannelAppId(wxApp.wxAppId());
     }
 
     /// 生成一直付支付异步通知地址(一直付→平台, notifyUrl)

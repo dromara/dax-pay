@@ -33,6 +33,7 @@ import cn.daxpay.open.platform.core.exception.PayFailureException;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeInitUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
+import cn.daxpay.open.payment.trade.util.UnipayPayStatusMapper;
 import cn.hutool.core.util.StrUtil;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -412,7 +413,10 @@ public class GatewayPayHandleService {
                 // 网关业务单号 vs 资金交易号分离
                 .setOrderNo(order.getOrderNo())
                 .setTradeNo(trade.getTradeNo())
-                .setStatus(trade.getStatus())
+                // 对外状态统一为 PayStatusEnum, 资金态原始码另置 fundStatus
+                .setStatus(UnipayPayStatusMapper.resolve(
+                        trade.getStatus(), PayTradeTypeEnum.GATEWAY.getCode(), order.getStatus()))
+                .setFundStatus(trade.getStatus())
                 .setPayBody(order.getPayBody())
                 .setPayBodyType(order.getPayBodyType());
     }

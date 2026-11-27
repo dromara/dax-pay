@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.alipay.client.resp.AlipayCallbackParseResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayTransferCallbackParseResp;
 import cn.daxpay.open.channel.alipay.service.direct.AlipayDirectConfigAssembler;
 import cn.daxpay.open.channel.alipay.service.isv.AlipayIsvConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -187,7 +188,14 @@ public class AlipayCallbackService {
             buyerId = params.get("buyer_open_id");
         }
         callbackData.setBuyerId(buyerId);
-        payCallbackService.payCallback(callbackData);
+        try {
+            payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让支付宝重发(应答成功会让本次回调被丢弃)
+            log.warn("支付宝支付回调正在处理中, 应答失败等待支付宝重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
+        }
         payCallbackRecordService.savePay(channelMchNo, callbackData);
         return NOTIFY_SUCCESS;
     }
@@ -242,7 +250,14 @@ public class AlipayCallbackService {
             callbackData.setTradeErrorMsg("支付宝退款回调状态非成功: " + resp.getTradeStatus());
         }
         callbackData.setFinishTime(resp.getFinishTime());
-        refundCallbackService.refundCallback(callbackData);
+        try {
+            refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让支付宝重发(应答成功会让本次回调被丢弃)
+            log.warn("支付宝退款回调正在处理中, 应答失败等待支付宝重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
+        }
         payCallbackRecordService.saveRefund(channelMchNo, callbackData);
         return NOTIFY_SUCCESS;
     }
@@ -294,6 +309,11 @@ public class AlipayCallbackService {
         try {
             // transferCallback 内部已落回调记录, 此处不再重复保存
             transferCallbackService.transferCallback(channelMchNo, "alipay", callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让支付宝重发(应答成功会让本次回调被丢弃)
+            log.warn("支付宝转账回调正在处理中, 应答失败等待支付宝重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.saveTransfer(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("支付宝转账回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

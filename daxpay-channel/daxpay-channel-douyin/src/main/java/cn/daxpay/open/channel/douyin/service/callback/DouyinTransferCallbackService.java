@@ -9,6 +9,7 @@ import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectChannelMerchantManag
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectChannelMerchant;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectKeyConfig;
 import cn.daxpay.open.channel.douyin.service.direct.DouyinDirectKeyConfigService;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
@@ -142,6 +143,11 @@ public class DouyinTransferCallbackService {
         }
         try {
             transferCallbackService.transferCallback(channelMchNo, "douyin", callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让抖音重发(应答成功会让本次回调被丢弃)
+            log.warn("抖音转账回调正在处理中, 应答失败等待抖音重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return DouyinPayCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("抖音转账回调业务处理失败: outTransferNo={}", callbackData.getOutTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

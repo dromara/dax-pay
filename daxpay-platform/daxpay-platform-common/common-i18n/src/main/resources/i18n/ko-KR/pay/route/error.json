@@ -6,6 +6,7 @@
   "methodRequiredWhenProductSet": "제품을 지정할 때 결제 방법이 필요합니다.",
   "basicProviderInvalid": "잘못된 결제 브랜드",
   "basicProductNotAvailable": "유료 브랜드 [{0}]에 사용 가능한 제품이 없습니다. 판매자 제품, 채널 판매자 및 앱 채널 구성을 확인하세요.",
+  "basicCapabilityNotDeclared": "기본 모드 라우팅이 채널 가맹점[{0}]과 일치했지만 해당 결제 상품[{1}]이 결제 방식[{2}]에 대응하는 결제 능력을 선언하지 않았습니다. 채널 라우팅의 '채널별 기본' 설정을 조정해 주세요",
   "scenePayProviderRequiredForMethod": "[{0}] 방법에는 유료 브랜드가 필요합니다.",
   "sceneMethodRequired": "방법별 라우팅에는 지불 방법이 필요합니다.",
   "sceneMethodProductMismatch": "결제 방법 [{0}]은(는) 제품 [{1}]에서 지원되지 않습니다.",

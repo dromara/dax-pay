@@ -88,6 +88,7 @@ public class UnionPayService {
             switch (bodyType) {
                 case QR_CODE -> bo.setPayBodyType(PayBodyTypeEnum.QR_CODE);
                 case LINK -> bo.setPayBodyType(PayBodyTypeEnum.LINK);
+                case FROM -> bo.setPayBodyType(PayBodyTypeEnum.FROM);
             }
         }
         return bo;

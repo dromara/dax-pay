@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.llianpay.client.req.LlianpayCallbackParseReq;
 import cn.daxpay.open.channel.llianpay.client.resp.LlianpayCallbackParseResp;
 import cn.daxpay.open.channel.llianpay.code.LlianpayCode;
 import cn.daxpay.open.channel.llianpay.service.direct.LlianpayDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -64,6 +65,11 @@ public class LlianpayPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让连连重发(应答成功会让本次回调被丢弃)
+            log.warn("连连支付回调正在处理中, 应答失败等待连连重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return LlianpayCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("连连支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.transfer.runtime.service;
 
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
@@ -40,6 +41,8 @@ public class TransferCallbackService {
 
     /// 转账统一回调处理（锁外层, 无事务）
     ///
+    /// 抢锁失败抛 [CallbackBusyException](本次回调未处理, 由通道重发); 凭证不存在等分支静默返回(不触发重试)。
+    ///
     /// @param channelMchNo 通道商户号(回调 path 入站身份)
     /// @param channel      通道编码
     /// @param data         回调数据(反查字段: tradeNo=transferNo / outTradeNo=outTransferNo)
@@ -60,8 +63,10 @@ public class TransferCallbackService {
                 () -> self.doTransferCallback(channelMchNo, channel, data, tradeId));
         if (!acquired) {
             data.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("回调正在处理中，忽略本次回调请求");
-            log.warn("转账回调: transferNo={} 回调正在处理中，忽略本次回调请求", data.getTradeNo());
+                    .setCallbackErrorMsg("回调正在处理中，请稍后重试");
+            log.warn("转账回调: transferNo={} 回调正在处理中，本次回调未处理，等待通道重试", data.getTradeNo());
+            // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
+            throw new CallbackBusyException();
         }
     }
 

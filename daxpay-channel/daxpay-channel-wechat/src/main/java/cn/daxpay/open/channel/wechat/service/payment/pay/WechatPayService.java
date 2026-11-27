@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.wechat.client.enums.WechatPayMethod;
 import cn.daxpay.open.channel.wechat.client.req.WechatPayReq;
 import cn.daxpay.open.channel.wechat.client.resp.WechatPayResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.common.util.PayAttachSupport;
 import cn.daxpay.open.payment.common.util.PayResultLandingUrl;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -40,8 +41,6 @@ public class WechatPayService {
     private static final int WECHAT_WAP_URL_MAX = 128;
     /// 微信 h5_info.app_name(wap_name) 最长64字符
     private static final int WECHAT_WAP_NAME_MAX = 64;
-    /// 微信 attach 最长128字符(回调需原样返回, 超长报错不截断)
-    private static final int WECHAT_ATTACH_MAX = 128;
 
     /// 执行微信支付
     ///
@@ -57,6 +56,8 @@ public class WechatPayService {
         req.setAmount(payParam.getAmount());
         // 微信商品描述使用支付标题
         req.setDescription(payParam.getTitle());
+        // 商品明细: 透传子应用映射微信 detail.goods_detail(用于单品营销/电子发票), 空则不传
+        req.setGoodsDetail(payParam.getGoodsDetail());
         // 将平台支付方式(PayMethodEnum code)映射为微信通道支付方式
         req.setMethod(mapMethod(payParam.getMethod()));
         // 付款码(MICROPAY) / 买家标识(JSAPI/MINI) 通道专属参数透传
@@ -64,10 +65,8 @@ public class WechatPayService {
         req.setOpenId(payParam.getOpenId());
         req.setAttach(payParam.getAttach());
         // attach 回调需原样返回不可截断, 平台允许500但微信限128, 超长直接报错
-        if (StrUtil.length(payParam.getAttach()) > WECHAT_ATTACH_MAX) {
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                    "error.channel.wechat.attachTooLong", StrUtil.length(payParam.getAttach()));
-        }
+        // 纵深防御: 建单前已由策略 doBeforePay 按同一口径拦截, 此处兜底非下单链路(如直接调用本服务)
+        PayAttachSupport.validateWechatAttach(payParam.getAttach());
         // 通道通知地址: 始终使用平台生成的回调地址(微信→平台), 不使用 payParam.notifyUrl(语义为平台→商户)
         req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
         // 关单时间: payHandle 已将容器过期时间回填到 payParam(新建单兜底默认30分钟/幂等重入沿用已有单)

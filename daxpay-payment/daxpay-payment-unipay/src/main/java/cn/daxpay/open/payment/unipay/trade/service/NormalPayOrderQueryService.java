@@ -1,70 +1,99 @@
 package cn.daxpay.open.payment.unipay.trade.service;
 
-import cn.daxpay.open.platform.core.code.CommonErrorCode;
-import cn.daxpay.open.platform.core.exception.BizInfoException;
-import cn.daxpay.open.platform.core.exception.DataNotExistException;
-import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
-import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
+import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
+import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
+import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.GatewayOrderQueryService;
+import cn.daxpay.open.payment.trade.util.UnipayPayStatusMapper;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayQueryParam;
+import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayOrderResult;
 import cn.daxpay.open.payment.unipay.trade.convert.UnipayNormalPayOrderConvert;
-import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
-/// # 普通支付订单查询服务(对外)
+/// # 支付订单查询服务(对外, 普通单与网关单统一)
 ///
-/// 基于 core 双表(NormalPayOrder 业务容器 + PayTrade 资金凭证)实现对外订单查询
-/// 支持按平台交易号(orderNo 对应 tradeNo)或商户业务单号(bizOrderNo)查询
-@Slf4j
+/// 单号解析统一委托 [PayTradeLookupService]: 平台单号(资金交易号/容器单号)、商户订单号、
+/// 通道订单号均可定位; 命中普通容器或网关容器后映射为同一出参, 由 `tradeType` 区分来源。
+/// `status` 为对外统一状态([cn.daxpay.open.platform.core.enums.pay.pay.PayStatusEnum]),
+/// `fundStatus`/`containerStatus` 为内部原始态, 供排查使用。
 @Service
 @RequiredArgsConstructor
 public class NormalPayOrderQueryService {
 
-    private final NormalPayOrderManager normalPayOrderManager;
-    private final PayTradeManager payTradeManager;
+    private final PayTradeLookupService payTradeLookupService;
+    private final GatewayOrderQueryService gatewayOrderQueryService;
 
     /// 查询支付订单
     public NormalPayOrderResult queryPayOrder(NormalPayQueryParam param) {
-        // 校验参数, 支付订单号和商户订单号不能都为空(空白串视为未传, 与 orderNo 的 isBlank 口径一致)
-        if (StrUtil.isBlank(param.getOrderNo()) && StrUtil.isBlank(param.getBizOrderNo())) {
-            // 支付: 支付订单号不能都为空
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNoRequired");
-        }
-        NormalPayOrder order;
-        // 优先按平台交易号(orderNo = tradeNo)查询
-        if (StrUtil.isNotBlank(param.getOrderNo())) {
-            PayTrade trade = payTradeManager.findByTradeNo(param.getOrderNo())
-                    // 支付: 支付订单不存在
-                    .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-            order = normalPayOrderManager.findById(trade.getContainerId())
-                    // 支付: 支付订单不存在
-                    .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-            // 归属校验: tradeNo 为全局唯一编号, 防跨商户查单
-            if (!Objects.equals(order.getMchNo(), param.getMchNo())) {
-                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNotBelong");
-            }
-        } else {
-            // 按商户业务单号查询(商户维度定位, bizOrderNo 同商户唯一)
-            order = normalPayOrderManager.findByBizOrderNoAndMch(param.getBizOrderNo(), param.getMchNo())
-                    .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-        }
-        // 同名映射业务容器，再联表资金凭证补充/覆盖交易字段
+        var ref = payTradeLookupService.resolveContainer(
+                param.getMchNo(), param.getOrderNo(), param.getBizOrderNo(), param.getOutOrderNo());
+        return Objects.equals(ref.tradeType(), PayTradeTypeEnum.GATEWAY)
+                ? this.fromGateway(ref)
+                : this.fromNormal(ref);
+    }
+
+    /// 普通容器 → 统一出参
+    private NormalPayOrderResult fromNormal(PayTradeLookupService.ContainerRef ref) {
+        NormalPayOrder order = ref.normal();
+        PayTrade trade = ref.trade();
         NormalPayOrderResult result = UnipayNormalPayOrderConvert.CONVERT.toResult(order);
-        PayTrade trade = payTradeManager.findByContainerId(order.getId(),
-                cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum.NORMAL.getCode()).orElse(null);
+        result.setTradeType(PayTradeTypeEnum.NORMAL.getCode());
+        result.setContainerStatus(order.getStatus());
         if (Objects.nonNull(trade)) {
             result.setTradeNo(trade.getTradeNo());
             result.setOutOrderNo(trade.getOutOrderNo());
-            // 对外契约 status = 资金态，覆盖容器业务 status
-            result.setStatus(trade.getStatus());
+            result.setFundStatus(trade.getStatus());
             result.setRefundableBalance(trade.getRefundableBalance());
+            // 实收金额仅在支付成功后有值(入账金额), 未支付不返回 0 以免误读
+            if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
+                result.setRealAmount(trade.getPostedAmount());
+            }
         }
+        result.setStatus(UnipayPayStatusMapper.resolve(
+                result.getFundStatus(), PayTradeTypeEnum.NORMAL.getCode(), order.getStatus()));
         return result;
+    }
+
+    /// 网关容器 → 统一出参(网关主人字段经既有转换补齐, 避免两处维护)
+    private NormalPayOrderResult fromGateway(PayTradeLookupService.ContainerRef ref) {
+        GatewayPayOrder order = ref.gateway();
+        GatewayOrderResult gateway = gatewayOrderQueryService.toResult(order);
+        return new NormalPayOrderResult()
+                .setOrderNo(gateway.getOrderNo())
+                .setBizOrderNo(gateway.getBizOrderNo())
+                .setTradeNo(gateway.getTradeNo())
+                .setTradeType(PayTradeTypeEnum.GATEWAY.getCode())
+                .setGatewayType(gateway.getGatewayType())
+                .setOutOrderNo(gateway.getOutOrderNo())
+                .setTitle(gateway.getTitle())
+                .setDescription(gateway.getDescription())
+                .setAmount(gateway.getAmount())
+                // 币种: 保留容器持久化币种(不写死 cny)
+                .setCurrency(gateway.getCurrency())
+                .setChannel(gateway.getChannel())
+                .setMethod(gateway.getMethod())
+                .setProduct(gateway.getProduct())
+                .setLimitPay(order.getLimitPay())
+                // 门店号: 网关容器的线下经营归属, 普通单由容器转换同名映射
+                .setStoreNo(order.getStoreNo())
+                .setBuyerId(order.getBuyerId())
+                .setCreateTime(order.getCreateTime())
+                .setPayTime(gateway.getPayTime())
+                .setCloseTime(order.getCloseTime())
+                .setExpiredTime(gateway.getExpiredTime())
+                .setAttach(gateway.getAttach())
+                .setErrorMsg(order.getErrorMsg())
+                .setReturnUrl(gateway.getReturnUrl())
+                .setFundStatus(gateway.getFundStatus())
+                .setContainerStatus(gateway.getStatus())
+                .setStatus(UnipayPayStatusMapper.resolve(
+                        gateway.getFundStatus(), PayTradeTypeEnum.GATEWAY.getCode(), gateway.getStatus()));
     }
 }

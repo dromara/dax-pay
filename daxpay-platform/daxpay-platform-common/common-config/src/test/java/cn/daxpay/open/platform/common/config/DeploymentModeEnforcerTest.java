@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 ///
 /// 覆盖 `allow-admin-in-prod` 单点放行语义: 为 true 时只跳过"超级管理员登录"一项,
 /// 其余生产校验照常; 未配置/为 false 时维持原行为(超管开启即拒绝启动)。
+/// 另覆盖三个通道子应用传输密钥的生产校验(N-45-②): dev 默认值/空值拒绝, 独立密钥放行。
 class DeploymentModeEnforcerTest {
 
     private final DeploymentModeEnforcer enforcer = new DeploymentModeEnforcer();
@@ -72,10 +73,53 @@ class DeploymentModeEnforcerTest {
                 () -> enforcer.postProcessEnvironment(env(props), new SpringApplication()));
     }
 
-    /// 一份 PROD 下除超管外全部合规的属性集合(逐项覆盖 8 项校验)
+    @Test
+    @DisplayName("PROD 使用仓库内 dev 默认传输密钥 → 拒绝启动")
+    void shouldRejectDevTransportKeysInProd() {
+        Map<String, Object> props = prodSafeProps();
+        props.put("daxpay.channel.one.transport-encrypt.key", "0123456789abcdef0123456789abcdef");
+        props.put("daxpay.channel.two.transport-encrypt.key", "fedcba9876543210fedcba9876543210");
+        props.put("daxpay.channel.three.transport-encrypt.key", "fedcba9876543210fedcba9876543210");
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> enforcer.postProcessEnvironment(env(props), new SpringApplication()));
+        String message = ex.getMessage();
+        assertTrue(message.contains("dev 默认值"), "应提示沿用 dev 默认密钥: " + message);
+        assertTrue(message.contains("daxpay.channel.one.transport-encrypt.key"), message);
+        assertTrue(message.contains("daxpay.channel.two.transport-encrypt.key"), message);
+        assertTrue(message.contains("daxpay.channel.three.transport-encrypt.key"), message);
+    }
+
+    @Test
+    @DisplayName("PROD 传输密钥为空 → 拒绝启动")
+    void shouldRejectBlankTransportKeyInProd() {
+        Map<String, Object> props = prodSafeProps();
+        props.put("daxpay.channel.two.transport-encrypt.key", " ");
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> enforcer.postProcessEnvironment(env(props), new SpringApplication()));
+        String message = ex.getMessage();
+        assertTrue(message.contains("daxpay.channel.two.transport-encrypt.key"), message);
+        assertTrue(message.contains("未配置"), "应提示传输密钥未配置: " + message);
+    }
+
+    @Test
+    @DisplayName("PROD 使用环境变量注入的独立传输密钥 → 校验通过")
+    void shouldAcceptIndependentTransportKeysInProd() {
+        Map<String, Object> props = prodSafeProps();
+        props.put("daxpay.channel.one.transport-encrypt.key", "aaaabbbbccccddddeeeeffff00001111");
+        props.put("daxpay.channel.two.transport-encrypt.key", "11110000ffffeeeeddddccccbbbbaaaa");
+        props.put("daxpay.channel.three.transport-encrypt.key", "22220000ffffeeeeddddccccbbbbaaaa");
+
+        assertDoesNotThrow(() -> enforcer.postProcessEnvironment(env(props), new SpringApplication()));
+    }
+
+    /// 一份 PROD 下除超管外全部合规的属性集合(逐项覆盖 9 项校验)
     private Map<String, Object> prodSafeProps() {
         Map<String, Object> props = new HashMap<>();
         props.put("daxpay.platform.deployment.mode", "PROD");
+        // 超管开关: 本集合按「合规」口径置 false(需测放行语义的用例会显式覆盖为 true)
+        props.put("daxpay.platform.starter.auth.enable-admin", "false");
         props.put("daxpay.platform.config.sandbox-enabled", "false");
         props.put("daxpay.platform.common.exception.show-full-message", "false");
         props.put("springdoc.api-docs.enabled", "false");
@@ -83,6 +127,10 @@ class DeploymentModeEnforcerTest {
         props.put("daxpay.platform.common.spring.cors.enable", "false");
         props.put("management.endpoints.web.exposure.include", "health,info,metrics");
         props.put("management.endpoint.health.show-details", "never");
+        // 三个通道子应用的传输密钥: 独立密钥才允许在 PROD 启动
+        props.put("daxpay.channel.one.transport-encrypt.key", "aaaabbbbccccddddeeeeffff00001111");
+        props.put("daxpay.channel.two.transport-encrypt.key", "11110000ffffeeeeddddccccbbbbaaaa");
+        props.put("daxpay.channel.three.transport-encrypt.key", "22220000ffffeeeeddddccccbbbbaaaa");
         return props;
     }
 

@@ -6,6 +6,7 @@
   "methodRequiredWhenProductSet": "Pay method is required when product is specified",
   "basicProviderInvalid": "Invalid pay brand",
   "basicProductNotAvailable": "No available product for pay brand [{0}]; check merchant product, channel merchant and app channel config",
+  "basicCapabilityNotDeclared": "Basic-mode routing matched channel merchant [{0}], but its payment product [{1}] does not declare the payment capability for payment method [{2}]. Please adjust the channel route configuration under \"Channel default\"",
   "scenePayProviderRequiredForMethod": "Pay brand is required for method [{0}]",
   "sceneMethodRequired": "Pay method is required for By Method routing",
   "sceneMethodProductMismatch": "Pay method [{0}] is not supported by product [{1}]",

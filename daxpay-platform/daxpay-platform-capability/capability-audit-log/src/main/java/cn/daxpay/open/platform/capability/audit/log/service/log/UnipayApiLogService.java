@@ -50,10 +50,17 @@ public class UnipayApiLogService {
     private static final int PAYLOAD_MAX_LENGTH = 8192;
 
     /// 支付接口强制全量脱敏键（sign 非敏感密钥，不脱敏）
+    ///
+    /// 含买家标识与分账接收方账号/姓名：这些字段属用户与收款人隐私，审计日志只需保留"已上送"的事实，
+    /// 不应原文落库；键名统一小写后匹配（[AuditLogMaskService] 按 key.toLowerCase() 比对）。
     private static final String[] UNIPAY_FULL_MASK_KEYS = {
             "password", "token", "secret", "credential", "accesstoken", "refreshtoken",
             "idcard", "phone", "mobile", "bankcard", "cvv", "ssn", "passport",
-            "authcode", "paybody"
+            "authcode", "paybody",
+            // 买家标识: 微信/支付宝/抖音/云闪付 JSAPI 与小程序
+            "openid", "buyerid",
+            // 分账接收方: 账号与姓名原文(分账接收方嵌套在 allocReceivers 数组内, 递归匹配字段名)
+            "receiveraccount", "receivername"
     };
 
     private final UnipayApiLogDbManager unipayApiLogManager;

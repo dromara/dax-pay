@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.bo;
 
+import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.daxpay.open.platform.core.enums.pay.pay.PayStatusEnum;
 import lombok.Data;
@@ -44,6 +45,12 @@ public class CallbackData {
 
     /// 付款用户标识（支付宝 user_id、微信 openid 等；事后风控补录）
     private String buyerId;
+
+    /// 实际付款钱包（聚合支付一码多付语义：通道回调带回的实付钱包，如 wechat/alipay/union_pay）
+    ///
+    /// 仅聚合类通道会填：下单渠道与实付钱包分离，回调成功后按此回填订单/资金凭证的 provider
+    /// （provider 用于按付款钱包维度看资金）；分钱包通道与未携带该字段的通道保持 null，无覆盖语义。
+    private PayProviderEnum provider;
 
     /// 回调信息错误信息
     private String callbackErrorMsg;

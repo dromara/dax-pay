@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.duolabao.client.req.DuolabaoCallbackParseReq;
 import cn.daxpay.open.channel.duolabao.client.resp.DuolabaoCallbackParseResp;
 import cn.daxpay.open.channel.duolabao.code.DuolabaoCode;
 import cn.daxpay.open.channel.duolabao.service.direct.DuolabaoDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -71,6 +72,11 @@ public class DuolabaoPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让哆啦宝重发(应答成功会让本次回调被丢弃)
+            log.warn("哆啦宝支付回调正在处理中, 应答失败等待哆啦宝重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return DuolabaoCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("哆啦宝支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

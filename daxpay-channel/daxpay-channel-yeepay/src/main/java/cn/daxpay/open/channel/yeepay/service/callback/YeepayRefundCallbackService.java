@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.yeepay.client.req.YeepayCallbackParseReq;
 import cn.daxpay.open.channel.yeepay.client.resp.YeepayCallbackParseResp;
 import cn.daxpay.open.channel.yeepay.code.YeepayCode;
 import cn.daxpay.open.channel.yeepay.service.direct.YeepayDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -77,6 +78,11 @@ public class YeepayRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让易宝重发(应答成功会让本次回调被丢弃)
+            log.warn("易宝退款回调正在处理中, 应答失败等待易宝重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return YeepayCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("易宝退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

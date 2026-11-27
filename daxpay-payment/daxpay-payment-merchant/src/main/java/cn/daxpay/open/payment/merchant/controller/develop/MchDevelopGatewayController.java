@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /// 网关支付开发调试(商户端)
 ///
-/// 仅提供签名辅助, 真实预下单由前端模拟商户请求调用 `/unipay/gateway/pre-pay`。
+/// 仅提供签名辅助, 真实预下单由前端模拟商户请求调用 `/unipay/pay/pre`。
 @PermCode(menuCode = PermCodes.Develop.Gateway.MENU)
 @Tag(name = "网关支付开发调试服务(商户端)")
 @RestController

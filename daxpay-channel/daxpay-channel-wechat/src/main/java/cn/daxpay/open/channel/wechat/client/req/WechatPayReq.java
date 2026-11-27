@@ -2,9 +2,11 @@ package cn.daxpay.open.channel.wechat.client.req;
 
 import cn.daxpay.open.channel.wechat.client.credential.WechatSdkCredential;
 import cn.daxpay.open.channel.wechat.client.enums.WechatPayMethod;
+import cn.daxpay.open.payment.unipay.param.trade.pay.GoodsDetail;
 import lombok.Data;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /// # 微信通道支付请求
 ///
@@ -38,6 +40,8 @@ public class WechatPayReq {
     private String wapName;
     /// 是否分账订单(透传微信 profit_sharing=true)
     private Boolean allocation;
+    /// 商品明细(子应用映射为微信 detail.goods_detail; 单价单位为分)
+    private List<GoodsDetail> goodsDetail;
     /// 通道调用凭证
     private WechatSdkCredential credential;
 }

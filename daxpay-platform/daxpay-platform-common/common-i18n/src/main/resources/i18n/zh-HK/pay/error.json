@@ -21,6 +21,7 @@
   "systemUnknown": "未知異常，系統無法處理",
   "systemError": "系統異常，請稍後重試",
   "methodNotExist": "不存在的支付方式",
+  "methodOpenIdRequired": "支付方式[{0}]需要買家標識(openId)，請先完成用戶授權後重試",
   "methodNotEnable": "支付方式未啓用",
   "orderNoRequired": "支付訂單號不能都為空",
   "payOrderNotExist": "支付訂單不存在",
@@ -38,6 +39,8 @@
     "illegalTransition": "非法狀態轉換: {0} → {1}"
   },
   "gateway": {
+    "amountMismatch": "該訂單號已存在且金額不一致，請更換訂單號",
+    "productMismatch": "該訂單號已存在且支付產品不一致，請更換訂單號",
     "typeMismatch": "網關訂單類型不匹配",
     "clientEnvNotSupport": "不支持的用戶端環境",
     "clientEnvNotConfigured": "該用戶端環境未配置支付方式",
@@ -63,6 +66,8 @@
     "returnPathInvalid": "授權回跳位址不合法"
   },
   "refund": {
+    "amountMismatch": "該商戶退款號已存在且退款金額不一致，請重新確認",
+    "payOrderMismatch": "該商戶退款號已存在且原支付訂單不一致，請重新確認",
     "processing": "退款處理中，請勿重複操作",
     "statusNotAllow": "當前支付單狀態[{0}]不允許發起退款操作",
     "amountExceed": "退款金額不能大於支付金額",
@@ -163,6 +168,17 @@
   },
   "cashier": {
     "processing": "收銀處理中，請勿重複操作",
-    "bizOrderAmountMismatch": "商戶訂單號已存在且金額不一致，請重新掃碼"
+    "bizOrderAmountMismatch": "商戶訂單號已存在且金額不一致，請重新掃碼",
+    "bizOrderMethodMismatch": "商戶訂單號已存在且支付方式不一致，請重新確認",
+    "bizOrderAppIdMismatch": "商戶訂單號已存在且所屬應用不一致，請重新確認",
+    "bizOrderChannelMchMismatch": "商戶訂單號已存在且通道商戶不一致，請重新確認",
+    "bizOrderCapabilityMismatch": "商戶訂單號已存在且支付能力不一致，請重新確認"
+  },
+  "callback": {
+    "busy": "回調正在處理中，請稍後重試"
+  },
+  "lookup": {
+    "bizOrderNoAmbiguous": "該業務訂單號存在多筆交易，請指定資金交易號(tradeNo)精確定位",
+    "outOrderNoAmbiguous": "該通道訂單號存在多筆交易，請改傳平台訂單號精確定位"
   }
 }

@@ -23,10 +23,11 @@ import java.util.Objects;
 /// 工作流程:
 /// - 推断部署模式: 显式 `daxpay.platform.deployment.mode` > 按 `spring.profiles.active` 推断(含 prod → PROD, 否则 → DEV)
 /// - `PROD` 模式下校验一组"开发态功能"开关, 收集所有违规后一次性抛 [IllegalStateException] 拒绝启动
+/// - `PROD` 模式下另校验三个通道子应用的传输密钥: 不得缺省, 也不得沿用仓库内公开的 dev 默认值
 /// - `DEV` 模式下完全跳过校验, 保持现有开发体验
 ///
 /// 唯一例外: `daxpay.platform.starter.auth.allow-admin-in-prod=true` 时跳过"超级管理员登录"这一项,
-/// 其余 8 项照常校验——由安装面板在"生产 + 超管"组合下注入, 与整体切 DEV 划清边界。
+/// 其余各项照常校验——由安装面板在"生产 + 超管"组合下注入, 与整体切 DEV 划清边界。
 ///
 /// 设计原则: **只校验、不覆盖**。运维必须自行在 `application-prod.yml` / 环境变量中把开发态功能关闭,
 /// 框架不偷偷改写配置, 全程透明。
@@ -42,6 +43,21 @@ public class DeploymentModeEnforcer implements EnvironmentPostProcessor {
             "mappings", "configprops", "caches", "conditions",
             "scheduledtasks", "startup", "httpexchanges",
             "auditevents", "shutdown", "prometheus"
+    );
+
+    /// 子应用1 传输密钥配置键(与 dax-pay-channel-one 的 daxpay.channel.transport-encrypt.key 同值)
+    private static final String CHANNEL_ONE_TRANSPORT_KEY = "daxpay.channel.one.transport-encrypt.key";
+
+    /// 子应用2 传输密钥配置键(与 dax-pay-channel-two 的 daxpay.channel.transport-encrypt.key 同值)
+    private static final String CHANNEL_TWO_TRANSPORT_KEY = "daxpay.channel.two.transport-encrypt.key";
+
+    /// 子应用3 传输密钥配置键(与 dax-pay-channel-three 的 daxpay.channel.transport-encrypt.key 同值)
+    private static final String CHANNEL_THREE_TRANSPORT_KEY = "daxpay.channel.three.transport-encrypt.key";
+
+    /// 仓库内公开的 dev 默认传输密钥: 生产沿用等于没有传输加密(任何拿到源码的人都能解密/伪造报文)
+    private static final Set<String> DEV_TRANSPORT_KEYS = Set.of(
+            "0123456789abcdef0123456789abcdef",
+            "fedcba9876543210fedcba9876543210"
     );
 
     @Override
@@ -73,10 +89,34 @@ public class DeploymentModeEnforcer implements EnvironmentPostProcessor {
         checkActuatorEndpoints(env, errors);
         checkHealthShowDetails(env, errors);
         checkIgnoreUrls(env, errors);
+        // 传输密钥: 仓库内公开的 dev 默认值不得在生产沿用(否则传输加密形同虚设)
+        checkTransportKey(env, CHANNEL_ONE_TRANSPORT_KEY, errors);
+        checkTransportKey(env, CHANNEL_TWO_TRANSPORT_KEY, errors);
+        checkTransportKey(env, CHANNEL_THREE_TRANSPORT_KEY, errors);
 
         // 有 ERROR 则拒绝启动(失败信息由 Spring Boot 启动失败机制打印, 通过则静默)
         if (!errors.isEmpty()) {
             throw new IllegalStateException(buildFailureMessage(errors, notices));
+        }
+    }
+
+    /// 校验通道传输密钥不是仓库内公开的 dev 默认值
+    ///
+    /// dev 默认值随源码公开, 生产沿用等于没有传输加密; 由环境变量注入独立密钥后不受影响。
+    /// 占位符未解析(环境变量缺失)时交由 Spring 启动期报错, 这里不重复。
+    private void checkTransportKey(ConfigurableEnvironment env, String key, List<String> errors) {
+        String value;
+        try {
+            value = env.getProperty(key);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        if (value == null || value.isBlank()) {
+            errors.add("  - " + key + " 未配置  [生产必须由环境变量注入传输密钥]");
+            return;
+        }
+        if (DEV_TRANSPORT_KEYS.contains(value.trim())) {
+            errors.add("  - " + key + " 使用仓库内公开的 dev 默认值  [生产必须改为环境变量注入的独立密钥]");
         }
     }
 

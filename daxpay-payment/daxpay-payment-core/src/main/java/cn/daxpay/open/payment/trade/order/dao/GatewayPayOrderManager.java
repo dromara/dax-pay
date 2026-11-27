@@ -27,6 +27,14 @@ public class GatewayPayOrderManager extends BaseManager<GatewayPayOrderMapper, G
                 .oneOpt();
     }
 
+    /// 按平台网关单号 + 商户号查询(开放 API 单号解析用, 显式归属条件)
+    public Optional<GatewayPayOrder> findByOrderNoAndMch(String orderNo, String mchNo) {
+        return lambdaQuery()
+                .eq(GatewayPayOrder::getOrderNo, orderNo)
+                .eq(GatewayPayOrder::getMchNo, mchNo)
+                .oneOpt();
+    }
+
     /// 按平台网关单号查询(忽略租户, H5 落地页用)
     @IgnoreTenant
     public Optional<GatewayPayOrder> findByOrderNoNotTenant(String orderNo) {

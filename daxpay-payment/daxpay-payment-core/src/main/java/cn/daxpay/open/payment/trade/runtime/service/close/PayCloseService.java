@@ -16,6 +16,7 @@ import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.record.entity.PayCloseRecord;
 import cn.daxpay.open.payment.trade.record.service.PayCloseRecordService;
+import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayCloseParam;
 import cn.daxpay.open.platform.core.code.CommonCode;
@@ -51,6 +52,7 @@ public class PayCloseService {
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager payNormalOrderManager;
     private final GatewayPayOrderManager gatewayPayOrderManager;
+    private final PayTradeLookupService payTradeLookupService;
     private final PayUniHandleService payUniHandleService;
     private final PayCloseRecordService payCloseRecordService;
     private final LockExecutor lockExecutor;
@@ -85,39 +87,23 @@ public class PayCloseService {
 
     /// 关闭支付(商户 API)
     ///
-    /// 同时支持普通支付与网关支付两种容器:
-    /// - orderNo 优先按 tradeNo(平台支付订单号)查资金交易; 未命中再按网关容器 orderNo 反查(运营友好, 与退款服务对齐)
-    /// - bizOrderNo 回退: 先普通容器再网关容器, 委托 [closeByContainer] 复用网关预下单无 Trade 的兜底关单
+    /// 单号解析统一委托 [PayTradeLookupService](与查单/同步口径一致): orderNo 兼容资金交易号与容器单号,
+    /// bizOrderNo 匹配普通/网关两种容器; 网关预下单未支付没有资金交易, 直接关容器。
     public void close(NormalPayCloseParam param) {
-        if (StrUtil.isBlank(param.getOrderNo()) && Objects.isNull(param.getBizOrderNo())) {
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNoRequired");
+        // 是否撤销: useCancel 为包装类型, 客户端不传时为 null, 统一兜底为 false(关单)
+        boolean useCancel = Boolean.TRUE.equals(param.getUseCancel());
+        String mchNo = StrUtil.blankToDefault(param.getMchNo(), paymentContext.getMchNo());
+        PayTradeLookupService.ContainerRef ref = payTradeLookupService.resolveContainer(
+                mchNo, param.getOrderNo(), param.getBizOrderNo(), null);
+        // 已发起支付: 关资金交易
+        if (Objects.nonNull(ref.trade())) {
+            this.closeOrder(ref.trade(), useCancel);
+            return;
         }
-        // orderNo 优先: 先按 tradeNo 查资金交易(实体自带 tradeType, 直接 closeOrder)
-        if (StrUtil.isNotBlank(param.getOrderNo())) {
-            PayTrade trade = payTradeManager.findByTradeNo(param.getOrderNo()).orElse(null);
-            if (Objects.nonNull(trade)) {
-                this.closeOrder(trade, param.isUseCancel());
-                return;
-            }
-            // tradeNo 未命中: 尝试用网关容器 orderNo 反查
-            GatewayPayOrder gateway = gatewayPayOrderManager.findByOrderNo(param.getOrderNo()).orElse(null);
-            if (Objects.nonNull(gateway)) {
-                this.closeByContainer(gateway.getId(), PayTradeTypeEnum.GATEWAY.getCode(), param.isUseCancel());
-                return;
-            }
-        }
-        // bizOrderNo 回退: 先普通再网关, 委托 closeByContainer(含网关无 Trade 兜底)
-        if (Objects.nonNull(param.getBizOrderNo())) {
-            NormalPayOrder normalOrder = payNormalOrderManager.findByBizOrderNo(param.getBizOrderNo()).orElse(null);
-            if (Objects.nonNull(normalOrder)) {
-                this.closeByContainer(normalOrder.getId(), PayTradeTypeEnum.NORMAL.getCode(), param.isUseCancel());
-                return;
-            }
-            GatewayPayOrder gatewayOrder = gatewayPayOrderManager.findByBizOrderNo(param.getBizOrderNo()).orElse(null);
-            if (Objects.nonNull(gatewayOrder)) {
-                this.closeByContainer(gatewayOrder.getId(), PayTradeTypeEnum.GATEWAY.getCode(), param.isUseCancel());
-                return;
-            }
+        // 仅网关预下单未支付会出现「无资金交易」: 直接关容器(复用无 Trade 兜底)
+        if (Objects.equals(ref.tradeType(), PayTradeTypeEnum.GATEWAY) && Objects.nonNull(ref.gateway())) {
+            this.closeByContainer(ref.gateway().getId(), PayTradeTypeEnum.GATEWAY.getCode(), useCancel);
+            return;
         }
         // 支付: 支付订单不存在
         throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist");

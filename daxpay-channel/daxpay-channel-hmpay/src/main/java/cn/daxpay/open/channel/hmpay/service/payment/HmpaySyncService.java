@@ -8,6 +8,8 @@ import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -57,8 +59,38 @@ public class HmpaySyncService {
             bo.setRealAmount(resp.getRealAmount());
             bo.setFinishTime(resp.getFinishTime());
             bo.setBuyerId(resp.getBuyerId());
+            // 聚合扫码(一码多付): 查单响应同样带回实付底层渠道(pay_way_code), 用于回填实际付款钱包
+            if (shouldBackfillProvider(order)) {
+                bo.setProvider(mapActualProvider(resp.getTradeWay()));
+            }
         }
         return bo;
+    }
+
+    /// 是否允许按查单结果回填实际钱包
+    ///
+    /// 与核心层回调口径一致: 仅当前 provider 为空或为聚合渠道(下单渠道与实付钱包分离)时回填,
+    /// 分钱包订单(下单即知钱包)不被查单结果覆盖。
+    private static boolean shouldBackfillProvider(PayTrade trade) {
+        String current = trade.getProvider();
+        return StrUtil.isBlank(current)
+                || PayProviderEnum.AGGREGATE_PAY.getCode().equals(current);
+    }
+
+    /// 杉德底层渠道(pay_way_code) → 平台付款钱包
+    ///
+    /// 与回调路径同口径: 码值域 WECHAT / ALIPAY / UNIONPAY(见子应用 pay_way_code),
+    /// 未识别的码值保持 null(不回填, 沿用下单时的 provider), 不做猜测。
+    private static PayProviderEnum mapActualProvider(String payWayCode) {
+        if (StrUtil.isBlank(payWayCode)) {
+            return null;
+        }
+        return switch (payWayCode.trim().toUpperCase()) {
+            case "WECHAT" -> PayProviderEnum.WECHAT;
+            case "ALIPAY" -> PayProviderEnum.ALIPAY;
+            case "UNIONPAY" -> PayProviderEnum.UNION_PAY;
+            default -> null;
+        };
     }
 
     /// 子应用 tradeState(已映射为 SUCCESS/FAIL/CLOSE/原值) → 平台资金状态

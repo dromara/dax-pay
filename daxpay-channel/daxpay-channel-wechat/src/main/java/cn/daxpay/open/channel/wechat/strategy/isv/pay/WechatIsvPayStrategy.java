@@ -3,6 +3,7 @@ package cn.daxpay.open.channel.wechat.strategy.isv.pay;
 import cn.daxpay.open.channel.wechat.client.credential.WechatSdkCredential;
 import cn.daxpay.open.channel.wechat.service.isv.WechatIsvConfigAssembler;
 import cn.daxpay.open.channel.wechat.service.payment.isv.WechatIsvPayService;
+import cn.daxpay.open.payment.common.util.PayAttachSupport;
 import cn.daxpay.open.payment.strategy.pay.AbsNormalPayStrategy;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
@@ -30,11 +31,13 @@ public class WechatIsvPayStrategy extends AbsNormalPayStrategy {
         return ProductEnum.WECHAT_ISV;
     }
 
-    /// 支付前预处理: 从请求参数读取通道路由参数, 组装服务商通道凭证写入上下文
-    /// 配置缺失在此阶段抛异常, fail-fast, 不会进入 doPay
+    /// 支付前预处理: 校验微信专属参数长度, 从请求参数读取通道路由参数, 组装服务商通道凭证写入上下文
+    /// 校验或配置缺失在此阶段抛异常, fail-fast, 不会进入 doPay, 也不会留下失败单
     @Override
     public void doBeforePay(PayStrategyContext context) {
         NormalPayParam payParam = context.getPayParam();
+        // 附加参数: 平台允许500字符但微信限128, 建单前按同口径拦截(通道侧 pay() 保留一次校验做纵深防御)
+        PayAttachSupport.validateWechatAttach(payParam.getAttach());
         WechatSdkCredential credential = wechatIsvConfigAssembler.buildConfig(
                 payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
                 payParam.getChannelAppId());

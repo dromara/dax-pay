@@ -50,12 +50,10 @@ public class UmsPayService {
         // 通道通知地址(银联商务→平台)
         req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
         req.setCredential(credential);
-        // 微信小程序收银台支付需 subAppId, 通过微信开放应用门面复用商户/平台级微信应用解析 wxAppId
+        // 微信小程序收银台支付需 subAppId; 该 wxAppId 已在 doBeforePay 阶段严格解析并回填 channelAppId
+        // (未绑定微信应用在建单前即失败), 此处直接取回填值, 不再重复解析
         if (req.getMethod() == UmsPayMethod.WECHAT_CASHIER) {
-            WxAppView wxApp = wxAppFacade.resolve(
-                    order.getMchNo(), payParam.getChannelMchNo(),
-                    payParam.getCapability(), payParam.getChannelAppId(), null);
-            req.setWxAppId(wxApp.wxAppId());
+            req.setWxAppId(payParam.getChannelAppId());
         }
 
         // 调用子应用
@@ -65,6 +63,33 @@ public class UmsPayService {
         }
 
         return toPayResult(result.getData());
+    }
+
+    /// 严格解析微信应用并回填 channelAppId(仅微信 JSAPI/小程序/收银台支付), 供 doBeforePay 在建单前校验绑定
+    ///
+    /// 银联商务的三种微信支付方式统一映射为 [UmsPayMethod#WECHAT_CASHIER], 均需上送 subAppId;
+    /// 解析顺序与 [WxAppFacade#resolve] 一致: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 服务商默认应用
+    /// (product 传交易真实产品码 ums_jsapi/ums_mini 等, 使服务商级默认应用参与解析)。
+    /// 两档均未命中时抛绑定指引异常, 保证「未绑定微信应用」在建单前失败(不再等到建单后调通道才报错)。
+    /// 解析结果回填 [NormalPayParam#channelAppId], 供 doPay 上送子应用、订单落库与风控 openId 名单匹配。
+    ///
+    /// @param payParam 支付参数(路由已落定 product/channelMchNo/capability, channelAppId 回填后供子应用上送)
+    public void resolveWxAppIfRequired(NormalPayParam payParam) {
+        if (!isWechatCashierMethod(payParam.getMethod())) {
+            return;
+        }
+        WxAppView wxApp = wxAppFacade.resolve(
+                payParam.getMchNo(), payParam.getChannelMchNo(),
+                payParam.getCapability(), payParam.getChannelAppId(), payParam.getProduct());
+        payParam.setChannelAppId(wxApp.wxAppId());
+    }
+
+    /// 是否微信收银台支付([UmsPayService#mapMethod] 映射为 [UmsPayMethod#WECHAT_CASHIER], 需要 subAppId)
+    private static boolean isWechatCashierMethod(String methodCode) {
+        return switch (PayMethodEnum.findByCode(methodCode)) {
+            case WECHAT_JSAPI, WECHAT_MINI, WECHAT_CASHIER -> true;
+            default -> false;
+        };
     }
 
     /// 生成银联商务支付异步通知地址(银联商务→平台)

@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.helipay.client.resp.HelipayCallbackParseResp;
 import cn.daxpay.open.channel.helipay.code.HelipayCode;
 import cn.daxpay.open.channel.helipay.dao.HelipayKeyConfigManager;
 import cn.daxpay.open.channel.helipay.entity.HelipayKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
@@ -91,6 +92,11 @@ public class HelipayPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让合利宝重发(应答成功会让本次回调被丢弃)
+            log.warn("合利宝支付回调正在处理中, 应答失败等待合利宝重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return HelipayCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("合利宝支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

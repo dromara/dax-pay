@@ -21,6 +21,7 @@
   "systemUnknown": "Unknown Error, System Cannot Process",
   "systemError": "System error, please try again later",
   "methodNotExist": "Payment method does not exist",
+  "methodOpenIdRequired": "Payment method [{0}] requires a buyer identifier (openId); please complete user authorization and retry",
   "methodNotEnable": "Payment method not enabled",
   "orderNoRequired": "Payment order number cannot be empty",
   "payOrderNotExist": "Payment order not found",
@@ -38,6 +39,8 @@
     "illegalTransition": "Illegal status transition: {0} → {1}"
   },
   "gateway": {
+    "amountMismatch": "This order no. already exists with a different amount; please use a new order no.",
+    "productMismatch": "This order no. already exists with a different payment product; please use a new order no.",
     "typeMismatch": "Gateway order type mismatch",
     "clientEnvNotSupport": "Unsupported client environment",
     "clientEnvNotConfigured": "Payment method not configured for this client environment",
@@ -63,6 +66,8 @@
     "returnPathInvalid": "Authorization redirect URL is invalid"
   },
   "refund": {
+    "amountMismatch": "The merchant refund no. already exists with a different refund amount; please confirm again",
+    "payOrderMismatch": "The merchant refund no. already exists for a different original payment order; please confirm again",
     "processing": "Refund processing, do not repeat",
     "statusNotAllow": "Current payment status [{0}] does not allow refund",
     "amountExceed": "Refund amount cannot exceed payment amount",
@@ -163,6 +168,17 @@
   },
   "cashier": {
     "processing": "Cashier is processing, please do not repeat the operation",
-    "bizOrderAmountMismatch": "The merchant order number already exists with a different amount; please scan again"
+    "bizOrderAmountMismatch": "The merchant order number already exists with a different amount; please scan again",
+    "bizOrderMethodMismatch": "The merchant order no. already exists with a different payment method; please confirm again",
+    "bizOrderAppIdMismatch": "The merchant order no. already exists under a different application; please confirm again",
+    "bizOrderChannelMchMismatch": "The merchant order no. already exists with a different channel merchant; please confirm again",
+    "bizOrderCapabilityMismatch": "The merchant order no. already exists with a different payment capability; please confirm again"
+  },
+  "callback": {
+    "busy": "The callback is being processed; please retry later"
+  },
+  "lookup": {
+    "bizOrderNoAmbiguous": "Multiple transactions exist for this business order number; please specify the fund transaction no. (tradeNo) for exact lookup",
+    "outOrderNoAmbiguous": "Multiple transactions exist for this channel order number; please pass the platform order number for exact lookup"
   }
 }

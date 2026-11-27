@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.union.client.req.UnionCallbackParseReq;
 import cn.daxpay.open.channel.union.client.resp.UnionCallbackParseResp;
 import cn.daxpay.open.channel.union.code.UnionCode;
 import cn.daxpay.open.channel.union.service.UnionConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
@@ -74,6 +75,12 @@ public class UnionRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 本次回调未处理, 应答失败让银联重发(不能返回 ok 静默丢弃);
+            // callbackData 的 IGNORE 状态由核心层写入, 此处原样落记录, 不覆盖为 EXCEPTION
+            log.warn("云闪付退款回调正在处理中, 应答失败等待银联重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return UnionCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("云闪付退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

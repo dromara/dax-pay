@@ -15,6 +15,7 @@ import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
 import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
 import cn.daxpay.open.payment.trade.runtime.service.sync.PaySyncService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
@@ -102,11 +103,11 @@ public class MchCashierPayService {
         }
         NormalPayParam payParam = this.buildNormalPayParam(param, mchNo);
         try {
-            NormalPayResult payResult = normalPayService.pay(payParam);
+            NormalPayExecutionResult payExec = normalPayService.payInternal(payParam);
             // 支付链路已落库, 回查容器与资金凭证返回权威状态
             return normalPayOrderManager.findByBizOrderNo(param.getClientOrderNo())
                     .map(order -> this.buildExistingResult(order, param))
-                    .orElseGet(() -> this.fallbackResult(payResult, param));
+                    .orElseGet(() -> this.fallbackResult(payExec, param));
         } catch (BizInfoException e) {
             if (!this.isRepetitivePayError(e)) {
                 throw e;
@@ -256,13 +257,16 @@ public class MchCashierPayService {
     }
 
     /// 支付链路返回成功但回查容器为空时的兜底结果(正常情况下不会发生)
-    private MchCashierPayResult fallbackResult(NormalPayResult payResult, MchCashierPayParam param) {
+    private MchCashierPayResult fallbackResult(NormalPayExecutionResult payExec, MchCashierPayParam param) {
+        NormalPayResult payResult = payExec.getResult();
         return new MchCashierPayResult()
+                .setOrderId(payExec.getContainerId())
                 .setOrderNo(payResult.getOrderNo())
                 .setBizOrderNo(StrUtil.blankToDefault(payResult.getBizOrderNo(), param.getClientOrderNo()))
                 .setTradeNo(payResult.getTradeNo())
                 .setAmount(param.getAmount())
-                .setStatus(this.resolveFundStatus(payResult.getStatus()));
+                // 支付返回的 status 已是对外统一状态(PayStatusEnum), 直取不再二次映射
+                .setStatus(payResult.getStatus());
     }
 
     /// 状态映射: 容器已支付/资金已成功优先判成功, 其余以资金态为准, 资金态缺失回退容器状态
@@ -307,26 +311,6 @@ public class MchCashierPayService {
         }
         if (Objects.equals(status, NormalPayOrderStatusEnum.EXPIRED.getCode())) {
             return PayStatusEnum.TIMEOUT.getCode();
-        }
-        return PayStatusEnum.WAIT.getCode();
-    }
-
-    /// 资金态映射(兜底路径使用)
-    private String resolveFundStatus(String fundStatus) {
-        if (Objects.equals(fundStatus, PayFundStatusEnum.SUCCESS.getCode())) {
-            return PayStatusEnum.SUCCESS.getCode();
-        }
-        if (Objects.equals(fundStatus, PayFundStatusEnum.PROCESSING.getCode())) {
-            return PayStatusEnum.PROGRESS.getCode();
-        }
-        if (Objects.equals(fundStatus, PayFundStatusEnum.FAIL.getCode())) {
-            return PayStatusEnum.FAIL.getCode();
-        }
-        if (Objects.equals(fundStatus, PayFundStatusEnum.CLOSE.getCode())) {
-            return PayStatusEnum.CLOSE.getCode();
-        }
-        if (Objects.equals(fundStatus, PayFundStatusEnum.CANCEL.getCode())) {
-            return PayStatusEnum.CANCEL.getCode();
         }
         return PayStatusEnum.WAIT.getCode();
     }

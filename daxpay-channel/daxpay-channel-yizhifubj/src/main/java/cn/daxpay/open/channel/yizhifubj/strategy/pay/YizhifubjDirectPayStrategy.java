@@ -30,13 +30,16 @@ public class YizhifubjDirectPayStrategy extends AbsNormalPayStrategy {
         return ProductEnum.YIZHIFU_PAY;
     }
 
-    /// 支付前预处理: 组装直连通道凭证写入上下文
+    /// 支付前预处理: 组装直连通道凭证写入上下文 → 严格解析微信应用
+    /// 凭证缺失或微信应用未绑定在此阶段抛异常, fail-fast, 不会建单、不会进入 doPay
     @Override
     public void doBeforePay(PayStrategyContext context) {
         NormalPayParam payParam = context.getPayParam();
         YizhifubjSdkCredential credential = yizhifubjDirectConfigAssembler.buildConfig(
                 payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability());
         context.setChannelConfig(credential);
+        // 微信公众号 JsApi: 严格解析微信应用并回填 channelAppId, 未绑定在建单前失败(与其余聚合通道同口径)
+        yizhifubjPayService.resolveWxAppIfRequired(payParam);
     }
 
     @Override

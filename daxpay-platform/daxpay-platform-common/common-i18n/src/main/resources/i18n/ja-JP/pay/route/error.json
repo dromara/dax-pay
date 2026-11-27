@@ -6,6 +6,7 @@
   "methodRequiredWhenProductSet": "商品を指定されている場合は支払い方法が必要です",
   "basicProviderInvalid": "無効な有料ブランド",
   "basicProductNotAvailable": "有料ブランド [{0}] で利用可能な製品はありません。販売者の製品、チャネルの販売者、アプリのチャネル構成を確認する",
+  "basicCapabilityNotDeclared": "基本モードのルーティングでチャネル加盟店[{0}]に一致しましたが、その支払い製品[{1}]は支払い方法[{2}]に対応する支払い能力を宣言していません。「チャネル別デフォルト」で通道路由設定を調整してください",
   "scenePayProviderRequiredForMethod": "メソッド [{0}] には有料ブランドが必要です",
   "sceneMethodRequired": "By Method ルーティングには支払い方法が必要です",
   "sceneMethodProductMismatch": "支払い方法 [{0}] は製品 [{1}] ではサポートされていません",

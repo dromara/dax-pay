@@ -21,7 +21,8 @@ import java.util.Objects;
 /// # 统一支付接口调用日志(商户端)
 ///
 /// 强制按 [PaymentContext#getMchNo] 过滤；mchNo/mchName 对商户无意义不下发；
-/// 请求/响应体在写入时已全量脱敏截断(见运营端 [cn.daxpay.open.platform.capability.audit.log.service.log.UnipayApiLogService])，可安全下发。
+/// 请求报文一律不下发(内含历史 `sign`, 下发即形成可重放的签名素材)；响应体在写入时已全量脱敏截断
+/// (见运营端 [cn.daxpay.open.platform.capability.audit.log.service.log.UnipayApiLogService])，可安全下发。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -53,10 +54,12 @@ public class MchUnipayApiLogService {
         return sanitizeForMerchant(result);
     }
 
-    /// 商户端字段裁剪: mchNo/mchName 是本商户自身冗余, 不下发(最小披露原则)
+    /// 商户端字段裁剪: mchNo/mchName 是本商户自身冗余, 请求报文含历史签名, 均不下发(最小披露原则)
     private UnipayApiLogResult sanitizeForMerchant(UnipayApiLogResult result) {
         result.setMchNo(null);
         result.setMchName(null);
+        // 请求报文含明文 sign, 商户端持 VIEW 权限即可读到并原样重放, 故整段剔除; 运营端保留用于排障
+        result.setReqParam(null);
         return result;
     }
 

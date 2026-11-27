@@ -27,6 +27,7 @@ import cn.daxpay.open.payment.trade.runtime.mq.NormalPayTimeoutMessage;
 import cn.daxpay.open.payment.trade.runtime.mq.PayArtemisConstants;
 import cn.daxpay.open.payment.trade.util.PayTradeInitUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
+import cn.daxpay.open.payment.trade.util.UnipayPayStatusMapper;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayResult;
 import cn.hutool.core.util.StrUtil;
@@ -224,14 +225,55 @@ public class NormalPayAssistService {
             return;
         }
         this.checkOrder(normalOrder, trade);
-        // 幂等重入金额校验: 同号重入必须与首次下单金额一致, 防止小额请求复用原单的已拉起支付参数
-        Long requestAmount = Objects.nonNull(context.getPayParam()) ? context.getPayParam().getAmount() : null;
-        if (Objects.nonNull(requestAmount) && Objects.nonNull(normalOrder.getAmount())
-                && !Objects.equals(requestAmount, normalOrder.getAmount())) {
-            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderAmountMismatch");
-        }
+        // 幂等重入参数校验: 同号重入必须与首次下单的金额与支付路由一致
+        this.checkIdempotentConsistency(normalOrder, context.getPayParam());
         context.setTrade(trade);
         context.setNormalOrder(normalOrder);
+    }
+
+    /// 幂等重入参数一致性校验: 金额/支付方式/应用/通道商户/支付能力须与首次下单一致
+    ///
+    /// 不一致说明商户订单号被复用为另一笔请求: 原单已拉起支付时, 商户会静默拿到上一笔的支付参数;
+    /// 原单未拉起支付时, 会以旧 trade 配新路由再打一次通道, 资金记录与请求对不上。
+    /// 故一律拒绝, 由商户核对参数或改用新的商户订单号重新发起。
+    ///
+    /// 只比对双方都非空的字段: 按应用自动路由、未显式传 method/channelMchNo/capability 的合法重试仍可放行。
+    private void checkIdempotentConsistency(NormalPayOrder normalOrder, NormalPayParam payParam) {
+        if (Objects.isNull(payParam)) {
+            return;
+        }
+        // 金额校验: 防止小额请求复用原单的已拉起支付参数
+        if (Objects.nonNull(payParam.getAmount()) && Objects.nonNull(normalOrder.getAmount())
+                && !Objects.equals(payParam.getAmount(), normalOrder.getAmount())) {
+            // 支付: 订单金额与本次请求不一致
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderAmountMismatch");
+        }
+        // 支付方式校验: 同号换支付方式(如微信改支付宝)不复用原单
+        if (this.isConflict(payParam.getMethod(), normalOrder.getMethod())) {
+            // 支付: 商户订单号已存在且支付方式不一致
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderMethodMismatch");
+        }
+        // 应用校验: 应用决定路由策略/出站通知/开票配置, 视为订单身份的一部分
+        if (this.isConflict(payParam.getAppId(), normalOrder.getAppId())) {
+            // 支付: 商户订单号已存在且所属应用不一致
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderAppIdMismatch");
+        }
+        // 通道商户校验: 资金实际落在哪个通道商户不可中途变更
+        if (this.isConflict(payParam.getChannelMchNo(), normalOrder.getChannelMchNo())) {
+            // 支付: 商户订单号已存在且通道商户不一致
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderChannelMchMismatch");
+        }
+        // 支付能力校验: 能力决定通道凭证与支付形态(主扫/被扫/JSAPI 等)
+        if (this.isConflict(payParam.getCapability(), normalOrder.getCapability())) {
+            // 支付: 商户订单号已存在且支付能力不一致
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderCapabilityMismatch");
+        }
+    }
+
+    /// 请求值与原单值是否冲突(双方都非空且不相等); 任一侧为空表示本次请求未指定该维度, 不参与比对
+    private boolean isConflict(String requestValue, String orderValue) {
+        return StrUtil.isNotBlank(requestValue) && StrUtil.isNotBlank(orderValue)
+                && !Objects.equals(requestValue, orderValue);
     }
 
     /// 检查订单状态
@@ -287,7 +329,11 @@ public class NormalPayAssistService {
         // 业务单号与资金交易号分离暴露
         result.setOrderNo(Objects.nonNull(order) ? order.getOrderNo() : null);
         result.setTradeNo(trade.getTradeNo());
-        result.setStatus(trade.getStatus());
+        // 对外状态统一为 PayStatusEnum, 资金态原始码另置 fundStatus
+        result.setStatus(UnipayPayStatusMapper.resolve(
+                trade.getStatus(), PayTradeTypeEnum.NORMAL.getCode(),
+                Objects.nonNull(order) ? order.getStatus() : null));
+        result.setFundStatus(trade.getStatus());
         if (Objects.nonNull(order)) {
             result.setPayBody(order.getPayBody());
             result.setPayBodyType(order.getPayBodyType());

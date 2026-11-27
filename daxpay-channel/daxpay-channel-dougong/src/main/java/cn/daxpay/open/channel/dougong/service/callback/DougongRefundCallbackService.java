@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.dougong.client.req.DougongCallbackParseReq;
 import cn.daxpay.open.channel.dougong.client.resp.DougongCallbackParseResp;
 import cn.daxpay.open.channel.dougong.dao.isv.DougongIsvKeyConfigManager;
 import cn.daxpay.open.channel.dougong.entity.isv.DougongIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -99,6 +100,11 @@ public class DougongRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让汇付重发(应答成功会让本次回调被丢弃)
+            log.warn("斗拱退款回调正在处理中, 应答失败等待汇付重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("斗拱退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.service.callback;
 
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.abnormal.service.AbnormalOrderService;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
@@ -32,6 +33,8 @@ import java.util.Objects;
 ///
 /// 锁包事务模式: [payCallback] 持锁(无事务) → [doPayCallback] 走代理(@Transactional)。
 /// self 调用返回时事务已提交, 然后才释放锁, 消除"锁释放早于事务提交"窗口。
+///
+/// 抢锁失败抛 [CallbackBusyException]: 由通道适配器应答处理失败触发通道重发, 不静默丢弃回调。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -51,6 +54,7 @@ public class PayCallbackService {
     /// 支付统一回调处理（锁外层，无事务），返回支付产品编码
     ///
     /// 先查 trade 获取 tradeId 作为统一锁键, 与同步/关单路径互斥。
+    /// 抢锁失败抛 [CallbackBusyException](本次回调未处理, 由通道重发); 交易不存在返回 null(不触发重试)。
     public String payCallback(CallbackData callbackData) {
         // 锁外层: 先查 trade 获取 tradeId 作为锁键维度
         PayTrade trade = payTradeManager.findByTradeNo(callbackData.getTradeNo())
@@ -73,9 +77,10 @@ public class PayCallbackService {
         );
         if (!result.acquired()) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("回调正在处理中，忽略本次回调请求");
-            log.warn("订单号: {} 回调正在处理中，忽略本次回调请求", callbackData.getTradeNo());
-            return null;
+                    .setCallbackErrorMsg("回调正在处理中，请稍后重试");
+            log.warn("订单号: {} 回调正在处理中，本次回调未处理，等待通道重试", callbackData.getTradeNo());
+            // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
+            throw new CallbackBusyException();
         }
         return result.value();
     }
@@ -136,6 +141,8 @@ public class PayCallbackService {
             if (Objects.nonNull(callbackData.getOutTradeNo())) {
                 trade.setOutOrderNo(callbackData.getOutTradeNo());
             }
+            // 聚合支付一码多付: 通道回调带回实付钱包时先回填 provider(仅聚合/空态覆盖, 分钱包单不动)
+            payUniHandleService.applyCallbackProvider(trade, callbackData.getProvider());
             // 回写 buyerId 并事后风控补录（统一由 paySuccess 重载处理）
             payUniHandleService.paySuccess(trade, callbackData.getBuyerId());
             return;

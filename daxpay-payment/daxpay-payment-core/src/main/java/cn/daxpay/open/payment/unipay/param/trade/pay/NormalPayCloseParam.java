@@ -25,7 +25,14 @@ public class NormalPayCloseParam extends MerchantPaymentCommonParam {
 
     /// 是否使用撤销方式进行订单关闭, 只有部分支付通道的支付方式才可以使用,
     /// 如果支付订单不支持撤销, 这个参数将不会生效
-    @Schema(description = "是否使用撤销方式进行订单关闭")
-    private boolean useCancel;
+    ///
+    /// 必须使用包装类型 [Boolean], 不能回退为原始 `boolean`: 开放 API 验签是「报文反序列化为 bean →
+    /// 重新序列化 → 计算待签串」, 原始类型无论客户端是否传值都会让待签串恒出现 `useCancel=false`,
+    /// 客户端不传该字段时双方待签串不一致, 必然验签失败。
+    /// 包装类型在客户端不传时为 null, 待签串构造([cn.daxpay.open.payment.common.util.JsonSignStrUtil])
+    /// 跳过 null 字段, 与客户端签名时的字段集一致。
+    /// 空值语义: null 与 false 等价, 均按关单(非撤销)处理。
+    @Schema(description = "是否使用撤销方式进行订单关闭, 不传按 false 处理")
+    private Boolean useCancel;
 }
 

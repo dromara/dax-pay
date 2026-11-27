@@ -2,6 +2,7 @@ package cn.daxpay.open.channel.sheng.service.callback;
 
 import cn.daxpay.open.channel.sheng.client.credential.ShengSdkCredential;
 import cn.daxpay.open.channel.sheng.client.resp.ShengCallbackParseResp;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
@@ -82,6 +83,11 @@ public class ShengRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让盛付通重发(应答成功会让本次回调被丢弃)
+            log.warn("盛付通退款回调正在处理中, 应答失败等待盛付通重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("盛付通退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

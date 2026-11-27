@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.baofu.client.req.BaofuCallbackParseReq;
 import cn.daxpay.open.channel.baofu.client.resp.BaofuCallbackParseResp;
 import cn.daxpay.open.channel.baofu.code.BaofuCode;
 import cn.daxpay.open.channel.baofu.service.direct.BaofuDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -66,6 +67,11 @@ public class BaofuPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让宝付重发(应答成功会让本次回调被丢弃)
+            log.warn("宝付支付回调正在处理中, 应答失败等待宝付重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return BaofuCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("宝付支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

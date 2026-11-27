@@ -6,6 +6,7 @@
   "methodRequiredWhenProductSet": "指定支付產品時，支付方式不能為空",
   "basicProviderInvalid": "支付渠道無效",
   "basicProductNotAvailable": "支付渠道[{0}]下無可用支付產品，請檢查商户產品、通道商户及應用通道配置",
+  "basicCapabilityNotDeclared": "基礎模式路由命中通道商戶[{0}]，其支付產品[{1}]未宣告支付方式[{2}]對應的支付能力，請在通道路由「按渠道預設」中調整配置",
   "scenePayProviderRequiredForMethod": "非通用支付方式[{0}]須指定支付渠道",
   "sceneMethodRequired": "按支付方式配置時須選擇支付方式",
   "sceneMethodProductMismatch": "支付方式[{0}]與產品[{1}]不匹配",

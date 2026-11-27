@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.vbill.client.req.VbillCallbackParseReq;
 import cn.daxpay.open.channel.vbill.client.resp.VbillCallbackParseResp;
 import cn.daxpay.open.channel.vbill.dao.isv.VbillIsvKeyConfigManager;
 import cn.daxpay.open.channel.vbill.entity.isv.VbillIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
@@ -112,6 +113,12 @@ public class VbillPayCallbackService {
             payCallbackRecordService.savePay(channelMchNo, callbackData);
             resp.put("code", RESP_CODE_SUCCESS);
             resp.put("msg", "成功");
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让随行付重发(应答成功会让本次回调被丢弃)
+            log.warn("随行付支付回调正在处理中, 应答失败等待随行付重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            resp.put("code", RESP_CODE_FAIL);
+            resp.put("msg", "回调正在处理中");
         } catch (Exception e) {
             log.error("随行付支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

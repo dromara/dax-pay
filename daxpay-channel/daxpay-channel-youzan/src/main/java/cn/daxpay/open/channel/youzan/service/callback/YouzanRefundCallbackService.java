@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.youzan.client.req.YouzanCallbackParseReq;
 import cn.daxpay.open.channel.youzan.client.resp.YouzanCallbackParseResp;
 import cn.daxpay.open.channel.youzan.code.YouzanCode;
 import cn.daxpay.open.channel.youzan.service.direct.YouzanDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -77,6 +78,11 @@ public class YouzanRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让有赞重发(应答成功会让本次回调被丢弃)
+            log.warn("有赞退款回调正在处理中, 应答失败等待有赞重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return YouzanCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("有赞退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

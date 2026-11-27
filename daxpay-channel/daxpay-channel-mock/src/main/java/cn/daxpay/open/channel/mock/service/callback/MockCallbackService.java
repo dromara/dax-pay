@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.mock.client.MockChannelClient;
 import cn.daxpay.open.channel.mock.client.req.MockCallbackParseReq;
 import cn.daxpay.open.channel.mock.client.resp.MockCallbackParseResp;
 import cn.daxpay.open.channel.mock.service.MockCredentialSupport;
+import cn.daxpay.open.channel.mock.service.MockPayService;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -180,10 +182,18 @@ public class MockCallbackService {
         callbackData.setFinishTime(resp.getFinishTime());
         // 买家标识回填(微信 openid/支付宝 user_id 同方位, 事后风控补录用; 旧报文未携带为 null 不覆盖)
         callbackData.setBuyerId(resp.getOpenId());
-        // open 的 CallbackData 无 provider 字段: 实际付款钱包仅随报文留痕, 不参与回调数据赋值
+        // 实际付款钱包回填(聚合码支付时子应用报文携带; 分钱包/旧报文为空则保持 null 不覆盖)
+        callbackData.setProvider(MockPayService.resolveActualProvider(resp.getProvider()));
         log.info("mock 支付回调: tradeNo={}, status={}, 报文 provider={}",
                 resp.getOutTradeNo(), resp.getStatus(), resp.getProvider());
-        payCallbackService.payCallback(callbackData);
+        try {
+            payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让 mock 侧留痕补发(应答成功会让本次回调被丢弃)
+            log.warn("mock 支付回调正在处理中, 应答失败等待 mock 重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
+        }
         payCallbackRecordService.savePay(channelMchNo, callbackData);
         return NOTIFY_SUCCESS;
     }
@@ -239,7 +249,14 @@ public class MockCallbackService {
             callbackData.setTradeErrorMsg("mock 退款回调状态非成功: " + resp.getStatus());
         }
         callbackData.setFinishTime(resp.getFinishTime());
-        refundCallbackService.refundCallback(callbackData);
+        try {
+            refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让 mock 侧留痕补发(应答成功会让本次回调被丢弃)
+            log.warn("mock 退款回调正在处理中, 应答失败等待 mock 重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
+        }
         payCallbackRecordService.saveRefund(channelMchNo, callbackData);
         return NOTIFY_SUCCESS;
     }

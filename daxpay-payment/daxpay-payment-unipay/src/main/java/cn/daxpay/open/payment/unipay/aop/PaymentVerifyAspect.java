@@ -253,20 +253,40 @@ public class PaymentVerifyAspect {
         if (StrUtil.isBlank(path)) {
             return "统一支付接口";
         }
-        if (path.contains("/sync/") && path.endsWith("/pay")) {
+        if (path.contains("/pay/sync")) {
             return "支付订单同步";
         }
-        if (path.endsWith("/close")) {
+        if (path.contains("/refund/sync")) {
+            return "退款订单同步";
+        }
+        // 分账路径暂不重排, 兼容旧同步路径
+        if (path.contains("/alloc/sync") || path.endsWith("/sync/order/alloc")) {
+            return "分账订单同步";
+        }
+        if (path.contains("/transfer/sync")) {
+            return "转账订单同步";
+        }
+        if (path.endsWith("/pay/close")) {
             return "关单/撤销";
         }
-        if (path.contains("/pay-order")) {
+        if (path.contains("/pay/query")) {
             return "支付订单查询";
         }
-        if (path.contains("/gateway/pre-pay")) {
+        if (path.contains("/refund/query")) {
+            return "退款订单查询";
+        }
+        // 分账路径暂不重排, 兼容旧查询路径
+        if (path.contains("/alloc/query") || path.endsWith("/query/alloc-order")) {
+            return "分账订单查询";
+        }
+        if (path.contains("/transfer/query")) {
+            return "转账订单查询";
+        }
+        if (path.contains("/pay/pre")) {
             return "网关预下单";
         }
-        if (path.contains("/gateway/query")) {
-            return "网关订单查询";
+        if (path.contains("/alloc-finish")) {
+            return "分账完结";
         }
         if (path.endsWith("/unipay/ping")) {
             return "签名自检探针";
@@ -279,6 +299,15 @@ public class PaymentVerifyAspect {
         }
         if (path.endsWith("/pay")) {
             return "支付下单";
+        }
+        if (path.endsWith("/refund")) {
+            return "退款";
+        }
+        if (path.endsWith("/alloc")) {
+            return "分账";
+        }
+        if (path.endsWith("/transfer")) {
+            return "转账";
         }
         return path;
     }

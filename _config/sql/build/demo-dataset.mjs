@@ -2215,11 +2215,11 @@ export function buildP2Extras(gen, ctx) {
   // ===== 统一支付接口审计日志 6 条（无 base 列：仅 id + 业务列 + operate_time/req_id）=====
   const UNIPAY_PLAN = [
     { path: '/unipay/pay', title: '支付下单', success: true, errorCode: 0, errorMsg: null, duration: 145, ip: '203.0.113.24', time: ago('1 hour') },
-    { path: '/unipay/query/pay-order', title: '支付订单查询', success: true, errorCode: 0, errorMsg: null, duration: 38, ip: '203.0.113.24', time: ago('55 minute') },
+    { path: '/unipay/pay/query', title: '支付订单查询', success: true, errorCode: 0, errorMsg: null, duration: 38, ip: '203.0.113.24', time: ago('55 minute') },
     { path: '/unipay/pay', title: '支付下单', success: false, errorCode: 20052, errorMsg: '签名校验失败', duration: 12, ip: '198.51.100.7', time: ago('2 day') },
     { path: '/unipay/refund', title: '退款', success: true, errorCode: 0, errorMsg: null, duration: 210, ip: '203.0.113.99', time: ago('3 day') },
-    { path: '/unipay/sync/order/pay', title: '支付订单同步', success: true, errorCode: 0, errorMsg: null, duration: 96, ip: '203.0.113.99', time: ago('5 day') },
-    { path: '/unipay/gateway/pre-pay', title: '网关预下单', success: true, errorCode: 0, errorMsg: null, duration: 58, ip: '198.51.100.23', time: ago('20 hour') },
+    { path: '/unipay/pay/sync', title: '支付订单同步', success: true, errorCode: 0, errorMsg: null, duration: 96, ip: '203.0.113.99', time: ago('5 day') },
+    { path: '/unipay/pay/pre', title: '网关预下单', success: true, errorCode: 0, errorMsg: null, duration: 58, ip: '198.51.100.23', time: ago('20 hour') },
   ]
   UNIPAY_PLAN.forEach((u, i) => {
     gen.add('starter_audit_unipay_log', {
@@ -2904,7 +2904,7 @@ export function checkConsistency(gen) {
     if (knownUserAccounts.get(o.operate_id) !== o.account) fails.push(`操作日志「${o.title}」操作人与账号不匹配`)
   }
   const unipayLogs = gen.all('starter_audit_unipay_log')
-  const KNOWN_API_PATHS = ['/unipay/pay', '/unipay/close', '/unipay/refund', '/unipay/query/pay-order', '/unipay/query/refund-order', '/unipay/sync/order/pay', '/unipay/sync/order/refund', '/unipay/gateway/pre-pay', '/unipay/gateway/query', '/unipay/ping', '/unipay/transfer']
+  const KNOWN_API_PATHS = ['/unipay/pay', '/unipay/pay/close', '/unipay/refund', '/unipay/pay/query', '/unipay/refund/query', '/unipay/pay/sync', '/unipay/refund/sync', '/unipay/pay/pre', '/unipay/pay/query', '/unipay/ping', '/unipay/transfer']
   for (const u of unipayLogs) {
     if (!KNOWN_API_PATHS.includes(u.api_path)) fails.push(`unipay 日志 api_path=${u.api_path} 不在真实端点集内`)
     if (u.mch_no !== ANCHORS.mchMain) fails.push(`unipay 日志 ${u.api_path} mch_no 未指向演示商户`)

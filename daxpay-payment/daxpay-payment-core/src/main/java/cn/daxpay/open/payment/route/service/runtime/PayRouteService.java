@@ -24,6 +24,7 @@ import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
@@ -327,12 +328,15 @@ public class PayRouteService {
         // 基础模式不存能力，由 (产品, 支付方式) 派生
         String capability = resolveCapabilityFromProduct(product, methodEnum);
         if (StrUtil.isBlank(capability)) {
-            // 产品未声明该支付方式的能力映射时能力留空(维持历史口径，不可在此硬拒):
-            // 部分通道按 method 自行分派、并不读能力(如 ums_qrcode 处理 wechat_jsapi/cashier)，
-            // 硬拒会把这类可用组合一并挡掉; 但不声明通常也意味着该通道商户做不到这个支付方式，
-            // 留 warning 便于定位「路由通过、到通道才报不支持」的问题(如拉卡拉产品未映射 wechat_qr)
-            log.warn("通道路由命中未声明能力映射的组合, 支付能力留空: provider={}, method={}, product={}, channelMchNo={}",
+            // 产品策略未声明该(产品, 支付方式)的能力映射: 通道无法按能力分派, 通常也意味着该通道商户做不到这个支付方式。
+            // 与场景模式(配置保存即校验能力候选)、直接指定(能力反推/校验)同口径在建单前拒绝,
+            // 不再 warning 后留空能力放行(原口径会把错误推迟到通道层, 报错点离配置很远)
+            log.warn("通道路由基础模式命中未声明能力映射的组合, 拒绝: provider={}, method={}, product={}, channelMchNo={}",
                     provider.getCode(), methodEnum.getCode(), product, channelMchNo);
+            // 路由: 基础模式路由命中通道商户[{0}]，其支付产品[{1}]未声明支付方式[{2}]对应的支付能力，请在通道路由「按渠道默认」中调整配置
+            throw new BizInfoException(PayErrorCode.ROUTE_NOT_MATCHED,
+                    "pay.route.error.basicCapabilityNotDeclared",
+                    channelMchNo, PayRouteI18nHelper.product(product), PayRouteI18nHelper.payMethod(methodEnum.getCode()));
         }
         return new RouteHit(product, channelMchNo, capability);
     }

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 /// # 网关支付开发调试服务
 ///
 /// 仅提供组参辅助与签名能力, **不发起真实交易**。
-/// 真实预下单由管理端调试页模拟商户 HTTP 请求调用 `/unipay/gateway/pre-pay` 完成,
+/// 真实预下单由管理端调试页模拟商户 HTTP 请求调用 `/unipay/pay/pre` 完成,
 /// 与正式对接走同一入口, 避免 admin 内部直调支付核心形成后门。
 @Slf4j
 @Service

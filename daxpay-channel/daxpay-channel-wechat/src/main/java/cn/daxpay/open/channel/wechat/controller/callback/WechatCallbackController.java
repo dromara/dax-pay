@@ -1,23 +1,33 @@
 package cn.daxpay.open.channel.wechat.controller.callback;
 
+import cn.daxpay.open.channel.wechat.code.WechatCode;
 import cn.daxpay.open.channel.wechat.service.callback.WechatPayCallbackService;
 import cn.daxpay.open.channel.wechat.service.callback.WechatRefundCallbackService;
 import cn.daxpay.open.channel.wechat.service.callback.WechatTransferCallbackService;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.platform.core.annotation.IgnoreAuth;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.function.Supplier;
+
 /// # 微信支付回调通知控制器
 ///
-/// 微信异步通知入口(支付/退款), 不走 Sa-Token 认证(由 @IgnoreAuth 注解放行)。
+/// 微信异步通知入口(支付/退款/转账), 不走 Sa-Token 认证(由 @IgnoreAuth 注解放行)。
 /// URL 中的 channelMchNo 用于回调时组装凭证验签(微信 body 加密, 验签前无法解析)。
+///
+/// 应答口径: 微信 v3 以 HTTP 状态码判定是否重发(仅 2xx 视为成功), 故回调抢锁失败
+/// ([CallbackBusyException])时统一应答 HTTP 500 触发重发, 其余分支保持 200。
 @Tag(name = "微信支付回调通知控制器")
 @RestController
 @RequiredArgsConstructor
@@ -33,49 +43,63 @@ public class WechatCallbackController {
     /// 微信支付回调(直连)
     @Operation(summary = "微信支付回调")
     @PostMapping("/pay")
-    public String payNotify(@PathVariable("mchNo") String mchNo, @PathVariable("channelMchNo") String channelMchNo,
-                            HttpServletRequest request) {
+    public ResponseEntity<String> payNotify(@PathVariable("mchNo") String mchNo,
+                                            @PathVariable("channelMchNo") String channelMchNo,
+                                            HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return wechatPayCallbackService.payHandle(mchNo, channelMchNo, request);
+        return this.answer(() -> wechatPayCallbackService.payHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信退款回调(直连)
     @Operation(summary = "微信退款回调")
     @PostMapping("/refund")
-    public String refundNotify(@PathVariable("mchNo") String mchNo,
-                               @PathVariable("channelMchNo") String channelMchNo,
-                               HttpServletRequest request) {
+    public ResponseEntity<String> refundNotify(@PathVariable("mchNo") String mchNo,
+                                               @PathVariable("channelMchNo") String channelMchNo,
+                                               HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return wechatRefundCallbackService.refundHandle(mchNo, channelMchNo, request);
+        return this.answer(() -> wechatRefundCallbackService.refundHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信支付回调(服务商)
     @Operation(summary = "微信服务商支付回调")
     @PostMapping("/isv/pay")
-    public String isvPayNotify(@PathVariable("mchNo") String mchNo,
-                               @PathVariable("channelMchNo") String channelMchNo,
-                               HttpServletRequest request) {
+    public ResponseEntity<String> isvPayNotify(@PathVariable("mchNo") String mchNo,
+                                               @PathVariable("channelMchNo") String channelMchNo,
+                                               HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return wechatPayCallbackService.isvPayHandle(mchNo, channelMchNo, request);
+        return this.answer(() -> wechatPayCallbackService.isvPayHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信退款回调(服务商)
     @Operation(summary = "微信服务商退款回调")
     @PostMapping("/isv/refund")
-    public String isvRefundNotify(@PathVariable("mchNo") String mchNo,
-                                  @PathVariable("channelMchNo") String channelMchNo,
-                                  HttpServletRequest request) {
+    public ResponseEntity<String> isvRefundNotify(@PathVariable("mchNo") String mchNo,
+                                                  @PathVariable("channelMchNo") String channelMchNo,
+                                                  HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return wechatRefundCallbackService.isvRefundHandle(mchNo, channelMchNo, request);
+        return this.answer(() -> wechatRefundCallbackService.isvRefundHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信转账回调(直连, 转账无服务商模式)
     @Operation(summary = "微信转账回调")
     @PostMapping("/transfer")
-    public String transferNotify(@PathVariable("mchNo") String mchNo,
-                                 @PathVariable("channelMchNo") String channelMchNo,
-                                 HttpServletRequest request) {
+    public ResponseEntity<String> transferNotify(@PathVariable("mchNo") String mchNo,
+                                                 @PathVariable("channelMchNo") String channelMchNo,
+                                                 HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return wechatTransferCallbackService.transferHandle(mchNo, channelMchNo, request);
+        return this.answer(() -> wechatTransferCallbackService.transferHandle(mchNo, channelMchNo, request));
+    }
+
+    /// 回调应答包装: 抢锁失败应答 HTTP 500 触发微信重发, 其余分支原样 200
+    ///
+    /// 微信 v3 仅非 2xx 才重发, 抢锁失败若仍应答 200 等于丢弃本次通知(订单只能等定时同步兜底)。
+    private ResponseEntity<String> answer(Supplier<String> handler) {
+        try {
+            return ResponseEntity.ok(handler.get());
+        } catch (CallbackBusyException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(WechatCode.NOTIFY_FAIL);
+        }
     }
 }

@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.fubei.client.req.FubeiCallbackParseReq;
 import cn.daxpay.open.channel.fubei.client.resp.FubeiCallbackParseResp;
 import cn.daxpay.open.channel.fubei.code.FubeiCode;
 import cn.daxpay.open.channel.fubei.service.direct.FubeiDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -64,6 +65,11 @@ public class FubeiPayCallbackService {
         callbackData.setCallbackData(params);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让付呗重发(应答成功会让本次回调被丢弃)
+            log.warn("付呗支付回调正在处理中, 应答失败等待付呗重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return FubeiCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("付呗支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

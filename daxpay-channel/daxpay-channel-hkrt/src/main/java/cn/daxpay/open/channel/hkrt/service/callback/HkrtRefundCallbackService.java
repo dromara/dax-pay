@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.hkrt.client.req.HkrtCallbackParseReq;
 import cn.daxpay.open.channel.hkrt.client.resp.HkrtCallbackParseResp;
 import cn.daxpay.open.channel.hkrt.dao.isv.HkrtIsvKeyConfigManager;
 import cn.daxpay.open.channel.hkrt.entity.isv.HkrtIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
@@ -93,6 +94,11 @@ public class HkrtRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让海科融通重发(应答成功会让本次回调被丢弃)
+            log.warn("海科融通退款回调正在处理中, 应答失败等待海科融通重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("海科融通退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

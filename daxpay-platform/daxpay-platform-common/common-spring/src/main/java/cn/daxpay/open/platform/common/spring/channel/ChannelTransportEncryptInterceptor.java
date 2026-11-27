@@ -1,6 +1,7 @@
 package cn.daxpay.open.platform.common.spring.channel;
 
 import cn.daxpay.open.platform.common.config.encrypt.ChannelAesGcmEncryptor;
+import cn.daxpay.open.platform.common.spring.util.SecureRandoms;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.core.exception.ChannelUnavailableException;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,12 @@ public class ChannelTransportEncryptInterceptor implements ClientHttpRequestInte
     /// 通道传输报文已加密标记（与 WebHeaderCode.X_DAX_PAYLOAD_ENCRYPTED 一致）
     public static final String HEADER_X_DAX_PAYLOAD_ENCRYPTED = "X-Dax-Payload-Encrypted";
 
+    /// 防重放时间戳头（epoch 毫秒，子应用校验 ±5 分钟窗口）
+    public static final String HEADER_X_DAX_TIMESTAMP = "X-Dax-Timestamp";
+
+    /// 防重放一次性随机串头（每次请求唯一，子应用在窗口内去重）
+    public static final String HEADER_X_DAX_NONCE = "X-Dax-Nonce";
+
     /// 通道子应用响应未携带传输加密头
     public static final String MSG_RESPONSE_HEADER_MISSING =
             "channel.error.transportEncrypt.responseHeaderMissing";
@@ -69,6 +76,9 @@ public class ChannelTransportEncryptInterceptor implements ClientHttpRequestInte
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body,
                                         ClientHttpRequestExecution execution) throws IOException {
+        // 防重放: 每个请求(含空 body 的查询类)都带时间戳与一次性随机串, 子应用校验窗口并在窗口内去重
+        request.getHeaders().set(HEADER_X_DAX_TIMESTAMP, String.valueOf(System.currentTimeMillis()));
+        request.getHeaders().set(HEADER_X_DAX_NONCE, SecureRandoms.alphanumeric(32));
         byte[] requestBody = body;
         if (body.length > 0) {
             String ciphertext = encryptor.encrypt(new String(body, StandardCharsets.UTF_8));

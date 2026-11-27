@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.stripe.client.req.StripeCallbackParseReq;
 import cn.daxpay.open.channel.stripe.client.resp.StripeCallbackParseResp;
 import cn.daxpay.open.channel.stripe.code.StripePayCode;
 import cn.daxpay.open.channel.stripe.service.StripeConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
@@ -72,6 +73,9 @@ public class StripePayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 原样上抛, 由控制器应答 HTTP 500 触发 Stripe 重发(Stripe 仅非 2xx 才重试, body 无失败语义)
+            throw e;
         } catch (Exception e) {
             log.error("Stripe 支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

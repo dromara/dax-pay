@@ -14,8 +14,11 @@ import lombok.experimental.Accessors;
 
 import java.time.OffsetDateTime;
 
-/// # 支付订单
+/// # 支付订单(统一出参)
 ///
+/// 普通支付单与网关支付单共用同一出参, 通过 `tradeType` 区分来源;
+/// `status` 为对外统一状态([PayStatusEnum]),
+/// `fundStatus`/`containerStatus` 为内部原始态, 供排查使用。
 @Data
 @Accessors(chain = true)
 @Schema(title = "支付订单")
@@ -32,6 +35,15 @@ public class NormalPayOrderResult {
     /// 资金交易号(tradeNo)
     @Schema(description = "资金交易号")
     private String tradeNo;
+
+    /// 交易形态: normal-普通支付 / gateway-网关支付
+    @Schema(description = "交易形态")
+    private String tradeType;
+
+    /// 网关支付类型(仅网关单: cashier-统一收银台 / aggregate-聚合扫码)
+    /// @see cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum
+    @Schema(description = "网关支付类型")
+    private String gatewayType;
 
     /// 通道系统交易号
     @Schema(description = "通道支付订单号")
@@ -53,6 +65,10 @@ public class NormalPayOrderResult {
     /// 支付方式
     @Schema(description = "支付方式")
     private String method;
+
+    /// 支付产品
+    @Schema(description = "支付产品")
+    private String product;
 
     /// 限制用户支付类型, 目前支持限制信用卡
     /// @see PayLimitPayEnum
@@ -79,10 +95,19 @@ public class NormalPayOrderResult {
     @Schema(description = "可退款余额(分)")
     private Long refundableBalance;
 
-    /// 支付状态
+    /// 支付状态(对外统一枚举, 值域 wait/progress/success/fail/close/cancel/timeout)
     /// @see PayStatusEnum
     @Schema(description = "支付状态")
     private String status;
+
+    /// 资金态原始编码(PayFundStatusEnum: init/processing/success/fail/close/cancel),
+    /// 排查用; 网关未支付时为空
+    @Schema(description = "资金态原始编码")
+    private String fundStatus;
+
+    /// 容器业务态原始编码(普通单 NormalPayOrderStatusEnum / 网关单 GatewayOrderStatusEnum)
+    @Schema(description = "容器业务态原始编码")
+    private String containerStatus;
 
     /// 退款状态
     /// @see PayRefundStatusEnum
@@ -93,6 +118,11 @@ public class NormalPayOrderResult {
     /// @see PayProviderEnum
     @Schema(description = "支付渠道")
     private String provider;
+
+    /// 创建时间
+    @Schema(description = "创建时间(北京时间)")
+    @JsonFormat(pattern = UnipayTimeFormat.PATTERN, timezone = UnipayTimeFormat.ZONE)
+    private OffsetDateTime createTime;
 
     /// 支付时间
     @Schema(description = "支付时间(北京时间)")
@@ -132,5 +162,9 @@ public class NormalPayOrderResult {
     /// 错误信息
     @Schema(description = "错误信息")
     private String errorMsg;
+
+    /// 网关回跳地址(仅网关单)
+    @Schema(description = "网关回跳地址")
+    private String returnUrl;
 }
 

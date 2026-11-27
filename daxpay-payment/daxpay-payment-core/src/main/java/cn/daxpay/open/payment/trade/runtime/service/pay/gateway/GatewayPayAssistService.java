@@ -2,6 +2,8 @@ package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
 
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
+import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
+import cn.daxpay.open.payment.trade.util.UnipayPayStatusMapper;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.merchant.service.config.MchProductAuthService;
@@ -102,7 +104,11 @@ public class GatewayPayAssistService {
         } catch (DuplicateKeyException e) {
             // DB 唯一约束兜底(uk_gateway_order_mch_biz): 锁失效时并发建单, 重查返回已建单的链接
             return gatewayPayOrderManager.findByBizOrderNoAndMch(param.getBizOrderNo(), param.getMchNo())
-                    .map(this::buildPrePayResult)
+                    .map(order -> {
+                        // 并发兜底同样校验金额与支付产品, 防止异参请求拿到他人已建单的链接
+                        this.checkIdempotentRequest(order, param);
+                        return this.buildPrePayResult(order);
+                    })
                     .orElseThrow(() -> e);
         }
     }
@@ -134,6 +140,8 @@ public class GatewayPayAssistService {
                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                         "pay.error.gateway.bizOrderTypeImmutable");
             }
+            // 金额与支付产品校验: 同号异参不得复用原单链接
+            this.checkIdempotentRequest(order, param);
             return this.buildPrePayResult(order);
         }
 
@@ -197,6 +205,26 @@ public class GatewayPayAssistService {
         return order;
     }
 
+    /// 幂等命中参数一致性校验: 金额与支付方式(产品维度)须与容器原单一致
+    ///
+    /// 金额在预下单即落库, 双方都有值时直接比对; 支付产品在容器发起支付时才回填快照,
+    /// 未发起支付时容器无产品快照(预下单不落产品), 该维度不参与比对——此时方式由收银台/聚合页选择。
+    /// 只比对双方都非空的字段, 避免破坏「预下单时不指定产品、由收银台决定」的合法重试。
+    private void checkIdempotentRequest(GatewayPayOrder order, GatewayPrePayParam param) {
+        // 金额校验: 同号重入须是同一笔交易, 金额不一致时复用原链接会让顾客按旧金额付款
+        if (Objects.nonNull(param.getAmount()) && Objects.nonNull(order.getAmount())
+                && !Objects.equals(param.getAmount(), order.getAmount())) {
+            // 网关: 该订单号已存在且金额不一致, 请更换订单号
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.amountMismatch");
+        }
+        // 支付产品校验: 容器已发起支付后产品快照落定, 同号换产品视为订单号复用
+        if (StrUtil.isNotBlank(param.getProduct()) && StrUtil.isNotBlank(order.getProduct())
+                && !Objects.equals(param.getProduct(), order.getProduct())) {
+            // 网关: 该订单号已存在且支付产品不一致, 请更换订单号
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.productMismatch");
+        }
+    }
+
     /// 校验容器可继续支付
     public void checkPayable(GatewayPayOrder order) {
         String status = order.getStatus();
@@ -236,7 +264,9 @@ public class GatewayPayAssistService {
         return new GatewayPrePayResult()
                 .setOrderNo(order.getOrderNo())
                 .setBizOrderNo(order.getBizOrderNo())
-                .setStatus(order.getStatus())
+                // 对外统一状态: 预下单恒为待支付(wait)
+                .setStatus(UnipayPayStatusMapper.resolve(
+                        null, PayTradeTypeEnum.GATEWAY.getCode(), order.getStatus()))
                 // 回传实际生效类型(幂等命中时为已有订单的类型, 与链接前缀一致)
                 .setGatewayType(order.getGatewayType())
                 .setH5Url(h5Url)

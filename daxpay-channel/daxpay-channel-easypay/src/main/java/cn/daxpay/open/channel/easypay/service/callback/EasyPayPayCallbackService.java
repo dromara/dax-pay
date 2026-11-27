@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.easypay.client.req.EasyPayCallbackParseReq;
 import cn.daxpay.open.channel.easypay.client.resp.EasyPayCallbackParseResp;
 import cn.daxpay.open.channel.easypay.dao.EasyPayKeyConfigManager;
 import cn.daxpay.open.channel.easypay.entity.EasyPayKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
@@ -94,6 +95,11 @@ public class EasyPayPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让易支付重发(应答成功会让本次回调被丢弃)
+            log.warn("易支付支付回调正在处理中, 应答失败等待易支付重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("易支付支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

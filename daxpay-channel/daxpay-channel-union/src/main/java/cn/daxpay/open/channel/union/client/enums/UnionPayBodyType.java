@@ -14,7 +14,10 @@ public enum UnionPayBodyType {
     QR_CODE("QR_CODE"),
 
     /// 跳转链接(H5 支付)
-    LINK("LINK");
+    LINK("LINK"),
+
+    /// 表单内容(H5 支付, 自动提交 HTML form)
+    FROM("FROM");
 
     private final String code;
 }

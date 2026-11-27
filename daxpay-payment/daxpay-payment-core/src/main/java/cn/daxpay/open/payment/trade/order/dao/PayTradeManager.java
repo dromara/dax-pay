@@ -28,6 +28,14 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
         return findByField(PayTrade::getTradeNo, tradeNo);
     }
 
+    /// 根据交易号 + 商户号查询(开放 API 单号解析用, 显式归属条件, 不依赖租户拦截器)
+    public Optional<PayTrade> findByTradeNoAndMch(String tradeNo, String mchNo) {
+        return lambdaQuery()
+                .eq(PayTrade::getTradeNo, tradeNo)
+                .eq(PayTrade::getMchNo, mchNo)
+                .oneOpt();
+    }
+
     /// 根据交易号查询（忽略租户）
     @IgnoreTenant
     public Optional<PayTrade> findByTradeNoNotTenant(String tradeNo) {
@@ -39,6 +47,13 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
         return lambdaQuery()
                 .eq(PayTrade::getOutOrderNo, outOrderNo)
                 .oneOpt();
+    }
+
+    /// 根据通道订单号 + 商户号查询(该列非唯一索引, 返回上限 2 条供调用方判重)
+    public List<PayTrade> findByOutOrderNoAndMch(String outOrderNo, String mchNo) {
+        return listLimit(2, q -> q
+                .eq(PayTrade::getOutOrderNo, outOrderNo)
+                .eq(PayTrade::getMchNo, mchNo));
     }
 
     /// 根据实际上送串(relationOrderNo/submitNo)反查
@@ -60,6 +75,15 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
         return lambdaQuery()
                 .eq(PayTrade::getContainerId, containerId)
                 .eq(PayTrade::getTradeType, tradeType)
+                .oneOpt();
+    }
+
+    /// 根据容器ID + 交易形态 + 商户号查询(开放 API 单号解析用, 显式归属条件)
+    public Optional<PayTrade> findByContainerIdAndMch(Long containerId, String tradeType, String mchNo) {
+        return lambdaQuery()
+                .eq(PayTrade::getContainerId, containerId)
+                .eq(PayTrade::getTradeType, tradeType)
+                .eq(PayTrade::getMchNo, mchNo)
                 .oneOpt();
     }
 

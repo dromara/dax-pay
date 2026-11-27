@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.fuyou.client.req.FuyouCallbackParseReq;
 import cn.daxpay.open.channel.fuyou.client.resp.FuyouCallbackParseResp;
 import cn.daxpay.open.channel.fuyou.dao.isv.FuyouIsvKeyConfigManager;
 import cn.daxpay.open.channel.fuyou.entity.isv.FuyouIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -127,6 +128,11 @@ public class FuyouPayCallbackService {
             payCallbackService.payCallback(callbackData);
             payCallbackRecordService.savePay(channelMchNo, callbackData);
             return RESP_SUCCESS;
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让富友重发(应答成功会让本次回调被丢弃)
+            log.warn("富友支付回调正在处理中, 应答失败等待富友重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return RESP_FAIL;
         } catch (Exception e) {
             log.error("富友支付回调业务处理失败: tradeNo={}", trade.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

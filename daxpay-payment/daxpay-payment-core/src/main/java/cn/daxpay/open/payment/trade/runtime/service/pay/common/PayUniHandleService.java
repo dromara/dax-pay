@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.trade.runtime.service.plugin.PayPluginAssistServic
 import cn.daxpay.open.payment.strategy.device.PaySuccessDeviceHook;
 import cn.daxpay.open.payment.trade.util.PayTradeAmountUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
@@ -371,6 +372,36 @@ public class PayUniHandleService {
         order.setBankType(syncResult.getBankType());
         order.setPromotionType(syncResult.getPromotionType());
         order.setErrorMsg(null);
+    }
+
+    /// 回调路径回填实际付款钱包(聚合支付一码多付)
+    ///
+    /// 聚合渠道下单时 provider 记的是聚合渠道([PayProviderEnum#AGGREGATE_PAY]), 通道回调带回实际使用的
+    /// 钱包(微信/支付宝/云闪付)后回填, 资金凭证与容器订单按付款钱包维度统计。
+    ///
+    /// 仅在当前 provider 为空或为聚合渠道时回填: 分钱包渠道(下单即知钱包)的 provider
+    /// 不会被异常回填覆盖; 调用方保证在成功回执落库(容器状态/时间更新)之前调用, 同事务提交。
+    public void applyCallbackProvider(PayTrade trade, PayProviderEnum provider) {
+        // 绝大多数回调不带实际钱包(分钱包通道): 静默返回, 不刷日志
+        if (Objects.isNull(provider) || Objects.equals(provider, PayProviderEnum.AGGREGATE_PAY)) {
+            return;
+        }
+        String current = trade.getProvider();
+        if (StrUtil.isNotBlank(current) && !Objects.equals(current, PayProviderEnum.AGGREGATE_PAY.getCode())) {
+            log.warn("聚合回调实际钱包不覆盖: tradeNo={}, 当前 provider={}, 回调 provider={}",
+                    trade.getTradeNo(), current, provider.getCode());
+            return;
+        }
+        String providerCode = provider.getCode();
+        log.info("聚合回调回填 provider: tradeNo={}, {} -> {}", trade.getTradeNo(), current, providerCode);
+        trade.setProvider(providerCode);
+        // 容器 provider 同步覆盖(与 trade 同事务落库), paySuccess 内不再二次兜底
+        ContainerRoute route = router(trade);
+        PayReceiptContainer order = route.loader().apply(trade.getContainerId());
+        if (Objects.nonNull(order)) {
+            order.setProvider(providerCode);
+            route.saver().accept(order);
+        }
     }
 
     /// trade.provider 为空时从容器 provider / method 兜底, 并回写容器空 provider

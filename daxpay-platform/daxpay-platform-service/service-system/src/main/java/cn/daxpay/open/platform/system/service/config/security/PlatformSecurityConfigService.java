@@ -23,12 +23,32 @@ import java.util.Objects;
 /// 统一管理密码策略、登录安全、会话管理、双因素认证、API安全等安全类配置。
 /// API安全配置在支付切面高频读取，使用多级缓存（[system:api-security-config]），
 /// 缓存 JSON 字符串避免 L2 Redis 反序列化为 LinkedHashMap 的类型问题。
+///
+/// ## 开放接口防重放默认值（2026-11-26）
+///
+/// 新装实例默认开启（Nonce 一次性消费 + 请求时间窗口双向校验, Nonce 有效期 600 秒）：
+/// 开放接口是资金操作入口, 开箱即应有防重放。存量库不因代码默认值改变而生效——配置早已被
+/// [SystemPlatformConfigService#getOrCreateConfig] 按旧默认值落成
+/// `nonceVerifyEnabled=false` / `reqTimeoutEnabled=false`, 本仓不维护跨版本增量 SQL,
+/// 这些库保持关闭, 需到运营端「安全配置」页手工开启。
+/// 读取与保存两侧统一走 [#normalizeReplayPolicy] 归一化, 保证界面回显、运行时判定、落库数据三者口径一致。
 @Slf4j
 @Service
 public class PlatformSecurityConfigService {
 
     /// API安全配置缓存名（L1 Caffeine + L2 Redis）
     public static final String API_SECURITY_CACHE_NAME = "system:api-security-config";
+
+    /// 防重放 Nonce 有效期相对请求时间窗的倍数下限
+    ///
+    /// 时间窗是双向绝对值校验, 商户侧 `reqTime` 最多可领先服务器一个窗口(`reqTimeoutSeconds`),
+    /// 该请求在整个可接受生命周期里最晚到 `reqTime + reqTimeoutSeconds` 仍算合法,
+    /// 换算成服务器时间约为「首次到达时刻 + 2 倍窗口」。Nonce 记录必须活到那一刻,
+    /// 否则攻击者把同一报文留到窗口后半段重放时, nonce 已过期即被当作新请求放行。
+    private static final int REPLAY_TTL_WINDOW_FACTOR = 2;
+
+    /// 防重放请求时间窗兜底值（秒）, 与 [PlatformApiSecurityConfig] 字段默认值及消费端兜底保持一致
+    private static final int REPLAY_DEFAULT_WINDOW_SECONDS = 300;
 
     private final SystemPlatformConfigService systemConfigService;
 
@@ -56,8 +76,7 @@ public class PlatformSecurityConfigService {
     /// 系统随机生成的初始密码固定 16 位且四类字符齐全, 必定通过本策略（见 `PasswordPolicyService#generateSecurePassword`）。
     ///
     /// 存量库不因代码默认值改变而生效——配置早已被 [SystemPlatformConfigService#getOrCreateConfig]
-    /// 按旧默认值落成 `enabled=false`, 需执行升级脚本 `_script/UpgradeSecurityDefaults20261126.sql`
-    /// 或到平台安全配置页手工开启。数值字段填充避免消费端拆箱空指针。
+    /// 按旧默认值落成 `enabled=false`, 需到平台安全配置页手工开启(本仓不维护跨版本增量 SQL)。
     private PlatformPasswordPolicyConfig defaultPasswordPolicyConfig() {
         return new PlatformPasswordPolicyConfig()
                 .setEnabled(true)
@@ -117,8 +136,7 @@ public class PlatformSecurityConfigService {
     /// 验证码触发（3 次失败后要求验证码）保持默认开启, 与锁定形成前后两道防线。
     ///
     /// 存量库不因代码默认值改变而生效——配置早已被 [SystemPlatformConfigService#getOrCreateConfig]
-    /// 按旧默认值落成 `lockoutEnabled=false`, 需执行升级脚本 `_script/UpgradeSecurityDefaults20261126.sql`
-    /// 或到平台安全配置页手工开启。
+    /// 按旧默认值落成 `lockoutEnabled=false`, 需到平台安全配置页手工开启(本仓不维护跨版本增量 SQL)。
     private PlatformLoginSecurityConfig defaultLoginSecurityConfig() {
         return new PlatformLoginSecurityConfig()
                 .setLockoutEnabled(true)
@@ -242,23 +260,70 @@ public class PlatformSecurityConfigService {
     }
 
     /// 获取API安全配置实体（从缓存JSON显式还原类型）
+    ///
+    /// 返回前统一走 [#normalizeReplayPolicy] 归一化：存量库里「两开关半开」「TTL 小于 2 倍时间窗」
+    /// 的历史数据都在读取时被修正，消费端拿到的永远是可直接执行的口径。
     public PlatformApiSecurityConfig getApiSecurityConfig() {
         // 走 self 代理以命中缓存
         String json = self.getApiSecurityConfigJson();
         if (StrUtil.isBlank(json)) {
-            return defaultApiSecurityConfig();
+            return normalizeReplayPolicy(defaultApiSecurityConfig());
         }
         PlatformApiSecurityConfig config = JacksonUtil.toBean(json, PlatformApiSecurityConfig.class);
-        return Objects.isNull(config) ? defaultApiSecurityConfig() : config;
+        return normalizeReplayPolicy(Objects.isNull(config) ? defaultApiSecurityConfig() : config);
     }
 
-    /// API安全配置默认值: 默认不启用，避免影响存量商户
+    /// API安全配置默认值: 默认开启防重放（Nonce 一次性消费 + 请求时间窗口双向校验）
+    ///
+    /// 2026-11-26 由「默认双关」改为「默认双开」: 开放接口是资金操作入口, 新装实例开箱即应有防重放。
+    /// 存量库不因代码默认值改变而生效——配置早已被 [SystemPlatformConfigService#getOrCreateConfig]
+    /// 按旧默认值落成 `nonceVerifyEnabled=false` / `reqTimeoutEnabled=false`, 本仓不维护跨版本增量 SQL,
+    /// 已落库的显式双 false 保持关闭, 需到运营端「安全配置」页手工开启。
+    ///
+    /// 默认 Nonce 有效期直接给到 2 倍时间窗, 使首次落库的 JSON 自身就满足 [#normalizeReplayPolicy] 的约束。
     private PlatformApiSecurityConfig defaultApiSecurityConfig() {
         return new PlatformApiSecurityConfig()
-                .setNonceVerifyEnabled(false)
-                .setReqTimeoutEnabled(false)
-                .setReqTimeoutSeconds(300)
-                .setNonceTtlSeconds(300);
+                .setNonceVerifyEnabled(true)
+                .setReqTimeoutEnabled(true)
+                .setReqTimeoutSeconds(REPLAY_DEFAULT_WINDOW_SECONDS)
+                .setNonceTtlSeconds(REPLAY_DEFAULT_WINDOW_SECONDS * REPLAY_TTL_WINDOW_FACTOR);
+    }
+
+    /// 防重放策略归一化（两开关联动 + Nonce TTL 下限）, 原地修正并返回同一实例
+    ///
+    /// 一、两开关联动: Nonce 一次性消费与请求时间窗是同一道防线的两半, 单开任一半都可绕过——
+    /// 只开 Nonce 时, 请求在 TTL 过期后可被无限重放（此时没有任何时间戳约束）;
+    /// 只开时间窗时, 同一报文在窗口内可被重复提交任意次（没有一次性凭证）。
+    /// 因此二者同开同关: 任一为 true 即视为开启防重放, 把另一个补成 true; 同为 false 视为显式关闭, 原样返回。
+    ///
+    /// 二、TTL 下限: Nonce 有效期不得小于 2 × 时间窗, 理由见 [#REPLAY_TTL_WINDOW_FACTOR];
+    /// 不足时抬到下限（存量库 300/300 的组合会在时间窗后半段因 nonce 过期而失去拦截能力）。
+    ///
+    /// 归一化只做安全侧加强: 不把显式关闭（双 false）重新打开, 也不调小任何数值。
+    /// 读取侧（[#getApiSecurityConfig]）与保存侧（[#updateApiSecurityConfig]）共用同一实现,
+    /// 保证界面回显、运行时判定、落库数据三者口径一致。
+    private PlatformApiSecurityConfig normalizeReplayPolicy(PlatformApiSecurityConfig config) {
+        if (Objects.isNull(config)) {
+            return null;
+        }
+        boolean nonceEnabled = Boolean.TRUE.equals(config.getNonceVerifyEnabled());
+        boolean timeoutEnabled = Boolean.TRUE.equals(config.getReqTimeoutEnabled());
+        if (!nonceEnabled && !timeoutEnabled) {
+            // 双 false = 显式关闭防重放, 不做任何加强
+            return config;
+        }
+        config.setNonceVerifyEnabled(true);
+        config.setReqTimeoutEnabled(true);
+        // 阈值兜底: 缺失或非法时按消费端同款 300 秒处理, 保证归一化后的时间窗不会比消费端默认值更宽
+        int windowSeconds = Objects.isNull(config.getReqTimeoutSeconds()) || config.getReqTimeoutSeconds() < 1
+                ? REPLAY_DEFAULT_WINDOW_SECONDS : config.getReqTimeoutSeconds();
+        config.setReqTimeoutSeconds(windowSeconds);
+        // 用 long 算下限, 防止阈值取到 Integer 上限时乘 2 溢出成负数
+        long ttlFloor = (long) windowSeconds * REPLAY_TTL_WINDOW_FACTOR;
+        if (Objects.isNull(config.getNonceTtlSeconds()) || config.getNonceTtlSeconds() < ttlFloor) {
+            config.setNonceTtlSeconds((int) Math.min(ttlFloor, Integer.MAX_VALUE));
+        }
+        return config;
     }
 
     /// 获取API安全配置(结果)
@@ -267,6 +332,9 @@ public class PlatformSecurityConfigService {
     }
 
     /// 更新API安全配置
+    ///
+    /// 保存前按 [#normalizeReplayPolicy] 归一化, 把「两开关联动」「TTL ≥ 2 × 时间窗」直接落库,
+    /// 避免管理员提交的半开状态或过小 TTL 只被运行期修正、界面回显与库值长期不一致。
     @CacheEvict(value = API_SECURITY_CACHE_NAME, allEntries = true)
     public void updateApiSecurityConfig(PlatformApiSecurityConfigParam param) {
         PlatformApiSecurityConfig data = systemConfigService.getOrCreateConfig(
@@ -274,6 +342,7 @@ public class PlatformSecurityConfigService {
                 PlatformApiSecurityConfig.class,
                 defaultApiSecurityConfig());
         PlatformSecurityConfigConvert.CONVERT.copy(param, data);
+        normalizeReplayPolicy(data);
         systemConfigService.updateConfig(PlatformConfigTypeEnum.API_SECURITY, data);
     }
 

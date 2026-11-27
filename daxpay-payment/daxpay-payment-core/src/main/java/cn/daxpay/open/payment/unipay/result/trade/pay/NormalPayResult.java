@@ -29,6 +29,10 @@ public class NormalPayResult {
     @Schema(description = "支付状态")
     private String status;
 
+    /// 资金态原始编码(PayFundStatusEnum: init/processing/success/fail/close/cancel), 排查用
+    @Schema(description = "资金态原始编码")
+    private String fundStatus;
+
     /// 支付参数体(通常用于发起支付的参数)
     @Schema(description = "支付参数体")
     private String payBody;

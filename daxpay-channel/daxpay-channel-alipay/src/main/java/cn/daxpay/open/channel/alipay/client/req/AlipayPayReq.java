@@ -2,9 +2,11 @@ package cn.daxpay.open.channel.alipay.client.req;
 
 import cn.daxpay.open.channel.alipay.client.credential.AlipaySdkCredential;
 import cn.daxpay.open.channel.alipay.client.enums.AlipayPayMethod;
+import cn.daxpay.open.payment.unipay.param.trade.pay.GoodsDetail;
 import lombok.Data;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /// # 支付宝通道支付请求
 ///
@@ -35,6 +37,8 @@ public class AlipayPayReq {
     private String openId;
     /// 是否分账订单(透传支付宝 royalty_freeze=true 冻结分账资金)
     private Boolean allocation;
+    /// 商品明细(子应用映射为支付宝 goods_detail; 金额由分转元)
+    private List<GoodsDetail> goodsDetail;
     /// 通道调用凭证
     private AlipaySdkCredential credential;
 }

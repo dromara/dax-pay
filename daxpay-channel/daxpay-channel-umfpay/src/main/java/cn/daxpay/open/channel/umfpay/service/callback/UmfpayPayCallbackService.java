@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.umfpay.client.req.UmfpayCallbackParseReq;
 import cn.daxpay.open.channel.umfpay.client.resp.UmfpayCallbackParseResp;
 import cn.daxpay.open.channel.umfpay.code.UmfpayCode;
 import cn.daxpay.open.channel.umfpay.service.direct.UmfpayDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -65,6 +66,11 @@ public class UmfpayPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让联动优势重发(应答成功会让本次回调被丢弃)
+            log.warn("联动优势支付回调正在处理中, 应答失败等待联动优势重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return UmfpayCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("联动优势支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

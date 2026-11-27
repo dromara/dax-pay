@@ -25,13 +25,16 @@ public abstract class AbsUmsPayStrategy extends AbsNormalPayStrategy {
     protected final UmsPayService umsPayService;
     protected final UmsDirectConfigAssembler umsDirectConfigAssembler;
 
-    /// 支付前预处理: 组装通道凭证写入上下文
+    /// 支付前预处理: 组装通道凭证写入上下文 → 严格解析微信应用(微信收银台支付)
+    /// 凭证缺失或微信应用未绑定在此阶段抛异常, fail-fast, 不会建单、不会进入 doPay
     @Override
     public void doBeforePay(PayStrategyContext context) {
         NormalPayParam payParam = context.getPayParam();
         UmsSdkCredential credential = umsDirectConfigAssembler.buildConfig(
                 payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability());
         context.setChannelConfig(credential);
+        // 微信 JSAPI/小程序/收银台: 严格解析微信应用并回填 channelAppId, 未绑定在建单前失败(与其余聚合通道同口径)
+        umsPayService.resolveWxAppIfRequired(payParam);
     }
 
     @Override

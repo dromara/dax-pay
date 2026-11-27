@@ -21,6 +21,7 @@
   "systemUnknown": "不明なエラー、システムが処理できません",
   "systemError": "システム異常です。しばらくしてから再試行してください",
   "methodNotExist": "支払い方法が存在しません",
+  "methodOpenIdRequired": "支払い方法[{0}]には購入者識別子（openId）が必要です。ユーザー認証を完了してから再試行してください",
   "methodNotEnable": "支払い方法が有効になっていません",
   "orderNoRequired": "支払い注文番号を空にすることはできません",
   "payOrderNotExist": "支払い注文が見つかりません",
@@ -38,6 +39,8 @@
     "illegalTransition": "不正なステータス遷移: {0} → {1}"
   },
   "gateway": {
+    "amountMismatch": "この注文番号は既に存在し、金額が異なります。新しい注文番号を使用してください",
+    "productMismatch": "この注文番号は既に存在し、支払い製品が異なります。新しい注文番号を使用してください",
     "typeMismatch": "ゲートウェイ注文タイプの不一致",
     "clientEnvNotSupport": "サポートされていないクライアント環境",
     "clientEnvNotConfigured": "このクライアント環境には支払い方法が設定されていません",
@@ -63,6 +66,8 @@
     "returnPathInvalid": "認証リダイレクトアドレスが不正です"
   },
   "refund": {
+    "amountMismatch": "この加盟店返金番号は既に存在し、返金額が異なります。再度ご確認ください",
+    "payOrderMismatch": "この加盟店返金番号は既に存在し、元の支払い注文が異なります。再度ご確認ください",
     "processing": "返金処理、繰り返さない",
     "statusNotAllow": "現在の支払いステータス [{0}] では払い戻しができません",
     "amountExceed": "払い戻し額はお支払い額を超えることはできません",
@@ -163,6 +168,17 @@
   },
   "cashier": {
     "processing": "レジ処理中です。繰り返し操作しないでください",
-    "bizOrderAmountMismatch": "加盟店注文番号は既に存在し、金額が一致しません。再スキャンしてください"
+    "bizOrderAmountMismatch": "加盟店注文番号は既に存在し、金額が一致しません。再スキャンしてください",
+    "bizOrderMethodMismatch": "加盟店注文番号は既に存在し、支払い方法が異なります。再度ご確認ください",
+    "bizOrderAppIdMismatch": "加盟店注文番号は既に存在し、所属アプリが異なります。再度ご確認ください",
+    "bizOrderChannelMchMismatch": "加盟店注文番号は既に存在し、チャネル加盟店が異なります。再度ご確認ください",
+    "bizOrderCapabilityMismatch": "加盟店注文番号は既に存在し、支払い能力が異なります。再度ご確認ください"
+  },
+  "callback": {
+    "busy": "コールバックを処理中です。しばらくしてから再試行してください"
+  },
+  "lookup": {
+    "bizOrderNoAmbiguous": "この業務注文番号には複数の取引が存在します。資金取引番号（tradeNo）を指定して特定してください",
+    "outOrderNoAmbiguous": "このチャネル注文番号には複数の取引が存在します。プラットフォーム注文番号を指定して特定してください"
   }
 }

@@ -54,6 +54,9 @@ public interface PayErrorCode {
     /// 金额超过限额
     int AMOUNT_EXCEED_LIMIT = 20060;
 
+    /// 路由未匹配(基础模式命中通道商户, 但其支付产品未声明该支付方式对应的支付能力)
+    int ROUTE_NOT_MATCHED = 20072;
+
     /// 操作失败
     int OPERATION_FAIL = 20080;
 

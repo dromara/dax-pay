@@ -13,10 +13,10 @@ import lombok.EqualsAndHashCode;
 @Schema(title = "支付单查询参数")
 public class NormalPayQueryParam extends MerchantPaymentCommonParam {
 
-    /// 平台支付订单号或商户订单号至少要传输一个。
-    /// 注意: 此处 orderNo 接受的是**资金交易号(tradeNo)**(实现按 findByTradeNo 匹配),
-    /// 与响应结果中的 orderNo(容器业务单号)不是同一个编号, 详见查询服务与接口文档说明。
-    @Schema(description = "订单号(资金交易号tradeNo, 非响应中的容器orderNo)")
+    /// 支付订单号、商户订单号、通道订单号至少要传输一个, 定位优先级 orderNo > bizOrderNo > outOrderNo。
+    /// orderNo 依次匹配**资金交易号(tradeNo) → 普通支付容器单号 → 网关支付容器单号**,
+    /// 因此既接受资金交易号, 也接受下单响应中的容器单号(两者同名不同义, 由服务端统一解析)。
+    @Schema(description = "订单号(资金交易号tradeNo 或 容器订单号)")
     @Size(max = 100, message = "{validation.field.orderNo.size}")
     private String orderNo;
 
@@ -24,4 +24,9 @@ public class NormalPayQueryParam extends MerchantPaymentCommonParam {
     @Schema(description = "商户订单号")
     @Size(max = 100, message = "{validation.field.bizOrderNo.size}")
     private String bizOrderNo;
+
+    /// 支付订单号/商户订单号/通道订单号至少要传输一个，支付订单号 > 商户订单号 > 通道订单号
+    @Schema(description = "通道订单号(三方返回)")
+    @Size(max = 150, message = "{validation.field.outOrderNo.size}")
+    private String outOrderNo;
 }

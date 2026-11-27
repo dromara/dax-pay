@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.kuaiqian.client.req.KuaiqianCallbackParseReq;
 import cn.daxpay.open.channel.kuaiqian.client.resp.KuaiqianCallbackParseResp;
 import cn.daxpay.open.channel.kuaiqian.code.KuaiqianCode;
 import cn.daxpay.open.channel.kuaiqian.service.direct.KuaiqianDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -71,6 +72,11 @@ public class KuaiqianRefundCallbackService {
         callbackData.setCallbackData(notify);
         try {
             refundCallbackService.refundCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让快钱重发(应答成功会让本次回调被丢弃)
+            log.warn("快钱退款回调正在处理中, 应答失败等待快钱重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            return KuaiqianCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("快钱退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

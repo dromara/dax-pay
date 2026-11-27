@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.wechat.client.enums.WechatPayMethod;
 import cn.daxpay.open.channel.wechat.client.req.WechatPayReq;
 import cn.daxpay.open.channel.wechat.client.resp.WechatPayResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.common.util.PayAttachSupport;
 import cn.daxpay.open.payment.common.util.PayResultLandingUrl;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -44,8 +45,6 @@ public class WechatIsvPayService {
     private static final int WECHAT_WAP_URL_MAX = 128;
     /// 微信 h5_info.app_name(wap_name) 最长64字符
     private static final int WECHAT_WAP_NAME_MAX = 64;
-    /// 微信 attach 最长128字符(回调需原样返回, 超长报错不截断)
-    private static final int WECHAT_ATTACH_MAX = 128;
 
     /// 执行微信服务商支付
     ///
@@ -60,15 +59,15 @@ public class WechatIsvPayService {
         req.setOutTradeNo(order.getTradeNo());
         req.setAmount(payParam.getAmount());
         req.setDescription(payParam.getTitle());
+        // 商品明细: 透传子应用映射微信 detail.goods_detail(与直连同构), 空则不传
+        req.setGoodsDetail(payParam.getGoodsDetail());
         req.setMethod(mapMethod(payParam.getMethod()));
         req.setAuthCode(payParam.getAuthCode());
         req.setOpenId(payParam.getOpenId());
         req.setAttach(payParam.getAttach());
         // attach 回调需原样返回不可截断, 平台允许500但微信限128, 超长直接报错
-        if (StrUtil.length(payParam.getAttach()) > WECHAT_ATTACH_MAX) {
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                    "error.channel.wechat.attachTooLong", StrUtil.length(payParam.getAttach()));
-        }
+        // 纵深防御: 建单前已由策略 doBeforePay 按同一口径拦截, 此处兜底非下单链路(如直接调用本服务)
+        PayAttachSupport.validateWechatAttach(payParam.getAttach());
         req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
         // 关单时间: payHandle 已将容器过期时间回填到 payParam(新建单兜底默认30分钟/幂等重入沿用已有单)
         req.setExpireTime(payParam.getExpiredTime());
@@ -80,6 +79,8 @@ public class WechatIsvPayService {
             // wap_name(纯展示字段): 平台标题最长100, 微信限64, 超长安全截断
             req.setWapName(StrUtil.subPre(payParam.getTitle(), WECHAT_WAP_NAME_MAX));
         }
+        // 分账订单标识: 透传微信 profit_sharing=true
+        req.setAllocation(Boolean.TRUE.equals(payParam.getAllocation()));
         req.setCredential(credential);
 
         // 调用子应用服务商端点

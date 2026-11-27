@@ -50,6 +50,8 @@ public class AlipayPayService {
         req.setAmount(payParam.getAmount());
         req.setSubject(payParam.getTitle());
         req.setBody(payParam.getDescription());
+        // 商品明细: 透传子应用映射支付宝 goods_detail(用于单品营销/电子发票), 空则不传
+        req.setGoodsDetail(payParam.getGoodsDetail());
         // 将平台支付方式(PayMethodEnum code)映射为支付宝通道支付方式
         AlipayPayMethod alipayMethod = mapMethod(payParam.getMethod());
         req.setMethod(alipayMethod);

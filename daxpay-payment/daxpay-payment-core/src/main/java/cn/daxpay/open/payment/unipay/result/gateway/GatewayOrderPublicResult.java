@@ -14,7 +14,8 @@ import java.time.OffsetDateTime;
 /// 下发给 H5 会被非东八区设备按本地时区解读, 倒计时与过期判定随之偏移一个时区差。
 /// 本类时间字段不带注解, 走全局序列化输出 UTC 秒精度 ISO 8601, 前端按用户时区展示。
 ///
-/// 只服务 H5 侧调用面, 不进 SDK 契约与接口文档; 商户签名面 `/unipay/gateway/query` 仍返回 [GatewayOrderResult]。
+/// 只服务 H5 侧调用面, 不进 SDK 契约与接口文档; 商户签名面的网关查单已并入 `/unipay/pay/query`
+/// (统一返回 [cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayOrderResult])，不再返回 [GatewayOrderResult]。
 /// 金额保留 [UnipayAmount](覆盖全局的 Long → 字符串), 线上形态与契约类一致。
 @Data
 @Accessors(chain = true)

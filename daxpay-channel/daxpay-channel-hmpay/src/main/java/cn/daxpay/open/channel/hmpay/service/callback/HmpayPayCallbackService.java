@@ -6,10 +6,12 @@ import cn.daxpay.open.channel.hmpay.client.req.HmpayCallbackParseReq;
 import cn.daxpay.open.channel.hmpay.client.resp.HmpayCallbackParseResp;
 import cn.daxpay.open.channel.hmpay.dao.isv.HmpayIsvKeyConfigManager;
 import cn.daxpay.open.channel.hmpay.entity.isv.HmpayIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.hutool.core.util.StrUtil;
@@ -94,12 +96,19 @@ public class HmpayPayCallbackService {
         // 杉德仅推送成功通知
         callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         callbackData.setFinishTime(resp.getFinishTime());
+        // 聚合扫码(一码多付): 回调带回实付底层渠道(pay_way_code), 交由框架按实际钱包回填 provider
+        callbackData.setProvider(mapActualProvider(resp.getTradeWay()));
         notify.put("outTradeNo", resp.getOutTradeNo());
         notify.put("tradeNo", resp.getTradeNo());
         callbackData.setCallbackData(notify);
 
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让杉德重发(应答成功会让本次回调被丢弃)
+            log.warn("河马付支付回调正在处理中, 应答失败等待杉德重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("河马付支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());
@@ -109,5 +118,22 @@ public class HmpayPayCallbackService {
         payCallbackRecordService.savePay(channelMchNo, callbackData);
         // 5. 杉德要求返回 success 表示接收成功
         return NOTIFY_SUCCESS;
+    }
+
+    /// 杉德底层渠道(pay_way_code) → 平台付款钱包
+    ///
+    /// 河马付为聚合通道, 扫码支付下单时可不指定底层渠道(聚合扫码), 实付钱包只能在回调/查单的
+    /// pay_way_code 中带回。码值域与子应用 pay_way_code 一致: WECHAT / ALIPAY / UNIONPAY。
+    /// 未识别的码值保持 null(不回填, 沿用下单时的 provider), 不做猜测。
+    private static PayProviderEnum mapActualProvider(String payWayCode) {
+        if (StrUtil.isBlank(payWayCode)) {
+            return null;
+        }
+        return switch (payWayCode.trim().toUpperCase()) {
+            case "WECHAT" -> PayProviderEnum.WECHAT;
+            case "ALIPAY" -> PayProviderEnum.ALIPAY;
+            case "UNIONPAY" -> PayProviderEnum.UNION_PAY;
+            default -> null;
+        };
     }
 }

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -227,6 +228,48 @@ class PaySignTest {
         // 按"调用方收到的报文"验签: 与签名同一序列化链路, 必须通过
         String wire = JacksonUtil.toJson(request, false);
         assertTrue(PaySignUtil.verify(wire, PUBLIC_KEY), "按报文验签应该通过");
+    }
+
+    /// 双轨验签: 新口径(方法 + 路径 + 旧待签串)通过, 旧口径签名仍通过, 方法/路径不一致失败
+    @Test
+    @DisplayName("双轨验签-新口径与旧口径均通过, 错误方法/路径不通过")
+    void shouldVerify_dualTrack() {
+        // ===== 新口径签名: POST \n /unipay/pay \n 旧待签串 =====
+        ComplexPaymentRequest request = createComplexRequest();
+        String oldSignStr = PaySignUtil.buildSignStr(request);
+        String newSignStr = "POST\n/unipay/pay\n" + oldSignStr;
+        request.setSign(RsaSignUtil.sign(newSignStr, PRIVATE_KEY));
+
+        // 新口径签名经双轨方法通过; 方法参小写时服务端统一转大写参与验签
+        assertTrue(PaySignUtil.verify(request, request.getSign(), PUBLIC_KEY, "POST", "/unipay/pay"),
+                "新口径应该验签通过");
+        assertTrue(PaySignUtil.verify(request, request.getSign(), PUBLIC_KEY, "post", "/unipay/pay"),
+                "方法参小写也应该验签通过");
+        // 新口径签名不能按旧口径验过(签名内容已含方法与路径)
+        assertFalse(PaySignUtil.verify(request, request.getSign(), PUBLIC_KEY), "旧口径不应通过新口径签名");
+        // 路径或方法不一致时两种口径都不通过
+        assertFalse(PaySignUtil.verify(request, request.getSign(), PUBLIC_KEY, "POST", "/unipay/refund"),
+                "路径不一致应该验签失败");
+        assertFalse(PaySignUtil.verify(request, request.getSign(), PUBLIC_KEY, "GET", "/unipay/pay"),
+                "方法不一致应该验签失败");
+        // 方法与路径都为空时退化为旧口径单轨, 新口径签名同样不通过
+        assertFalse(PaySignUtil.verify(request, request.getSign(), PUBLIC_KEY, null, null),
+                "无方法与路径时应退化为旧口径");
+
+        // ===== 旧口径签名: 存量 SDK 只签请求体 =====
+        ComplexPaymentRequest legacy = createComplexRequest();
+        legacy.setSign(PaySignUtil.sign(legacy, PRIVATE_KEY));
+        assertTrue(PaySignUtil.verify(legacy, legacy.getSign(), PUBLIC_KEY), "旧口径应该验签通过");
+        assertTrue(PaySignUtil.verify(legacy, legacy.getSign(), PUBLIC_KEY, "POST", "/unipay/pay"),
+                "旧口径签名经双轨方法也应该通过");
+
+        // ===== 非 web 线程(单测无 HTTP 请求上下文)取不到请求, 退化为旧口径单轨 =====
+        // 清空线程绑定, 避免同 JVM 其他测试残留的请求上下文干扰本断言
+        RequestContextHolder.resetRequestAttributes();
+        assertTrue(PaySignUtil.verifyWithCurrentRequest(legacy, legacy.getSign(), PUBLIC_KEY),
+                "非 web 线程旧口径应该通过");
+        assertFalse(PaySignUtil.verifyWithCurrentRequest(request, request.getSign(), PUBLIC_KEY),
+                "非 web 线程不应通过新口径签名");
     }
 
 }

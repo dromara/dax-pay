@@ -22,6 +22,7 @@ import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.refund.AbsRefundStrategy;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
+import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
@@ -57,6 +58,7 @@ public class RefundService {
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager payNormalOrderManager;
     private final GatewayPayOrderManager gatewayPayOrderManager;
+    private final PayTradeLookupService payTradeLookupService;
     private final RefundOrderManager refundOrderManager;
     private final RefundSettleService refundSettleService;
     private final LockExecutor lockExecutor;
@@ -87,6 +89,8 @@ public class RefundService {
         if (StrUtil.isNotBlank(param.getBizRefundNo())) {
             RefundOrder exist = refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), mchNo).orElse(null);
             if (Objects.nonNull(exist)) {
+                // 幂等命中参数校验: 同号重入须是同一笔退款, 否则视为退款号复用
+                this.checkIdempotentRefundRequest(exist, param, mchNo);
                 if (Objects.equals(exist.getStatus(), RefundOrderStatusEnum.PROGRESS.getCode())) {
                     log.info("退款幂等命中: bizRefundNo={} 已有处理中退款单 {}",
                             param.getBizRefundNo(), exist.getRefundNo());
@@ -178,64 +182,44 @@ public class RefundService {
         }
     }
 
-    /// 解析原支付交易
+    /// 退款幂等命中参数校验: 同号重入须与首次退款的金额、原支付单一致
     ///
-    /// 优先 tradeNo(= PayTrade.tradeNo); 若无 Trade 再尝试网关容器 orderNo。
-    /// 仅 bizOrderNo 时: 先 Normal 再 Gateway(商户维度定位, 见 [findByBizOrderNoAndMch])。
-    /// tradeNo 为全局唯一编号但不归属受限, 定位后按容器商户号校验归属。
-    private PayTrade resolveTrade(String tradeNo, String bizOrderNo, String mchNo) {
-        if (StrUtil.isNotBlank(tradeNo)) {
-            var byTradeNo = payTradeManager.findByTradeNo(tradeNo);
-            if (byTradeNo.isPresent()) {
-                PayTrade trade = byTradeNo.get();
-                // 归属校验: 防跨商户订单发起退款(资金操作)
-                this.validateTradeOwner(trade, mchNo);
-                return trade;
+    /// 金额或原支付单不一致说明商户退款号被复用为另一笔退款, 若照旧返回原单,
+    /// 商户会把「别人的退款」当成自己的退款结果(差额无人察觉), 故直接拒绝, 由商户更换退款号重新发起。
+    /// 只比对双方都有的维度: 退款入参无支付方式/产品, 方式维度以「原支付单」体现。
+    private void checkIdempotentRefundRequest(RefundOrder exist, RefundParam param, String mchNo) {
+        // 金额校验: 部分退款场景金额是退款本身的核心参数
+        if (Objects.nonNull(param.getAmount()) && Objects.nonNull(exist.getAmount())
+                && !Objects.equals(param.getAmount(), exist.getAmount())) {
+            // 退款: 该商户退款号已存在且退款金额不一致
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
+                    "pay.error.refund.amountMismatch");
+        }
+        // 原支付单校验: 商户业务单号双方都有时直接比对(首次退款从原支付容器快照冗余)
+        if (StrUtil.isNotBlank(param.getBizOrderNo()) && StrUtil.isNotBlank(exist.getBizOrderNo())
+                && !Objects.equals(param.getBizOrderNo(), exist.getBizOrderNo())) {
+            // 退款: 该商户退款号已存在但指向另一笔支付订单
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
+                    "pay.error.refund.payOrderMismatch");
+        }
+        // 原支付单校验: 退款入参的 tradeNo 兼容资金交易号与容器单号两种形态,
+        // 统一经单号解析器定位后再比对资金交易号, 避免容器单号直比误判
+        if (StrUtil.isNotBlank(param.getTradeNo())) {
+            PayTrade requested = resolveTrade(param.getTradeNo(), param.getBizOrderNo(), mchNo);
+            if (!Objects.equals(requested.getTradeNo(), exist.getTradeNo())) {
+                // 退款: 该商户退款号已存在但指向另一笔支付订单
+                throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
+                        "pay.error.refund.payOrderMismatch");
             }
-            // 运营友好: 支持用网关 URL 单号反查
-            GatewayPayOrder gateway = gatewayPayOrderManager.findByOrderNo(tradeNo).orElse(null);
-            if (Objects.nonNull(gateway)) {
-                // 归属校验(网关单号路径)
-                if (!Objects.equals(gateway.getMchNo(), mchNo)) {
-                    throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNotBelong");
-                }
-                return payTradeManager.findByContainerId(gateway.getId(), PayTradeTypeEnum.GATEWAY.getCode())
-                        .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.notExists"));
-            }
-            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.notExists");
         }
-
-        // 按 bizOrderNo: 商户维度定位(bizOrderNo 幂等唯一维度为商户, 跨商户同单号天然隔离)
-        NormalPayOrder normalOrder = payNormalOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo).orElse(null);
-        GatewayPayOrder gatewayOrder = gatewayPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo).orElse(null);
-        // 二义性防御: 同一 bizOrderNo 在 normal 和 gateway 容器各有一单时, 要求传 tradeNo 精确定位
-        if (Objects.nonNull(normalOrder) && Objects.nonNull(gatewayOrder)) {
-            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.tradeNoRequired");
-        }
-        if (Objects.nonNull(normalOrder)) {
-            return payTradeManager.findByContainerId(normalOrder.getId(), PayTradeTypeEnum.NORMAL.getCode())
-                    .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.notExists"));
-        }
-        if (Objects.nonNull(gatewayOrder)) {
-            return payTradeManager.findByContainerId(gatewayOrder.getId(), PayTradeTypeEnum.GATEWAY.getCode())
-                    .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.notExists"));
-        }
-        throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.notExists");
     }
 
-    /// 校验原支付归属(按交易形态从容器读商户号, 防跨商户订单操作)
-    private void validateTradeOwner(PayTrade trade, String mchNo) {
-        String owner;
-        if (Objects.equals(trade.getTradeType(), PayTradeTypeEnum.GATEWAY.getCode())) {
-            owner = gatewayPayOrderManager.findById(trade.getContainerId())
-                    .map(GatewayPayOrder::getMchNo).orElse(null);
-        } else {
-            owner = payNormalOrderManager.findById(trade.getContainerId())
-                    .map(NormalPayOrder::getMchNo).orElse(null);
-        }
-        if (!Objects.equals(owner, mchNo)) {
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNotBelong");
-        }
+    /// 解析原支付交易
+    ///
+    /// 单号解析统一委托 [PayTradeLookupService](与查单/同步/关单口径一致):
+    /// tradeNo 兼容资金交易号与容器单号, bizOrderNo 匹配普通/网关两种容器, 归属校验由解析器完成。
+    private PayTrade resolveTrade(String tradeNo, String bizOrderNo, String mchNo) {
+        return payTradeLookupService.resolveTrade(mchNo, tradeNo, bizOrderNo, null);
     }
 
     /// 按 tradeType 从原支付容器加载退款建单快照(继承通道/产品, 不二次路由)

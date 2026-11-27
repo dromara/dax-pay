@@ -6,11 +6,14 @@ import cn.daxpay.open.channel.yeepay.client.req.YeepayCallbackParseReq;
 import cn.daxpay.open.channel.yeepay.client.resp.YeepayCallbackParseResp;
 import cn.daxpay.open.channel.yeepay.code.YeepayCode;
 import cn.daxpay.open.channel.yeepay.service.direct.YeepayDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
+import cn.hutool.core.util.StrUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -74,6 +77,11 @@ public class YeepayPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让易宝重发(应答成功会让本次回调被丢弃)
+            log.warn("易宝支付回调正在处理中, 应答失败等待易宝重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return YeepayCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("易宝支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());
@@ -96,7 +104,28 @@ public class YeepayPayCallbackService {
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射
         data.setTradeStatus(this.mapStatus(resp.getTradeStatus()));
+        // 聚合扫码(一码多付): 回调带回底层渠道(targetSys, 子应用取自报文字段 channel),
+        // 交由框架按实际钱包回填 provider
+        data.setProvider(mapActualProvider(resp.getTargetSys()));
         return data;
+    }
+
+    /// 易宝底层渠道(targetSys) → 平台付款钱包
+    ///
+    /// 易宝为聚合通道, 聚合扫码下单时 channel 可为空(由用户扫码决定), 实付钱包由回调的
+    /// targetSys 带回(子应用把报文 channel 写入 targetSys)。码值域见子应用响应注释:
+    /// WECHAT / ALIPAY / UNIONPAY / APPLEPAY / ACCOUNTPAY / MEMBERPAY / NCPAY / NET / DCEP;
+    /// 平台钱包枚举无对应码值的(苹果支付/账户支付/数字人民币等)保持 null(不回填), 不做猜测。
+    private static PayProviderEnum mapActualProvider(String targetSys) {
+        if (StrUtil.isBlank(targetSys)) {
+            return null;
+        }
+        return switch (targetSys.trim().toUpperCase()) {
+            case "WECHAT" -> PayProviderEnum.WECHAT;
+            case "ALIPAY" -> PayProviderEnum.ALIPAY;
+            case "UNIONPAY" -> PayProviderEnum.UNION_PAY;
+            default -> null;
+        };
     }
 
     /// 统一状态码 → CallbackStatusEnum

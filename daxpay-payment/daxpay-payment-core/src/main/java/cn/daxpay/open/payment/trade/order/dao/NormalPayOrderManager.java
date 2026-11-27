@@ -29,6 +29,14 @@ public class NormalPayOrderManager extends BaseManager<NormalPayOrderMapper, Nor
                 .oneOpt();
     }
 
+    /// 根据平台业务单号 + 商户号查询(开放 API 单号解析用, 显式归属条件)
+    public Optional<NormalPayOrder> findByOrderNoAndMch(String orderNo, String mchNo) {
+        return lambdaQuery()
+                .eq(NormalPayOrder::getOrderNo, orderNo)
+                .eq(NormalPayOrder::getMchNo, mchNo)
+                .oneOpt();
+    }
+
     /// 根据平台业务单号查询(忽略租户, H5 码牌订单状态轮询用)
     @IgnoreTenant
     public Optional<NormalPayOrder> findByOrderNoNotTenant(String orderNo) {

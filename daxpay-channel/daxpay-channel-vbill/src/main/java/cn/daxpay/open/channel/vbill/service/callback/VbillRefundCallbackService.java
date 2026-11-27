@@ -3,6 +3,7 @@ package cn.daxpay.open.channel.vbill.service.callback;
 import cn.daxpay.open.channel.vbill.client.resp.VbillCallbackParseResp;
 import cn.daxpay.open.channel.vbill.dao.isv.VbillIsvKeyConfigManager;
 import cn.daxpay.open.channel.vbill.entity.isv.VbillIsvKeyConfig;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
@@ -95,6 +96,12 @@ public class VbillRefundCallbackService {
             payCallbackRecordService.saveRefund(channelMchNo, callbackData);
             resp.put("code", VbillPayCallbackService.RESP_CODE_SUCCESS);
             resp.put("msg", "成功");
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让随行付重发(应答成功会让本次回调被丢弃)
+            log.warn("随行付退款回调正在处理中, 应答失败等待随行付重发: refundNo={}", callbackData.getRefundNo());
+            payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+            resp.put("code", VbillPayCallbackService.RESP_CODE_FAIL);
+            resp.put("msg", "回调正在处理中");
         } catch (Exception e) {
             log.error("随行付退款回调业务处理失败: refundNo={}", callbackData.getRefundNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

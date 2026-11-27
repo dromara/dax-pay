@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.service.callback;
 
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
@@ -32,6 +33,8 @@ public class RefundCallbackService {
     private final LockExecutor lockExecutor;
 
     /// 退款统一回调处理(锁外层, 无事务)
+    ///
+    /// 抢锁失败抛 [CallbackBusyException](本次回调未处理, 由通道重发); 退款单不存在等分支静默返回(不触发重试)。
     ///
     /// 本方法自身不写库: 查退款单只读, 终态判定只改入参 DTO(由回调适配器落库), 全部数据写入在
     /// [RefundSettleService] 的「锁外持锁 + 代理事务内层」方法内。所以这里不能加 @Transactional:
@@ -89,8 +92,10 @@ public class RefundCallbackService {
             }
         })) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("退款回调正在处理中，忽略本次回调请求");
-            log.warn("退款号: {} 回调正在处理中，忽略本次回调请求", lockId);
+                    .setCallbackErrorMsg("退款回调正在处理中，请稍后重试");
+            log.warn("退款号: {} 回调正在处理中，本次回调未处理，等待通道重试", lockId);
+            // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
+            throw new CallbackBusyException();
         }
     }
 

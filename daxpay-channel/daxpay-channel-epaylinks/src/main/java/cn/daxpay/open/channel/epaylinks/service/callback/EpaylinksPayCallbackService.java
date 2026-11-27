@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.epaylinks.client.req.EpaylinksCallbackParseReq;
 import cn.daxpay.open.channel.epaylinks.client.resp.EpaylinksCallbackParseResp;
 import cn.daxpay.open.channel.epaylinks.code.EpaylinksCode;
 import cn.daxpay.open.channel.epaylinks.service.direct.EpaylinksDirectConfigAssembler;
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -66,6 +67,11 @@ public class EpaylinksPayCallbackService {
         callbackData.setCallbackData(notify);
         try {
             payCallbackService.payCallback(callbackData);
+        } catch (CallbackBusyException e) {
+            // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让易票联重发(应答成功会让本次回调被丢弃)
+            log.warn("易票联支付回调正在处理中, 应答失败等待易票联重发: tradeNo={}", callbackData.getTradeNo());
+            payCallbackRecordService.savePay(channelMchNo, callbackData);
+            return EpaylinksCode.NOTIFY_FAIL;
         } catch (Exception e) {
             log.error("易票联支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());

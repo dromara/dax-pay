@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.strategy.sync.AbsSyncPayOrderStrategy;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
+import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
@@ -18,6 +19,7 @@ import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.record.entity.PaySyncRecord;
 import cn.daxpay.open.payment.trade.record.service.PaySyncRecordService;
+import cn.daxpay.open.payment.trade.util.UnipayPayStatusMapper;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPaySyncParam;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
@@ -28,7 +30,6 @@ import cn.daxpay.open.platform.core.exception.RepetitiveOperationException;
 import cn.daxpay.open.platform.core.exception.system.SystemUnknownErrorException;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.util.DateTimeUtil;
-import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -46,6 +47,9 @@ import java.util.Optional;
 /// 锁包事务模式(对齐 [PayCallbackService]): 通道查单/远程关单调用在锁内、事务外执行,
 /// 落库统一经 self 自注入走 [#doSyncPersist] 的 REQUIRES_NEW 事务; self 调用返回时事务已提交、之后才释放锁,
 /// 消除"锁释放早于事务提交"窗口, 也避免通道 HTTP(超时上限 40s)期间长事务持有数据库连接拖满连接池。
+///
+/// 锁内按主键二次读取: 锁外快照可能已被并发回调/关单改写成终态(对齐 [PayCallbackService#doPayCallback]),
+/// 后续判断与落库一律以锁内最新状态为准, 避免全字段回写把旧状态盖回去。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -54,6 +58,7 @@ public class PaySyncService {
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager payNormalOrderManager;
     private final GatewayPayOrderManager gatewayPayOrderManager;
+    private final PayTradeLookupService payTradeLookupService;
     private final PayUniHandleService payUniHandleService;
     private final PaySyncRecordService paySyncRecordService;
     private final AbnormalOrderService abnormalOrderService;
@@ -73,32 +78,13 @@ public class PaySyncService {
     }
 
     /// 支付同步
+    ///
+    /// 单号解析统一委托 [PayTradeLookupService]: 平台单号(资金交易号/容器单号)、商户订单号、
+    /// 通道订单号三者任一可定位, 普通单与网关单同等支持; 未开始支付的网关预下单由解析器抛
+    /// 「订单未开始支付」而非「订单不存在」。
     public NormalPaySyncResult sync(NormalPaySyncParam param) {
-        if (StrUtil.isBlank(param.getOrderNo()) && Objects.isNull(param.getBizOrderNo())
-                && Objects.isNull(param.getOutOrderNo())) {
-            // 支付: 支付订单号不能都为空
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNoRequired");
-        }
-        PayTrade trade = null;
-        if (StrUtil.isNotBlank(param.getOrderNo())) {
-            trade = payTradeManager.findByTradeNo(param.getOrderNo()).orElse(null);
-        }
-        if (Objects.isNull(trade) && Objects.nonNull(param.getBizOrderNo())) {
-            NormalPayOrder normalOrder = payNormalOrderManager.findByBizOrderNo(
-                    param.getBizOrderNo()).orElse(null);
-            if (Objects.nonNull(normalOrder)) {
-                trade = payTradeManager.findByContainerId(normalOrder.getId(), PayTradeTypeEnum.NORMAL.getCode())
-                        .orElse(null);
-            }
-        }
-        if (Objects.isNull(trade) && StrUtil.isNotBlank(param.getOutOrderNo())) {
-            trade = payTradeManager.findByOutOrderNo(param.getOutOrderNo())
-                    .orElse(null);
-        }
-        if (Objects.isNull(trade)) {
-            // 支付: 支付订单不存在
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist");
-        }
+        PayTrade trade = payTradeLookupService.resolveTrade(
+                param.getMchNo(), param.getOrderNo(), param.getBizOrderNo(), param.getOutOrderNo());
         return this.doSyncPayOrder(trade, false);
     }
 
@@ -114,7 +100,7 @@ public class PaySyncService {
         return this.doSyncPayOrder(trade, true);
     }
 
-    /// 同步执行主体(fromJob 仅影响异常订单发现来源标记): 锁内先做通道调用(事务外), 再走代理事务落库
+    /// 同步执行主体(fromJob 仅影响异常订单发现来源标记): 锁内先二次读取、再做通道调用(事务外), 最后走代理事务落库
     private NormalPaySyncResult doSyncPayOrder(PayTrade trade, boolean fromJob) {
         if (Objects.equals(trade.getStatus(), PayFundStatusEnum.INIT.getCode())) {
             // 支付: 订单未开始支付请重新确认支付状态
@@ -123,9 +109,18 @@ public class PaySyncService {
         return lockExecutor.execute(
                 TradeLockKeys.trade(trade.getId()),
                 () -> {
-                    ContainerInfo info = loadContainerInfo(trade);
+                    // 持锁后按主键二次读取: 锁外快照可能已过期(并发回调/关单已改状态), 以锁内最新状态为准做后续判断与写入
+                    // 支付: 支付订单不存在(锁内重新读取落空)
+                    PayTrade latest = payTradeManager.findById(trade.getId()).orElseThrow(
+                            () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
+                    ContainerInfo info = loadContainerInfo(latest);
+                    if (Objects.equals(latest.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
+                        // 支付: 并发回调/其他同步已确认支付成功, 无需再查通道, 按锁内状态原样返回(不调整、不落同步流水)
+                        log.debug("支付同步跳过: 交易已支付成功, tradeNo={}", latest.getTradeNo());
+                        return this.buildResult(latest, info, false);
+                    }
                     var context = new PayStrategyContext()
-                            .setTrade(trade)
+                            .setTrade(latest)
                             .setChannelMchNo(info.channelMchNo())
                             .setCapability(info.capability())
                             .setChannelAppId(info.channelAppId())
@@ -136,12 +131,12 @@ public class PaySyncService {
                     PaySyncResultBo syncResult = syncStrategy.doSync(context);
                     syncResult.setFromJob(fromJob);
                     // 支付中超时未付需要远程关单: 通道关单调用同样先于事务执行, 事务内仅做本地超时关闭
-                    if (this.needRemoteClose(syncResult, trade, info)) {
+                    if (this.needRemoteClose(syncResult, latest, info)) {
                         syncResult.setPayStatus(PayFundStatusEnum.CLOSE);
                         syncResult.setRemoteClose(true);
-                        this.closeRemoteChannel(trade, info);
+                        this.closeRemoteChannel(latest, info);
                     }
-                    return self.doSyncPersist(trade, syncResult, info);
+                    return self.doSyncPersist(latest, syncResult, info);
                 },
                 RepetitiveOperationException::new
         );
@@ -165,8 +160,20 @@ public class PaySyncService {
         // statusSync=true 表示本地与通道已一致、无需调整; API adjust 表示「是否触发了调整」
         boolean adjusted = !statusSync;
         this.saveRecord(trade, syncResult, adjusted, info);
+        return this.buildResult(trade, info, adjusted);
+    }
+
+    /// 组装同步结果(对外状态经 [UnipayPayStatusMapper] 统一映射)
+    private NormalPaySyncResult buildResult(PayTrade trade, ContainerInfo info, boolean adjusted) {
+        String outwardStatus = UnipayPayStatusMapper.resolve(
+                trade.getStatus(), trade.getTradeType(), info.containerStatus());
         return new NormalPaySyncResult()
-                .setOrderStatus(trade.getStatus())
+                .setOrderNo(info.orderNo())
+                .setTradeNo(trade.getTradeNo())
+                .setBizOrderNo(info.bizOrderNo())
+                .setTradeType(trade.getTradeType())
+                .setOrderStatus(outwardStatus)
+                .setFundStatus(trade.getStatus())
                 .setAdjust(adjusted);
     }
 
@@ -297,16 +304,16 @@ public class PaySyncService {
             GatewayPayOrder order = gatewayPayOrderManager.findById(trade.getContainerId()).orElse(null);
             if (Objects.nonNull(order)) {
                 return new ContainerInfo(
-                        order.getProduct(), order.getChannel(), order.getBizOrderNo(),
-                        order.getExpiredTime(), order.getChannelMchNo(),
+                        order.getOrderNo(), order.getBizOrderNo(), order.getProduct(), order.getChannel(),
+                        order.getStatus(), order.getExpiredTime(), order.getChannelMchNo(),
                         order.getCapability(), order.getChannelAppId(), order.getClientIp());
             }
         } else {
             NormalPayOrder order = payNormalOrderManager.findById(trade.getContainerId()).orElse(null);
             if (Objects.nonNull(order)) {
                 return new ContainerInfo(
-                        order.getProduct(), order.getChannel(), order.getBizOrderNo(),
-                        order.getExpiredTime(), order.getChannelMchNo(),
+                        order.getOrderNo(), order.getBizOrderNo(), order.getProduct(), order.getChannel(),
+                        order.getStatus(), order.getExpiredTime(), order.getChannelMchNo(),
                         order.getCapability(), order.getChannelAppId(), order.getClientIp());
             }
         }
@@ -316,7 +323,7 @@ public class PaySyncService {
 
     /// 容器信息持有者(避免在各方法间传整个容器对象)
     private record ContainerInfo(
-            String product, String channel, String bizOrderNo,
+            String orderNo, String bizOrderNo, String product, String channel, String containerStatus,
             OffsetDateTime expiredTime, String channelMchNo,
             String capability, String channelAppId, String clientIp) {}
 }
