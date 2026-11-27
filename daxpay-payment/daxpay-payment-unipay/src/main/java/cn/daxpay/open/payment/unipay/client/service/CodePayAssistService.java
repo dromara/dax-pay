@@ -17,11 +17,13 @@ import cn.daxpay.open.payment.merchant.enums.ClientRuntimeEnum;
 import cn.daxpay.open.payment.merchant.enums.CodePayFormEnum;
 import cn.daxpay.open.payment.merchant.service.config.MchProductAuthService;
 import cn.daxpay.open.payment.merchant.service.gateway.GatewayPayConfigResolveService;
+import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
 import cn.daxpay.open.payment.strategy.risk.PayRiskChecker;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.CashierAuthService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.support.GatewayRoutePinStore;
 import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
 import cn.daxpay.open.payment.unipay.client.result.CodePayInfoResult;
 import cn.daxpay.open.payment.unipay.client.result.CodePayOrderStatusResult;
@@ -88,6 +90,8 @@ public class CodePayAssistService {
     /// 商户支付产品授权(运行时保守口径: 仅显式封禁拒绝, 配置缺失放行)
     private final MchProductAuthService mchProductAuthService;
     private final ChannelMerchantManager channelMerchantManager;
+    /// 路由钉住存储(授权阶段选定的通道商户/能力, 下单沿用)
+    private final GatewayRoutePinStore gatewayRoutePinStore;
 
     /// 根据码牌编码查询支付信息(公开接口, 脱敏返回)
     ///
@@ -160,6 +164,8 @@ public class CodePayAssistService {
         validateRuntimeMatchesPayForm(param.getRuntime(), payForm);
 
         var resolved = gatewayPayConfigResolveService.resolveRequired(mchApp.getAppId(), clientEnv, payForm);
+        // 路由快照: 沿用授权阶段钉住的通道商户/能力(码牌编码为 key, 支付方式为 field), 避免下单重新选路与授权不一致
+        RouteSnapshot pinned = gatewayRoutePinStore.get(entity.getCode(), resolved.method()).orElse(null);
         // JSAPI/MINI 必须已在授权回跳页换好 openId，支付只带 openId、禁止支付时再换 code
         if (PayMethodOpenIdSupport.needsOpenId(resolved.method()) && StrUtil.isBlank(param.getOpenId())) {
             // 码牌: 当前支付方式需要 openId, 请先完成授权
@@ -178,8 +184,10 @@ public class CodePayAssistService {
         payParam.setDescription(param.getDescription());
         payParam.setAmount(amount);
         payParam.setMethod(resolved.method());
-        payParam.setChannelMchNo(resolved.channelMchNo());
-        payParam.setCapability(resolved.capability());
+        payParam.setChannelMchNo(pinned != null ? pinned.channelMchNo() : resolved.channelMchNo());
+        payParam.setCapability(pinned != null
+                ? StrUtil.blankToDefault(pinned.capability(), resolved.capability())
+                : resolved.capability());
         payParam.setOpenId(param.getOpenId());
         payParam.setClientIp(WebServletUtil.getClientIp());
         payParam.setSource(TradeSourceEnum.CASHIER_CODE.getCode());
@@ -195,7 +203,8 @@ public class CodePayAssistService {
 
         // 顾客扫码下单: 每次扫码均为新建交易, 先按保守口径校验商户产品封禁; 校验通过走后顾客侧入口
         // (payByCustomer 自身不再校验, 避免平台封禁动作阻断顾客在途支付)
-        this.assertProductRuntimeAllowed(entity.getMchNo(), resolved.channelMchNo(), null);
+        // 校验对象为实际使用的通道商户(优先取钉住快照), 与其资金来源一致
+        this.assertProductRuntimeAllowed(entity.getMchNo(), payParam.getChannelMchNo(), null);
         return normalPayService.payByCustomer(payParam);
     }
 
@@ -247,6 +256,10 @@ public class CodePayAssistService {
         routeParam.setChannelMchNo(resolved.channelMchNo());
         routeParam.setCapability(resolved.capability());
         payRouteService.resolve(routeParam);
+        // 钉住本次选路结果, 供下单入口沿用(码牌无订单号, 以码牌编码为 key, 支付方式为 field)
+        gatewayRoutePinStore.put(entity.getCode(), routeParam.getMethod(),
+                new RouteSnapshot(routeParam.getChannelMchNo(), routeParam.getCapability()),
+                GatewayRoutePinStore.DEFAULT_TTL);
 
         String returnPath = this.buildReturnPath(clientEnv, entity.getCode());
         String authType = this.mapAuthType(clientEnv);

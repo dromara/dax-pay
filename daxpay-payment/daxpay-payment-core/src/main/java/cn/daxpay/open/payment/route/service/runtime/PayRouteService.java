@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.route.entity.strategy.PayRouteStrategy;
 import cn.daxpay.open.payment.route.service.basic.PayRouteBasicConfigService;
 import cn.daxpay.open.payment.route.service.model.PayRouteBundle;
 import cn.daxpay.open.payment.route.service.model.RouteHit;
+import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.scene.PayRouteSceneConfigService;
 import cn.daxpay.open.payment.route.service.support.PayRouteI18nHelper;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
@@ -42,7 +43,8 @@ import java.util.Optional;
 /// # 支付通道路由服务
 ///
 /// 供支付流程（[NormalPayService] / [GatewayPayHandleService]）调用，唯一运行时入口 [PayRouteService#resolve]。
-/// 两种路径：
+/// 三种入口形态：
+/// 0. 路由快照：重入/重试沿用订单已落定的通道商户与能力，按直接指定分支解析（[PayRouteService#resolve(NormalPayParam, RouteSnapshot)]）。
 /// 1. 直接指定：已传 channelMchNo（+ capability），跳过应用路由策略，由 channelMchNo 推导产品；capability 必填，method 未传时由能力反推。
 /// 2. 跟随通道路由：未传 channelMchNo，按 appId 加载策略，经基础/场景匹配后回填 product/channelMchNo/capability。
 /// 调用方需保证 appId 已解析完毕。
@@ -63,7 +65,27 @@ public class PayRouteService {
 
     /// 实付路由解析：直接指定优先，否则跟随通道路由匹配
     public void resolve(NormalPayParam payParam) {
-        // 直接指定：已传通道商户号，跳过应用路由策略
+        this.resolve(payParam, null);
+    }
+
+    /// 实付路由解析(带路由快照)：快照非空时按快照走直接指定, 不查应用路由策略
+    ///
+    /// 快照用于重入/重试沿用首次选路结果——同一笔订单的通道商户(资金落点)不可中途变更。
+    /// 解析链路与「直接指定」完全一致: 由通道商户推导产品, 校验产品启停与通道商户可用性;
+    /// 快照通道商户已停用或沙箱被拦截时直接抛错, 不静默换成员。
+    ///
+    /// @param payParam 支付参数(解析结果回填到该对象)
+    /// @param snapshot 路由快照, 为空时按常规链路解析
+    public void resolve(NormalPayParam payParam, RouteSnapshot snapshot) {
+        // 路由快照: 通道商户与支付能力以快照为准
+        if (snapshot != null && StrUtil.isNotBlank(snapshot.channelMchNo())) {
+            payParam.setChannelMchNo(snapshot.channelMchNo());
+            // 能力以快照为准; 历史订单快照缺能力时保留调用方传值(直接指定分支会显式校验非空)
+            if (StrUtil.isNotBlank(snapshot.capability())) {
+                payParam.setCapability(snapshot.capability());
+            }
+        }
+        // 直接指定：已传通道商户号(含快照)，跳过应用路由策略
         if (StrUtil.isNotBlank(payParam.getChannelMchNo())) {
             resolveDirect(payParam);
             // 产品启停校验(直接指定路径)

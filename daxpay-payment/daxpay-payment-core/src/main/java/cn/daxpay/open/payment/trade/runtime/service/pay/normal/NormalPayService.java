@@ -20,7 +20,9 @@ import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayRiskAssistService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
+import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
 import cn.daxpay.open.payment.strategy.pay.AbsNormalPayStrategy;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
@@ -56,6 +58,8 @@ public class NormalPayService {
     private final TerminalResolveService terminalResolveService;
     /// 商户支付产品授权(运行时保守口径: 仅显式封禁拒绝, 配置缺失放行)
     private final MchProductAuthService mchProductAuthService;
+    /// 普通支付容器(重入预读原单已落定的通道路由快照)
+    private final NormalPayOrderManager normalPayOrderManager;
 
     /// 自注入，保证 [NormalPayService#paySuccess] 走 Spring 事务代理
     @Lazy
@@ -135,8 +139,14 @@ public class NormalPayService {
         payParam.setAppId(mchApp.getAppId());
         // 付款码: 有 authCode 且 method 空时按前缀识别并回填分钱包 method, 再走路由
         this.resolveBarcodeMethodIfNeeded(payParam);
-        // 路由解析：直接指定(已传 channelMchNo)优先，否则按 appId+method 跟随通道路由匹配
-        payRouteService.resolve(payParam);
+        // 幂等重入路由快照: 预读原单(与 findAndCheckOrder 同口径), 首次下单已落定的通道商户/能力用于路由,
+        // 避免重试时重新选路把结果回填进 payParam 后与第一笔的通道商户不一致;
+        // 预读只读, 不写 context, 原单状态校验与金额比对仍由 findAndCheckOrder 按既有语义完成
+        RouteSnapshot snapshot = normalPayOrderManager.findByBizOrderNo(payParam.getBizOrderNo())
+                .map(order -> new RouteSnapshot(order.getChannelMchNo(), order.getCapability()))
+                .orElse(null);
+        // 路由解析：快照优先(重入沿用原单)，直接指定(已传 channelMchNo)优先，否则按 appId+method 跟随通道路由匹配
+        payRouteService.resolve(payParam, snapshot);
         // 付款码族必填: method 经路由/直接指定落定后校验, 空码在建单前拦截(纯参数问题不产生失败单)
         PayBarCodeUtil.validateAuthCodeRequired(payParam.getMethod(), payParam.getAuthCode());
         // 产品封禁运行态校验: 路由已确定当前产品, 保守口径(配置缺失放行, 仅显式封禁拒绝)

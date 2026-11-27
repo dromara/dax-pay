@@ -12,10 +12,13 @@ import cn.daxpay.open.payment.merchant.enums.ClientEnvEnum;
 import cn.daxpay.open.payment.merchant.enums.ClientRuntimeEnum;
 import cn.daxpay.open.payment.merchant.enums.CodePayFormEnum;
 import cn.daxpay.open.payment.merchant.service.gateway.GatewayPayConfigResolveService;
+import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
+import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
 import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.GatewayPayAssistService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.support.GatewayRoutePinStore;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.capability.douyin.auth.result.DouyinJsapiConfigResult;
 import cn.daxpay.open.platform.capability.douyin.auth.service.DouyinOpenTokenService;
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.Objects;
 
 /// # 抖音 H5 JSAPI 调起前置 - sdk.config 验签接口
@@ -60,6 +64,8 @@ public class DouyinJsapiController {
     private final MerchantContextLoader merchantContextLoader;
     private final GatewayPayConfigResolveService gatewayPayConfigResolveService;
     private final PayRouteService payRouteService;
+    /// 路由钉住存储(授权/解析阶段选定的通道商户/能力, 下单沿用)
+    private final GatewayRoutePinStore gatewayRoutePinStore;
 
     @Operation(summary = "获取抖音 JS-SDK sdk.config 验签包")
     @GetMapping("/jsapi-config")
@@ -110,7 +116,20 @@ public class DouyinJsapiController {
         routeParam.setMethod(resolved.method());
         routeParam.setChannelMchNo(resolved.channelMchNo());
         routeParam.setCapability(resolved.capability());
-        payRouteService.resolve(routeParam);
+        // 待支付状态优先沿用钉住的通道商户(支付方式为 field), 未命中才真实选路并钉住。
+        // 仅聚合单按聚合配置解析并钉住: 收银台单的支付项由收银台链路自行选路, 在此钉住会跨链路串单
+        boolean pinnable = Objects.equals(order.getGatewayType(), GatewayPayTypeEnum.AGGREGATE.getCode());
+        RouteSnapshot pinned = pinnable
+                ? gatewayRoutePinStore.get(order.getOrderNo(), resolved.method()).orElse(null)
+                : null;
+        if (pinned != null) {
+            payRouteService.resolve(routeParam, pinned);
+        } else {
+            payRouteService.resolve(routeParam);
+            if (pinnable) {
+                this.pinRoute(order.getOrderNo(), routeParam, GatewayRoutePinStore.resolveTtl(order.getExpiredTime()));
+            }
+        }
         return new ResolvedChannel(order.getMchNo(), routeParam.getChannelMchNo(), routeParam.getCapability(), null);
     }
 
@@ -131,8 +150,21 @@ public class DouyinJsapiController {
         routeParam.setMethod(resolved.method());
         routeParam.setChannelMchNo(resolved.channelMchNo());
         routeParam.setCapability(resolved.capability());
-        payRouteService.resolve(routeParam);
+        // 码牌无订单号, 以码牌编码为 key: 优先沿用钉住的通道商户(支付方式为 field), 未命中才真实选路并钉住
+        RouteSnapshot pinned = gatewayRoutePinStore.get(entity.getCode(), resolved.method()).orElse(null);
+        if (pinned != null) {
+            payRouteService.resolve(routeParam, pinned);
+        } else {
+            payRouteService.resolve(routeParam);
+            this.pinRoute(entity.getCode(), routeParam, GatewayRoutePinStore.DEFAULT_TTL);
+        }
         return new ResolvedChannel(entity.getMchNo(), routeParam.getChannelMchNo(), routeParam.getCapability(), null);
+    }
+
+    /// 钉住解析结果(字段为解析后的支付方式, DIRECT 场景由路由反推回填)
+    private void pinRoute(String bizNo, NormalPayParam routeParam, Duration ttl) {
+        gatewayRoutePinStore.put(bizNo, routeParam.getMethod(),
+                new RouteSnapshot(routeParam.getChannelMchNo(), routeParam.getCapability()), ttl);
     }
 
     private record ResolvedChannel(String mchNo, String channelMchNo, String capability, String channelAppId) {

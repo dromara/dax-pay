@@ -6,7 +6,9 @@ import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.device.terminal.service.TerminalResolveService;
+import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.support.GatewayRoutePinStore;
 import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocCapabilityService;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
@@ -58,6 +60,8 @@ public class GatewayPayHandleService {
     private final LockExecutor lockExecutor;
     private final PayRiskAssistService payRiskAssistService;
     private final AllocCapabilityService allocCapabilityService;
+    /// 路由钉住存储(授权阶段选定的通道商户/能力, 首次下单沿用)
+    private final GatewayRoutePinStore gatewayRoutePinStore;
 
     /// 自注入，保证 [GatewayPayHandleService#createTrade] / [GatewayPayHandleService#paySuccess] 走 Spring 事务代理
     @Lazy
@@ -121,7 +125,15 @@ public class GatewayPayHandleService {
 
                     // 组装路由用参数
                     NormalPayParam payParam = this.buildPayParam(current, product, method, channelMchNo, capability, openId, clientIp);
-                    payRouteService.resolve(payParam);
+                    if (Objects.nonNull(existing)) {
+                        // 已有交易未拉起支付: 沿用交易已落定的通道商户(资金落点不可中途变更), 不按策略重新选路;
+                        // DIRECT 入参与交易不一致时同样以交易为准
+                        payRouteService.resolve(payParam,
+                                new RouteSnapshot(existing.getChannelMchNo(), current.getCapability()));
+                    } else {
+                        // 首次交易: 复用授权阶段钉住的快照, 未命中才真实选路并钉住结果
+                        this.resolveFirstRoute(current, payParam);
+                    }
                     // 终端校验与门店默认终端回落(网关独立链路不经 NormalPayService, 与其 resolveTerminalIfNeeded 同口径)
                     this.resolveTerminalIfNeeded(payParam);
                     // 分账能力降级: 意图在容器, 出站与交易状态以产品能力为准(不支持时降级普通收款, 不阻断支付)
@@ -168,6 +180,50 @@ public class GatewayPayHandleService {
                     return new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.pay.processing");
                 }
         );
+    }
+
+    /// 首次选路: 未显式指定通道商户时复用授权阶段钉住的快照, 未命中才真实选路并钉住结果
+    ///
+    /// - 请求已显式指定通道商户(收银台 DIRECT): 支付项自身即权威来源, 走直接指定, 不读也不写钉住
+    ///   (不同支付项可能由同一能力反推出同一支付方式, 按方式钉住会串单)
+    /// - 跟随路由: 钉住字段为支付方式(DIRECT 且方式为空时由能力反推), 与授权入口的写入字段一致
+    private void resolveFirstRoute(GatewayPayOrder order, NormalPayParam payParam) {
+        if (StrUtil.isNotBlank(payParam.getChannelMchNo())) {
+            payRouteService.resolve(payParam);
+            return;
+        }
+        String pinField = this.resolvePinField(payParam);
+        RouteSnapshot pinned = pinField == null
+                ? null
+                : gatewayRoutePinStore.get(order.getOrderNo(), pinField).orElse(null);
+        if (pinned != null) {
+            payRouteService.resolve(payParam, pinned);
+            return;
+        }
+        payRouteService.resolve(payParam);
+        // 首次选路成功后钉住, 后续重试沿用同一通道商户; 随订单过期自动失效
+        if (pinField != null) {
+            gatewayRoutePinStore.put(order.getOrderNo(), pinField,
+                    new RouteSnapshot(payParam.getChannelMchNo(), payParam.getCapability()),
+                    GatewayRoutePinStore.resolveTtl(order.getExpiredTime()));
+        }
+    }
+
+    /// 钉住字段: 支付方式优先, DIRECT 且支付方式为空时由(通道商户, 能力)反推
+    ///
+    /// 能力编码与支付方式同码(如 wechat_jsapi), 反推失败时按能力兜底, 保证同链路读写字段一致。
+    private String resolvePinField(NormalPayParam payParam) {
+        if (StrUtil.isNotBlank(payParam.getMethod())) {
+            return payParam.getMethod();
+        }
+        if (StrUtil.isNotBlank(payParam.getChannelMchNo())) {
+            String inferred = payRouteService.inferMethodForCapability(
+                    payParam.getChannelMchNo(), payParam.getCapability());
+            if (StrUtil.isNotBlank(inferred)) {
+                return inferred;
+            }
+        }
+        return StrUtil.isBlank(payParam.getCapability()) ? null : payParam.getCapability();
     }
 
     /// 创建资金凭证并更新容器为 paying
@@ -236,6 +292,8 @@ public class GatewayPayHandleService {
         trade.setOutOrderNo(result.getOutOrderNo());
         // 回执与 payBody 写容器, 由 payAfterHandel 统一处理(内部 reload 容器)
         payUniHandleService.payAfterHandel(trade, result);
+        // 交易已落定, 路由钉住不再需要(重试由交易沿用, 不再走首次选路)
+        gatewayRoutePinStore.delete(order.getOrderNo());
         // 必须 reload: payAfterHandel 写的是另一份实体, 入参 order 无 payBody
         GatewayPayOrder latest = gatewayPayOrderManager.findById(order.getId()).orElse(order);
         return this.buildResult(latest, trade);
