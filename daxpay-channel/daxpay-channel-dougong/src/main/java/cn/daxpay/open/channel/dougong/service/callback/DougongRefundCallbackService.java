@@ -26,7 +26,8 @@ import java.util.Objects;
 
 /// # 斗拱退款回调处理服务
 ///
-/// 汇付退款异步通知 → 主应用接收原始 body → 转发子应用用汇付公钥 RSA 验签 → 记录退款回调结果。
+/// 汇付退款异步通知 → 主应用接收回调报文(form 表单 resp_data/sign, 兼容 JSON body) →
+/// 转发子应用用汇付公钥 RSA 验签 → 记录退款回调结果。
 ///
 /// 退款单状态流转已接入 [RefundCallbackService], 由框架完成终态守卫与状态更新。
 @Slf4j
@@ -44,10 +45,26 @@ public class DougongRefundCallbackService {
 
     /// 退款回调处理
     public String refundHandle(String channelMchNo, HttpServletRequest request) {
-        // 1. 提取回调原始报文
-        String body = JakartaServletUtil.getBody(request);
+        // 1. 提取回调报文体与验签材料
+        // 斗拱异步通知官方口径为 form 表单(resp_data/sign), JSON 报文体仅作兼容
+        // 必须先取表单参数: 表单参数解析会消费请求体, 反过来先读 body 则不保证参数仍可解析
+        String respData = request.getParameter("resp_data");
+        String sign = request.getParameter("sign");
+        boolean form = StrUtil.isNotBlank(respData) && StrUtil.isNotBlank(sign);
+        String body = form ? null : JakartaServletUtil.getBody(request);
         Map<String, Object> notify = new HashMap<>();
-        notify.put("body", body);
+        notify.put("source", form ? "form" : "json");
+        notify.put("contentType", request.getContentType());
+        // 审计留痕: 保留验签原文, 避免再次出现只记录空报文而无法复盘的情况
+        if (form) {
+            notify.put("respData", respData);
+            notify.put("sign", sign);
+        } else {
+            notify.put("body", body);
+        }
+        // 报文含商户号/金额/买家标识等敏感信息, 只记录来源与长度, 不落全量报文
+        log.debug("斗拱退款回调: source={}, payloadLength={}", notify.get("source"),
+                StrUtil.length(form ? respData : body));
 
         // 2. 获取服务商公钥(用于子应用验签)
         DougongIsvKeyConfig keyConfig = dougongIsvKeyConfigManager
@@ -69,6 +86,9 @@ public class DougongRefundCallbackService {
         DougongCallbackParseReq req = new DougongCallbackParseReq();
         req.setCredential(credential);
         req.setBody(body);
+        req.setRespData(respData);
+        req.setSign(sign);
+        req.setSource(form ? "form" : "json");
 
         DaxResult<DougongCallbackParseResp> result = dougongChannelClient.parseRefundCallback(req);
         if (result.getCode() != 0 || Objects.isNull(result.getData())

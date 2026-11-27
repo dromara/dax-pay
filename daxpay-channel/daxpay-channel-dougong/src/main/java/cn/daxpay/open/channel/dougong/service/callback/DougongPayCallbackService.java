@@ -26,7 +26,8 @@ import java.util.Objects;
 
 /// # 斗拱支付回调处理服务
 ///
-/// 汇付异步通知 → 主应用接收原始 body → 转发子应用用汇付公钥 RSA 验签(汇付 RsaUtils 在子应用侧) →
+/// 汇付异步通知 → 主应用接收回调报文(form 表单 resp_data/sign, 兼容 JSON body) →
+/// 转发子应用用汇付公钥 RSA 验签(汇付 RsaUtils 在子应用侧) →
 /// 构建 [CallbackData] 交由 [PayCallbackService] 更新订单状态。
 ///
 /// 主应用不依赖汇付 SDK(SDK 隔离), 验签/解析由子应用 dax-pay-channel-two 承担。
@@ -45,10 +46,26 @@ public class DougongPayCallbackService {
 
     /// 支付回调处理
     public String payHandle(String channelMchNo, HttpServletRequest request) {
-        // 1. 提取回调原始报文
-        String body = JakartaServletUtil.getBody(request);
+        // 1. 提取回调报文体与验签材料
+        // 斗拱异步通知官方口径为 form 表单(resp_data/sign), JSON 报文体仅作兼容
+        // 必须先取表单参数: 表单参数解析会消费请求体, 反过来先读 body 则不保证参数仍可解析
+        String respData = request.getParameter("resp_data");
+        String sign = request.getParameter("sign");
+        boolean form = StrUtil.isNotBlank(respData) && StrUtil.isNotBlank(sign);
+        String body = form ? null : JakartaServletUtil.getBody(request);
         Map<String, Object> notify = new HashMap<>();
-        notify.put("body", body);
+        notify.put("source", form ? "form" : "json");
+        notify.put("contentType", request.getContentType());
+        // 审计留痕: 保留验签原文, 避免再次出现只记录空报文而无法复盘的情况
+        if (form) {
+            notify.put("respData", respData);
+            notify.put("sign", sign);
+        } else {
+            notify.put("body", body);
+        }
+        // 报文含商户号/金额/买家标识等敏感信息, 只记录来源与长度, 不落全量报文
+        log.debug("斗拱支付回调: source={}, payloadLength={}", notify.get("source"),
+                StrUtil.length(form ? respData : body));
 
         // 2. 获取服务商公钥(用于子应用验签, 只读查询)
         DougongIsvKeyConfig keyConfig = dougongIsvKeyConfigManager
@@ -70,6 +87,9 @@ public class DougongPayCallbackService {
         DougongCallbackParseReq req = new DougongCallbackParseReq();
         req.setCredential(credential);
         req.setBody(body);
+        req.setRespData(respData);
+        req.setSign(sign);
+        req.setSource(form ? "form" : "json");
 
         DaxResult<DougongCallbackParseResp> result = dougongChannelClient.parsePayCallback(req);
         if (result.getCode() != 0 || Objects.isNull(result.getData())
