@@ -41,9 +41,8 @@ public class UmfpayDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建联动优势直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated UmfpayDirectChannelMerchantCreateParam param) {
-        umfpayDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated UmfpayDirectChannelMerchantCreateParam param) {
+        return Res.ok(umfpayDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

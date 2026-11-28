@@ -37,7 +37,7 @@ public class LlianpayDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和连连直连配置表(含连连商户编号与业务参数)。
     /// 商户私钥与连连平台公钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(LlianpayDirectChannelMerchantCreateParam param) {
+    public String create(LlianpayDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(LlianpayCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -55,6 +55,8 @@ public class LlianpayDirectChannelMerchantService {
         // 写连连直连配置(仅商户身份, 密钥由密钥配置单独维护)
         var keyConfig = new LlianpayDirectKeyConfig()
                 .setChannelMchNo(channelMchNo)
+                // 沙箱标记同步写入密钥行, 保证 find-key-config(channelMchNo, sandbox) 能定位到建档时创建的同一行
+                .setSandbox(sandbox)
                 .setMchId(param.getMchId())
                 .setSubMchid(param.getSubMchid())
                 .setPayeeUid(param.getPayeeUid())
@@ -62,5 +64,7 @@ public class LlianpayDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         llianpayDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置(无需按名称回查列表)
+        return channelMchNo;
     }
 }

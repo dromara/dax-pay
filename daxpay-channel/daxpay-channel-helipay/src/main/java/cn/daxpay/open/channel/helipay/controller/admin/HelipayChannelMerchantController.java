@@ -32,8 +32,7 @@ public class HelipayChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建合利宝通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated HelipayChannelMerchantCreateParam param) {
-        helipayChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated HelipayChannelMerchantCreateParam param) {
+        return Res.ok(helipayChannelMerchantService.create(param));
     }
 }

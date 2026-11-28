@@ -39,7 +39,7 @@ public class DuolabaoDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和哆啦宝直连配置表(含商户编号/店铺编号/代理商编号)。
     /// 密钥对(accessKey/secretKey)由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(DuolabaoDirectChannelMerchantCreateParam param) {
+    public String create(DuolabaoDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(DuolabaoCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -63,5 +63,7 @@ public class DuolabaoDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         duolabaoDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

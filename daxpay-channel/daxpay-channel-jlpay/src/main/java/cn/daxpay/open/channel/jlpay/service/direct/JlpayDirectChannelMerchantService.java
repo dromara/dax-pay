@@ -37,7 +37,7 @@ public class JlpayDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和嘉联直连配置表(含应用 appid/商户号/终端号)。
     /// SM2 密钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(JlpayDirectChannelMerchantCreateParam param) {
+    public String create(JlpayDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(JlpayCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -55,11 +55,15 @@ public class JlpayDirectChannelMerchantService {
         // 写嘉联直连配置(仅商户身份, SM2 密钥由密钥配置单独维护)
         var keyConfig = new JlpayDirectKeyConfig()
                 .setChannelMchNo(channelMchNo)
+                // 沙箱标记同步写入密钥行, 保证 find-key-config(channelMchNo, sandbox) 能定位到建档时创建的同一行
+                .setSandbox(sandbox)
                 .setAppId(param.getAppId())
                 .setMchId(param.getMchId())
                 .setTermNo(param.getTermNo());
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         jlpayDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置(无需按名称回查列表)
+        return channelMchNo;
     }
 }

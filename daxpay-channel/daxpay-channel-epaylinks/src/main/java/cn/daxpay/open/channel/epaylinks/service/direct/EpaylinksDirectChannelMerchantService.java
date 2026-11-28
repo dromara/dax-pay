@@ -37,7 +37,7 @@ public class EpaylinksDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和易票联直连配置表(含商户编号/上游商户号)。
     /// 密钥三元组由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(EpaylinksDirectChannelMerchantCreateParam param) {
+    public String create(EpaylinksDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(EpaylinksCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -60,5 +60,7 @@ public class EpaylinksDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         epaylinksDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

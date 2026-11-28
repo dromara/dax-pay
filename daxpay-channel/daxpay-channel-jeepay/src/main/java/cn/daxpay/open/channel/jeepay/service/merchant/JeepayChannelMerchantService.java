@@ -34,7 +34,7 @@ public class JeepayChannelMerchantService {
     /// 仅写通用通道商户主表, 生成通道商户号并从支付产品同步沙箱标记;
     /// Jeepay 对接配置不在此录入, 由密钥配置后置维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(JeepayChannelMerchantCreateParam param) {
+    public String create(JeepayChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate("JEE");
         // 写通用通道商户主表
@@ -49,5 +49,7 @@ public class JeepayChannelMerchantService {
         boolean sandbox = payProductConfigManager.isSandboxActive(param.getProduct());
         channelMerchant.setSandbox(sandbox);
         channelMerchantManager.save(channelMerchant);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

@@ -36,7 +36,7 @@ public class FubeiDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和付呗直连配置表(含开放平台应用ID/商户ID/门店ID)。
     /// 接口密钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(FubeiDirectChannelMerchantCreateParam param) {
+    public String create(FubeiDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(FubeiCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -60,5 +60,7 @@ public class FubeiDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         fubeiDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

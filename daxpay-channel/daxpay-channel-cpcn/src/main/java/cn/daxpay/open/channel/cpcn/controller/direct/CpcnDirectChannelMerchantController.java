@@ -41,9 +41,8 @@ public class CpcnDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建中金直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated CpcnDirectChannelMerchantCreateParam param) {
-        cpcnDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated CpcnDirectChannelMerchantCreateParam param) {
+        return Res.ok(cpcnDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

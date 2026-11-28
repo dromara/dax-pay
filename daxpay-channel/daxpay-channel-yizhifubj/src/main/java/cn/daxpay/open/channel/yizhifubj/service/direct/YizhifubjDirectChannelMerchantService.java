@@ -37,7 +37,7 @@ public class YizhifubjDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和一直付直连配置表(含商户编号)。
     /// 证书由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(YizhifubjDirectChannelMerchantCreateParam param) {
+    public String create(YizhifubjDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(YizhifubjCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -59,5 +59,7 @@ public class YizhifubjDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         yizhifubjDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

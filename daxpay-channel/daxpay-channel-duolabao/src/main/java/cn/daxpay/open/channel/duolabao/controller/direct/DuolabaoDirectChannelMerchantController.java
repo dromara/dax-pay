@@ -42,9 +42,8 @@ public class DuolabaoDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建哆啦宝直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated DuolabaoDirectChannelMerchantCreateParam param) {
-        duolabaoDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated DuolabaoDirectChannelMerchantCreateParam param) {
+        return Res.ok(duolabaoDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

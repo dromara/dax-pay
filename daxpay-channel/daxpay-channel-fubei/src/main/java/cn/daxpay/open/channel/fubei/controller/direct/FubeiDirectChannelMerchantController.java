@@ -41,9 +41,8 @@ public class FubeiDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建付呗直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated FubeiDirectChannelMerchantCreateParam param) {
-        fubeiDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated FubeiDirectChannelMerchantCreateParam param) {
+        return Res.ok(fubeiDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

@@ -36,7 +36,7 @@ public class LongpayDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和建行龙支付直连配置表(含商户三要素)。
     /// 公钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(LongpayDirectChannelMerchantCreateParam param) {
+    public String create(LongpayDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(LongpayCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -60,5 +60,7 @@ public class LongpayDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         longpayDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

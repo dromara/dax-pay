@@ -38,7 +38,7 @@ public class XingyiDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和星驿付直连配置表(含机构号/星驿付商户号)。
     /// 商户公钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(XingyiDirectChannelMerchantCreateParam param) {
+    public String create(XingyiDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(XingyiCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -56,6 +56,8 @@ public class XingyiDirectChannelMerchantService {
         // 写星驿付直连配置(仅商户身份, 公钥由密钥配置单独维护), 两环境各预建一条
         this.saveKeyConfig(channelMchNo, param.getMchNo(), param.getAgetId(), param.getCustId(), true);
         this.saveKeyConfig(channelMchNo, param.getMchNo(), param.getAgetId(), param.getCustId(), false);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 
     /// 写入直连配置记录(身份字段)

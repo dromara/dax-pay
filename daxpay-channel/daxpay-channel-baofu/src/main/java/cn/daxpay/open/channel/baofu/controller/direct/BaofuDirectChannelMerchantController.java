@@ -41,9 +41,8 @@ public class BaofuDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建宝付直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated BaofuDirectChannelMerchantCreateParam param) {
-        baofuDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated BaofuDirectChannelMerchantCreateParam param) {
+        return Res.ok(baofuDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

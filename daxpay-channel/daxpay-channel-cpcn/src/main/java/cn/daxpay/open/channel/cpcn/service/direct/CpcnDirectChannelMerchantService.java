@@ -37,7 +37,7 @@ public class CpcnDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和中金直连配置表(含机构编号)。
     /// 网关地址与证书由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(CpcnDirectChannelMerchantCreateParam param) {
+    public String create(CpcnDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(CpcnCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -55,9 +55,13 @@ public class CpcnDirectChannelMerchantService {
         // 写中金直连配置(仅机构身份, 网关地址与证书由密钥配置单独维护)
         var keyConfig = new CpcnDirectKeyConfig()
                 .setChannelMchNo(channelMchNo)
+                // 沙箱标记同步写入密钥行, 保证 find-key-config(channelMchNo, sandbox) 能定位到建档时创建的同一行
+                .setSandbox(sandbox)
                 .setInstitutionId(param.getInstitutionId());
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         cpcnDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置(无需按名称回查列表)
+        return channelMchNo;
     }
 }

@@ -41,9 +41,8 @@ public class EpaylinksDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建易票联直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated EpaylinksDirectChannelMerchantCreateParam param) {
-        epaylinksDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated EpaylinksDirectChannelMerchantCreateParam param) {
+        return Res.ok(epaylinksDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

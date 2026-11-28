@@ -37,7 +37,7 @@ public class SandDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和杉德直连配置表(含商户编号/市场产品编码)。
     /// 证书由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(SandDirectChannelMerchantCreateParam param) {
+    public String create(SandDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(SandCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -55,10 +55,14 @@ public class SandDirectChannelMerchantService {
         // 写杉德直连配置(仅商户身份, 证书由密钥配置单独维护)
         var keyConfig = new SandDirectKeyConfig()
                 .setChannelMchNo(channelMchNo)
+                // 沙箱标记同步写入密钥行, 保证 find-key-config(channelMchNo, sandbox) 能定位到建档时创建的同一行
+                .setSandbox(sandbox)
                 .setMid(param.getMid())
                 .setMarketProduct(param.getMarketProduct());
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         sandDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置(无需按名称回查列表)
+        return channelMchNo;
     }
 }

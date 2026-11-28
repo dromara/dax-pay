@@ -41,9 +41,8 @@ public class YouzanDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建有赞直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated YouzanDirectChannelMerchantCreateParam param) {
-        youzanDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated YouzanDirectChannelMerchantCreateParam param) {
+        return Res.ok(youzanDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

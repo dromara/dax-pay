@@ -34,7 +34,7 @@ public class FuyouRsaChannelMerchantService {
 
     /// 创建富友 RSA 通道商户(免进件, 仅登记身份)
     @Transactional(rollbackFor = Exception.class)
-    public void create(FuyouRsaChannelMerchantCreateParam param) {
+    public String create(FuyouRsaChannelMerchantCreateParam param) {
         // 产品范围校验(仅互联网直连/H5 聚合收银台两产品共用本表)
         ProductEnum product = ProductEnum.findByCode(param.getProduct());
         if (product != ProductEnum.FUYOU_INTERNET && product != ProductEnum.FUYOU_H5) {
@@ -69,6 +69,8 @@ public class FuyouRsaChannelMerchantService {
         keyConfig.setSandbox(sandbox);
         keyConfig.setMchntCd(param.getMchntCd());
         fuyouRsaKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 
     /// 根据通道商户号查询富友 RSA 通道商户配置

@@ -41,9 +41,8 @@ public class LlianpayDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建连连直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated LlianpayDirectChannelMerchantCreateParam param) {
-        llianpayDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated LlianpayDirectChannelMerchantCreateParam param) {
+        return Res.ok(llianpayDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

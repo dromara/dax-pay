@@ -37,7 +37,7 @@ public class YouzanDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和有赞直连配置表(含高汇通商户号)。
     /// RSA 密钥三元组由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(YouzanDirectChannelMerchantCreateParam param) {
+    public String create(YouzanDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(YouzanCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -59,5 +59,7 @@ public class YouzanDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         youzanDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

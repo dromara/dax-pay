@@ -42,9 +42,8 @@ public class XingyiDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建星驿付直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated XingyiDirectChannelMerchantCreateParam param) {
-        xingyiDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated XingyiDirectChannelMerchantCreateParam param) {
+        return Res.ok(xingyiDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

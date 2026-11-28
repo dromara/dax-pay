@@ -34,7 +34,7 @@ public class HelipayChannelMerchantService {
     /// 仅写通用通道商户主表, 生成通道商户号并从支付产品同步沙箱标记;
     /// 合利宝对接配置不在此录入, 由密钥配置后置维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(HelipayChannelMerchantCreateParam param) {
+    public String create(HelipayChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(HelipayCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -49,5 +49,7 @@ public class HelipayChannelMerchantService {
         boolean sandbox = payProductConfigManager.isSandboxActive(param.getProduct());
         channelMerchant.setSandbox(sandbox);
         channelMerchantManager.save(channelMerchant);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

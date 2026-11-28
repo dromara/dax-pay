@@ -37,7 +37,7 @@ public class UmfpayDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和联动优势直连配置表(含商户号)。
     /// 密钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(UmfpayDirectChannelMerchantCreateParam param) {
+    public String create(UmfpayDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(UmfpayCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -59,5 +59,7 @@ public class UmfpayDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         umfpayDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置
+        return channelMchNo;
     }
 }

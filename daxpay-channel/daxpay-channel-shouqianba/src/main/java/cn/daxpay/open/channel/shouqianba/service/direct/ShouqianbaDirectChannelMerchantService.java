@@ -36,7 +36,7 @@ public class ShouqianbaDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和收钱吧直连配置表(含终端号)。
     /// 终端密钥由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(ShouqianbaDirectChannelMerchantCreateParam param) {
+    public String create(ShouqianbaDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(ShouqianbaCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -60,5 +60,7 @@ public class ShouqianbaDirectChannelMerchantService {
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         shouqianbaDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置(无需按名称回查列表)
+        return channelMchNo;
     }
 }

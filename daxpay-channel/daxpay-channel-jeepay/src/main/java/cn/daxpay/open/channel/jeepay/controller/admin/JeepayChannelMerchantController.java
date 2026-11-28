@@ -32,8 +32,7 @@ public class JeepayChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建Jeepay通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated JeepayChannelMerchantCreateParam param) {
-        jeepayChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated JeepayChannelMerchantCreateParam param) {
+        return Res.ok(jeepayChannelMerchantService.create(param));
     }
 }

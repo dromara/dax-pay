@@ -41,9 +41,8 @@ public class LongpayDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建建行龙支付直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated LongpayDirectChannelMerchantCreateParam param) {
-        longpayDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated LongpayDirectChannelMerchantCreateParam param) {
+        return Res.ok(longpayDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

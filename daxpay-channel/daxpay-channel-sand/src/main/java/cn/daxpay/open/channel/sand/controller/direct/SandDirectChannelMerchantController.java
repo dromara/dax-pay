@@ -41,9 +41,8 @@ public class SandDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建杉德直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated SandDirectChannelMerchantCreateParam param) {
-        sandDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated SandDirectChannelMerchantCreateParam param) {
+        return Res.ok(sandDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

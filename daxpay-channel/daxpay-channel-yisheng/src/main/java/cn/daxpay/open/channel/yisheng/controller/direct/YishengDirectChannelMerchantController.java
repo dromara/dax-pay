@@ -41,9 +41,8 @@ public class YishengDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建易生直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated YishengDirectChannelMerchantCreateParam param) {
-        yishengDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated YishengDirectChannelMerchantCreateParam param) {
+        return Res.ok(yishengDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

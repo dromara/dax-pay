@@ -42,8 +42,7 @@ public class FuyouRsaChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建富友 RSA 通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated FuyouRsaChannelMerchantCreateParam param) {
-        fuyouRsaChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated FuyouRsaChannelMerchantCreateParam param) {
+        return Res.ok(fuyouRsaChannelMerchantService.create(param));
     }
 }

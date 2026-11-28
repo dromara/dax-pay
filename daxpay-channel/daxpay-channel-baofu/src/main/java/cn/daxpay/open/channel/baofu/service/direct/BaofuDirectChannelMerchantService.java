@@ -37,7 +37,7 @@ public class BaofuDirectChannelMerchantService {
     /// 同时写入通用通道商户主表和宝付直连配置表(含宝付商户号/终端号)。
     /// 证书由密钥配置单独维护。
     @Transactional(rollbackFor = Exception.class)
-    public void create(BaofuDirectChannelMerchantCreateParam param) {
+    public String create(BaofuDirectChannelMerchantCreateParam param) {
         // 生成通道商户号: 通道前缀 + 雪花ID
         String channelMchNo = ChannelMchNoGenerateUtil.generate(BaofuCode.CHANNEL_MCH_NO_PREFIX);
         // 写通用通道商户主表
@@ -55,10 +55,14 @@ public class BaofuDirectChannelMerchantService {
         // 写宝付直连配置(仅商户身份, 证书由密钥配置单独维护)
         var keyConfig = new BaofuDirectKeyConfig()
                 .setChannelMchNo(channelMchNo)
+                // 沙箱标记同步写入密钥行, 保证 find-key-config(channelMchNo, sandbox) 能定位到建档时创建的同一行
+                .setSandbox(sandbox)
                 .setMerId(param.getMerId())
                 .setTerId(param.getTerId());
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值
         keyConfig.setMchNo(param.getMchNo());
         baofuDirectKeyConfigManager.save(keyConfig);
+        // 回传新建的通道商户号, 供前端建档后直接进入密钥配置(无需按名称回查列表)
+        return channelMchNo;
     }
 }
