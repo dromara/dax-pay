@@ -14,6 +14,7 @@ import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.trade.alloc.AllocReceiverFailSupport;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
@@ -28,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Objects;
 
 /// # Mock 通道分账接收方台账服务(运营端)
@@ -56,6 +58,58 @@ public class MockAllocReceiverAdminService {
     /// 分页查询
     public PageResult<MockAllocReceiverResult> page(PageParam pageParam, MockAllocReceiverQuery query) {
         return MpUtil.toPageResult(allocReceiverManager.page(pageParam, query));
+    }
+
+    /// 分账接收方下拉选项(仅已绑定)
+    ///
+    /// 供发起分账与分账组"添加接收方"选择器使用: keyword 同时匹配接收方账号/名称/别名;
+    /// 只返回 status=bound 的记录(分账只能选已绑定); 运营端按 mchNo 过滤(可空=跨商户),
+    /// 商户端由控制器强制当前登录商户号。mock 无应用维度, channelAppId 恒为空。
+    ///
+    /// 账号/名称以 AES-256-GCM(随机 IV)加密落库, 密文不可比较, SQL 层只做归属与状态过滤;
+    /// keyword 在读取解密后的内存记录上匹配(单通道商户 bound 记录量小, 一次最多取 500 条)。
+    public List<AllocReceiverArchiveView> options(String mchNo, String channelMchNo, String keyword) {
+        this.requireChannelMerchant(mchNo, channelMchNo);
+        String kw = StrUtil.trimToNull(keyword);
+        return allocReceiverManager
+                .listLimit(500, q -> q
+                        .eq(MockAllocReceiver::getChannelMchNo, channelMchNo)
+                        .eq(StrUtil.isNotBlank(mchNo), MockAllocReceiver::getMchNo, mchNo)
+                        .eq(MockAllocReceiver::getStatus, AllocReceiverStatusEnum.BOUND.getCode())
+                        .orderByDesc(MockAllocReceiver::getCreateTime))
+                .stream()
+                .filter(entity -> this.matchesKeyword(entity, kw))
+                .map(entity -> new AllocReceiverArchiveView()
+                        .setId(entity.getId())
+                        .setReceiverType(entity.getReceiverType())
+                        .setReceiverAccount(entity.getReceiverAccount())
+                        .setReceiverName(entity.getReceiverName())
+                        .setStatus(entity.getStatus()))
+                .toList();
+    }
+
+    /// 关键字内存匹配(账号/名称读取时已由加密处理器解密)
+    ///
+    /// 账号包含、名称包含、别名包含三者任一即命中(大小写不敏感); keyword 为空视为全部命中。
+    private boolean matchesKeyword(MockAllocReceiver entity, String kw) {
+        if (kw == null) {
+            return true;
+        }
+        return StrUtil.containsIgnoreCase(entity.getReceiverAccount(), kw)
+                || StrUtil.containsIgnoreCase(entity.getReceiverName(), kw)
+                || StrUtil.containsIgnoreCase(entity.getAlias(), kw);
+    }
+
+    /// 校验通道商户存在性与归属(运营端 mchNo 可空, 商户端恒传登录商户号)
+    private void requireChannelMerchant(String mchNo, String channelMchNo) {
+        boolean exists = StrUtil.isBlank(mchNo)
+                ? channelMerchantManager.findByChannelMchNo(channelMchNo).isPresent()
+                : channelMerchantManager.findByMchNoAndChannelMchNo(mchNo, channelMchNo).isPresent();
+        if (!exists) {
+            // 通道商户不存在或不属于当前商户
+            throw new BizInfoException(DaxPayErrorCode.CONFIG_NOT_EXIST,
+                    "error.payment.channel.channelMerchantNotExist");
+        }
     }
 
     /// 新增并绑定接收方

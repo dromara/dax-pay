@@ -5,6 +5,7 @@ import cn.daxpay.open.channel.mock.param.alloc.MockAllocReceiverCreateParam;
 import cn.daxpay.open.channel.mock.param.alloc.MockAllocReceiverQuery;
 import cn.daxpay.open.channel.mock.result.alloc.MockAllocReceiverResult;
 import cn.daxpay.open.channel.mock.service.alloc.MockAllocReceiverAdminService;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -13,6 +14,7 @@ import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +23,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /// # Mock 模拟通道分账接收方管理
 ///
@@ -45,6 +50,16 @@ public class MockAllocReceiverController {
     @GetMapping("/page")
     public Result<PageResult<MockAllocReceiverResult>> page(PageParam pageParam, MockAllocReceiverQuery query) {
         return Res.ok(mockAllocReceiverAdminService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "分账接收方下拉选项(远程搜索, 仅已绑定)")
+    @GetMapping("/options")
+    public Result<List<AllocReceiverArchiveView>> options(
+            @RequestParam(required = false) String mchNo,
+            @RequestParam @NotBlank(message = "{validation.field.channelMchNo.notBlank}") String channelMchNo,
+            @RequestParam(required = false) String keyword) {
+        return Res.ok(mockAllocReceiverAdminService.options(mchNo, channelMchNo, keyword));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
