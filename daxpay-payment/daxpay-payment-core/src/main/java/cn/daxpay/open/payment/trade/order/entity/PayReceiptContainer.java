@@ -49,4 +49,10 @@ public interface PayReceiptContainer {
     PayReceiptContainer setRelationOrderNo(String relationOrderNo);
 
     PayReceiptContainer setErrorMsg(String errorMsg);
+
+    /// 错误消息 key(i18n 原文 key, 查询时按请求语言重译)
+    PayReceiptContainer setErrorKey(String errorKey);
+
+    /// 错误消息参数(占位符参数 JSON 数组文本)
+    PayReceiptContainer setErrorArgs(String errorArgs);
 }

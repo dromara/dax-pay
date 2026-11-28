@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.trade.alloc.runtime.bo.AllocatableContainer;
 import cn.daxpay.open.payment.trade.enums.NormalPayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.order.handler.GoodsDetailJsonbTypeHandler;
 import cn.daxpay.open.payment.unipay.param.trade.pay.GoodsDetail;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -188,6 +189,14 @@ public class NormalPayOrder extends MchBaseEntity implements AllocatableContaine
     /// 错误信息
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String errorMsg;
+
+    /// 错误消息 key(i18n)
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String errorKey;
+
+    /// 错误消息参数(JSON 数组文本)
+    @TableField(typeHandler = JsonbStringTypeHandler.class, updateStrategy = FieldStrategy.ALWAYS)
+    private String errorArgs;
 
     /// 是否分账订单(下单时透传通道分账标识用, 如微信 profit_sharing / 支付宝 royalty_freeze)
     private Boolean allocation;

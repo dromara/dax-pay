@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.pay.normal;
 
 import cn.daxpay.open.platform.common.artemis.service.ArtemisTemplateService;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.json.util.JacksonUtil;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -201,14 +202,24 @@ public class NormalPayAssistService {
 
     /// 记录通道错误信息到容器(不改状态/不通知), 用于通道结果未知等需后续同步纠正的场景
     ///
-    /// 与 [NormalPayService] 的 FAIL 路径不同: 本方法保持资金态 PROCESSING, 仅把错误摘要写入容器
-    /// 供商户查询/排查, 订单由定时同步任务查通道真实状态后纠正。
+    /// 仅传原始文案, 无结构化 key/args。
     public void recordPayError(PayStrategyContext context, String errMsg) {
+        this.recordPayError(context, new BizErrorMessageUtil.BizErrorDetail(errMsg, null, null));
+    }
+
+    /// 记录通道错误信息到容器(结构化错误明细)
+    ///
+    /// 与 [NormalPayService] 的 FAIL 路径不同: 本方法保持资金态 PROCESSING, 仅把错误摘要写入容器
+    /// 供商户查询/排查, 订单由定时同步任务查通道真实状态后纠正;
+    /// error_key/error_args 供查询时按请求语言重译。
+    public void recordPayError(PayStrategyContext context, BizErrorMessageUtil.BizErrorDetail detail) {
         if (Objects.isNull(context.getNormalOrder())) {
             return;
         }
         NormalPayOrder order = context.getNormalOrder();
-        order.setErrorMsg(StrUtil.maxLength(errMsg, 500));
+        order.setErrorMsg(StrUtil.maxLength(detail.message(), 500));
+        order.setErrorKey(detail.errorKey());
+        order.setErrorArgs(detail.errorArgsJson());
         payNormalOrderManager.updateById(order);
     }
 

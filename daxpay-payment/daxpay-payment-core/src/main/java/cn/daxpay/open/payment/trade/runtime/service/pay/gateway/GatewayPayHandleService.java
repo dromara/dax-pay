@@ -24,12 +24,12 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.unipay.param.trade.pay.TerminalInfo;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayResult;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
-import cn.daxpay.open.platform.core.exception.PayFailureException;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeInitUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
@@ -164,13 +164,12 @@ public class GatewayPayHandleService {
                         // 不能走下方失败分支: 通道可能已扣款, 置 FAIL 会让用户换新单重付造成重复扣款
                         log.warn("网关支付通道结果未知, 保持处理中交由同步纠正: orderNo={}, tradeNo={}",
                                 current.getOrderNo(), existing.getTradeNo(), e);
-                        this.recordPayError(current, e.getMessage());
+                        this.recordPayError(current, BizErrorMessageUtil.resolveDetail(e));
                         throw e;
                     } catch (Exception e) {
                         log.error("网关支付出现异常", e);
-                        String errMsg = (e instanceof PayFailureException)
-                                ? e.getMessage() : "支付出现异常: " + e.getMessage();
-                        payUniHandleService.payFail(existing, errMsg);
+                        // 失败文案按固定中文解析并结构化留存 key/args, 查询时按请求语言重译
+                        payUniHandleService.payFail(existing, BizErrorMessageUtil.resolveDetail(e));
                         throw (RuntimeException) e;
                     }
                     // 事后风控在 payAfterHandel(SUCCESS) 内统一补录
@@ -400,9 +399,12 @@ public class GatewayPayHandleService {
     /// 记录通道错误信息到网关容器(不改状态/不通知)
     ///
     /// 与失败路径 [PayUniHandleService#payFail] 不同: 本方法保持资金态 PROCESSING 与容器 PAYING,
-    /// 仅把错误摘要写入容器供商户查询/排查, 订单由定时同步任务查通道真实状态后纠正。
-    private void recordPayError(GatewayPayOrder order, String errMsg) {
-        order.setErrorMsg(StrUtil.maxLength(errMsg, 500));
+    /// 仅把错误摘要写入容器供商户查询/排查, 订单由定时同步任务查通道真实状态后纠正;
+    /// error_key/error_args 供查询时按请求语言重译。
+    private void recordPayError(GatewayPayOrder order, BizErrorMessageUtil.BizErrorDetail detail) {
+        order.setErrorMsg(StrUtil.maxLength(detail.message(), 500));
+        order.setErrorKey(detail.errorKey());
+        order.setErrorArgs(detail.errorArgsJson());
         gatewayPayOrderManager.updateById(order);
     }
 

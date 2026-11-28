@@ -12,6 +12,7 @@ import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayQueryParam;
 import cn.daxpay.open.payment.unipay.result.gateway.GatewayOrderResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayOrderResult;
 import cn.daxpay.open.payment.unipay.trade.convert.UnipayNormalPayOrderConvert;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -46,6 +47,8 @@ public class NormalPayOrderQueryService {
         NormalPayOrderResult result = UnipayNormalPayOrderConvert.CONVERT.toResult(order);
         result.setTradeType(PayTradeTypeEnum.NORMAL.getCode());
         result.setContainerStatus(order.getStatus());
+        // 错误消息读时按请求语言重译(开放接口商户可见字段, 只改内容不改字段)
+        result.setErrorMsg(BizErrorMessageUtil.render(order.getErrorKey(), order.getErrorArgs(), order.getErrorMsg()));
         if (Objects.nonNull(trade)) {
             result.setTradeNo(trade.getTradeNo());
             result.setOutOrderNo(trade.getOutOrderNo());
@@ -89,7 +92,8 @@ public class NormalPayOrderQueryService {
                 .setCloseTime(order.getCloseTime())
                 .setExpiredTime(gateway.getExpiredTime())
                 .setAttach(gateway.getAttach())
-                .setErrorMsg(order.getErrorMsg())
+                // 错误消息读时按请求语言重译(开放接口商户可见字段, 只改内容不改字段)
+                .setErrorMsg(BizErrorMessageUtil.render(order.getErrorKey(), order.getErrorArgs(), order.getErrorMsg()))
                 .setReturnUrl(gateway.getReturnUrl())
                 .setFundStatus(gateway.getFundStatus())
                 .setContainerStatus(gateway.getStatus())

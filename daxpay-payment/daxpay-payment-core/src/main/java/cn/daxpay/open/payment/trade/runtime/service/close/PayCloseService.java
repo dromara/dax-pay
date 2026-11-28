@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.trade.record.service.PayCloseRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayCloseParam;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
@@ -154,10 +155,13 @@ public class PayCloseService {
                             strategy.doClose(context, useCancel);
                             payUniHandleService.payClose(current, useCancel);
                         }
-                        this.saveRecord(current, closeType, null);
+                        // 成功路径无错误明细, 显式选 String 重载
+                        this.saveRecord(current, closeType, (String) null);
                     } catch (Exception e) {
                         log.error("关闭订单失败, id: {}:", current.getId(), e);
-                        this.saveRecord(current, useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE, e.getMessage());
+                        // 失败明细结构化留存 key/args, 查询时按请求语言重译
+                        this.saveRecord(current, useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE,
+                                BizErrorMessageUtil.resolveDetail(e));
                         if (e instanceof PayFailureException || e instanceof BizInfoException) {
                             if (e instanceof RuntimeException re) {
                                 throw re;
@@ -195,7 +199,6 @@ public class PayCloseService {
                             || !Objects.equals(PayFundStatusEnum.PROCESSING.getCode(), trade.getStatus())) {
                         return;
                     }
-                    String errMsg = null;
                     try {
                         ContainerInfo info = loadContainerInfo(trade);
                         var context = new PayStrategyContext()
@@ -209,22 +212,32 @@ public class PayCloseService {
                         strategy.doBeforeClose(context);
                         strategy.doClose(context, false);
                     } catch (Exception e) {
-                        errMsg = e.getMessage();
                         log.error("超时关单调用通道关闭失败, 保持PROCESSING待同步确认, tradeNo={}", tradeNo, e);
-                        // 通道关闭失败时不强关, 保持 PROCESSING 状态, 交由下一轮 PaySyncService 纠正
-                        this.saveRecord(trade, CloseTypeEnum.TIMEOUT, errMsg);
+                        // 通道关闭失败时不强关, 保持 PROCESSING 状态, 交由下一轮 PaySyncService 纠正;
+                        // 失败明细结构化留存 key/args, 查询时按请求语言重译
+                        this.saveRecord(trade, CloseTypeEnum.TIMEOUT, BizErrorMessageUtil.resolveDetail(e));
                         return;
                     }
                     // 通道关闭成功才本地关单
                     payUniHandleService.payTimeout(trade);
-                    this.saveRecord(trade, CloseTypeEnum.TIMEOUT, null);
+                    // 成功路径无错误明细, 显式选 String 重载
+                    this.saveRecord(trade, CloseTypeEnum.TIMEOUT, (String) null);
                 }))) {
             log.warn("超时关单获取锁失败(并发关单进行中), 交由兜底任务处理, tradeNo={}", tradeNo);
         }
     }
 
     /// 记录关单流水(含成功/失败标记)
+    ///
+    /// 仅传原始文案(成功路径传 null), 无结构化 key/args。
     private void saveRecord(PayTrade trade, CloseTypeEnum closeType, String errMsg) {
+        this.saveRecord(trade, closeType, new BizErrorMessageUtil.BizErrorDetail(errMsg, null, null));
+    }
+
+    /// 记录关单流水(含成功/失败标记与结构化错误 key/args)
+    ///
+    /// error_msg 落固定中文文案(由实体 setter 按 300 截断), error_key/error_args 供查询时按请求语言重译。
+    private void saveRecord(PayTrade trade, CloseTypeEnum closeType, BizErrorMessageUtil.BizErrorDetail detail) {
         ContainerInfo info = loadContainerInfo(trade);
         PayCloseRecord record = new PayCloseRecord()
                 .setAppId(trade.getAppId())
@@ -232,9 +245,11 @@ public class PayCloseService {
                 .setBizTradeNo(info.bizOrderNo())
                 .setProduct(info.product())
                 .setChannel(info.channel())
-                .setClosed(StrUtil.isBlank(errMsg))
+                .setClosed(StrUtil.isBlank(detail.message()))
                 .setCloseType(closeType.getCode())
-                .setErrorMsg(errMsg);
+                .setErrorMsg(detail.message())
+                .setErrorKey(detail.errorKey())
+                .setErrorArgs(detail.errorArgsJson());
         record.setMchNo(trade.getMchNo());
         payCloseRecordService.saveRecord(record);
     }

@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.trade.runtime.service.plugin.PayPluginAssistServic
 import cn.daxpay.open.payment.strategy.device.PaySuccessDeviceHook;
 import cn.daxpay.open.payment.trade.util.PayTradeAmountUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.hutool.core.util.StrUtil;
@@ -184,8 +185,18 @@ public class PayUniHandleService {
     }
 
     /// 支付失败处理: 资金态 FAIL, 容器态 FAILED（与主动关单 closed 区分）
+    ///
+    /// 仅传原始文案(回调/同步路径的通道原文), 无结构化 key/args。
     @Transactional(rollbackFor = Exception.class)
     public void payFail(PayTrade trade, String errMsg) {
+        this.payFail(trade, new BizErrorMessageUtil.BizErrorDetail(errMsg, null, null));
+    }
+
+    /// 支付失败处理(结构化错误明细)
+    ///
+    /// 容器同时落 error_msg(固定中文文案) 与 error_key/error_args(供查询时按请求语言重译)。
+    @Transactional(rollbackFor = Exception.class)
+    public void payFail(PayTrade trade, BizErrorMessageUtil.BizErrorDetail detail) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         trade.setStatus(PayFundStatusEnum.FAIL.getCode());
         trade.setCloseTime(now);
@@ -194,7 +205,7 @@ public class PayUniHandleService {
             log.warn("payFail CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
             return;
         }
-        this.markContainerFailed(trade, now, errMsg);
+        this.markContainerFailed(trade, now, detail);
         // 商户出站通知(系统协议)
         tradeNoticeBridge.dispatchPay(trade, NoticeEventEnum.PAY_FAIL);
         payPluginAssistService.payFail(trade);
@@ -281,14 +292,16 @@ public class PayUniHandleService {
     }
 
     /// 支付失败: 容器 FAILED
-    private void markContainerFailed(PayTrade trade, OffsetDateTime now, String errMsg) {
-        String msg = truncateErrorMsg(errMsg);
+    private void markContainerFailed(PayTrade trade, OffsetDateTime now, BizErrorMessageUtil.BizErrorDetail detail) {
+        String msg = truncateErrorMsg(detail.message());
         ContainerRoute route = router(trade);
         PayReceiptContainer order = route.loader().apply(trade.getContainerId());
         if (Objects.nonNull(order)) {
             order.setStatus(route.failedCode());
             order.setCloseTime(now);
             order.setErrorMsg(msg);
+            order.setErrorKey(detail.errorKey());
+            order.setErrorArgs(detail.errorArgsJson());
             // 终态不再保留付款码明文(仅支付发起时上送通道)
             clearAuthCodeOnTerminal(order);
             route.saver().accept(order);
@@ -347,7 +360,10 @@ public class PayUniHandleService {
         order.setPayBody(result.getPayBody());
         order.setPayBodyType(Objects.nonNull(result.getPayBodyType())
                 ? result.getPayBodyType().getCode() : null);
+        // 成功回执同时清空结构化错误, 避免读时残留旧 error_key 覆盖已清空的 error_msg
         order.setErrorMsg(null);
+        order.setErrorKey(null);
+        order.setErrorArgs(null);
     }
 
     /// 容器写入同步查单回执字段(含 provider 回填)
@@ -371,7 +387,10 @@ public class PayUniHandleService {
         order.setTradeWay(syncResult.getTradeWay());
         order.setBankType(syncResult.getBankType());
         order.setPromotionType(syncResult.getPromotionType());
+        // 同步成功同时清空结构化错误, 避免读时残留旧 error_key 覆盖已清空的 error_msg
         order.setErrorMsg(null);
+        order.setErrorKey(null);
+        order.setErrorArgs(null);
     }
 
     /// 回调路径回填实际付款钱包(聚合支付一码多付)

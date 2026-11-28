@@ -5,7 +5,7 @@ import cn.daxpay.open.platform.capability.sensitiveword.service.SensitiveWordChe
 import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
-import cn.daxpay.open.platform.core.exception.PayFailureException;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeSourceEnum;
@@ -187,14 +187,13 @@ public class NormalPayService {
             // 通道结果未知(网络超时/USER_PAYING/authCode 已使用等): 保持 PROCESSING, 交由定时同步纠正,
             // 避免误判 FAIL 导致"资金已动但订单失败"悬挂; 仅记录错误信息到容器, 不改资金态/不通知
             log.warn("通道结果未知, 保持处理中交由同步纠正: tradeNo={}", trade.getTradeNo(), e);
-            payAssistService.recordPayError(context, e.getMessage());
+            payAssistService.recordPayError(context, BizErrorMessageUtil.resolveDetail(e));
             throw e;
         } catch (Exception e) {
             log.error("支付出现异常", e);
             trade.setStatus(PayFundStatusEnum.FAIL.getCode());
-            String errMsg = (e instanceof PayFailureException)
-                    ? e.getMessage() : "支付出现异常: " + e.getMessage();
-            payUniHandleService.payFail(trade, errMsg);
+            // 失败文案按固定中文解析并结构化留存 key/args, 查询时按请求语言重译
+            payUniHandleService.payFail(trade, BizErrorMessageUtil.resolveDetail(e));
             throw e;
         }
         // 事后风控在 payAfterHandel(SUCCESS) 内统一补录

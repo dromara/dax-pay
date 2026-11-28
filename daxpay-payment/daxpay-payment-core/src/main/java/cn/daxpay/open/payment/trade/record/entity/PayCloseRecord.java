@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.record.entity;
 
 import cn.daxpay.open.payment.common.entity.MchBaseEntity;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
@@ -16,7 +17,7 @@ import lombok.experimental.Accessors;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Accessors(chain = true)
-@TableName("pay_close_record")
+@TableName(value = "pay_close_record", autoResultMap = true)
 public class PayCloseRecord extends MchBaseEntity {
 
     /// 应用号
@@ -49,6 +50,13 @@ public class PayCloseRecord extends MchBaseEntity {
 
     /// 错误信息
     private String errorMsg;
+
+    /// 错误消息 key(i18n)
+    private String errorKey;
+
+    /// 错误消息参数(JSON 数组文本)
+    @TableField(typeHandler = JsonbStringTypeHandler.class)
+    private String errorArgs;
 
     /// 终端 IP
     private String clientIp;

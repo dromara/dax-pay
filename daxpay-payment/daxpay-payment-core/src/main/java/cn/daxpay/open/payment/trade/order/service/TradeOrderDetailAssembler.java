@@ -10,10 +10,12 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.order.result.GatewayPayOrderResult;
 import cn.daxpay.open.payment.trade.order.result.NormalPayOrderResult;
 import cn.daxpay.open.payment.trade.order.result.PayTradeResult;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /// # 交易订单详情组装器
 ///
@@ -38,6 +40,11 @@ public class TradeOrderDetailAssembler {
         PayTrade trade = payTradeManager.findByContainerId(containerId, PayTradeTypeEnum.NORMAL.getCode())
                 .orElse(null);
         fillFundOnContainerResult(result, trade);
+        // 错误消息读时按请求语言重译(error_key/error_args 优先, 历史单回退 error_msg 原文)
+        NormalPayOrder order = normalPayOrderManager.findById(containerId).orElse(null);
+        if (Objects.nonNull(order)) {
+            fillErrorMsg(order.getErrorKey(), order.getErrorArgs(), result.getErrorMsg(), result::setErrorMsg);
+        }
     }
 
     /// 网关支付详情：补资金凭证字段
@@ -48,6 +55,11 @@ public class TradeOrderDetailAssembler {
         PayTrade trade = payTradeManager.findByContainerId(containerId, PayTradeTypeEnum.GATEWAY.getCode())
                 .orElse(null);
         fillFundOnGatewayResult(result, trade);
+        // 错误消息读时按请求语言重译(error_key/error_args 优先, 历史单回退 error_msg 原文)
+        GatewayPayOrder order = gatewayPayOrderManager.findById(containerId).orElse(null);
+        if (Objects.nonNull(order)) {
+            fillErrorMsg(order.getErrorKey(), order.getErrorArgs(), result.getErrorMsg(), result::setErrorMsg);
+        }
     }
 
     /// 资金交易详情：按 tradeType 补容器业务字段
@@ -125,7 +137,7 @@ public class TradeOrderDetailAssembler {
         result.setTradeProduct(order.getTradeProduct());
         result.setTradeWay(order.getTradeWay());
         result.setBankType(order.getBankType());
-        result.setErrorMsg(order.getErrorMsg());
+        fillErrorMsg(order.getErrorKey(), order.getErrorArgs(), order.getErrorMsg(), result::setErrorMsg);
         result.setPayBody(order.getPayBody());
         result.setPayBodyType(order.getPayBodyType());
         result.setProvider(order.getProvider());
@@ -150,7 +162,7 @@ public class TradeOrderDetailAssembler {
         result.setTradeProduct(order.getTradeProduct());
         result.setTradeWay(order.getTradeWay());
         result.setBankType(order.getBankType());
-        result.setErrorMsg(order.getErrorMsg());
+        fillErrorMsg(order.getErrorKey(), order.getErrorArgs(), order.getErrorMsg(), result::setErrorMsg);
         result.setPayBody(order.getPayBody());
         result.setPayBodyType(order.getPayBodyType());
         result.setProvider(order.getProvider());
@@ -158,5 +170,14 @@ public class TradeOrderDetailAssembler {
         result.setTransOrderNo(order.getTransOrderNo());
         result.setPromotionType(order.getPromotionType());
         result.setExpiredTime(order.getExpiredTime());
+    }
+
+    /// 错误消息读时按请求语言重译
+    ///
+    /// error_key/error_args 命中当前语言则重译, 否则回退库内 error_msg 原文;
+    /// 普通容器/网关容器/资金交易三种结果共用, 避免三份重复。
+    private static void fillErrorMsg(String errorKey, String errorArgs, String fallback,
+                                     Consumer<String> setter) {
+        setter.accept(BizErrorMessageUtil.render(errorKey, errorArgs, fallback));
     }
 }
