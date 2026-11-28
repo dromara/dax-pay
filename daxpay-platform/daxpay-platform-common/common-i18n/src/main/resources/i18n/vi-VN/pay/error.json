@@ -63,6 +63,9 @@
     "returnPathInvalid": "Địa chỉ chuyển hướng trả về khi ủy quyền không hợp lệ"
   },
   "refund": {
+    "allocProcessing": "Don hang nay dang xu ly chia tien, vui long thu lai sau",
+    "allocFinishProcessing": "Dang xu ly ket thuc chia tien, vui long thu lai sau",
+    "allocFinishFailed": "Ket thuc chia tien that bai, tam thoi khong the hoan tien: {0}",
     "processing": "Xử lý hoàn tiền, không lặp lại",
     "statusNotAllow": "Trạng thái thanh toán hiện tại [{0}] không cho phép hoàn tiền",
     "amountExceed": "Số tiền hoàn lại không thể vượt quá số tiền thanh toán",
@@ -91,6 +94,8 @@
     "locateRequired": "Số chuyển khoản nền tảng và số chuyển khoản thương gia + kênh không được đồng thời để trống"
   },
   "alloc": {
+    "receiverCountExceed": "Nguoi nhan chia tien trong mot lan khong duoc vuot qua {0}",
+    "minDelayNotReached": "Khong the chia tien trong vong {0} giay sau khi thanh toan thanh cong, vui long thu lai sau",
     "illegalTransition": "Chuyển đổi trạng thái không hợp lệ: {0} → {1}",
     "orderNotFound": "Đơn hàng thanh toán gốc không tồn tại",
     "orderNotSuccess": "Đơn hàng thanh toán gốc chưa thanh toán, không thể phân bổ",
@@ -110,7 +115,7 @@
     "finishFailed": "Hoàn tất phân bổ thất bại: {0}",
     "finishFailedDefault": "Hoàn tất phân bổ thất bại",
     "finishAlreadyFinished": "Đơn hàng này đã hoàn tất phân bổ",
-    "finishNotAllowed": "Chỉ đơn hàng đã phân bổ nhưng chưa hoàn tất mới có thể khởi tạo hoàn tất",
+    "finishNotAllowed": "Chi don cho chia tien hoac da chia nhung chua hoan tat moi co the ket thuc",
     "finishModeInvalid": "Chế độ hoàn tất phân bổ không hợp lệ: {0}"
   },
   "assist": {

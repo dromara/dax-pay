@@ -3,15 +3,21 @@ package cn.daxpay.open.payment.trade.alloc.runtime.service;
 import cn.daxpay.open.payment.strategy.alloc.AbsAllocStrategy;
 import cn.daxpay.open.payment.strategy.alloc.AllocStrategyFactory;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocCapabilityEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /// # 分账能力判定服务
 ///
 /// 下单链路的分账能力收口: 判定支付产品所属通道是否支持分账。
 /// 判定依据为通道白名单(该通道是否已实现 [AbsAllocStrategy] 策略,
 /// 当前为微信/支付宝/抖音三通道)。
+///
+/// 产品维度再收一层: 服务商产品(wechat_isv/alipay_isv)仅有接收方档案与直连通道策略,
+/// 无独立分账策略, 凭证组装固定走直连模式必然失败, 故一律判定不支持(第一期显式拦截)。
 ///
 /// 产品不支持时的处理策略为降级不阻断: 交易分账状态记为
 /// [cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum#UNSUPPORTED],
@@ -28,9 +34,24 @@ import java.util.Optional;
 @Service
 public class AllocCapabilityService {
 
+    /// 无独立分账策略的服务商产品(产品→通道映射后应到直连策略, 用服务商凭证发起必失败)
+    private static final Set<ProductEnum> UNSUPPORTED_PRODUCTS = Set.of(
+            ProductEnum.WECHAT_ISV,
+            ProductEnum.ALIPAY_ISV);
+
     /// 通道是否支持分账(基础能力: 存在策略实现)
     public boolean supports(String channel) {
         return AllocStrategyFactory.findOptionally(channel).isPresent();
+    }
+
+    /// 支付产品是否支持分账(产品维度收口: 服务商产品一律不支持, 其余按所属通道策略判定)
+    ///
+    /// @param product 支付产品(为空视为不支持)
+    public boolean supports(ProductEnum product) {
+        if (Objects.isNull(product) || UNSUPPORTED_PRODUCTS.contains(product)) {
+            return false;
+        }
+        return this.supports(product.getChannel());
     }
 
     /// 通道是否具备指定增量能力(多次分账/独立完结等; 无策略 = 不具备任何能力)

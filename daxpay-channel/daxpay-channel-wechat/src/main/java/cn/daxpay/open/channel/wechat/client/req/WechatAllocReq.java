@@ -23,6 +23,10 @@ public class WechatAllocReq {
     /// 分账接收方列表(发起必填, 同步可空)
     private List<Receiver> receivers;
 
+    /// 是否随本笔解冻剩余冻结资金(unfreeze_unsplit; true=分账即完结, 默认兼容 true;
+    /// false 保持冻结可多次分账, 后续经完结接口解冻)
+    private Boolean unfreezeUnsplit;
+
     /// 通道调用凭证
     private WechatSdkCredential credential;
 

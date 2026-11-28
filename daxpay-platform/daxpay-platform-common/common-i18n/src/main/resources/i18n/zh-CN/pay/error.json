@@ -66,6 +66,9 @@
     "returnPathInvalid": "授权回跳地址不合法"
   },
   "refund": {
+    "allocProcessing": "该订单有分账处理中，请稍后再试",
+    "allocFinishProcessing": "分账完结处理中，请稍后重试",
+    "allocFinishFailed": "分账完结失败，暂不能退款: {0}",
     "amountMismatch": "该商户退款号已存在且退款金额不一致，请重新确认",
     "payOrderMismatch": "该商户退款号已存在且原支付订单不一致，请重新确认",
     "processing": "退款处理中，请勿重复操作",
@@ -96,6 +99,8 @@
     "locateRequired": "平台转账单号与商户转账号+通道不能都为空"
   },
   "alloc": {
+    "receiverCountExceed": "单次分账接收方不能超过 {0} 个",
+    "minDelayNotReached": "支付成功后 {0} 秒内不可分账，请稍后再试",
     "illegalTransition": "非法状态转换: {0} → {1}",
     "orderNotFound": "原支付订单不存在",
     "orderNotSuccess": "原支付订单未支付成功，无法分账",
@@ -115,7 +120,7 @@
     "finishFailed": "分账完结失败: {0}",
     "finishFailedDefault": "分账完结失败",
     "finishAlreadyFinished": "该订单分账已完结",
-    "finishNotAllowed": "仅已分账未完结的订单可发起完结",
+    "finishNotAllowed": "仅待分账或已分账未完结的订单可发起完结",
     "finishModeInvalid": "分账完结模式无效: {0}"
   },
   "assist": {

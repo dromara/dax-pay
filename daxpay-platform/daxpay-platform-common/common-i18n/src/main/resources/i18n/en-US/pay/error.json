@@ -66,6 +66,9 @@
     "returnPathInvalid": "Authorization redirect URL is invalid"
   },
   "refund": {
+    "allocProcessing": "An allocation is in progress for this order, please try again later",
+    "allocFinishProcessing": "Allocation finishing is in progress, please try again later",
+    "allocFinishFailed": "Failed to finish allocation, refund is not available temporarily: {0}",
     "amountMismatch": "The merchant refund no. already exists with a different refund amount; please confirm again",
     "payOrderMismatch": "The merchant refund no. already exists for a different original payment order; please confirm again",
     "processing": "Refund processing, do not repeat",
@@ -96,6 +99,8 @@
     "locateRequired": "Either platform transfer number, or merchant transfer number together with channel, is required"
   },
   "alloc": {
+    "receiverCountExceed": "A single allocation cannot exceed {0} receivers",
+    "minDelayNotReached": "Allocation is not available within {0} seconds after payment, please try again later",
     "illegalTransition": "Illegal status transition: {0} → {1}",
     "orderNotFound": "Original payment order does not exist",
     "orderNotSuccess": "Original payment order is not paid, cannot allocate",
@@ -115,7 +120,7 @@
     "finishFailed": "Allocation finish failed: {0}",
     "finishFailedDefault": "Allocation finish failed",
     "finishAlreadyFinished": "This order allocation is already finished",
-    "finishNotAllowed": "Only allocated but unfinished orders can initiate finish",
+    "finishNotAllowed": "Only pending-allocation or allocated-but-unfinished orders can be finished",
     "finishModeInvalid": "Invalid allocation finish mode: {0}"
   },
   "assist": {

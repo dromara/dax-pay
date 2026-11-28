@@ -9,6 +9,9 @@ import cn.daxpay.open.payment.strategy.alloc.AbsAllocStrategy;
 import cn.daxpay.open.payment.strategy.alloc.AllocStrategyContext;
 import cn.daxpay.open.payment.trade.alloc.bo.AllocResultBo;
 import cn.daxpay.open.payment.trade.alloc.entity.AllocDetail;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocCapabilityEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocFinishModeEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
@@ -27,8 +30,8 @@ import java.util.Set;
 /// # 抖音分账策略
 ///
 /// 按 channel=douyin 注册。凭证组装继承原支付 capability。
-/// 抖音分账接口: splitFund + querySplitFund + 异步回调。
-/// 接收方类型: MERCHANT_ID / PERSONAL_OPENID。
+/// 抖音分账接口: splitFund + querySplitFund + finishSplitFund(完结) + 异步回调。
+/// 接收方类型: MERCHANT_ID / PERSONAL_OPENID。支持多次分账(A 档通道)。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -46,6 +49,24 @@ public class DouyinAllocStrategy extends AbsAllocStrategy {
     @Override
     public String getChannel() {
         return "douyin";
+    }
+
+    /// 增量能力: 多次分账 + 独立完结(finishSplitFund)
+    @Override
+    public Set<AllocCapabilityEnum> getCapabilities() {
+        return Set.of(AllocCapabilityEnum.MULTI, AllocCapabilityEnum.FINISH);
+    }
+
+    /// 单次接收方上限 50(抖音官方未明确公布, 取与微信/支付宝一致的保守值)
+    @Override
+    public int getMaxReceiversPerRequest() {
+        return 50;
+    }
+
+    /// 支付成功后最小间隔 60 秒(抖音官方约束)
+    @Override
+    public int getMinDelaySecondsAfterPay() {
+        return 60;
     }
 
     @Override
@@ -103,15 +124,33 @@ public class DouyinAllocStrategy extends AbsAllocStrategy {
         DouyinSdkCredential credential = buildCredential(context);
         List<DouyinAllocService.AllocDetailInfo> details = buildDetailInfos(context);
         String notifyUrl = buildNotifyUrl(context);
+        // 完结模式: auto 随单解冻剩余(unfreeze_unsplit=true), manual 保持冻结可多次分账
+        boolean unfreezeUnsplit = !AllocFinishModeEnum.MANUAL.getCode()
+                .equals(context.getAllocOrder().getFinishMode());
         return douyinAllocService.alloc(details,
                 context.getAllocOrder().getAllocNo(),
                 context.getOutOrderNo(),
+                unfreezeUnsplit,
                 notifyUrl, credential);
+    }
+
+    /// 发起完结(解冻剩余冻结资金: finishSplitFund, 异步受理)
+    @Override
+    public AllocResultBo doFinish(AllocStrategyContext context) {
+        DouyinSdkCredential credential = buildCredential(context);
+        String notifyUrl = buildNotifyUrl(context);
+        return douyinAllocService.finish(context.getAllocOrder().getAllocNo(),
+                context.getOutOrderNo(), notifyUrl, credential);
     }
 
     @Override
     public AllocResultBo doSync(AllocStrategyContext context) {
         DouyinSdkCredential credential = buildCredential(context);
+        // 完结单: 无明细, 按整体完结状态推进
+        if (AllocOrderTypeEnum.FINISH.getCode().equals(context.getAllocOrder().getAllocType())) {
+            return douyinAllocService.syncFinish(context.getAllocOrder().getAllocNo(),
+                    context.getOutOrderNo(), credential);
+        }
         return douyinAllocService.sync(context.getAllocOrder().getAllocNo(),
                 context.getOutOrderNo(), credential);
     }

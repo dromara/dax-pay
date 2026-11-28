@@ -63,6 +63,9 @@
     "returnPathInvalid": "Alamat lencongan balik kebenaran tidak sah"
   },
   "refund": {
+    "allocProcessing": "Pesanan ini sedang dalam proses pembahagian, sila cuba lagi kemudian",
+    "allocFinishProcessing": "Penamatan pembahagian sedang diproses, sila cuba lagi kemudian",
+    "allocFinishFailed": "Gagal menamatkan pembahagian, pemulangan wang tidak tersedia buat sementara: {0}",
     "processing": "Pemprosesan bayaran balik, jangan ulangi",
     "statusNotAllow": "Status pembayaran semasa [{0}] tidak membenarkan bayaran balik",
     "amountExceed": "Jumlah bayaran balik tidak boleh melebihi jumlah bayaran",
@@ -91,6 +94,8 @@
     "locateRequired": "Nombor pemindahan platform dan nombor pemindahan peniaga + saluran tidak boleh kosong serentak"
   },
   "alloc": {
+    "receiverCountExceed": "Penerima pembahagian dalam satu transaksi tidak boleh melebihi {0}",
+    "minDelayNotReached": "Pembahagian tidak tersedia dalam {0} saat selepas pembayaran berjaya, sila cuba lagi kemudian",
     "illegalTransition": "Peralihan status tidak sah: {0} → {1}",
     "orderNotFound": "Pesanan pembayaran asal tidak wujud",
     "orderNotSuccess": "Pesanan pembayaran asal belum dibayar, tidak boleh diperuntukkan",
@@ -110,7 +115,7 @@
     "finishFailed": "Penyelesaian peruntukan gagal: {0}",
     "finishFailedDefault": "Penyelesaian peruntukan gagal",
     "finishAlreadyFinished": "Peruntukan pesanan ini sudah selesai",
-    "finishNotAllowed": "Hanya pesanan yang telah diperuntukkan tetapi belum selesai boleh memulakan penyelesaian",
+    "finishNotAllowed": "Hanya pesanan yang menunggu pembahagian atau telah dibahagi tetapi belum selesai boleh ditamatkan",
     "finishModeInvalid": "Mod penyelesaian peruntukan tidak sah: {0}"
   },
   "assist": {

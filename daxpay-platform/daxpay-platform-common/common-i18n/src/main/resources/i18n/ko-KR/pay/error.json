@@ -66,6 +66,9 @@
     "returnPathInvalid": "인증 리다이렉트 주소가 올바르지 않습니다."
   },
   "refund": {
+    "allocProcessing": "해당 주문은 분배 처리 중입니다. 잠시 후 다시 시도해 주세요",
+    "allocFinishProcessing": "분배 완료 처리 중입니다. 잠시 후 다시 시도해 주세요",
+    "allocFinishFailed": "분배 완료에 실패하여 일시적으로 환불할 수 없습니다: {0}",
     "amountMismatch": "이 가맹점 환불 번호가 이미 존재하며 환불 금액이 다릅니다. 다시 확인해 주세요",
     "payOrderMismatch": "이 가맹점 환불 번호가 이미 존재하며 원결제 주문이 다릅니다. 다시 확인해 주세요",
     "processing": "환불 처리 중입니다. 반복하지 마세요.",
@@ -96,6 +99,8 @@
     "locateRequired": "플랫폼 송금 번호 또는 가맹점 송금 번호+채널 중 하나는 필수입니다"
   },
   "alloc": {
+    "receiverCountExceed": "1회 분배 수취인은 {0}개를 초과할 수 없습니다",
+    "minDelayNotReached": "결제 성공 후 {0}초 이내에는 분배할 수 없습니다. 잠시 후 다시 시도해 주세요",
     "illegalTransition": "잘못된 상태 전환: {0} → {1}",
     "orderNotFound": "원 결제 주문이 존재하지 않습니다",
     "orderNotSuccess": "원 결제 주문이 결제 완료되지 않아 분할할 수 없습니다",
@@ -115,7 +120,7 @@
     "finishFailed": "분할 완료 실패: {0}",
     "finishFailedDefault": "분할 완료 실패",
     "finishAlreadyFinished": "이 주문의 분할이 이미 완료되었습니다",
-    "finishNotAllowed": "분할되었으나 미완료된 주문만 완료를 시작할 수 있습니다",
+    "finishNotAllowed": "분배 대기 또는 분배 완료 전 주문만 완료할 수 있습니다",
     "finishModeInvalid": "분할 완료 모드가 유효하지 않습니다: {0}"
   },
   "assist": {

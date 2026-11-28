@@ -64,6 +64,10 @@ public interface WechatChannelClient {
     @PostExchange("/channel/wechat/alloc")
     DaxResult<WechatAllocResp> alloc(@RequestBody WechatAllocReq req);
 
+    /// 分账完结(解冻剩余冻结资金, V3 profitsharing/orders/unfreeze)
+    @PostExchange("/channel/wechat/alloc-finish")
+    DaxResult<WechatAllocResp> allocFinish(@RequestBody WechatAllocReq req);
+
     /// 分账同步(查询分账状态)
     @PostExchange("/channel/wechat/alloc-sync")
     DaxResult<WechatAllocResp> allocSync(@RequestBody WechatAllocReq req);

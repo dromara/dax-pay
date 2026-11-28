@@ -52,10 +52,14 @@ public class MockAllocService {
     /// 明细结果按 mock 整单状态映射: SUCCESS → 全部 success / PROCESSING → 全部 pending;
     /// mock 侧整体业务失败时抛异常由编排层置分账单 fail。
     /// 凭证按订单 product 分支(直连/服务商), 不照抄支付宝/微信分账固定走 Direct assembler 的非对称缺陷。
+    ///
+    /// out_trade_no 按 mock 支付侧契约传平台交易号 [AllocOrder#getTradeNo](mock 支付/同步/退款/关单均以
+    /// tradeNo 作为 out_trade_no), 子应用以该号反查原支付单做场景判定; 传通道单号 outOrderNo 会反查不到
+    /// 而兜底处理中, 导致完结单永卡 processing。
     public AllocResultBo alloc(AllocOrder allocOrder, List<AllocDetail> details) {
         MockAllocReq req = new MockAllocReq()
                 .setAllocNo(allocOrder.getAllocNo())
-                .setOutTradeNo(allocOrder.getOutOrderNo())
+                .setOutTradeNo(allocOrder.getTradeNo())
                 .setCredential(mockCredentialSupport.build(allocOrder.getProduct(), allocOrder.getChannelMchNo()));
         // 构建分账接收方列表
         List<MockAllocReq.Receiver> receivers = new ArrayList<>();
@@ -79,10 +83,11 @@ public class MockAllocService {
     /// 发起完结(解冻剩余冻结资金, 无接收方明细)
     ///
     /// 完结单以 mock 整单状态映射 finishState(pending/success/fail)。
+    /// out_trade_no 同分账发起, 传平台交易号 [AllocOrder#getTradeNo] 供子应用反查原支付单判定。
     public AllocResultBo finish(AllocOrder allocOrder) {
         MockAllocFinishReq req = new MockAllocFinishReq()
                 .setAllocNo(allocOrder.getAllocNo())
-                .setOutTradeNo(allocOrder.getOutOrderNo())
+                .setOutTradeNo(allocOrder.getTradeNo())
                 .setCredential(mockCredentialSupport.build(allocOrder.getProduct(), allocOrder.getChannelMchNo()));
         DaxResult<MockAllocResp> result = mockChannelClient.allocFinish(req);
         if (result.getCode() != 0) {

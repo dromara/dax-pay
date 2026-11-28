@@ -8,6 +8,9 @@ import cn.daxpay.open.payment.strategy.alloc.AbsAllocStrategy;
 import cn.daxpay.open.payment.strategy.alloc.AllocStrategyContext;
 import cn.daxpay.open.payment.trade.alloc.bo.AllocResultBo;
 import cn.daxpay.open.payment.trade.alloc.entity.AllocDetail;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocCapabilityEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocFinishModeEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -27,9 +30,10 @@ import java.util.Set;
 /// 按 channel=wechat 注册。凭证组装继承原支付 capability + channelAppId。
 ///
 /// 微信分账接口:
-/// - 发起 V3 profitsharing/orders(unfreeze_unsplit=true 自动解冻剩余)
-/// - 同步 profitsharing/orders/{out_order_no}
-/// 纯查询式, 无异步回调。接收方类型: MERCHANT_ID / PERSONAL_OPENID。
+/// - 发起 V3 profitsharing/orders(unfreeze_unsplit 由完结模式决定: auto 随单解冻/ manual 保持冻结)
+/// - 完结 V3 profitsharing/orders/unfreeze(解冻剩余资金)
+/// - 同步 profitsharing/orders/{out_order_no}(分账单/完结单共用)
+/// 纯查询式, 无异步回调。接收方类型: MERCHANT_ID / PERSONAL_OPENID。支持多次分账(A 档通道)。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -47,6 +51,24 @@ public class WechatAllocStrategy extends AbsAllocStrategy {
     @Override
     public String getChannel() {
         return "wechat";
+    }
+
+    /// 增量能力: 多次分账 + 独立完结(unfreeze 解冻接口)
+    @Override
+    public Set<AllocCapabilityEnum> getCapabilities() {
+        return Set.of(AllocCapabilityEnum.MULTI, AllocCapabilityEnum.FINISH);
+    }
+
+    /// 单次接收方上限 50(微信官方约束)
+    @Override
+    public int getMaxReceiversPerRequest() {
+        return 50;
+    }
+
+    /// 支付成功后最小间隔 0 秒(微信无明确要求)
+    @Override
+    public int getMinDelaySecondsAfterPay() {
+        return 0;
     }
 
     @Override
@@ -93,15 +115,32 @@ public class WechatAllocStrategy extends AbsAllocStrategy {
     public AllocResultBo doAlloc(AllocStrategyContext context) {
         WechatSdkCredential credential = buildCredential(context);
         List<WechatAllocService.AllocDetailInfo> details = buildDetailInfos(context);
+        // 完结模式: auto 随单解冻剩余(unfreeze_unsplit=true), manual 保持冻结可多次分账
+        boolean unfreezeUnsplit = !AllocFinishModeEnum.MANUAL.getCode()
+                .equals(context.getAllocOrder().getFinishMode());
         return wechatAllocService.alloc(details,
                 context.getAllocOrder().getAllocNo(),
                 context.getOutOrderNo(),
+                unfreezeUnsplit,
                 credential);
+    }
+
+    /// 发起完结(解冻剩余冻结资金: V3 profitsharing/orders/unfreeze)
+    @Override
+    public AllocResultBo doFinish(AllocStrategyContext context) {
+        WechatSdkCredential credential = buildCredential(context);
+        return wechatAllocService.finish(context.getAllocOrder().getAllocNo(),
+                context.getOutOrderNo(), credential);
     }
 
     @Override
     public AllocResultBo doSync(AllocStrategyContext context) {
         WechatSdkCredential credential = buildCredential(context);
+        // 完结单: 无明细, 按整体完结状态推进
+        if (AllocOrderTypeEnum.FINISH.getCode().equals(context.getAllocOrder().getAllocType())) {
+            return wechatAllocService.syncFinish(context.getAllocOrder().getAllocNo(),
+                    context.getOutOrderNo(), credential);
+        }
         return wechatAllocService.sync(context.getAllocOrder().getAllocNo(),
                 context.getOutOrderNo(), credential);
     }

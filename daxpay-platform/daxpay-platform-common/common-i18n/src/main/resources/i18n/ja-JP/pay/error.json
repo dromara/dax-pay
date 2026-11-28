@@ -66,6 +66,9 @@
     "returnPathInvalid": "認証リダイレクトアドレスが不正です"
   },
   "refund": {
+    "allocProcessing": "この注文は分帳処理中です。しばらくしてからお試しください",
+    "allocFinishProcessing": "分帳完了処理中です。しばらくしてからお試しください",
+    "allocFinishFailed": "分帳完了に失敗しました。一時的に返金できません: {0}",
     "amountMismatch": "この加盟店返金番号は既に存在し、返金額が異なります。再度ご確認ください",
     "payOrderMismatch": "この加盟店返金番号は既に存在し、元の支払い注文が異なります。再度ご確認ください",
     "processing": "返金処理、繰り返さない",
@@ -96,6 +99,8 @@
     "locateRequired": "プラットフォーム送金番号、またはマーチャント送金番号+チャネルのいずれかが必要です"
   },
   "alloc": {
+    "receiverCountExceed": "1 回の分帳の受取人は {0} 件を超えられません",
+    "minDelayNotReached": "支払い成功後 {0} 秒以内は分帳できません。しばらくしてからお試しください",
     "illegalTransition": "不正な状態遷移: {0} → {1}",
     "orderNotFound": "元の支払い注文が存在しません",
     "orderNotSuccess": "元の支払い注文が未決済のため精算できません",
@@ -115,7 +120,7 @@
     "finishFailed": "精算完了に失敗: {0}",
     "finishFailedDefault": "精算完了に失敗",
     "finishAlreadyFinished": "この注文の精算は既に完了しています",
-    "finishNotAllowed": "精算済みで未完了の注文のみ完了を開始できます",
+    "finishNotAllowed": "分帳待ちまたは分帳済み未完了の注文のみ完了できます",
     "finishModeInvalid": "精算完了モードが無効です: {0}"
   },
   "assist": {

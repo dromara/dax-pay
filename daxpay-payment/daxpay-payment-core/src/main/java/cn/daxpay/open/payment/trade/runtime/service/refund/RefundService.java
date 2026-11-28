@@ -19,6 +19,10 @@ import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
+import cn.daxpay.open.payment.trade.alloc.dao.AllocOrderManager;
+import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
+import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
+import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocFinishService;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.refund.AbsRefundStrategy;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
@@ -65,6 +69,8 @@ public class RefundService {
     private final MerchantContextLoader merchantContextLoader;
     private final PaymentContext paymentContext;
     private final SensitiveWordCheckService sensitiveWordCheckService;
+    private final AllocOrderManager allocOrderManager;
+    private final AllocFinishService allocFinishService;
 
     /// 自身注入: 使 @Transactional 方法经代理调用生效（锁内层事务模式）
     @Lazy
@@ -118,6 +124,8 @@ public class RefundService {
                     () -> {
                         // 二次校验可退余额(持锁后)
                         PayTrade lockedTrade = payTradeManager.findById(trade.getId()).orElseThrow();
+                        // 分账感知校验: 在途分账拒绝 / 已分账且退款额超未分冻结额时先发起完结解冻(返回最新快照)
+                        lockedTrade = this.prepareAllocBeforeRefund(lockedTrade, param.getAmount());
                         validateRefundable(lockedTrade, param.getAmount());
 
                         // 按 tradeType 加载原支付容器快照(非二次路由)
@@ -150,14 +158,15 @@ public class RefundService {
                             // 交由定时同步查单纠正, 避免误判 FAIL 后商户重试导致双扣
                             log.warn("通道退款结果未知, 保持处理中交由同步纠正: refundNo={}",
                                     refundOrder.getRefundNo(), e);
+                            // 失败明细结构化留存 key/args, 查询时按请求语言重译
                             refundSettleService.applyProgressResult(
-                                    refundOrder, null, null, null, BizErrorMessageUtil.resolve(e));
+                                    refundOrder, null, null, null, BizErrorMessageUtil.resolveDetail(e));
                             throw e;
                         } catch (Exception e) {
                             log.error("通道退款失败, refundNo={}", refundOrder.getRefundNo(), e);
-                            // 预占回滚 + 退款单 FAIL（独立补偿事务）
+                            // 预占回滚 + 退款单 FAIL（独立补偿事务）, 失败明细结构化留存 key/args
                             refundSettleService.settleFailOrCloseUnderLock(
-                                    refundOrder.getId(), false, null, null, null, BizErrorMessageUtil.resolve(e));
+                                    refundOrder.getId(), false, null, null, null, BizErrorMessageUtil.resolveDetail(e));
                             throw e;
                         }
 
@@ -280,6 +289,96 @@ public class RefundService {
         }
     }
 
+    /// 退款前的分账感知校验(锁内调用)
+    ///
+    /// 规则:
+    /// - 在途分账(交易标记 processing 或库中存在处理中的分账单/完结单) → 拒绝退款
+    /// - 非分账订单 / 待分账(none) / 已完结(finished/done) → 直接放行, 走既有退款规则
+    /// - 已分账未完结(allocated)且退款额未超未分冻结额 → 冻结资金足够出款, 直接放行
+    /// - 已分账未完结且退款额超过未分冻结额 → 先发起完结解冻剩余资金, 完结同步成功才继续退款
+    ///
+    /// 只在锁内调用(不在锁外预检重复触发): 完结是资金动作, 须基于锁内最新分账状态判定, 且须串行化同单退款。
+    ///
+    /// @param trade 原支付交易(锁内最新快照)
+    /// @param refundAmount 本次退款金额(调用方已通过 [#validateRefundable] 校验, 非空且大于零)
+    /// @return 原支付最新快照(发起完结后必须用最新快照, 否则会把 alloc_status 覆盖回旧值)
+    private PayTrade prepareAllocBeforeRefund(PayTrade trade, Long refundAmount) {
+        String allocStatus = trade.getAllocStatus();
+        // 非分账订单(alloc_status 为空): 无冻结资金, 不介入既有退款规则
+        if (Objects.isNull(allocStatus) || allocStatus.isBlank()) {
+            return trade;
+        }
+        // 在途拦截: 交易标记分账中, 或库中仍有处理中的分账单/完结单(容忍状态标记滞后)
+        if (Objects.equals(allocStatus, TradeAllocStatusEnum.PROCESSING.getCode())
+                || allocOrderManager.existsProcessingByTradeNoExcept(trade.getTradeNo(), null)) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocProcessing");
+        }
+        // 仅"已分账未完结"存在未分冻结额口径; 待分账(none)/降级(unsupported)/已完结(finished/done) 直接放行。
+        // none 不在此处完结: 资金整笔冻结未动, 退款走通道原有规则(微信/抖音从冻结资金退款), 避免多解冻一次
+        if (!Objects.equals(allocStatus, TradeAllocStatusEnum.ALLOCATED.getCode())) {
+            return trade;
+        }
+        // 未分冻结额 = 可退余额 − 已分账金额(可退余额发起退款即预占, 已含在途退款)
+        long refundable = Objects.isNull(trade.getRefundableBalance()) ? 0L : trade.getRefundableBalance();
+        long allocated = Objects.isNull(trade.getAllocatedAmount()) ? 0L : trade.getAllocatedAmount();
+        long unfrozen = Math.max(0L, refundable - allocated);
+        long amount = Objects.isNull(refundAmount) ? 0L : refundAmount;
+        if (amount <= unfrozen) {
+            // 退款额未超过未分冻结额: 冻结资金足够出款, 无需解冻
+            return trade;
+        }
+        // 退款额超过未分冻结额: 先完结解冻剩余冻结资金, 再走退款
+        this.finishAllocForRefund(trade);
+        // 完结已发起: 回读最新快照, 仅同步完结(finished/done)才继续退款, 处理中/结果未知一律拒绝本次退款
+        PayTrade latest = payTradeManager.findById(trade.getId()).orElse(trade);
+        if (!this.isAllocFinishedLike(latest.getAllocStatus())) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocFinishProcessing");
+        }
+        return latest;
+    }
+
+    /// 退款前发起分账完结解冻(内部编排)
+    ///
+    /// 直接调用 [AllocFinishService#finishHandle]: 退款内部编排不受商户分账操作权限约束,
+    /// 能力关闭不应连带阻塞已冻结资金的解冻与退款; 订单归属校验仍由完结建单承担。
+    /// 幂等键每次生成新单号: 完结失败回退 allocated 后允许再次触发, 固定单号会被完结幂等查重永久拒绝。
+    private void finishAllocForRefund(PayTrade trade) {
+        AllocFinishParam param = new AllocFinishParam()
+                .setBizAllocNo(TradeNoGenerateUtil.alloc())
+                .setTradeNo(trade.getTradeNo())
+                .setDescription("退款前完结分账，解冻剩余冻结资金")
+                // 商户号仅供完结链路留痕/校验, 上下文商户号由 refund 入口装载
+                .setMchNo(trade.getMchNo());
+        try {
+            allocFinishService.finishHandle(param);
+        } catch (ChannelResultUnknownException e) {
+            // 完结结果未知(网络超时/响应中断等): 完结单保持 processing 由延迟同步纠正, 本次退款直接拒绝
+            log.warn("退款前分账完结结果未知, 本次退款拒绝: tradeNo={}", trade.getTradeNo(), e);
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocFinishProcessing");
+        } catch (BizException e) {
+            // 完结被明确拒绝(通道不支持/并发在途/并发完结等): 按原支付最新分账状态给出准确提示
+            PayTrade latest = payTradeManager.findById(trade.getId()).orElse(trade);
+            if (Objects.equals(latest.getAllocStatus(), TradeAllocStatusEnum.PROCESSING.getCode())) {
+                // 并发路径已在完结或分账中: 结果未定, 拒绝本次退款
+                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocFinishProcessing");
+            }
+            if (this.isAllocFinishedLike(latest.getAllocStatus())) {
+                // 并发路径已完成完结: 资金已解冻, 继续退款流程
+                log.info("退款前分账完结命中并发完成: tradeNo={}", trade.getTradeNo());
+                return;
+            }
+            log.warn("退款前分账完结失败, 本次退款拒绝: tradeNo={}", trade.getTradeNo(), e);
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.refund.allocFinishFailed", BizErrorMessageUtil.resolve(e));
+        }
+    }
+
+    /// 分账是否已完结语义(含历史存量 done)
+    private boolean isAllocFinishedLike(String allocStatus) {
+        return TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)
+                || TradeAllocStatusEnum.DONE.getCode().equals(allocStatus);
+    }
+
     /// 预占余额 + 创建退款单（原子事务）
     ///
     /// 独立事务包裹预占与建单，防止 JVM 崩溃留孤儿预占（余额已扣但无退款单）。
@@ -352,14 +451,15 @@ public class RefundService {
         if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.FAIL)
                 || Objects.equals(result.getStatus(), RefundOrderStatusEnum.CLOSE)) {
             boolean close = Objects.equals(result.getStatus(), RefundOrderStatusEnum.CLOSE);
+            // 通道结果自带失败态但无异常明细, 显式选 String 重载
             refundSettleService.settleFailOrCloseUnderLock(
                     refundOrder.getId(), close, result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo(), null);
+                    result.getOutRefundNo(), result.getRelationOrderNo(), (String) null);
             return;
         }
         // PROGRESS 等中间态: 补写通道退款号/关联号, 余额保持已预占
         refundSettleService.applyProgressResult(
                 refundOrder, result.getFinishTime(),
-                result.getOutRefundNo(), result.getRelationOrderNo(), null);
+                result.getOutRefundNo(), result.getRelationOrderNo(), (String) null);
     }
 }

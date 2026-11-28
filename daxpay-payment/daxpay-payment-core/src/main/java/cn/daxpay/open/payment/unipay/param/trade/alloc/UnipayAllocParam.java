@@ -55,6 +55,14 @@ public class UnipayAllocParam extends MerchantPaymentCommonParam {
     @Schema(description = "接收方列表")
     private List<ReceiverParam> receivers;
 
+    /// 分账完结模式: auto(默认, 发起即解冻剩余, 单次即完结) / manual(保持冻结, 可追加多次分账)
+    ///
+    /// 仅支持多次分账的通道接受 manual, 之后须另行调用完结接口解冻剩余; 非法取值由编排层校验拒绝。
+    /// @see cn.daxpay.open.payment.trade.alloc.enums.AllocFinishModeEnum
+    @Schema(description = "分账完结模式(auto/manual)")
+    @Size(max = 32, message = "{validation.field.finishMode.size}")
+    private String finishMode;
+
     /// 商户扩展参数, 回调时原样返回
     @Schema(description = "商户扩展参数")
     @Size(max = 500, message = "{validation.field.attach.size}")

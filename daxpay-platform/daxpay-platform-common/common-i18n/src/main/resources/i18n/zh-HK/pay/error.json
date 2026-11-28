@@ -66,6 +66,9 @@
     "returnPathInvalid": "授權回跳位址不合法"
   },
   "refund": {
+    "allocProcessing": "該訂單有分帳處理中，請稍後再試",
+    "allocFinishProcessing": "分帳完結處理中，請稍後重試",
+    "allocFinishFailed": "分帳完結失敗，暫不能退款: {0}",
     "amountMismatch": "該商戶退款號已存在且退款金額不一致，請重新確認",
     "payOrderMismatch": "該商戶退款號已存在且原支付訂單不一致，請重新確認",
     "processing": "退款處理中，請勿重複操作",
@@ -96,6 +99,8 @@
     "locateRequired": "平台轉賬單號與商戶轉賬號+通道不能都為空"
   },
   "alloc": {
+    "receiverCountExceed": "單次分帳收款方不能超過 {0} 個",
+    "minDelayNotReached": "支付成功後 {0} 秒內不可分帳，請稍後再試",
     "illegalTransition": "非法狀態轉換: {0} → {1}",
     "orderNotFound": "原支付訂單不存在",
     "orderNotSuccess": "原支付訂單未支付成功，無法分帳",
@@ -115,7 +120,7 @@
     "finishFailed": "分帳完結失敗: {0}",
     "finishFailedDefault": "分帳完結失敗",
     "finishAlreadyFinished": "該訂單分帳已完結",
-    "finishNotAllowed": "僅已分帳未完結的訂單可發起完結",
+    "finishNotAllowed": "僅待分帳或已分帳未完成的訂單可發起完結",
     "finishModeInvalid": "分帳完結模式無效: {0}"
   },
   "assist": {

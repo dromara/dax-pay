@@ -36,6 +36,7 @@ import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -197,9 +198,18 @@ public class AllocFinishService {
                 // 受理中: 保持 processing, 延迟同步推进
                 this.registerDelaySync(finishOrder.getAllocNo());
             }
+        } catch (ChannelResultUnknownException e) {
+            // 通道结果未知(网络超时/响应中断/传输协议违规等): 通道可能已受理完结, 保持 processing 由延迟同步纠正。
+            // 必须先于 BizException 分支识别(继承链 PayFailureException → BizException), 误置 fail
+            // 会回退原支付 alloc_status, 商户换号重发即造成重复完结; 原样透传保留结果未知语义与错误码。
+            log.warn("分账完结结果未知, 保持处理中交由同步纠正: allocNo={}, channel={}",
+                    finishOrder.getAllocNo(), channel, e);
+            this.registerDelaySync(finishOrder.getAllocNo());
+            throw e;
         } catch (BizException e) {
-            // 通道业务拒绝/能力不支持: 置 fail 并回退原支付状态(即时失败分支已 fail, 二次调用幂等无害)
-            assistService.fail(finishOrder, null, BizErrorMessageUtil.resolve(e));
+            // 通道业务拒绝/能力不支持: 置 fail 并回退原支付状态(即时失败分支已 fail, 二次调用幂等无害);
+            // 失败明细结构化留存 key/args, 查询时按请求语言重译
+            assistService.fail(finishOrder, null, BizErrorMessageUtil.resolveDetail(e));
             throw e;
         } catch (Exception e) {
             log.error("分账完结发起失败: allocNo={}, channel={}", finishOrder.getAllocNo(), channel, e);
@@ -210,21 +220,38 @@ public class AllocFinishService {
     }
 
     /// 校验原支付可完结
+    ///
+    /// 放行两种分账状态(2026-11-26 拍板):
+    /// - none 待分账: 从未发起分账, 但资金已随下单冻结, 完结即解冻不需要分的资金;
+    /// - allocated 已分账未完结: 多次分账(开放接口 manual 模式)遗留单据的收尾。
+    /// null(非分账订单)与 unsupported/finished/done/processing 一律拒绝, 文案按状态区分。
+    /// 无历史分账单不影响完结: 完结单金额为 0 且无明细, 三通道完结均只按原支付单号发起解冻, 不依赖既往分录。
     private void validateFinishable(PayTrade trade) {
         // 原支付须成功
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotSuccess");
         }
         String allocStatus = trade.getAllocStatus();
-        // 仅已分账未完结可发起完结
-        if (!Objects.equals(allocStatus, TradeAllocStatusEnum.ALLOCATED.getCode())) {
-            if (Objects.equals(allocStatus, TradeAllocStatusEnum.PROCESSING.getCode())) {
-                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.allocProcessing");
-            }
-            if (TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)
-                    || TradeAllocStatusEnum.DONE.getCode().equals(allocStatus)) {
-                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.finishAlreadyFinished");
-            }
+        // 非分账订单: 资金从未冻结, 无完结语义
+        if (Objects.isNull(allocStatus) || allocStatus.isBlank()) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.finishNotAllowed");
+        }
+        // 请求分账但产品不支持, 已降级普通收款
+        if (Objects.equals(allocStatus, TradeAllocStatusEnum.UNSUPPORTED.getCode())) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.unsupported");
+        }
+        // 在途分账单/完结单拦截
+        if (Objects.equals(allocStatus, TradeAllocStatusEnum.PROCESSING.getCode())) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.allocProcessing");
+        }
+        // 已完结拦截(单次模式 success 即 finished; 历史存量为 done)
+        if (TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)
+                || TradeAllocStatusEnum.DONE.getCode().equals(allocStatus)) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.finishAlreadyFinished");
+        }
+        // 仅待分账(none)与已分账未完结(allocated)可发起完结(兜底未知取值)
+        if (!Objects.equals(allocStatus, TradeAllocStatusEnum.NONE.getCode())
+                && !Objects.equals(allocStatus, TradeAllocStatusEnum.ALLOCATED.getCode())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.finishNotAllowed");
         }
     }

@@ -32,6 +32,24 @@ public abstract class AbsAllocStrategy {
         return getCapabilities().contains(capability);
     }
 
+    /// 单次分账接收方条数上限(通道硬约束, 默认取三通道保守值 50)
+    ///
+    /// 来源(官方文档, 2026-11-26 核实): 微信单次最多 50 个接收方; 支付宝异步模式单次 50 个(同步模式仅 3 个,
+    /// 平台固定走异步 royal_mode=async); 抖音单次上限未明确公布, 取与微信/支付宝一致的保守值 50。
+    /// 发起时超过该上限由编排层直接拒绝, 避免通道侧整单报错。
+    public int getMaxReceiversPerRequest() {
+        return 50;
+    }
+
+    /// 支付成功后最小可分账间隔(秒, 默认 0 = 无间隔要求)
+    ///
+    /// 来源(官方文档, 2026-11-26 核实): 微信无明确要求; 支付宝建议支付成功 30 秒后再分账
+    /// (资金结算/冻结状态可能尚未就绪); 抖音要求支付成功 60 秒后方可分账。
+    /// 发起时未满该间隔由编排层拒绝; 后续自动分账的规则延迟也取"规则值"与本值的较大者。
+    public int getMinDelaySecondsAfterPay() {
+        return 0;
+    }
+
     /// 发起前校验(各通道可选实现, 如校验接收方类型是否该通道支持)
     public void doValidateParam(AllocStrategyContext context) {
     }

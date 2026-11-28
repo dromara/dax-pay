@@ -77,6 +77,10 @@ public interface DouyinChannelClient {
     @PostExchange("/channel/douyin/alloc")
     DaxResult<DouyinAllocResp> alloc(@RequestBody DouyinAllocReq req);
 
+    /// 分账完结(解冻剩余冻结资金, 抖音 finishSplitFund)
+    @PostExchange("/channel/douyin/alloc-finish")
+    DaxResult<DouyinAllocResp> allocFinish(@RequestBody DouyinAllocReq req);
+
     /// 分账同步(查询分账状态 querySplitFund)
     @PostExchange("/channel/douyin/alloc-sync")
     DaxResult<DouyinAllocResp> allocSync(@RequestBody DouyinAllocReq req);

@@ -23,8 +23,11 @@ public class AlipayAllocReq {
     /// 分账模式(async=异步分账, 发起时必填)
     private String royaltyMode;
 
-    /// 分账子参数列表(发起时必填, 同步可空)
+    /// 分账子参数列表(发起时必填, 同步可空; 纯解冻完结时为空)
     private List<RoyaltyParam> royaltyParameters;
+
+    /// 是否随本笔解冻剩余冻结资金(extend_params.royalty_finish; true=分账即完结/纯解冻完结)
+    private Boolean royaltyFinish;
 
     /// 通道调用凭证
     private AlipaySdkCredential credential;

@@ -63,6 +63,9 @@
     "returnPathInvalid": "Alamat pengalihan kembali otorisasi tidak valid"
   },
   "refund": {
+    "allocProcessing": "Pesanan ini sedang dalam proses pembagian, silakan coba lagi nanti",
+    "allocFinishProcessing": "Penyelesaian pembagian sedang diproses, silakan coba lagi nanti",
+    "allocFinishFailed": "Gagal menyelesaikan pembagian, refund untuk sementara tidak tersedia: {0}",
     "processing": "Proses pengembalian dana, jangan ulangi",
     "statusNotAllow": "Status pembayaran saat ini [{0}] tidak mengizinkan pengembalian dana",
     "amountExceed": "Jumlah pengembalian dana tidak boleh melebihi jumlah pembayaran",
@@ -91,6 +94,8 @@
     "locateRequired": "Nomor transfer platform dan nomor transfer pedagang + saluran tidak boleh kosong semua"
   },
   "alloc": {
+    "receiverCountExceed": "Penerima pembagian dalam satu kali tidak boleh melebihi {0}",
+    "minDelayNotReached": "Pembagian tidak tersedia dalam {0} detik setelah pembayaran berhasil, silakan coba lagi nanti",
     "illegalTransition": "Transisi status ilegal: {0} → {1}",
     "orderNotFound": "Pesanan pembayaran asli tidak ada",
     "orderNotSuccess": "Pesanan pembayaran asli belum dibayar, tidak dapat dialokasikan",
@@ -110,7 +115,7 @@
     "finishFailed": "Penyelesaian alokasi gagal: {0}",
     "finishFailedDefault": "Penyelesaian alokasi gagal",
     "finishAlreadyFinished": "Alokasi pesanan ini sudah selesai",
-    "finishNotAllowed": "Hanya pesanan yang sudah dialokasikan tetapi belum selesai yang dapat memulai penyelesaian",
+    "finishNotAllowed": "Hanya pesanan yang menunggu pembagian atau sudah dibagi namun belum selesai yang dapat diselesaikan",
     "finishModeInvalid": "Mode penyelesaian alokasi tidak valid: {0}"
   },
   "assist": {

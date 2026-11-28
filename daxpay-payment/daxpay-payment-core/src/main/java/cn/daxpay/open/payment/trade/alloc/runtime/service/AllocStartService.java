@@ -35,8 +35,10 @@ import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.core.exception.system.StatusNotExistException;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
@@ -46,6 +48,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -152,6 +156,9 @@ public class AllocStartService {
         }
         // 通道策略校验
         AbsAllocStrategy strategy = AllocStrategyFactory.create(trade.getChannel());
+        // 通道能力上限校验(单次接收方条数/支付后最小间隔)
+        int receiverCount = Objects.isNull(param.getReceivers()) ? 0 : param.getReceivers().size();
+        this.validateChannelLimits(trade, receiverCount, strategy);
         // 生成分账单号
         String allocNo = TradeNoGenerateUtil.alloc();
         // 构建主单
@@ -191,11 +198,20 @@ public class AllocStartService {
             }
             // 按逐明细结果聚合订单状态
             aggregateResult(allocOrder, result.getDetails());
+        } catch (ChannelResultUnknownException e) {
+            // 通道结果未知(网络超时/响应中断/传输协议违规/系统繁忙等): 通道可能已受理, 保留 processing 由延迟同步纠正。
+            // 必须先于 BizException 分支识别(继承链 PayFailureException → BizException), 误置 fail 会解锁原支付
+            // (alloc_status=none)导致商户换号重发引发重复分账; 原样透传保留结果未知语义与错误码。
+            log.warn("分账发起结果未知, 保持处理中交由同步纠正: allocNo={}, channel={}",
+                    allocOrder.getAllocNo(), channel, e);
+            this.registerDelaySync(allocOrder.getAllocNo());
+            throw e;
         } catch (Exception e) {
             log.error("分账发起失败: allocNo={}, channel={}", allocOrder.getAllocNo(), channel, e);
             if (e instanceof BizException biz) {
-                // 通道明确拒绝(参数/接收方等业务异常): 置 fail, 按是否已有成功分账回退原支付状态允许重新发起
-                assistService.fail(allocOrder, null, BizErrorMessageUtil.resolve(e));
+                // 通道明确拒绝(参数/接收方等业务异常): 置 fail, 按是否已有成功分账回退原支付状态允许重新发起;
+                // 失败明细结构化留存 key/args, 查询时按请求语言重译
+                assistService.fail(allocOrder, null, BizErrorMessageUtil.resolveDetail(e));
                 throw biz;
             }
             // 结果未知(网络/超时等非业务异常): 通道可能已受理, 保留 processing 由延迟同步/定时任务纠正。
@@ -321,20 +337,64 @@ public class AllocStartService {
         if (distinctAccounts < param.getReceivers().size()) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.duplicateReceiver");
         }
-        // 分账额度校验(多次分账累计口径): 已分累计 + 在途单金额 + 本次申请额 ≤ 订单金额
+        // 支付产品分账能力拦截: 服务商产品(wechat_isv/alipay_isv)与未实现分账策略的通道一律拒绝。
+        // 仅按通道判定会把服务商产品放进来(产品→通道映射后应到直连策略), 策略固定用直连凭证必然失败。
+        String product = container.getProduct();
+        ProductEnum productEnum = (Objects.isNull(product) || product.isBlank())
+                ? null : ProductEnum.findByCodeOrNull(product);
+        if (Objects.isNull(productEnum) || !capabilityService.supports(productEnum)) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.unsupported");
+        }
+        // 分账额度校验(多次分账累计口径): 本次申请额 ≤ 当前可分额度(扣已退与在途退款)
         // 金额入参已是分, 直接汇总
         long totalAmount = param.getReceivers().stream()
                 .mapToLong(AllocParam.AllocReceiverParam::getAmount)
                 .sum();
-        long allocated = Objects.nonNull(trade.getAllocatedAmount()) ? trade.getAllocatedAmount() : 0L;
-        long processing = allocOrderManager.sumProcessingAmountByTradeNo(trade.getTradeNo());
-        if (Objects.isNull(trade.getAmount()) || allocated + processing + totalAmount > trade.getAmount()) {
+        if (totalAmount > this.resolveAllocatableAmount(trade)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.amountExceed");
         }
         // 多次分账模式(manual)须通道具备多次能力, 否则该笔分账即解冻剩余不可追加
         if (AllocFinishModeEnum.MANUAL == this.resolveFinishMode(param)
                 && !capabilityService.supports(trade.getChannel(), AllocCapabilityEnum.MULTI)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.singleOnly");
+        }
+    }
+
+    /// 当前可分账额度(多次分账累计口径): 可退金额 − 已分累计 − 在途分账
+    ///
+    /// 可分账金额以可退金额(pay_trade.refundable_balance)为上限: 该字段以支付金额为初值,
+    /// 退款发起即预占扣减(成功退款与在途退款均已扣除, 失败/关闭回滚), 故无需再单独累加在途退款单金额。
+    /// 后续自动分账执行前也按本口径预估可分基数(判断"可分金额不足"), 故公开给编排层复用。
+    public long resolveAllocatableAmount(PayTrade trade) {
+        long allocated = Objects.nonNull(trade.getAllocatedAmount()) ? trade.getAllocatedAmount() : 0L;
+        long processing = allocOrderManager.sumProcessingAmountByTradeNo(trade.getTradeNo());
+        // 存量交易可退金额为空时回退订单金额(与退款校验口径一致)
+        long refundable = Objects.nonNull(trade.getRefundableBalance())
+                ? trade.getRefundableBalance()
+                : (Objects.nonNull(trade.getAmount()) ? trade.getAmount() : 0L);
+        return refundable - allocated - processing;
+    }
+
+    /// 通道分账能力上限校验(属性由通道策略声明, 见 [AbsAllocStrategy])
+    ///
+    /// - 单次接收方条数: 超通道上限时通道侧整单拒绝, 发起前拦截
+    /// - 支付成功后最小间隔: 微信无要求(0), 支付宝建议 30 秒, 抖音 60 秒; 未满间隔发起易被通道拒绝或延迟处理
+    private void validateChannelLimits(PayTrade trade, int receiverCount, AbsAllocStrategy strategy) {
+        int maxReceivers = strategy.getMaxReceiversPerRequest();
+        if (receiverCount > maxReceivers) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.receiverCountExceed", maxReceivers);
+        }
+        int minDelaySeconds = strategy.getMinDelaySecondsAfterPay();
+        if (minDelaySeconds <= 0) {
+            return;
+        }
+        OffsetDateTime payTime = trade.getPayTime();
+        if (Objects.isNull(payTime)) {
+            // 支付成功时间缺失(存量/异常数据)无法判定间隔, 放行由通道侧兜底
+            return;
+        }
+        if (Duration.between(payTime, OffsetDateTime.now()).getSeconds() < minDelaySeconds) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.minDelayNotReached", minDelaySeconds);
         }
     }
 

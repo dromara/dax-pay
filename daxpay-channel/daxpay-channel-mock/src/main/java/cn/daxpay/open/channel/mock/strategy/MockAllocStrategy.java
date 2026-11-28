@@ -37,6 +37,18 @@ public class MockAllocStrategy extends AbsAllocStrategy {
         return Set.of(AllocCapabilityEnum.MULTI, AllocCapabilityEnum.FINISH);
     }
 
+    /// 单次接收方上限 50(对齐真实通道口径, 联调时就能暴露条数超限问题)
+    @Override
+    public int getMaxReceiversPerRequest() {
+        return 50;
+    }
+
+    /// 支付成功后最小间隔 0 秒(模拟通道无真实冻结等待)
+    @Override
+    public int getMinDelaySecondsAfterPay() {
+        return 0;
+    }
+
     @Override
     public AllocResultBo doAlloc(AllocStrategyContext context) {
         return mockAllocService.alloc(context.getAllocOrder(), context.getDetails());
