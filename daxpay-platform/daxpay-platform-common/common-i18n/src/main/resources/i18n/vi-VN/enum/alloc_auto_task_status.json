@@ -1,0 +1,7 @@
+{
+  "pending": "Chờ xử lý",
+  "processing": "Đang xử lý",
+  "done": "Hoàn thành",
+  "skipped": "Bỏ qua",
+  "failed": "Thất bại"
+}

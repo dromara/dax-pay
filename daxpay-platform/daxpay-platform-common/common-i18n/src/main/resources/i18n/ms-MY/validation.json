@@ -68,6 +68,10 @@
       "min": "Nisbah pembahagian mesti lebih besar daripada sifar",
       "max": "Nisbah pembahagian di luar julat"
     },
+    "allocAutoDelay": {
+      "min": "Saat kelewatan peruntukan tidak boleh kurang daripada 0",
+      "max": "Saat kelewatan peruntukan tidak boleh melebihi 604800"
+    },
     "channelMchNo": {
       "size": "No pedagang saluran melebihi had panjang",
       "notBlank": "No pedagang saluran tidak boleh kosong"

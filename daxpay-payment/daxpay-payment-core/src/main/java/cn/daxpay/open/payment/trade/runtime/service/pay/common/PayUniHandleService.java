@@ -6,6 +6,8 @@ import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
+import cn.daxpay.open.payment.trade.runtime.event.GatewayPaySuccessEvent;
+import cn.daxpay.open.payment.trade.runtime.event.NormalPaySuccessEvent;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
@@ -54,6 +56,8 @@ public class PayUniHandleService {
     private final TradeNoticeBridge tradeNoticeBridge;
     private final PayRiskAssistService payRiskAssistService;
     private final FundFlowService fundFlowService;
+    /// 支付成功事件发布器(同事务同步广播给功能域, 如自动分账建任务)
+    private final ApplicationEventPublisher eventPublisher;
     /// 设备通知旁路 SPI(虚拟设备播报/打印; 设备域模块未装配时无 Bean 静默跳过)
     private final ObjectProvider<PaySuccessDeviceHook> paySuccessDeviceHookProvider;
 
@@ -168,10 +172,18 @@ public class PayUniHandleService {
         this.afterSuccess(trade, null);
     }
 
-    /// 支付成功统一后置动作: 资金流水 + 商户出站通知 + 插件 + 事后风控 + 设备通知旁路
+    /// 支付成功统一后置动作: 资金流水 + 支付成功事件 + 商户出站通知 + 插件 + 事后风控 + 设备通知旁路
     private void afterSuccess(PayTrade trade, String buyerId) {
         // 资金流水(收款, 幂等)
         fundFlowService.savePayFlow(trade);
+        // 普通订单/网关单支付成功广播(同事务同步消费, 监听方自行按来源过滤并幂等; 自动分账建任务挂本事件)
+        if (!Objects.equals(trade.getTradeType(), PayTradeTypeEnum.GATEWAY.getCode())) {
+            NormalPayOrder order = payNormalOrderManager.findById(trade.getContainerId()).orElse(null);
+            eventPublisher.publishEvent(new NormalPaySuccessEvent().setOrder(order));
+        } else {
+            GatewayPayOrder gatewayOrder = gatewayPayOrderManager.findById(trade.getContainerId()).orElse(null);
+            eventPublisher.publishEvent(new GatewayPaySuccessEvent().setOrder(gatewayOrder));
+        }
         // 商户出站通知(系统协议)
         tradeNoticeBridge.dispatchPay(trade, NoticeEventEnum.PAY_SUCCESS);
         payPluginAssistService.paySuccess(trade);

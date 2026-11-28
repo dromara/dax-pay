@@ -94,6 +94,12 @@
     "locateRequired": "Nombor pemindahan platform dan nombor pemindahan peniaga + saluran tidak boleh kosong serentak"
   },
   "alloc": {
+    "autoRuleNotFound": "Peraturan peruntukan automatik tidak ditemui",
+    "autoGroupDisabled": "Kumpulan peruntukan telah dinyahdayakan atau dipadam",
+    "autoTaskNotFound": "Tugas peruntukan automatik tidak ditemui",
+    "autoTaskRetryNotAllowed": "Hanya tugas yang dilangkau atau gagal boleh dicuba semula",
+    "autoTradeNotAllocatable": "Pesanan ini tidak boleh diperuntukkan secara automatik buat masa ini",
+    "autoAmountInsufficient": "Jumlah boleh diperuntukkan tidak mencukupi",
     "receiverGroupConflict": "Penerima pembahagian dan kumpulan pembahagian tidak boleh ditentukan serentak",
     "receiverGroupRequired": "Penerima pembahagian atau kumpulan pembahagian mesti ditentukan salah satu",
     "groupNotFound": "Kumpulan pembahagian tidak ditemui",

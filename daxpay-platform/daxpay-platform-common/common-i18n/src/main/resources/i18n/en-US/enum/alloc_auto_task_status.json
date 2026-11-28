@@ -1,0 +1,7 @@
+{
+  "pending": "Pending",
+  "processing": "Processing",
+  "done": "Done",
+  "skipped": "Skipped",
+  "failed": "Failed"
+}

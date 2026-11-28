@@ -99,6 +99,12 @@
     "locateRequired": "平台转账单号与商户转账号+通道不能都为空"
   },
   "alloc": {
+    "autoRuleNotFound": "自动分账规则不存在",
+    "autoGroupDisabled": "分账组已停用或已删除",
+    "autoTaskNotFound": "自动分账任务不存在",
+    "autoTaskRetryNotAllowed": "仅跳过或失败的任务可重试",
+    "autoTradeNotAllocatable": "该订单当前不可自动分账",
+    "autoAmountInsufficient": "可分配金额不足",
     "receiverGroupConflict": "分账接收方与分账组不可同时指定",
     "receiverGroupRequired": "分账接收方与分账组必须指定其一",
     "groupNotFound": "分账组不存在",

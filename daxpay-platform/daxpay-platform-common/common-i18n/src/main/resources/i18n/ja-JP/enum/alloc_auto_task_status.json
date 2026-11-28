@@ -1,0 +1,7 @@
+{
+  "pending": "待機中",
+  "processing": "処理中",
+  "done": "完了",
+  "skipped": "スキップ",
+  "failed": "失敗"
+}

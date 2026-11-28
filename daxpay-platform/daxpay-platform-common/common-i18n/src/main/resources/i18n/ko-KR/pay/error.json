@@ -99,6 +99,12 @@
     "locateRequired": "플랫폼 송금 번호 또는 가맹점 송금 번호+채널 중 하나는 필수입니다"
   },
   "alloc": {
+    "autoRuleNotFound": "자동 분할 규칙이 존재하지 않습니다",
+    "autoGroupDisabled": "분할 그룹이 비활성화되었거나 삭제되었습니다",
+    "autoTaskNotFound": "자동 분할 작업이 존재하지 않습니다",
+    "autoTaskRetryNotAllowed": "건너뛰거나 실패한 작업만 재시도할 수 있습니다",
+    "autoTradeNotAllocatable": "이 주문은 현재 자동 분할할 수 없습니다",
+    "autoAmountInsufficient": "분할 가능 금액이 부족합니다",
     "receiverGroupConflict": "분배 수취인과 분배 그룹을 동시에 지정할 수 없습니다",
     "receiverGroupRequired": "분배 수취인 또는 분배 그룹 중 하나를 지정해야 합니다",
     "groupNotFound": "분배 그룹이 존재하지 않습니다",

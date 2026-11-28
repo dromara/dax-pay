@@ -1,0 +1,7 @@
+{
+  "pending": "Menunggu",
+  "processing": "Diproses",
+  "done": "Selesai",
+  "skipped": "Dilewati",
+  "failed": "Gagal"
+}

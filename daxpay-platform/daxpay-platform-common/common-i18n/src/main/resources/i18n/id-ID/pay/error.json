@@ -94,6 +94,12 @@
     "locateRequired": "Nomor transfer platform dan nomor transfer pedagang + saluran tidak boleh kosong semua"
   },
   "alloc": {
+    "autoRuleNotFound": "Aturan alokasi otomatis tidak ditemukan",
+    "autoGroupDisabled": "Grup alokasi dinonaktifkan atau dihapus",
+    "autoTaskNotFound": "Tugas alokasi otomatis tidak ditemukan",
+    "autoTaskRetryNotAllowed": "Hanya tugas yang dilewati atau gagal yang dapat dicoba ulang",
+    "autoTradeNotAllocatable": "Pesanan ini tidak dapat dialokasikan otomatis saat ini",
+    "autoAmountInsufficient": "Jumlah yang dapat dialokasikan tidak mencukupi",
     "receiverGroupConflict": "Penerima pembagian dan grup pembagian tidak dapat ditentukan bersamaan",
     "receiverGroupRequired": "Penerima pembagian atau grup pembagian harus ditentukan salah satu",
     "groupNotFound": "Grup pembagian tidak ditemukan",

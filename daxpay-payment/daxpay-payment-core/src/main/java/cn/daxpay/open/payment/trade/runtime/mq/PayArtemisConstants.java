@@ -36,4 +36,9 @@ public interface PayArtemisConstants {
     /// 分账返回处理中后延时 2 分钟投递, 由
     /// [cn.daxpay.open.payment.trade.alloc.runtime.consumer.AllocSyncConsumer] 消费触发状态同步。
     String ALLOC_SYNC_QUEUE = "pay.alloc.sync";
+
+    /// 自动分账执行队列 address
+    /// 支付成功命中启用规则建任务后, 按计划时间投递延迟消息, 由
+    /// [cn.daxpay.open.payment.trade.alloc.auto.consumer.AllocAutoConsumer] 消费执行分账。
+    String ALLOC_AUTO_QUEUE = "pay.alloc.auto";
 }

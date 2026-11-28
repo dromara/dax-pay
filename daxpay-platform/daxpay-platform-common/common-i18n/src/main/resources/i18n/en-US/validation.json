@@ -99,6 +99,10 @@
       "min": "Ratio must be greater than zero",
       "max": "Ratio is out of range"
     },
+    "allocAutoDelay": {
+      "min": "Delay seconds cannot be less than 0",
+      "max": "Delay seconds cannot exceed 604800"
+    },
     "channelMchNo": {
       "size": "Channel merchant no exceeds the length limit",
       "notBlank": "Channel merchant no cannot be blank"

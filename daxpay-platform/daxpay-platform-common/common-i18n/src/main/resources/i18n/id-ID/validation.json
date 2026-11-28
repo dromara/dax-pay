@@ -68,6 +68,10 @@
       "min": "Rasio pembagian harus lebih besar dari nol",
       "max": "Rasio pembagian di luar rentang"
     },
+    "allocAutoDelay": {
+      "min": "Detik penundaan alokasi tidak boleh kurang dari 0",
+      "max": "Detik penundaan alokasi tidak boleh melebihi 604800"
+    },
     "channelMchNo": {
       "size": "Nomor pedagang saluran melebihi batas panjang",
       "notBlank": "Nomor pedagang saluran tidak boleh kosong"

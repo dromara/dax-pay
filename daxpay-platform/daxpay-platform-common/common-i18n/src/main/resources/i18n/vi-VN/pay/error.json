@@ -94,6 +94,12 @@
     "locateRequired": "Số chuyển khoản nền tảng và số chuyển khoản thương gia + kênh không được đồng thời để trống"
   },
   "alloc": {
+    "autoRuleNotFound": "Không tìm thấy quy tắc phân bổ tự động",
+    "autoGroupDisabled": "Nhóm phân bổ đã bị vô hiệu hóa hoặc xóa",
+    "autoTaskNotFound": "Không tìm thấy tác vụ phân bổ tự động",
+    "autoTaskRetryNotAllowed": "Chỉ có thể thử lại tác vụ bị bỏ qua hoặc thất bại",
+    "autoTradeNotAllocatable": "Đơn hàng này hiện không thể phân bổ tự động",
+    "autoAmountInsufficient": "Số tiền có thể phân bổ không đủ",
     "receiverGroupConflict": "Không thể chỉ định đồng thời người nhận chia tiền và nhóm chia tiền",
     "receiverGroupRequired": "Phải chỉ định một trong hai: người nhận chia tiền hoặc nhóm chia tiền",
     "groupNotFound": "Không tìm thấy nhóm chia tiền",

@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.device.terminal.service.TerminalResolveService;
 import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.support.GatewayRoutePinStore;
+import cn.daxpay.open.payment.trade.alloc.auto.service.AllocAutoRuleService;
 import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocCapabilityService;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
@@ -61,6 +62,7 @@ public class GatewayPayHandleService {
     private final LockExecutor lockExecutor;
     private final PayRiskAssistService payRiskAssistService;
     private final AllocCapabilityService allocCapabilityService;
+    private final AllocAutoRuleService allocAutoRuleService;
     /// 路由钉住存储(授权阶段选定的通道商户/能力, 首次下单沿用)
     private final GatewayRoutePinStore gatewayRoutePinStore;
 
@@ -138,7 +140,7 @@ public class GatewayPayHandleService {
                     // 终端校验与门店默认终端回落(网关独立链路不经 NormalPayService, 与其 resolveTerminalIfNeeded 同口径)
                     this.resolveTerminalIfNeeded(payParam);
                     // 分账能力降级: 意图在容器, 出站与交易状态以产品能力为准(不支持时降级普通收款, 不阻断支付)
-                    this.applyAllocCapability(current, payParam);
+                    this.applyAllocCapability(current, payParam, Objects.isNull(existing));
                     var payStrategy = PaymentStrategyFactory.createByProduct(payParam.getProduct(), AbsNormalPayStrategy.class);
                     var context = new PayStrategyContext().setPayParam(payParam);
                     // 通道预处理先回填 channelAppId, 再做风控, 保证微信 openId 名单可精确匹配
@@ -386,13 +388,37 @@ public class GatewayPayHandleService {
     /// 首次支付由 [GatewayPayHandleService#createTrade] 按降级后的 payParam 初始化交易分账状态;
     /// 重试路径(交易已建)沿用首次判定, 此处仅兜底出站参数。
     /// 容器 allocation 保留 true 作为下单意图, 降级结果只落在 pay_trade.alloc_status。
-    private void applyAllocCapability(GatewayPayOrder order, NormalPayParam payParam) {
+    ///
+    /// @param firstPay 是否首次建单(交易尚未创建); 仅首次按自动分账规则打标, 重试沿用首次意图
+    private void applyAllocCapability(GatewayPayOrder order, NormalPayParam payParam, boolean firstPay) {
         if (!Boolean.TRUE.equals(order.getAllocation())) {
-            return;
+            // 自动分账打标: 首次建单命中"应用+通道商户"启用规则时视为分账订单(容器意图 + 出站参数)
+            if (!firstPay || !this.hitAutoAllocRule(payParam)) {
+                return;
+            }
+            order.setAllocation(true);
+            payParam.setAllocation(true);
         }
         String channel = ProductEnum.findByCode(payParam.getProduct()).getChannel();
         if (!allocCapabilityService.supports(channel)) {
             payParam.setAllocation(false);
+        }
+    }
+
+    /// 自动分账规则命中判定(应用 + 路由通道商户), 任一为空不判定
+    ///
+    /// 规则查询属增强能力, 异常一律吞掉并按未命中处理, 不阻断支付。
+    private boolean hitAutoAllocRule(NormalPayParam payParam) {
+        String appId = payParam.getAppId();
+        String channelMchNo = payParam.getChannelMchNo();
+        if (StrUtil.isBlank(appId) || StrUtil.isBlank(channelMchNo)) {
+            return false;
+        }
+        try {
+            return allocAutoRuleService.existsEnabled(appId, channelMchNo);
+        } catch (Exception e) {
+            log.warn("自动分账规则判定失败, 按未命中处理, appId={}, channelMchNo={}", appId, channelMchNo, e);
+            return false;
         }
     }
 

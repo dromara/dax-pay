@@ -25040,6 +25040,299 @@ CREATE UNIQUE INDEX uk_ysep_key_channel_mch ON public.ysep_key_config USING btre
 COMMENT ON INDEX public.uk_ysep_key_channel_mch IS '通道商户号唯一';
 
 --
+-- Name: pay_alloc_auto_rule; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_alloc_auto_rule (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    app_id character varying(64) NOT NULL,
+    channel_mch_no character varying(64) NOT NULL,
+    group_id bigint NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    delay_seconds integer DEFAULT 1800 NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_alloc_auto_rule; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_alloc_auto_rule IS '自动分账规则';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.id IS '主键';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.mch_no IS '商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.app_id IS '应用号';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.channel_mch_no IS '通道商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.group_id IS '分账组ID';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.enabled; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.enabled IS '是否启用';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.delay_seconds; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.delay_seconds IS '延迟分账秒数';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.deleted IS '逻辑删除';
+
+--
+-- Name: pay_alloc_auto_task; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_alloc_auto_task (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    trade_no character varying(128) NOT NULL,
+    channel_mch_no character varying(64),
+    rule_id bigint,
+    group_id bigint,
+    status character varying(32) NOT NULL,
+    plan_time timestamp(6) with time zone,
+    finish_time timestamp(6) with time zone,
+    exec_count integer DEFAULT 0 NOT NULL,
+    alloc_no character varying(100),
+    reason character varying(255),
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_alloc_auto_task; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_alloc_auto_task IS '自动分账任务';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.id IS '主键';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.mch_no IS '商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.trade_no IS '交易号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.channel_mch_no IS '通道商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.rule_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.rule_id IS '规则ID';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.group_id IS '分账组ID';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.status IS '任务状态';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.plan_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.plan_time IS '计划执行时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.finish_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.finish_time IS '处理完成时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.exec_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.exec_count IS '执行次数';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.alloc_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.alloc_no IS '分账单号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.reason; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.reason IS '处理说明';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.deleted IS '逻辑删除';
+
+--
+-- Name: pay_alloc_auto_rule pk_pay_alloc_auto_rule; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_alloc_auto_rule
+    ADD CONSTRAINT pk_pay_alloc_auto_rule PRIMARY KEY (id);
+
+--
+-- Name: pay_alloc_auto_task pk_pay_alloc_auto_task; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_alloc_auto_task
+    ADD CONSTRAINT pk_pay_alloc_auto_task PRIMARY KEY (id);
+
+--
+-- Name: idx_pay_alloc_auto_task_plan; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_alloc_auto_task_plan ON public.pay_alloc_auto_task USING btree (status, plan_time) WHERE (deleted = false);
+
+--
+-- Name: INDEX idx_pay_alloc_auto_task_plan; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_alloc_auto_task_plan IS '待执行任务按计划时间检索';
+
+--
+-- Name: uk_pay_alloc_auto_rule_app; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_auto_rule_app ON public.pay_alloc_auto_rule USING btree (app_id, channel_mch_no) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_alloc_auto_rule_app; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_auto_rule_app IS '应用与通道商户组合唯一';
+
+--
+-- Name: uk_pay_alloc_auto_task_trade; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_auto_task_trade ON public.pay_alloc_auto_task USING btree (trade_no) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_alloc_auto_task_trade; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_auto_task_trade IS '交易号唯一';
+
+--
 -- PostgreSQL database dump complete
 --
 

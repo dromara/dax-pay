@@ -99,6 +99,12 @@
     "locateRequired": "Either platform transfer number, or merchant transfer number together with channel, is required"
   },
   "alloc": {
+    "autoRuleNotFound": "Automatic allocation rule not found",
+    "autoGroupDisabled": "The allocation group is disabled or deleted",
+    "autoTaskNotFound": "Automatic allocation task not found",
+    "autoTaskRetryNotAllowed": "Only skipped or failed tasks can be retried",
+    "autoTradeNotAllocatable": "The order cannot be automatically allocated at this time",
+    "autoAmountInsufficient": "Allocatable amount is insufficient",
     "receiverGroupConflict": "Allocation receivers and allocation group cannot be specified at the same time",
     "receiverGroupRequired": "Either allocation receivers or allocation group must be specified",
     "groupNotFound": "Allocation group not found",

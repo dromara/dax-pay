@@ -68,6 +68,10 @@
       "min": "Tỷ lệ chia tiền phải lớn hơn 0",
       "max": "Tỷ lệ chia tiền vượt quá phạm vi"
     },
+    "allocAutoDelay": {
+      "min": "Số giây trì hoãn phân bổ không được nhỏ hơn 0",
+      "max": "Số giây trì hoãn phân bổ không được vượt quá 604800"
+    },
     "channelMchNo": {
       "size": "Số người bán kênh vượt quá giới hạn độ dài",
       "notBlank": "Số người bán kênh không được để trống"

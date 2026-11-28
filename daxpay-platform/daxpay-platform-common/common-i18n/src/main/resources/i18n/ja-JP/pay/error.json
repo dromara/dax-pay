@@ -99,6 +99,12 @@
     "locateRequired": "プラットフォーム送金番号、またはマーチャント送金番号+チャネルのいずれかが必要です"
   },
   "alloc": {
+    "autoRuleNotFound": "自動精算ルールが存在しません",
+    "autoGroupDisabled": "精算グループが無効または削除されています",
+    "autoTaskNotFound": "自動精算タスクが存在しません",
+    "autoTaskRetryNotAllowed": "スキップまたは失敗したタスクのみ再試行できます",
+    "autoTradeNotAllocatable": "この注文は現在自動精算できません",
+    "autoAmountInsufficient": "分配可能金額が不足しています",
     "receiverGroupConflict": "分帳受取人と分帳グループは同時に指定できません",
     "receiverGroupRequired": "分帳受取人または分帳グループのいずれかを指定する必要があります",
     "groupNotFound": "分帳グループが存在しません",

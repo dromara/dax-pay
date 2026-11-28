@@ -99,6 +99,12 @@
     "locateRequired": "平台轉賬單號與商戶轉賬號+通道不能都為空"
   },
   "alloc": {
+    "autoRuleNotFound": "自動分帳規則不存在",
+    "autoGroupDisabled": "分帳組已停用或已刪除",
+    "autoTaskNotFound": "自動分帳任務不存在",
+    "autoTaskRetryNotAllowed": "僅跳過或失敗的任務可重試",
+    "autoTradeNotAllocatable": "該訂單目前不可自動分帳",
+    "autoAmountInsufficient": "可分配金額不足",
     "receiverGroupConflict": "分帳接收方與分帳組不可同時指定",
     "receiverGroupRequired": "分帳接收方與分帳組必須指定其一",
     "groupNotFound": "分帳組不存在",

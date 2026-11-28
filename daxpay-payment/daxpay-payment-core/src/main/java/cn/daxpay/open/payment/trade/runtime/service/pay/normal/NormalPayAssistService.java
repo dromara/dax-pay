@@ -55,12 +55,15 @@ public class NormalPayAssistService {
     private final MchStoreInfoService mchStoreInfoService;
     private final PaymentContext paymentContext;
     private final AllocCapabilityService allocCapabilityService;
+    private final AllocAutoRuleService allocAutoRuleService;
 
     /// 创建支付订单（容器 + 资金交易），填充到 context
     /// 调用方需保证 appId 和 product 已解析完毕
     /// orderNo 与 tradeNo 独立生成; 普通通道实际上送串 relationOrderNo 默认=orderNo
+    ///
+    /// @param entry 支付入口内部输入(交易来源/码牌编码), 由服务端入口构造
     @Transactional(rollbackFor = Exception.class)
-    public void createOrder(NormalPayParam payParam, PayStrategyContext context) {
+    public void createOrder(NormalPayParam payParam, PayEntryInput entry, PayStrategyContext context) {
         OffsetDateTime expiredTime = this.getExpiredTime(payParam.getExpiredTime());
         // 门店号: 显式优先, 空则回落商户默认门店; 有值则校验存在/归属/启用
         String storeNo = Objects.nonNull(payParam.getTerminal()) ? payParam.getTerminal().getStoreNo() : null;
@@ -69,9 +72,11 @@ public class NormalPayAssistService {
         // 双号独立生成
         String orderNo = TradeNoGenerateUtil.order();
         String tradeNo = TradeNoGenerateUtil.pay();
-        String source = resolveSource(payParam);
+        String source = resolveSource(entry);
+        // 自动分账打标: 未显式声明分账且命中"应用+通道商户"启用规则时视为分账订单
+        this.tagAutoAllocIfNeeded(payParam);
 
-        NormalPayOrder normalOrder = buildNormalOrder(payParam, orderNo, expiredTime, source, storeNo);
+        NormalPayOrder normalOrder = buildNormalOrder(payParam, entry, orderNo, expiredTime, source, storeNo);
         payNormalOrderManager.save(normalOrder);
 
         PayTrade trade = buildPayTrade(payParam, normalOrder, tradeNo, orderNo, source);
@@ -93,15 +98,39 @@ public class NormalPayAssistService {
         this.registerTimeoutClose(trade.getTradeNo(), normalOrder.getBizOrderNo(), expiredTime);
     }
 
-    /// 来源: 容器权威; 协议层(易支付/码牌)可显式传入, 默认商户 API
-    private String resolveSource(NormalPayParam payParam) {
-        return StrUtil.isNotBlank(payParam.getSource())
-                ? payParam.getSource()
-                : TradeSourceEnum.MCH_API.getCode();
+    /// 自动分账打标: 容器未声明分账时, 命中"应用 + 通道商户"的启用自动分账规则即视为分账订单
+    ///
+    /// 仅回填 [NormalPayParam] 的 `allocation` 分账意图, 后续按产品能力初始化分账状态(none/unsupported)
+    /// 与出站参数降级均由既有逻辑处理; 金额、风控、路由等其它流程不受影响。
+    /// 规则查询属增强能力, 任何异常一律吞掉并按普通订单继续, 不阻断支付。
+    private void tagAutoAllocIfNeeded(NormalPayParam payParam) {
+        if (Boolean.TRUE.equals(payParam.getAllocation())) {
+            return;
+        }
+        String appId = payParam.getAppId();
+        String channelMchNo = payParam.getChannelMchNo();
+        if (StrUtil.isBlank(appId) || StrUtil.isBlank(channelMchNo)) {
+            return;
+        }
+        try {
+            if (allocAutoRuleService.existsEnabled(appId, channelMchNo)) {
+                payParam.setAllocation(true);
+            }
+        } catch (Exception e) {
+            log.warn("自动分账规则判定失败, 按非分账订单处理, appId={}, channelMchNo={}", appId, channelMchNo, e);
+        }
+    }
+
+    /// 来源: 容器权威; 服务端入口(易支付/码牌等)经 [PayEntryInput] 显式传入, 缺省商户 API
+    private String resolveSource(PayEntryInput entry) {
+        if (Objects.isNull(entry) || StrUtil.isBlank(entry.source())) {
+            return TradeSourceEnum.MCH_API.getCode();
+        }
+        return entry.source();
     }
 
     /// 组装普通支付业务容器（未落库）
-    private NormalPayOrder buildNormalOrder(NormalPayParam payParam, String orderNo,
+    private NormalPayOrder buildNormalOrder(NormalPayParam payParam, PayEntryInput entry, String orderNo,
                                             OffsetDateTime expiredTime, String source, String storeNo) {
         // 从产品编码派生通道编码
         var productEnum = ProductEnum.findByCode(payParam.getProduct());

@@ -135,6 +135,20 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
                 .orderByAsc(PayTrade::getCloseTime));
     }
 
+    /// 扫描支付成功超时仍待分账的交易(自动分账超时解冻兜底用)
+    ///
+    /// 条件: alloc_status=none 且 status=success 且 pay_time &lt; payTimeBefore。
+    /// 命中 pay_trade 部分索引 (pay_time) WHERE deleted = false AND alloc_status = 'none';
+    /// 跨租户扫描(定时任务无 HTTP 上下文), 单次上限由 limit 控制防积压爆量。
+    @IgnoreTenant
+    public List<PayTrade> findTimeoutAllocTrades(OffsetDateTime payTimeBefore, int limit) {
+        return listLimit(limit, q -> q
+                .eq(PayTrade::getAllocStatus, "none")
+                .eq(PayTrade::getStatus, "success")
+                .lt(PayTrade::getPayTime, payTimeBefore)
+                .orderByAsc(PayTrade::getPayTime));
+    }
+
     /// 查询普通支付已超时但仍处理中的资金交易(兜底定时任务用)
     ///
     /// 条件: tradeType=NORMAL 且 status=PROCESSING 且容器 expiredTime < now。

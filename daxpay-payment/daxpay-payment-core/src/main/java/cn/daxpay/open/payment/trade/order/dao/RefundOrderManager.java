@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.order.dao;
 
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
@@ -70,6 +71,14 @@ public class RefundOrderManager extends BaseManager<RefundOrderMapper, RefundOrd
                 .orderByAsc(RefundOrder::getCreateTime));
     }
 
+    /// 原支付交易下是否存在处理中的退款单(自动分账执行前校验在途退款)
+    public boolean existsProgressByTradeNo(String tradeNo) {
+        return lambdaQuery()
+                .eq(RefundOrder::getTradeNo, tradeNo)
+                .eq(RefundOrder::getStatus, "progress")
+                .exists();
+    }
+
     /// 根据实际上送串查询(回调容错: 特殊通道仅回传变形号)
     public Optional<RefundOrder> findByRelationOrderNo(String relationOrderNo) {
         return findByField(RefundOrder::getRelationOrderNo, relationOrderNo);
@@ -106,6 +115,10 @@ public class RefundOrderManager extends BaseManager<RefundOrderMapper, RefundOrd
                 .set(RefundOrder::getOutRefundNo, refundOrder.getOutRefundNo())
                 .set(RefundOrder::getRelationOrderNo, refundOrder.getRelationOrderNo())
                 .set(RefundOrder::getErrorMsg, refundOrder.getErrorMsg())
+                .set(RefundOrder::getErrorKey, refundOrder.getErrorKey())
+                // jsonb 列须显式指定类型处理器, 否则 varchar 参数会被 PG 拒绝
+                .set(RefundOrder::getErrorArgs, refundOrder.getErrorArgs(),
+                        "typeHandler=" + JsonbStringTypeHandler.class.getName())
                 .update();
     }
 }
