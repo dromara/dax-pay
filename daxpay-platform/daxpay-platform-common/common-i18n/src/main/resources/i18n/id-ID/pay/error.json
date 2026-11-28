@@ -24,6 +24,7 @@
   "methodNotEnable": "Metode pembayaran tidak diaktifkan",
   "orderNoRequired": "Nomor perintah pembayaran wajib diisi",
   "payOrderNotExist": "Perintah pembayaran tidak ditemukan",
+  "containerTypeUnsupported": "Tipe kontainer pembayaran tidak didukung: {0}",
   "pay": {
     "timeoutRetry": "Batas waktu pembayaran habis, harap konfirmasi status pembayaran",
     "alreadySuccess": "Pembayaran sudah berhasil, jangan ulangi",

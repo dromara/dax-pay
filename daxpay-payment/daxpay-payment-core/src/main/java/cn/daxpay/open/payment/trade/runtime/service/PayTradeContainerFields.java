@@ -4,6 +4,8 @@ import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +34,7 @@ public class PayTradeContainerFields {
 
     /// 按 tradeType 查一次容器，同时返回关联订单号与支付厂商/产品回执
     public Fields resolve(PayTrade trade) {
+        this.assertContainerType(trade);
         if (isGateway(trade)) {
             return gatewayPayOrderManager.findById(trade.getContainerId())
                     .map(order -> new Fields(order.getRelationOrderNo(), order.getTradeProduct()))
@@ -45,8 +48,9 @@ public class PayTradeContainerFields {
     /// 按 tradeType 查一次容器, 返回通道路由凭证字段(product/channelMchNo/capability)
     ///
     /// 容器记录不存在(含跨容器误查)时返回 null, 调用方据此报"无法解析通道凭证"。
-    /// 当前仅支持 NORMAL/GATEWAY 容器, 其他 tradeType 按普通容器兜底(与 [resolve] 对齐)。
+    /// 仅支持 NORMAL/GATEWAY 容器; 预授权/代扣/合单等预留形态无容器表, 直接报错不兜底。
     public CredentialFields resolveCredentialFields(PayTrade trade) {
+        this.assertContainerType(trade);
         if (isGateway(trade)) {
             return gatewayPayOrderManager.findById(trade.getContainerId())
                     .map(order -> new CredentialFields(
@@ -59,6 +63,18 @@ public class PayTradeContainerFields {
                         order.getProduct(), order.getChannelMchNo(), order.getCapability(),
                         order.getChannelAppId()))
                 .orElse(null);
+    }
+
+    /// 校验容器类型: 仅 NORMAL/GATEWAY 有对应容器表
+    ///
+    /// 预授权/周期代扣/合单子单等仅为枚举预留、尚无容器表; 未知类型直接失败,
+    /// 禁止按普通容器兜底(会按 containerId 误读 pay_normal_order)。
+    private void assertContainerType(PayTrade trade) {
+        if (!Objects.equals(trade.getTradeType(), PayTradeTypeEnum.NORMAL.getCode())
+                && !Objects.equals(trade.getTradeType(), PayTradeTypeEnum.GATEWAY.getCode())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.containerTypeUnsupported", trade.getTradeType());
+        }
     }
 
     /// 判断资金凭证是否为网关支付类型

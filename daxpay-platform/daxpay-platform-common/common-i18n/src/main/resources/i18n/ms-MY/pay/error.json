@@ -24,6 +24,7 @@
   "methodNotEnable": "Kaedah pembayaran tidak didayakan",
   "orderNoRequired": "Nombor pesanan pembayaran tidak boleh kosong",
   "payOrderNotExist": "Pesanan pembayaran tidak ditemui",
+  "containerTypeUnsupported": "Jenis kontena pembayaran tidak disokong: {0}",
   "pay": {
     "timeoutRetry": "Tamat masa pembayaran, sila sahkan status pembayaran",
     "alreadySuccess": "Pembayaran sudah berjaya, jangan ulang",

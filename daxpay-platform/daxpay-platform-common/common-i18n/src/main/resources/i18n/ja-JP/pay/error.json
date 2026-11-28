@@ -25,6 +25,7 @@
   "methodNotEnable": "支払い方法が有効になっていません",
   "orderNoRequired": "支払い注文番号を空にすることはできません",
   "payOrderNotExist": "支払い注文が見つかりません",
+  "containerTypeUnsupported": "サポートされていない支払いコンテナ種別です: {0}",
   "pay": {
     "timeoutRetry": "支払いがタイムアウトしました。支払いステータスを確認してください",
     "alreadySuccess": "支払いはすでに完了しています。繰り返さないでください",

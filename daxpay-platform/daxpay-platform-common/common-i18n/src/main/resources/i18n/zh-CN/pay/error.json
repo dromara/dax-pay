@@ -25,6 +25,7 @@
   "methodNotEnable": "支付方式未启用",
   "orderNoRequired": "支付订单号不能都为空",
   "payOrderNotExist": "支付订单不存在",
+  "containerTypeUnsupported": "不支持的支付容器类型: {0}",
   "pay": {
     "timeoutRetry": "支付已超时，请重新确认支付状态",
     "alreadySuccess": "已经支付成功，请勿重新支付",

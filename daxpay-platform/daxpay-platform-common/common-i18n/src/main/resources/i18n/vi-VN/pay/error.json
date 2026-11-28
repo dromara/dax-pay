@@ -24,6 +24,7 @@
   "methodNotEnable": "Phương thức thanh toán chưa được kích hoạt",
   "orderNoRequired": "Số lệnh thanh toán không được để trống",
   "payOrderNotExist": "Không tìm thấy lệnh thanh toán",
+  "containerTypeUnsupported": "Loại vùng chứa thanh toán không được hỗ trợ: {0}",
   "pay": {
     "timeoutRetry": "Hết thời gian thanh toán, vui lòng xác nhận trạng thái thanh toán",
     "alreadySuccess": "Thanh toán đã thành công, không lặp lại",

@@ -25,6 +25,7 @@
   "methodNotEnable": "Payment method not enabled",
   "orderNoRequired": "Payment order number cannot be empty",
   "payOrderNotExist": "Payment order not found",
+  "containerTypeUnsupported": "Unsupported payment container type: {0}",
   "pay": {
     "timeoutRetry": "Payment timeout, please confirm payment status",
     "alreadySuccess": "Payment already successful, do not repeat",

@@ -22,12 +22,15 @@ import cn.daxpay.open.payment.strategy.device.PaySuccessDeviceHook;
 import cn.daxpay.open.payment.trade.util.PayTradeAmountUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -464,6 +467,12 @@ public class PayUniHandleService {
 
     /// 按资金凭证交易类型路由到对应业务容器
     private ContainerRoute router(PayTrade trade) {
+        // 预授权/代扣/合单等预留形态尚无容器表: 禁止按普通容器兜底(会按 containerId 误读)
+        if (!isGateway(trade)
+                && !Objects.equals(trade.getTradeType(), PayTradeTypeEnum.NORMAL.getCode())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.containerTypeUnsupported", trade.getTradeType());
+        }
         if (isGateway(trade)) {
             return new ContainerRoute(
                     id -> gatewayPayOrderManager.findById(id).orElse(null),

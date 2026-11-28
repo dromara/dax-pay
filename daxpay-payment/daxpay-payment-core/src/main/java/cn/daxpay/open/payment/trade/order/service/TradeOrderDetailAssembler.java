@@ -11,6 +11,8 @@ import cn.daxpay.open.payment.trade.order.result.GatewayPayOrderResult;
 import cn.daxpay.open.payment.trade.order.result.NormalPayOrderResult;
 import cn.daxpay.open.payment.trade.order.result.PayTradeResult;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -68,6 +70,12 @@ public class TradeOrderDetailAssembler {
             return;
         }
         String tradeType = trade.getTradeType();
+        // 预授权/代扣/合单等预留形态尚无容器表: 禁止按普通容器兜底(会按 containerId 误读)
+        if (!Objects.equals(tradeType, PayTradeTypeEnum.GATEWAY.getCode())
+                && !Objects.equals(tradeType, PayTradeTypeEnum.NORMAL.getCode())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.containerTypeUnsupported", tradeType);
+        }
         if (Objects.equals(tradeType, PayTradeTypeEnum.GATEWAY.getCode())) {
             GatewayPayOrder order = gatewayPayOrderManager.findById(trade.getContainerId()).orElse(null);
             if (Objects.nonNull(order)) {
@@ -75,7 +83,7 @@ public class TradeOrderDetailAssembler {
             }
             return;
         }
-        // 默认按普通支付容器解析（含 historical normal；未知类型尝试 normal）
+        // 普通支付容器(historical normal)
         NormalPayOrder order = normalPayOrderManager.findById(trade.getContainerId()).orElse(null);
         if (Objects.nonNull(order)) {
             fillFromNormal(result, order);
