@@ -69,7 +69,7 @@ class NormalPayBarcodeAuthCodeTest {
     void payHandle_barcodeWithoutAuthCode_shouldRejectBeforeOrder() {
         param.setMethod(PayMethodEnum.WECHAT_BARCODE.getCode());
 
-        BizInfoException ex = assertThrows(BizInfoException.class, () -> service.payHandle(param, true));
+        BizInfoException ex = assertThrows(BizInfoException.class, () -> service.payHandle(param));
 
         assertEquals(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, ex.getCode());
         assertEquals(AUTH_CODE_REQUIRED_KEY, ex.getMessage());
@@ -87,7 +87,7 @@ class NormalPayBarcodeAuthCodeTest {
             return null;
         }).when(payRouteService).resolve(param);
 
-        BizInfoException ex = assertThrows(BizInfoException.class, () -> service.payHandle(param, true));
+        BizInfoException ex = assertThrows(BizInfoException.class, () -> service.payHandle(param));
 
         assertEquals(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, ex.getCode());
         assertEquals(AUTH_CODE_REQUIRED_KEY, ex.getMessage());

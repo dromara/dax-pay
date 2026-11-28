@@ -46,8 +46,9 @@ const devYml = join(repoDir, 'daxpay-start', 'src', 'main', 'resources', 'applic
 // 2026-11-06 异步通知配置下线删 mch_app_notify_config 后为 169 张;
 // 2026-11-09 mock 去多服务商删 mock_isv_credential 后为 168 张;
 // 2026-11-14 商户产品授权新增 mch_product_config 后为 169 张;
-// 2026-11-19 AI 助手新增 ai_chat_session / ai_chat_message 后为 171 张）
-const EXPECT_TABLE_COUNT = 171
+// 2026-11-19 AI 助手新增 ai_chat_session / ai_chat_message 后为 171 张;
+// 2026-11-28 商户产品授权下线删 mch_product_config 后为 170 张）
+const EXPECT_TABLE_COUNT = 170
 const MIN_COLUMN_COMMENTS = 2400
 
 // 演示菜单 id（Demos 6 条 {2,202,204,205,206,208}）：

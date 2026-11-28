@@ -38,10 +38,5 @@
   "hasGatewayOrder": "Merchant has gateway payment orders and cannot be deleted",
   "hasBoundDevice": "Merchant has bound devices, please unbind or dispose of them before deletion",
   "administratorCannotDelete": "The merchant administrator cannot be deleted. To remove it, cancel the merchant",
-  "deleteSelfDenied": "Cannot delete the currently logged-in account",
-  "productNotAuthorized": "Merchant is not authorized for payment product [{0}], please contact the platform",
-  "channelNotAuthorized": "Merchant is not authorized for channel [{0}], please contact the platform",
-  "productDisabled": "Payment product [{0}] has been disabled and cannot be enabled",
-  "productRuntimeBlocked": "Merchant payment product [{0}] has been disabled, please contact the platform",
-  "productChannelMismatch": "Product does not match the channel: {0}"
+  "deleteSelfDenied": "Cannot delete the currently logged-in account"
 }

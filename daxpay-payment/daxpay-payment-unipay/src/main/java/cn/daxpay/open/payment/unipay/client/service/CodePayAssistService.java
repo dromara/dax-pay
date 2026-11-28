@@ -8,14 +8,11 @@ import cn.daxpay.open.payment.device.enums.QrCodeProgramTypeEnum;
 import cn.daxpay.open.payment.device.enums.QrCodeStatusEnum;
 import cn.daxpay.open.payment.device.qrcode.dao.DeviceQrCodeManager;
 import cn.daxpay.open.payment.device.qrcode.entity.DeviceQrCode;
-import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.dao.info.MerchantInfoManager;
-import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
 import cn.daxpay.open.payment.merchant.enums.ClientEnvEnum;
 import cn.daxpay.open.payment.merchant.enums.ClientRuntimeEnum;
 import cn.daxpay.open.payment.merchant.enums.CodePayFormEnum;
-import cn.daxpay.open.payment.merchant.service.config.MchProductAuthService;
 import cn.daxpay.open.payment.merchant.service.gateway.GatewayPayConfigResolveService;
 import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
@@ -44,7 +41,6 @@ import cn.daxpay.open.payment.douyin.facade.DyAppView;
 import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
-import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeSourceEnum;
 import cn.daxpay.open.platform.core.enums.unipay.ChannelAuthTypeEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -87,9 +83,6 @@ public class CodePayAssistService {
     private final PlatformSecurityConfigService platformSecurityConfigService;
     private final WxAppFacade wxAppFacade;
     private final DouyinAppFacade douyinAppFacade;
-    /// 商户支付产品授权(运行时保守口径: 仅显式封禁拒绝, 配置缺失放行)
-    private final MchProductAuthService mchProductAuthService;
-    private final ChannelMerchantManager channelMerchantManager;
     /// 路由钉住存储(授权阶段选定的通道商户/能力, 下单沿用)
     private final GatewayRoutePinStore gatewayRoutePinStore;
 
@@ -201,29 +194,7 @@ public class CodePayAssistService {
         terminal.setStoreNo(entity.getStoreNo());
         payParam.setTerminal(terminal);
 
-        // 顾客扫码下单: 每次扫码均为新建交易, 先按保守口径校验商户产品封禁; 校验通过走后顾客侧入口
-        // (payByCustomer 自身不再校验, 避免平台封禁动作阻断顾客在途支付)
-        // 校验对象为实际使用的通道商户(优先取钉住快照), 与其资金来源一致
-        this.assertProductRuntimeAllowed(entity.getMchNo(), payParam.getChannelMchNo(), null);
         return normalPayService.payByCustomer(payParam);
-    }
-
-    /// 运行时产品封禁校验(保守口径: 仅显式封禁拒绝, 配置缺失放行)
-    ///
-    /// 产品优先取入参显式值; 为空时按码牌策略选定的通道商户反推(与 [cn.daxpay.open.payment.route.service.runtime.PayRouteService#resolve]
-    /// 直接指定路径的产品取数同源), 仍无法确定则跳过, 由路由/策略层按既有语义报错。
-    private void assertProductRuntimeAllowed(String mchNo, String channelMchNo, String product) {
-        String resolvedProduct = product;
-        if (StrUtil.isBlank(resolvedProduct) && StrUtil.isNotBlank(channelMchNo)) {
-            resolvedProduct = channelMerchantManager.findByChannelMchNo(channelMchNo)
-                    .map(ChannelMerchant::getProduct)
-                    .orElse(null);
-        }
-        ProductEnum productEnum = ProductEnum.findByCodeOrNull(resolvedProduct);
-        if (Objects.isNull(productEnum)) {
-            return;
-        }
-        mchProductAuthService.assertRuntimeAllowed(mchNo, productEnum.getChannel(), productEnum.getCode());
     }
 
     /// 生成码牌 OAuth 授权链接(公开, 按码牌解析商户/策略/路由)

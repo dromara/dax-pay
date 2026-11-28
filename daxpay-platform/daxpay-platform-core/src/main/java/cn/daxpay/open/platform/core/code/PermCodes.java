@@ -126,12 +126,6 @@ public interface PermCodes {
             String MENU = "merchant:store";
         }
 
-        /// 商户支付产品授权(运营端平台直配: 开通/封禁/恢复默认) menuCode=merchant:product-config
-        interface ProductConfig {
-            /// 菜单编码
-            String MENU = "merchant:product-config";
-        }
-
         /// 商户终端 menuCode=merchant:terminal
         interface Terminal {
             /// 菜单编码

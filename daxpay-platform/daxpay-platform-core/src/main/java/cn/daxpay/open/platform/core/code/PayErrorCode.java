@@ -69,9 +69,6 @@ public interface PayErrorCode {
     /// 数据错误
     int DATA_ERROR = 20091;
 
-    /// 商户未获该支付产品授权(平台→商户产品配置未开通或被封禁)
-    int MCH_PRODUCT_NOT_AUTHORIZED = 20107;
-
     /// 未知异常，系统无法处理
     int SYSTEM_UNKNOWN_ERROR = 30000;
 }
