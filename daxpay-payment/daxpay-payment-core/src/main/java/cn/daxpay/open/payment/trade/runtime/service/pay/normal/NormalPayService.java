@@ -15,6 +15,7 @@ import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.common.util.PayBarCodeUtil;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
+import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayRiskAssistService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
@@ -65,16 +66,20 @@ public class NormalPayService {
     ///
     /// 商户主动下单口径(开放 API/商户收银台/易支付协议)。
     public NormalPayResult pay(NormalPayParam payParam) {
-        return payInternal(payParam).getResult();
+        return payInternal(payParam, PayEntryInput.EMPTY).getResult();
     }
 
     /// 支付入口(顾客侧下单: 码牌扫码)
-    public NormalPayResult payByCustomer(NormalPayParam payParam) {
-        return payInternal(payParam).getResult();
+    ///
+    /// @param entry 支付入口内部输入(交易来源/码牌编码), 由服务端入口构造
+    public NormalPayResult payByCustomer(NormalPayParam payParam, PayEntryInput entry) {
+        return payInternal(payParam, entry).getResult();
     }
 
     /// 支付入口(内部, 附带容器 ID 供易支付等插件回写关联字段)
-    public NormalPayExecutionResult payInternal(NormalPayParam payParam) {
+    ///
+    /// @param entry 支付入口内部输入(交易来源/码牌编码), 由服务端入口构造
+    public NormalPayExecutionResult payInternal(NormalPayParam payParam, PayEntryInput entry) {
         // 客户端IP兜底: 商户未传时从当前HTTP请求提取, 供通道 location_info 等场景使用
         if (StrUtil.isBlank(payParam.getClientIp())) {
             payParam.setClientIp(WebServletUtil.getClientIp());
@@ -89,7 +94,7 @@ public class NormalPayService {
         return lockExecutor.execute(
                 TradeLockKeys.pay(payParam.getMchNo(), bizOrderNo),
                 TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT,
-                () -> this.payHandle(payParam),
+                () -> this.payHandle(payParam, entry),
                 // 交易处理中(20043): 同号并发请求锁等待超时, 语义化告知勿重复发起
                 () -> new BizInfoException(PayErrorCode.TRADE_PROCESSING, "pay.error.pay.processing")
         );
@@ -116,7 +121,9 @@ public class NormalPayService {
 
     /// 支付操作
     /// 拆分为多阶段: 1.应用解析与校验 2.付款码识别 3.通道路由 4.通道预处理 5.风控 6.建单 7.发起支付 8.成功后处理
-    public NormalPayExecutionResult payHandle(NormalPayParam payParam) {
+    ///
+    /// @param entry 支付入口内部输入(交易来源/码牌编码), 由服务端入口构造
+    public NormalPayExecutionResult payHandle(NormalPayParam payParam, PayEntryInput entry) {
         // 应用解析: 空则取商户默认应用, 校验启用与归属, 回填到 payParam
         var mchApp = merchantContextLoader.resolveApp(payParam.getMchNo(), payParam.getAppId());
         payParam.setAppId(mchApp.getAppId());
@@ -139,7 +146,7 @@ public class NormalPayService {
         var context = new PayStrategyContext().setPayParam(payParam);
         payStrategy.doBeforePay(context);
         // 风控前置: 须在 doBeforePay 之后, 微信 openId 名单依赖已回填的 channelAppId 精确匹配
-        payRiskAssistService.checkBeforePay(payParam, this.resolveRiskScene(payParam));
+        payRiskAssistService.checkBeforePay(payParam, this.resolveRiskScene(entry));
         // 查询已有订单并校验，结果填充到 context
         payAssistService.findAndCheckOrder(payParam.getBizOrderNo(), context);
         // 已拉起支付则返回缓存的支付参数(payBody 仅在容器)
@@ -152,7 +159,7 @@ public class NormalPayService {
         }
         // 订单不存在则新建（填充 context）
         if (Objects.isNull(context.getTrade())) {
-            payAssistService.createOrder(payParam, context);
+            payAssistService.createOrder(payParam, entry, context);
         }
         // 过期时间以容器为准回填: 新建单 createOrder 已对 null 兜底默认30分钟、幂等重入沿用已有单的值,
         // 保证 doPay 上送通道的 time_expire 与本地容器时效一致(通道侧自动过期, 避免本地已关但通道可付的窗口)
@@ -246,8 +253,8 @@ public class NormalPayService {
 
     /// 按交易来源派生风控场景（与 PayRiskHitSceneEnum 编码对齐）：
     /// 码牌(cashier_code)→code；其余 API 直连→api
-    private String resolveRiskScene(NormalPayParam payParam) {
-        String source = payParam.getSource();
+    private String resolveRiskScene(PayEntryInput entry) {
+        String source = Objects.nonNull(entry) ? entry.source() : null;
         if (StrUtil.isNotBlank(source) && TradeSourceEnum.CASHIER_CODE.getCode().equals(source)) {
             return "code";
         }

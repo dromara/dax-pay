@@ -2,6 +2,7 @@ package cn.daxpay.open.plugin.easypay.service.api.v2;
 
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
+import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
 import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayResult;
@@ -193,8 +194,8 @@ public class EasyPayPayV2Service {
         // 易支付 notifyUrl 仅落在协议单，不写内核订单，避免与 system 协议双发
         payParam.setReturnUrl(order.getReturnUrl());
         payParam.setAttach(order.getParam());
-        payParam.setSource(easyPayAssistService.sourceCode());
-        return normalPayService.payInternal(payParam);
+        return normalPayService.payInternal(payParam,
+                new PayEntryInput(easyPayAssistService.sourceCode(), null));
     }
 
     /// 创建协议订单实体

@@ -1,6 +1,7 @@
 package cn.daxpay.open.plugin.easypay.service.api.v1;
 
 import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
+import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
 import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPayResult;
@@ -91,8 +92,8 @@ public class EasyPayPayV1Service {
             payParam.setAmount(order.getMoney());
             payParam.setMethod(payMethod);
             payParam.setClientIp(order.getClientIp());
-            payParam.setSource(easyPayAssistService.sourceCode());
-            NormalPayExecutionResult execution = normalPayService.payInternal(payParam);
+            NormalPayExecutionResult execution = normalPayService.payInternal(payParam,
+                    new PayEntryInput(easyPayAssistService.sourceCode(), null));
             NormalPayResult payResult = execution.getResult();
             order.setOrderId(execution.getContainerId())
                     .setTradeNo(payResult.getOrderNo())

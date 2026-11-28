@@ -61,7 +61,7 @@ public class GatewayPrePayParam extends MerchantPaymentCommonParam {
 
     /// 异步通知地址(仅允许 http/https 绝对地址, 实际发送前另有通知地址安全守卫校验地址族)
     @Schema(description = "异步通知地址")
-    @Size(max = 256, message = "{validation.field.notifyUrl.size}")
+    @Size(max = 200, message = "{validation.field.notifyUrl.size}")
     @Pattern(regexp = "(?i)^$|^https?://.+$", message = "{validation.field.notifyUrl.pattern}")
     private String notifyUrl;
 
@@ -73,7 +73,7 @@ public class GatewayPrePayParam extends MerchantPaymentCommonParam {
     private String returnUrl;
 
     @Schema(description = "商户附加参数")
-    @Size(max = 512, message = "{validation.field.attach.size}")
+    @Size(max = 500, message = "{validation.field.attach.size}")
     private String attach;
 
     /// 支付扩展参数（JSON 格式，通道特有的长尾参数；与 [NormalPayParam#extraParam] 对齐）

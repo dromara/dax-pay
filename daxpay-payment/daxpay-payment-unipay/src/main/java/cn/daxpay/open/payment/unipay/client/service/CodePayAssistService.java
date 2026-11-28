@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
 import cn.daxpay.open.payment.strategy.risk.PayRiskChecker;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
+import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.CashierAuthService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.support.GatewayRoutePinStore;
 import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
@@ -183,9 +184,6 @@ public class CodePayAssistService {
                 : resolved.capability());
         payParam.setOpenId(param.getOpenId());
         payParam.setClientIp(WebServletUtil.getClientIp());
-        payParam.setSource(TradeSourceEnum.CASHIER_CODE.getCode());
-        // 码牌编码: 内部字段, 落普通订单容器供来源审计/详情展示
-        payParam.setQrCode(entity.getCode());
         // 应用默认分账开关: 透传分账标识(产品不支持分账时由下单链路降级普通收款, 不阻断支付)
         payParam.setAllocation(mchApp.isAllocation());
         // 门店: 码牌显式 storeNo 优先; 空则由下单侧 resolve 默认门店, 仍注入 terminal 便于统一路径
@@ -194,7 +192,9 @@ public class CodePayAssistService {
         terminal.setStoreNo(entity.getStoreNo());
         payParam.setTerminal(terminal);
 
-        return normalPayService.payByCustomer(payParam);
+        // 入口内部输入: 来源强制 cashier_code, 码牌编码落容器供来源审计/详情展示
+        return normalPayService.payByCustomer(payParam,
+                new PayEntryInput(TradeSourceEnum.CASHIER_CODE.getCode(), entity.getCode()));
     }
 
     /// 生成码牌 OAuth 授权链接(公开, 按码牌解析商户/策略/路由)

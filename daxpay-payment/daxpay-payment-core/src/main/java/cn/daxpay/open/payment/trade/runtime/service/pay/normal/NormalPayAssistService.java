@@ -15,6 +15,7 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.util.PayUtil;
 import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
+import cn.daxpay.open.payment.trade.alloc.auto.service.AllocAutoRuleService;
 import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocCapabilityService;
 import cn.daxpay.open.payment.trade.enums.NormalPayOrderStatusEnum;
@@ -24,6 +25,7 @@ import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
 import cn.daxpay.open.payment.trade.runtime.mq.NormalPayTimeoutMessage;
 import cn.daxpay.open.payment.trade.runtime.mq.PayArtemisConstants;
 import cn.daxpay.open.payment.trade.util.PayTradeInitUtil;
@@ -178,7 +180,7 @@ public class NormalPayAssistService {
         // 门店号: 线下经营归属权威落容器
         normalOrder.setStoreNo(storeNo);
         // 码牌编码: 码牌入口写入, 来源审计/详情展示用
-        normalOrder.setQrCode(payParam.getQrCode());
+        normalOrder.setQrCode(Objects.isNull(entry) ? null : entry.qrCode());
         // 客户端IP(支付入口已兜底, 作为单一事实源供退款/关单等后续流程取用)
         normalOrder.setClientIp(payParam.getClientIp());
         // --- 回调与扩展 ---

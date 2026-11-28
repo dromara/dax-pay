@@ -101,7 +101,7 @@ public class PayRiskAssistService {
     /// 从支付参数构建风控检查上下文
     private PayRiskCheckContext buildContextFromParam(NormalPayParam payParam, String scene) {
         PayRiskCheckContext ctx = new PayRiskCheckContext()
-                .setScene(StrUtil.blankToDefault(scene, resolveSceneFromSource(payParam.getSource())))
+                .setScene(StrUtil.blankToDefault(scene, "api"))
                 .setMchNo(payParam.getMchNo())
                 .setAppId(payParam.getAppId())
                 .setClientIp(payParam.getClientIp())

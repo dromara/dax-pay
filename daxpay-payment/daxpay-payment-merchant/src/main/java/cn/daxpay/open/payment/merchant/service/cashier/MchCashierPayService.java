@@ -16,6 +16,7 @@ import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
+import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
 import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayService;
 import cn.daxpay.open.payment.trade.runtime.service.sync.PaySyncService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
@@ -103,7 +104,9 @@ public class MchCashierPayService {
         }
         NormalPayParam payParam = this.buildNormalPayParam(param, mchNo);
         try {
-            NormalPayExecutionResult payExec = normalPayService.payInternal(payParam);
+            // 入口内部输入: 来源服务端强制, 不接受前端传值
+            NormalPayExecutionResult payExec = normalPayService.payInternal(payParam,
+                    new PayEntryInput(TradeSourceEnum.MCH_CASHIER.getCode(), null));
             // 支付链路已落库, 回查容器与资金凭证返回权威状态
             return normalPayOrderManager.findByBizOrderNo(param.getClientOrderNo())
                     .map(order -> this.buildExistingResult(order, param))
@@ -151,7 +154,7 @@ public class MchCashierPayService {
         return this.buildResult(order);
     }
 
-    /// 组装普通支付参数(来源/请求号/请求时间/终端信息均由服务端填充)
+    /// 组装普通支付参数(请求号/请求时间/终端信息均由服务端填充; 来源经 [PayEntryInput] 传递)
     private NormalPayParam buildNormalPayParam(MchCashierPayParam param, String mchNo) {
         NormalPayParam payParam = new NormalPayParam();
         payParam.setMchNo(mchNo);
@@ -163,8 +166,6 @@ public class MchCashierPayService {
         payParam.setAmount(param.getAmount());
         payParam.setAuthCode(param.getAuthCode());
         payParam.setAttach(StrUtil.blankToDefault(param.getAttach(), null));
-        // 来源服务端强制, 不接受前端传值
-        payParam.setSource(TradeSourceEnum.MCH_CASHIER.getCode());
         payParam.setReqId(UUID.randomUUID().toString());
         payParam.setReqTime(OffsetDateTime.now());
         // 终端信息: 操作员取当前登录用户, 设备名固定为收银端; 显式门店优先, 空则走商户默认门店
