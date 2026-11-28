@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 /// 接收方报备表单扫码获取 openId/userId: 生成 OAuth 授权链接(前端渲染二维码) +
 /// queryCode 轮询取结果, 复用认证域统一会话机制(与转账扫码/认证调试一致)。
 /// 权限与分账接收方报备同域(通道商户菜单), 不依赖开发调试菜单权限。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "分账接收方扫码授权服务")
 @RestController

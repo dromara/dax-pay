@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 ///
 /// 对应 admin 版 [AllocReceiverScanAuthController], 复用同一 Service 与权限码。
 /// 移动端无渲染二维码场景, 生成授权链接后复制/转发给接收方, queryCode 轮询取结果。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "小程序管理端-分账接收方扫码授权服务")
 @RestController

@@ -35,7 +35,7 @@ import java.util.List;
 /// 差异是 mock 无应用维度(不选 appid), 且两产品共用同一套端点(产品由通道商户反解)。
 /// 复用通道商户通用权限码(菜单 channel:merchant + 动作码), 无新增菜单/权限种子。
 /// 随 [cn.daxpay.open.channel.mock.MockChannelApp] 仅 DEV 装配, PROD 下端点不存在。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "Mock模拟通道分账接收方管理")
 @RestController

@@ -35,7 +35,7 @@ import java.util.Objects;
 ///
 /// 对照商户 Web 版 [MchDouyinDirectAllocReceiverController]，路径前缀 `/app-mch/douyin/direct-alloc-receiver`。
 /// 商户号一律取自 [PaymentContext]，忽略请求中的 mchNo，防越权。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "抖音直连分账接收方管理(商户移动端)")
 @RestController

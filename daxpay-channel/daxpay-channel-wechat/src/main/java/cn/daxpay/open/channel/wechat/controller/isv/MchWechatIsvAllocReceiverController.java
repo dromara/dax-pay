@@ -39,7 +39,7 @@ import java.util.Objects;
 ///
 /// 对照运营端 [WechatIsvAllocReceiverController]，路径前缀 `/mch/wechat/isv-alloc-receiver`。
 /// 商户号一律取自 [PaymentContext]，忽略请求中的 mchNo，防越权。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "微信服务商分账接收方管理(商户端)")
 @RestController

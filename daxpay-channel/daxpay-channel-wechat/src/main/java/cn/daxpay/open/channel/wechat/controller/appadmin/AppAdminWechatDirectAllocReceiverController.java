@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 /// # 微信直连分账接收方管理(小程序管理端镜像)
 ///
 /// 对应 admin 版 [WechatDirectAllocReceiverController], 全端点镜像, 复用同一 Service 与权限码。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "小程序管理端-微信直连分账接收方管理")
 @RestController

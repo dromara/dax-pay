@@ -28,7 +28,7 @@ import java.util.Objects;
 /// 对照运营端 [AllocReceiverScanAuthController]，路径前缀 `/mch/channel/merchant/alloc-scan-auth`。
 /// 商户号一律取自 [PaymentContext]，忽略请求中的 mchNo，防越权。
 /// 权限与分账接收方报备同域(通道商户菜单), 不依赖开发调试菜单权限。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "分账接收方扫码授权服务(商户端)")
 @RestController

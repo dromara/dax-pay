@@ -31,7 +31,7 @@ import java.util.List;
 /// # 支付宝服务商分账接收方管理
 ///
 /// 挂通道商户(进件商户)详情页的子功能, 接收方在通道侧注册后方可在分账中接收资金。
-@PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
+@PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "支付宝服务商分账接收方管理")
 @RestController
