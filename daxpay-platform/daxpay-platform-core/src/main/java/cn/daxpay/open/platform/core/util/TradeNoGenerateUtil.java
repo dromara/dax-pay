@@ -45,6 +45,11 @@ public final class TradeNoGenerateUtil {
         return prefix() + "ALG" + IdUtil.getSnowflakeNextId();
     }
 
+    /// 生成投诉单号
+    public static String complaint() {
+        return prefix() + "CMP" + IdUtil.getSnowflakeNextId();
+    }
+
     /// 拼接环境前缀, 不添加分隔符, 部分通道不允许特殊符号
     private static String prefix() {
         return Objects.isNull(env) ? "" : env;

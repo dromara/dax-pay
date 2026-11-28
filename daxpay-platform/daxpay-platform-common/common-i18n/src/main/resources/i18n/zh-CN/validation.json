@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "图片资源标识不可为空"
+    },
     "clientOrderNo": {
       "notBlank": "商户订单号不可为空",
       "size": "商户订单号长度需在8~64位之间",

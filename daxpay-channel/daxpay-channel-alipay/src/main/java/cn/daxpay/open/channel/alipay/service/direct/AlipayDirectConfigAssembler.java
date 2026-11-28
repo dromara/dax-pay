@@ -54,6 +54,28 @@ public class AlipayDirectConfigAssembler {
         return assembleCredential(channelMchNo, app);
     }
 
+    /// 组装投诉专用凭证(无能力维度, 取通道商户下首个应用)
+    ///
+    /// 投诉列表按商家支付宝账号维度查询, 与支付能力/应用选择无关,
+    /// 任一已配置应用即可作为 API 调用方(签名身份)。
+    /// 应用须归属投诉单所属商户, 否则视为通道商户应用未配置。
+    ///
+    /// @param mchNo        商户号(归属校验)
+    /// @param channelMchNo 通道商户号
+    /// @return 支付宝 SDK 凭证
+    public AlipaySdkCredential buildComplaintConfig(String mchNo, String channelMchNo) {
+        AlipayDirectApp app = alipayDirectAppManager.findFirstByChannelMchNo(channelMchNo)
+                // 支付宝: 未配置投诉对应的应用
+                .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                        "error.channel.alipay.appNotConfigured", "complaint"));
+        if (!Objects.equals(app.getMchNo(), mchNo)) {
+            // 支付宝: 未配置投诉对应的应用(应用不属于当前商户)
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "error.channel.alipay.appNotConfigured", "complaint");
+        }
+        return assembleCredential(channelMchNo, app);
+    }
+
     /// 组装转账通道调用凭证(转账无能力维度, 按转账配置显式指定的应用)
     ///
     /// @param mchNo        商户号(归属校验)

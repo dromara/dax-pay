@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "이미지 리소스 식별자는 필수입니다"
+    },
     "clientOrderNo": {
       "notBlank": "가맹점 주문번호는 필수입니다",
       "size": "가맹점 주문번호는 8~64자여야 합니다",

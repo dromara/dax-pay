@@ -57,6 +57,14 @@ public class ChannelMerchantManager extends BaseManager<ChannelMerchantMapper, C
                 .list();
     }
 
+    /// 查询全部启用的通道商户(跨租户扫描, 定时任务无 HTTP 上下文时使用)
+    @IgnoreTenant
+    public List<ChannelMerchant> findAllEnabledNotTenant(){
+        return this.lambdaQuery()
+                .eq(ChannelMerchant::getEnable, true)
+                .list();
+    }
+
     /// 根据商户号与通道商户号查询唯一通道商户(不存在返回 empty)
     public Optional<ChannelMerchant> findByMchNoAndChannelMchNo(String mchNo, String channelMchNo){
         return this.lambdaQuery()

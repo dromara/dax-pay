@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "Mã định danh tài nguyên hình ảnh không được để trống"
+    },
     "source": {
       "notBlank": "Nền tảng không được để trống",
       "size": "Nguồn giao dịch không được vượt quá 32 ký tự"

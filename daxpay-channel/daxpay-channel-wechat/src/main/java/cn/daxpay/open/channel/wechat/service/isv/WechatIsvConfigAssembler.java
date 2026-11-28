@@ -80,6 +80,20 @@ public class WechatIsvConfigAssembler {
         return this.assemble(null, null, keyConfig, channelMerchant);
     }
 
+    /// 投诉专用凭证组装(不解析应用)
+    ///
+    /// 微信商户投诉 v2 仅按商户号 + API 密钥/证书识别商户身份, 不读 sp_appid/sub_appid,
+    /// 故与回调场景同款口径: 不查应用主数据, 只装载服务商密钥与特约商户号(subMchId 必带);
+    /// 同步/回复均携带投诉单的 mchNo, 显式校验通道商户归属避免跨商户组装凭证。
+    ///
+    /// @param mchNo        商户号(归属校验)
+    /// @param channelMchNo 通道商户号(特约商户绑定定位)
+    /// @return 微信 SDK 凭证(服务商模式), sp_appid/sub_appid 留空, subMchId 已填充
+    public WechatSdkCredential buildComplaintConfig(String mchNo, String channelMchNo) {
+        // 投诉不依赖应用配置, 复用回调凭证口径(服务商密钥 + 特约商户号 + 归属校验)
+        return this.buildCallbackConfig(mchNo, channelMchNo);
+    }
+
     /// 分账接收方绑定专用凭证组装(不经 capability, 显式指定 sp/sub 应用)
     ///
     /// 接收方绑定无支付能力维度, 微信 V3 服务商 receivers/add 要求 sp_appid(必填)

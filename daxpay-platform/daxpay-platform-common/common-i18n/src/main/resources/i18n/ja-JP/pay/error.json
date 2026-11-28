@@ -185,6 +185,11 @@
     "alreadyHandled": "異常注文は処理済みのため再操作できません"
   },
   "fundFlow": {
+  "complaint": {
+    "notFound": "苦情が見つかりません",
+    "alreadyFinished": "苦情はすでに処理済みです",
+    "uploadImageInvalid": "苦情証憑パラメータが無効です"
+  },
     "notFound": "資金フローが存在しません"
   },
   "result": {

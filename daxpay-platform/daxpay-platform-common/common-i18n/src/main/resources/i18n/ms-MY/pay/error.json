@@ -179,6 +179,11 @@
     "alreadyHandled": "Pesanan abnormal telah diurus, tidak boleh diulang"
   },
   "fundFlow": {
+  "complaint": {
+    "notFound": "Aduan tidak ditemui",
+    "alreadyFinished": "Aduan telah diselesaikan",
+    "uploadImageInvalid": "Parameter bukti aduan tidak sah"
+  },
     "notFound": "Aliran dana tidak ditemukan"
   },
   "result": {

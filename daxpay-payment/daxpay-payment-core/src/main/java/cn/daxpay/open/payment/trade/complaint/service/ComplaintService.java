@@ -1,0 +1,244 @@
+package cn.daxpay.open.payment.trade.complaint.service;
+
+import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
+import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
+import cn.daxpay.open.payment.strategy.complaint.FinishContext;
+import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
+import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
+import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
+import cn.daxpay.open.payment.trade.complaint.convert.ComplaintConvert;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNego;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
+import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
+import cn.daxpay.open.platform.common.translate.service.TransService;
+import cn.daxpay.open.platform.core.code.CommonCode;
+import cn.daxpay.open.platform.core.entity.UserDetail;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.exception.business.UnsupportedAbilityException;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.core.rest.result.PageResult;
+import cn.hutool.core.util.StrUtil;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/// # 投诉领域服务(统一门面)
+///
+/// 投诉域编排入口: 分页/详情/协商时间线、回复与完结(经 [ComplaintStrategyFactory] 路由到通道策略)、
+/// 凭证图片上传与代理下载、超时扫描、按渠道商户同步投诉增量。
+///
+/// 事务边界(重要): 远程通道调用**一律在数据库事务之外**, 本地落库收敛到
+/// [ComplaintSyncTxService] 的短事务方法中([ComplaintSyncTxService] 为独立 Bean,
+/// 避免同类自调用导致 @Transactional 失效)。通道调用成功而本地落库失败时,
+/// 下一轮同步/用户重试会按幂等键收敛。
+///
+/// 投诉为通道 × 投诉平台两个正交维度: 通道决定"经哪个通道执行", 平台决定"投诉来自哪个官方平台",
+/// 能力集按通道+平台声明。
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ComplaintService {
+
+    private final PayComplaintManager payComplaintManager;
+    private final PayComplaintNegoManager payComplaintNegoManager;
+    private final ComplaintSyncTxService complaintSyncTxService;
+    private final TransService transService;
+
+    // ==================== 查询 ====================
+
+    /// 分页查询(运营端全量/商户端租户隔离), 列表同样下发能力集供前端渲染操作按钮
+    public PageResult<ComplaintResult> page(PageParam pageParam, ComplaintQuery query) {
+        PageResult<ComplaintResult> pageResult = MpUtil.toPageResult(payComplaintManager.page(pageParam, query));
+        // 列表逐条下发能力集(同通道只探测一次策略)
+        Map<String, Optional<AbsComplaintStrategy>> strategyCache = new HashMap<>();
+        for (ComplaintResult result : pageResult.getRecords()) {
+            fillAbilities(result, strategyCache);
+        }
+        transService.translate(pageResult);
+        return pageResult;
+    }
+
+    /// 详情(附当前通道+平台能力集供前端渲染操作按钮)
+    public ComplaintResult findById(Long id) {
+        ComplaintResult result = findByIdEntity(id).toResult();
+        fillAbilities(result, new HashMap<>());
+        transService.translate(result);
+        return result;
+    }
+
+    /// 按投诉单ID查询实体(含不存在校验, 端侧服务复用做归属断言)
+    public PayComplaint findByIdEntity(Long id) {
+        return payComplaintManager.findById(id)
+                .orElseThrow(() -> new DataNotExistException("pay.error.complaint.notFound"));
+    }
+
+    /// 协商时间线(按协商时间升序)
+    public List<ComplaintNegoResult> negotiationList(Long complaintId) {
+        List<PayComplaintNego> negos = payComplaintNegoManager.findByComplaintId(complaintId);
+        return negos.stream().map(ComplaintConvert.CONVERT::toNegoResult).toList();
+    }
+
+    /// 下发投诉单在当前通道+平台下支持的能力集(历史数据平台为空时不下发)
+    private void fillAbilities(ComplaintResult result,
+                               Map<String, Optional<AbsComplaintStrategy>> strategyCache) {
+        ComplaintPlatformEnum platform = ComplaintPlatformEnum.findByCodeOrNull(result.getPlatform());
+        if (platform == null) {
+            return;
+        }
+        strategyCache.computeIfAbsent(result.getChannel(), ComplaintStrategyFactory::findOptionally)
+                .ifPresent(strategy -> result.setAbilities(
+                        strategy.getAbilities(platform).stream().map(Enum::name).toList()));
+    }
+
+    // ==================== 处理动作 ====================
+
+    /// 回复留言: 通道回复成功后落本地协商记录并翻转状态
+    ///
+    /// 通道调用在事务外; 成功后再经 [ComplaintSyncTxService#saveReply] 短事务落本地。
+    public void reply(Long id, String content, List<String> imageTokens) {
+        PayComplaint complaint = findByIdEntity(id);
+        if (ComplaintStatusEnum.FINISHED.getCode().equals(complaint.getStatus())) {
+            // 已完结投诉不可再回复
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.alreadyFinished");
+        }
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(complaint.getChannel());
+        ComplaintPlatformEnum platform = requirePlatform(complaint);
+        if (!strategy.hasAbility(platform, ComplaintAbility.REPLY)) {
+            // 不支持的能力: {0}
+            throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
+        }
+        // 先调通道(事务外), 成功后再落本地
+        strategy.doReply(new ReplyContext()
+                .setComplaint(complaint)
+                .setContent(content)
+                .setImageIds(imageTokens));
+        UserDetail user = SecurityUtil.getCurrentUser().orElse(null);
+        complaintSyncTxService.saveReply(complaint.getId(), content, imageTokens,
+                user == null ? null : user.getId(), user == null ? null : user.getName());
+    }
+
+    /// 反馈完结: 已完结幂等返回, 通道完结成功后落本地终态
+    ///
+    /// 通道调用在事务外; 成功后再经 [ComplaintSyncTxService#markFinished] 短事务落本地。
+    public void finish(Long id) {
+        PayComplaint complaint = findByIdEntity(id);
+        if (ComplaintStatusEnum.FINISHED.getCode().equals(complaint.getStatus())) {
+            return;
+        }
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(complaint.getChannel());
+        ComplaintPlatformEnum platform = requirePlatform(complaint);
+        if (!strategy.hasAbility(platform, ComplaintAbility.FINISH)) {
+            // 不支持的能力: {0}
+            throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
+        }
+        // 先调通道(事务外), 成功后再落本地
+        strategy.doFinish(new FinishContext().setComplaint(complaint));
+        complaintSyncTxService.markFinished(complaint.getId());
+    }
+
+    /// 上传处理凭证图片(返回通道侧凭证 ID, 回复时引用)
+    public String uploadImage(Long complaintId, String fileName, String fileBase64) {
+        PayComplaint complaint = findByIdEntity(complaintId);
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(complaint.getChannel());
+        ComplaintPlatformEnum platform = requirePlatform(complaint);
+        if (!strategy.hasAbility(platform, ComplaintAbility.UPLOAD)) {
+            // 不支持的能力: {0}
+            throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
+        }
+        String imageToken = strategy.doUploadImage(new UploadImageContext()
+                .setMchNo(complaint.getMchNo())
+                .setChannelMchNo(complaint.getChannelMchNo())
+                .setProduct(complaint.getProduct())
+                .setFileName(fileName)
+                .setFileBase64(fileBase64));
+        if (StrUtil.isBlank(imageToken)) {
+            // 投诉凭证参数无效(通道未返回可用凭证)
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.uploadImageInvalid");
+        }
+        return imageToken;
+    }
+
+    /// 代理下载用户投诉图片(临时 media_id, 前端不可直连渠道)
+    public byte[] downloadImage(Long complaintId, String mediaId) {
+        PayComplaint complaint = findByIdEntity(complaintId);
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(complaint.getChannel());
+        ComplaintPlatformEnum platform = requirePlatform(complaint);
+        if (!strategy.hasAbility(platform, ComplaintAbility.IMAGE)) {
+            // 不支持的能力: {0}
+            throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
+        }
+        return strategy.doDownloadImage(new DownloadImageContext()
+                .setComplaint(complaint)
+                .setMediaId(mediaId));
+    }
+
+    /// 解析投诉单所属投诉平台(历史脏数据兜底, 缺失时抛明确业务异常)
+    private ComplaintPlatformEnum requirePlatform(PayComplaint complaint) {
+        ComplaintPlatformEnum platform = ComplaintPlatformEnum.findByCodeOrNull(complaint.getPlatform());
+        if (platform == null) {
+            // 通用: 未知类型: {0}
+            throw new BizInfoException(CommonCode.FAIL_CODE, "error.common.enumUnknown", complaint.getPlatform());
+        }
+        return platform;
+    }
+
+    // ==================== 同步与扫描 ====================
+
+    /// 超时扫描: 处理时限已过且未完结的投诉置超时标记(运营端列表预警)
+    public void scanAndMarkOverdue() {
+        List<PayComplaint> hits = payComplaintManager.scanAndMarkOverdue(OffsetDateTime.now());
+        for (PayComplaint complaint : hits) {
+            log.warn("投诉单已超时未处理: complaintNo={}, channel={}, platform={}, mchNo={}, deadline={}",
+                    complaint.getComplaintNo(), complaint.getChannel(), complaint.getPlatform(),
+                    complaint.getMchNo(), complaint.getDeadline());
+        }
+    }
+
+    /// 同步指定渠道商户的投诉增量(轮询任务与手动触发共用)
+    ///
+    /// 通道拉取在事务外, 单条落库委托 [ComplaintSyncTxService#saveOrUpdateSync] 独立短事务;
+    /// 单条失败不阻断整批(幂等键保证下轮重试不重复)。
+    ///
+    /// @return 本次新增/更新的投诉单数量
+    public int syncComplaints(String mchNo, String channelMchNo, String product, String channel,
+                              OffsetDateTime start, OffsetDateTime end) {
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(channel);
+        ComplaintSyncContext syncContext = new ComplaintSyncContext()
+                .setMchNo(mchNo)
+                .setChannelMchNo(channelMchNo)
+                .setProduct(product)
+                .setStartTime(start)
+                .setEndTime(end);
+        List<ComplaintSyncBo> list = strategy.doSyncList(syncContext);
+        int count = 0;
+        for (ComplaintSyncBo bo : list) {
+            try {
+                complaintSyncTxService.saveOrUpdateSync(mchNo, channel, channelMchNo, product, bo);
+                count++;
+            } catch (Exception e) {
+                // 单条失败不阻断整批(幂等键保证下轮重试不重复)
+                log.warn("投诉单落库跳过: channel={}, platform={}, channelComplaintId={}",
+                        channel, bo.getPlatform(), bo.getChannelComplaintId(), e);
+            }
+        }
+        return count;
+    }
+}

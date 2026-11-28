@@ -66,6 +66,20 @@ public class WechatDirectConfigAssembler {
         return this.assemble(null, channelMchNo, channelMerchant);
     }
 
+    /// 投诉专用凭证组装(不解析应用)
+    ///
+    /// 微信商户投诉 v2 仅按商户号 + API 密钥/证书识别商户身份, 不读 wxAppId,
+    /// 故与回调场景同款口径: 不查应用主数据, 只装载密钥与商户号;
+    /// 同步/回复均携带投诉单的 mchNo, 显式校验通道商户归属避免跨商户组装凭证。
+    ///
+    /// @param mchNo        商户号(归属校验)
+    /// @param channelMchNo 通道商户号(密钥与商户绑定定位)
+    /// @return 微信 SDK 凭证, wxAppId 留空
+    public WechatSdkCredential buildComplaintConfig(String mchNo, String channelMchNo) {
+        // 投诉不依赖应用配置, 复用回调凭证口径(密钥 + 商户号 + 归属校验)
+        return this.buildCallbackConfig(mchNo, channelMchNo);
+    }
+
     /// 转账专用凭证组装(按发起应用引用解析, 不经 capability)
     ///
     /// 转账场景的应用由「微信转账配置」显式指定(公众号), 不走支付能力绑定解析。

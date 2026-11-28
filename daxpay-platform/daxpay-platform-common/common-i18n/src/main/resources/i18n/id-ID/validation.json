@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "Pengenal sumber daya gambar tidak boleh kosong"
+    },
     "source": {
       "notBlank": "Platform wajib diisi",
       "size": "Sumber transaksi tidak boleh lebih dari 32 karakter"

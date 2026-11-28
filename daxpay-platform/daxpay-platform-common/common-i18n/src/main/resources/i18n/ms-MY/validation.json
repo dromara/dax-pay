@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "Pengecam sumber imej tidak boleh kosong"
+    },
     "source": {
       "notBlank": "Platform tidak boleh kosong",
       "size": "Sumber transaksi tidak boleh melebihi 32 aksara"

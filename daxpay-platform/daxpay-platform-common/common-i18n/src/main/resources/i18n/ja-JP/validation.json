@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "画像リソース識別子は必須です"
+    },
     "clientOrderNo": {
       "notBlank": "加盟店注文番号は必須です",
       "size": "加盟店注文番号は8～64文字である必要があります",

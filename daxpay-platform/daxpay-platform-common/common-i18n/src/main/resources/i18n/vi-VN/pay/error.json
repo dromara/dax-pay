@@ -179,6 +179,11 @@
     "alreadyHandled": "Đơn hàng bất thường đã được xử lý, không thể thao tác lặp lại"
   },
   "fundFlow": {
+  "complaint": {
+    "notFound": "Không tìm thấy khiếu nại",
+    "alreadyFinished": "Khiếu nại đã được xử lý",
+    "uploadImageInvalid": "Tham số chứng từ khiếu nại không hợp lệ"
+  },
     "notFound": "Dòng tiền không tồn tại"
   },
   "result": {

@@ -312,6 +312,12 @@ public interface PermCodes {
             String MENU = "trade:abnormal-order";
         }
 
+        /// 投诉工单(通道客诉处理) menuCode=trade:complaint
+        interface Complaint {
+            /// 菜单编码
+            String MENU = "trade:complaint";
+        }
+
         /// 资金流水 menuCode=trade:fund-flow
         interface FundFlow {
             /// 菜单编码

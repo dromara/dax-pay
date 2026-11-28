@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "圖片資源標識不可為空"
+    },
     "clientOrderNo": {
       "notBlank": "商戶訂單號不可為空",
       "size": "商戶訂單號長度需在8~64位之間",

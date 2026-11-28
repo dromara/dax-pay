@@ -1,0 +1,107 @@
+package cn.daxpay.open.payment.admin.controller.trade;
+
+import cn.daxpay.open.payment.admin.service.trade.ComplaintAdminService;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintReplyParam;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintUploadImageParam;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.platform.core.annotation.PermCode;
+import cn.daxpay.open.platform.core.code.PermCodes;
+import cn.daxpay.open.platform.core.rest.Res;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.core.rest.result.PageResult;
+import cn.daxpay.open.platform.core.rest.result.Result;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/// # 投诉工单(管理)
+///
+/// 通道客诉工单全量管理与代商户处理: 列表/详情/协商时间线/回复/完结/凭证图片上传与代理下载,
+/// 通道能力集按通道+平台声明(见 [cn.daxpay.open.payment.strategy.complaint.ComplaintAbility]),
+/// 前端按详情下发的 abilities 渲染操作按钮。
+@PermCode(menuCode = PermCodes.Trade.Complaint.MENU)
+@Validated
+@Tag(name = "投诉工单(管理)")
+@RestController
+@RequestMapping("/admin/complaint")
+@RequiredArgsConstructor
+public class ComplaintAdminController {
+
+    private final ComplaintAdminService complaintAdminService;
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉单分页")
+    @GetMapping("/page")
+    public Result<PageResult<ComplaintResult>> page(PageParam pageParam, ComplaintQuery query) {
+        return Res.ok(complaintAdminService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉单详情")
+    @GetMapping("/get-by-id")
+    public Result<ComplaintResult> getById(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(complaintAdminService.findById(id));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "协商时间线")
+    @GetMapping("/negotiation-list")
+    public Result<List<ComplaintNegoResult>> negotiationList(
+            @NotNull(message = "{validation.field.id.notNull}") Long complaintId) {
+        return Res.ok(complaintAdminService.negotiationList(complaintId));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "回复留言(平台代商户)")
+    @PostMapping("/reply")
+    public Result<Void> reply(@Valid @RequestBody ComplaintReplyParam param) {
+        complaintAdminService.reply(param);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "反馈完结")
+    @PostMapping("/finish")
+    public Result<Void> finish(@NotNull(message = "{validation.field.id.notNull}") Long id) {
+        complaintAdminService.finish(id);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "上传处理凭证图片")
+    @PostMapping("/upload-image")
+    public Result<String> uploadImage(@Valid @RequestBody ComplaintUploadImageParam param) {
+        return Res.ok(complaintAdminService.uploadImage(param));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "用户投诉图片代理下载", description = "mediaId 为用户图片资源标识(微信为临时URL)")
+    @GetMapping(value = "/image", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public byte[] downloadImage(@NotNull(message = "{validation.field.id.notNull}") Long complaintId,
+                                @NotBlank(message = "{validation.field.mediaId.notBlank}") String mediaId) {
+        return complaintAdminService.downloadImage(complaintId, mediaId);
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "手动触发投诉同步", description = "异步执行立即返回, 稍后刷新列表查看结果")
+    @PostMapping("/sync-now")
+    public Result<Void> syncNow() {
+        complaintAdminService.syncNow();
+        return Res.ok();
+    }
+}

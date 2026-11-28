@@ -3,6 +3,10 @@ package cn.daxpay.open.channel.alipay.client;
 import cn.daxpay.open.channel.alipay.client.req.AlipayAppAuthTokenReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayCallbackParseReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayCloseReq;
+import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintFinishReq;
+import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintListReq;
+import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintReplyReq;
+import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintUploadImageReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayPayReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayRefundReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayRefundSyncReq;
@@ -14,6 +18,8 @@ import cn.daxpay.open.channel.alipay.client.resp.AlipayAppAuthTokenResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayCallbackParseResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayTransferCallbackParseResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayCloseResp;
+import cn.daxpay.open.channel.alipay.client.resp.AlipayComplaintListResp;
+import cn.daxpay.open.channel.alipay.client.resp.AlipayComplaintUploadImageResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayPayResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayRefundResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayRefundSyncResp;
@@ -92,4 +98,22 @@ public interface AlipayChannelClient {
     /// 应用授权码换取 app_auth_token(代运营授权)
     @PostExchange("/channel/alipay/auth/app-token")
     DaxResult<AlipayAppAuthTokenResp> exchangeAppAuthToken(@RequestBody AlipayAppAuthTokenReq req);
+
+    // ===== 消费者投诉, 对应子应用 /channel/alipay/complaint/* 端点 =====
+
+    /// 投诉列表查询(alipay.security.risk.complaint.info.batchquery, 时间窗内分页聚合)
+    @PostExchange("/channel/alipay/complaint/list")
+    DaxResult<AlipayComplaintListResp> complaintList(@RequestBody AlipayComplaintListReq req);
+
+    /// 投诉留言回复(alipay.security.risk.complaint.reply.send)
+    @PostExchange("/channel/alipay/complaint/reply")
+    DaxResult<Void> complaintReply(@RequestBody AlipayComplaintReplyReq req);
+
+    /// 投诉处理完结(alipay.security.risk.complaint.process.finish)
+    @PostExchange("/channel/alipay/complaint/finish")
+    DaxResult<Void> complaintFinish(@RequestBody AlipayComplaintFinishReq req);
+
+    /// 投诉凭证图片上传(alipay.security.risk.complaint.file.upload)
+    @PostExchange("/channel/alipay/complaint/upload-image")
+    DaxResult<AlipayComplaintUploadImageResp> complaintUploadImage(@RequestBody AlipayComplaintUploadImageReq req);
 }

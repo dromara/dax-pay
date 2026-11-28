@@ -1,5 +1,8 @@
 {
   "field": {
+    "mediaId": {
+      "notBlank": "Image resource identifier cannot be empty"
+    },
     "clientOrderNo": {
       "notBlank": "Merchant order number is required",
       "size": "Merchant order number must be between 8 and 64 characters",

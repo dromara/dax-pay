@@ -185,6 +185,11 @@
     "alreadyHandled": "Abnormal order already handled"
   },
   "fundFlow": {
+  "complaint": {
+    "notFound": "Complaint not found",
+    "alreadyFinished": "Complaint already resolved",
+    "uploadImageInvalid": "Invalid complaint evidence parameters"
+  },
     "notFound": "Fund flow not found"
   },
   "result": {
