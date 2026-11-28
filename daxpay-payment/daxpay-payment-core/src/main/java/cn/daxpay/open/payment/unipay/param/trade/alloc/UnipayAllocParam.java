@@ -49,8 +49,8 @@ public class UnipayAllocParam extends MerchantPaymentCommonParam {
     @Size(max = 500, message = "{validation.field.description.size}")
     private String description;
 
-    /// 接收方列表(至少一个)
-    @NotEmpty(message = "{validation.field.receivers.notEmpty}")
+    /// 接收方列表(与分账组二选一; 同时为空或同时传由编排层拒绝)
+    @Size(max = 50, message = "{validation.field.receivers.size}")
     @Valid
     @Schema(description = "接收方列表")
     private List<ReceiverParam> receivers;
