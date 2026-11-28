@@ -49,7 +49,7 @@ public class NormalPayOrderAdminService {
     public NormalPayOrderResult findById(Long id) {
         NormalPayOrder entity = normalPayOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-        NormalPayOrderResult result = NormalPayOrderConvert.CONVERT.toResult(entity);
+        NormalPayOrderResult result = NormalPayOrderConvert.CONVERT.toDetailResult(entity);
         tradeOrderDetailAssembler.fillFundOnNormal(result, id);
         // 翻译商户名称
         transService.translate(result);

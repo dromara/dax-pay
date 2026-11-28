@@ -50,7 +50,7 @@ public class MchNormalPayOrderService {
     public NormalPayOrderResult findById(Long id) {
         NormalPayOrder entity = normalPayOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-        NormalPayOrderResult result = NormalPayOrderConvert.CONVERT.toResult(entity);
+        NormalPayOrderResult result = NormalPayOrderConvert.CONVERT.toDetailResult(entity);
         tradeOrderDetailAssembler.fillFundOnNormal(result, id);
         return result;
     }

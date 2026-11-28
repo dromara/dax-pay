@@ -45,7 +45,7 @@ public class GatewayPayOrderAdminService {
     public GatewayPayOrderResult findById(Long id) {
         GatewayPayOrder entity = gatewayPayOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-        GatewayPayOrderResult result = GatewayPayOrderConvert.CONVERT.toResult(entity);
+        GatewayPayOrderResult result = GatewayPayOrderConvert.CONVERT.toDetailResult(entity);
         tradeOrderDetailAssembler.fillFundOnGateway(result, id);
         transService.translate(result);
         return result;

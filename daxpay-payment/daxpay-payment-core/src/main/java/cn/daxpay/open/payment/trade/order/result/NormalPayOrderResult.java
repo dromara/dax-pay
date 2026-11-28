@@ -10,11 +10,12 @@ import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /// # 普通支付业务单(管理)
 ///
 /// 列表场景仅填充容器(NormalPayOrder)字段;
-/// 详情场景额外填充资金凭证(PayTrade)字段: tradeNo / outOrderNo / fundStatus 等
+/// 详情场景额外填充资金凭证(PayTrade)字段(tradeNo / outOrderNo / fundStatus 等)与商品明细快照(goodsDetail)
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Accessors(chain = true)
@@ -140,6 +141,11 @@ public class NormalPayOrderResult extends BaseResult {
     /// 码牌编码(码牌支付来源, 可空)
     @Schema(description = "码牌编码")
     private String qrCode;
+
+    /// 订单商品明细(下单时快照, 空表示商户未传)
+    /// 仅详情接口填充; 列表与商户通知不下发, 避免 jsonb 列表撑大分页与通知载荷
+    @Schema(description = "订单商品明细")
+    private List<OrderGoodsResult> goodsDetail;
 
     // ===== 资金凭证(PayTrade)联表字段, 仅详情时填充 =====
 
