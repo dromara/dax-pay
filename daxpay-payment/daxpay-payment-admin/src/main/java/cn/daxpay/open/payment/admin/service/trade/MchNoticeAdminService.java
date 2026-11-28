@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.trade.notice.param.MchNoticeTaskQuery;
 import cn.daxpay.open.payment.trade.notice.result.MchNoticeRecordResult;
 import cn.daxpay.open.payment.trade.notice.result.MchNoticeTaskResult;
 import cn.daxpay.open.payment.trade.notice.service.NoticeSendEngine;
+import cn.daxpay.open.payment.trade.notice.util.NoticeErrorMsgUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
@@ -36,6 +37,8 @@ public class MchNoticeAdminService {
     public PageResult<MchNoticeTaskResult> pageTask(PageParam pageParam, MchNoticeTaskQuery query) {
         Page<MchNoticeTask> page = taskManager.page(pageParam, query);
         var records = page.getRecords().stream().map(MchNoticeTaskConvert.CONVERT::toResult).toList();
+        // 错误信息落库为 i18n messageKey, 查询时按当前请求语言翻译
+        records.forEach(record -> record.setErrorMsg(NoticeErrorMsgUtil.translate(record.getErrorMsg())));
         PageResult<MchNoticeTaskResult> pageResult = new PageResult<MchNoticeTaskResult>()
                 .setRecords(records)
                 .setTotal(page.getTotal())
@@ -50,6 +53,8 @@ public class MchNoticeAdminService {
         MchNoticeTask task = taskManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("error.payment.order.callbackTaskNotExist"));
         MchNoticeTaskResult result = MchNoticeTaskConvert.CONVERT.toResult(task);
+        // 错误信息落库为 i18n messageKey, 查询时按当前请求语言翻译
+        result.setErrorMsg(NoticeErrorMsgUtil.translate(result.getErrorMsg()));
         transService.translate(result);
         return result;
     }
@@ -65,6 +70,8 @@ public class MchNoticeAdminService {
     public PageResult<MchNoticeRecordResult> pageRecord(PageParam pageParam, MchNoticeRecordQuery query) {
         Page<MchNoticeRecord> page = recordManager.page(pageParam, query);
         var records = page.getRecords().stream().map(MchNoticeRecordConvert.CONVERT::toResult).toList();
+        // 错误信息落库为 i18n messageKey, 查询时按当前请求语言翻译
+        records.forEach(record -> record.setErrorMsg(NoticeErrorMsgUtil.translate(record.getErrorMsg())));
         return new PageResult<MchNoticeRecordResult>()
                 .setRecords(records)
                 .setTotal(page.getTotal())
