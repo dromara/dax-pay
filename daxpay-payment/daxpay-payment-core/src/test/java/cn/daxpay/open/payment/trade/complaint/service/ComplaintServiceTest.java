@@ -1,0 +1,361 @@
+package cn.daxpay.open.payment.trade.complaint.service;
+
+import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
+import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
+import cn.daxpay.open.payment.strategy.complaint.FinishContext;
+import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
+import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
+import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
+import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
+import cn.daxpay.open.platform.common.translate.service.TransService;
+import cn.daxpay.open.platform.core.entity.UserDetail;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.exception.business.UnsupportedAbilityException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/// # 投诉领域服务单测
+///
+/// 覆盖 [ComplaintService] 的状态机与能力校验:
+/// - 回复/完结: 已完结投诉的拒绝与幂等语义、能力未声明时抛不支持异常;
+/// - 正常路径: 先通道后本地落库的调用顺序(通道调用在事务外);
+/// - 凭证图片上传/下载的能力校验与通道返回值透传;
+/// - 实体查询不存在时抛明确业务异常。
+///
+/// [ComplaintStrategyFactory] 与 [SecurityUtil] 均为静态工具, 用 Mockito 静态 mock 隔离
+/// Spring 容器与 Sa-Token 会话环境; 通道策略实例本身用普通 mock 注入。
+@ExtendWith(MockitoExtension.class)
+class ComplaintServiceTest {
+
+    private static final Long COMPLAINT_ID = 1001L;
+
+    private static final String CHANNEL = "wechat";
+
+    private static final String PLATFORM = ComplaintPlatformEnum.WECHAT.getCode();
+
+    private static final List<String> IMAGE_TOKENS = List.of("media-1", "media-2");
+
+    @Mock
+    private PayComplaintManager payComplaintManager;
+
+    @Mock
+    private PayComplaintNegoManager payComplaintNegoManager;
+
+    @Mock
+    private ComplaintSyncTxService complaintSyncTxService;
+
+    @Mock
+    private TransService transService;
+
+    @Mock
+    private AbsComplaintStrategy channelStrategy;
+
+    private MockedStatic<ComplaintStrategyFactory> strategyFactoryMock;
+
+    private MockedStatic<SecurityUtil> securityUtilMock;
+
+    private ComplaintService complaintService;
+
+    @BeforeEach
+    void setUp() {
+        strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
+        securityUtilMock = mockStatic(SecurityUtil.class);
+        complaintService = new ComplaintService(payComplaintManager, payComplaintNegoManager,
+                complaintSyncTxService, transService);
+    }
+
+    @AfterEach
+    void tearDown() {
+        securityUtilMock.close();
+        strategyFactoryMock.close();
+    }
+
+    // ==================== 回复 ====================
+
+    @Test
+    @DisplayName("回复: 已完结投诉拒绝回复, 不触达通道")
+    void reply_throwsWhenComplaintAlreadyFinished() {
+        givenComplaint(complaint(ComplaintStatusEnum.FINISHED.getCode()));
+
+        BizInfoException exception = assertThrows(BizInfoException.class,
+                () -> complaintService.reply(COMPLAINT_ID, "回复内容", IMAGE_TOKENS));
+
+        assertEquals("pay.error.complaint.alreadyFinished", exception.resolveMessageKey(), "已完结投诉须拒绝回复");
+        verifyNoInteractions(channelStrategy);
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("回复: 通道未声明 REPLY 能力时抛不支持异常, 不触达通道")
+    void reply_throwsWhenReplyAbilityNotDeclared() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.REPLY)).thenReturn(false);
+
+        UnsupportedAbilityException exception = assertThrows(UnsupportedAbilityException.class,
+                () -> complaintService.reply(COMPLAINT_ID, "回复内容", IMAGE_TOKENS));
+
+        assertEquals("pay.error.unsupportedAbilityWithDetail", exception.resolveMessageKey(), "能力校验失败须抛不支持异常");
+        verify(channelStrategy, never()).doReply(any());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("回复: 投诉平台缺失/非法时抛明确业务异常")
+    void reply_throwsWhenPlatformUnknown() {
+        PayComplaint complaint = complaint(ComplaintStatusEnum.PENDING.getCode())
+                .setPlatform("unknown_platform");
+        givenComplaint(complaint);
+        givenStrategy();
+
+        BizInfoException exception = assertThrows(BizInfoException.class,
+                () -> complaintService.reply(COMPLAINT_ID, "回复内容", IMAGE_TOKENS));
+
+        assertEquals("error.common.enumUnknown", exception.resolveMessageKey(), "未知投诉平台须抛明确业务异常");
+        verify(channelStrategy, never()).doReply(any());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("回复: 先通道回复后本地落库, 携带操作人信息")
+    void reply_callsChannelThenPersistsLocalNego() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.REPLY)).thenReturn(true);
+        UserDetail user = new UserDetail().setId(9L).setName("运营员");
+        securityUtilMock.when(SecurityUtil::getCurrentUser).thenReturn(Optional.of(user));
+
+        complaintService.reply(COMPLAINT_ID, "已核实并退款", IMAGE_TOKENS);
+
+        ArgumentCaptor<ReplyContext> contextCaptor = ArgumentCaptor.forClass(ReplyContext.class);
+        InOrder inOrder = inOrder(channelStrategy, complaintSyncTxService);
+        inOrder.verify(channelStrategy).doReply(contextCaptor.capture());
+        inOrder.verify(complaintSyncTxService)
+                .saveReply(eq(COMPLAINT_ID), eq("已核实并退款"), eq(IMAGE_TOKENS), eq(9L), eq("运营员"));
+
+        assertEquals("已核实并退款", contextCaptor.getValue().getContent(), "通道回复须携带回复内容");
+        assertEquals(IMAGE_TOKENS, contextCaptor.getValue().getImageIds(), "通道回复须携带凭证图片 ID");
+        assertEquals(COMPLAINT_ID, contextCaptor.getValue().getComplaint().getId(), "通道回复须携带投诉单实体");
+    }
+
+    // ==================== 完结 ====================
+
+    @Test
+    @DisplayName("完结: 已完结幂等返回, 不再触达通道与落库")
+    void finish_isIdempotentWhenAlreadyFinished() {
+        givenComplaint(complaint(ComplaintStatusEnum.FINISHED.getCode()));
+
+        complaintService.finish(COMPLAINT_ID);
+
+        verifyNoInteractions(channelStrategy);
+        verify(complaintSyncTxService, never()).markFinished(any());
+    }
+
+    @Test
+    @DisplayName("完结: 通道未声明 FINISH 能力时抛不支持异常")
+    void finish_throwsWhenFinishAbilityNotDeclared() {
+        givenComplaint(complaint(ComplaintStatusEnum.PROCESSING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.FINISH)).thenReturn(false);
+
+        UnsupportedAbilityException exception = assertThrows(UnsupportedAbilityException.class,
+                () -> complaintService.finish(COMPLAINT_ID));
+
+        assertEquals("pay.error.unsupportedAbilityWithDetail", exception.resolveMessageKey(), "能力校验失败须抛不支持异常");
+        verify(channelStrategy, never()).doFinish(any());
+        verify(complaintSyncTxService, never()).markFinished(any());
+    }
+
+    @Test
+    @DisplayName("完结: 先通道完结后本地置终态")
+    void finish_callsChannelThenMarksFinished() {
+        givenComplaint(complaint(ComplaintStatusEnum.PROCESSING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.FINISH)).thenReturn(true);
+
+        complaintService.finish(COMPLAINT_ID);
+
+        InOrder inOrder = inOrder(channelStrategy, complaintSyncTxService);
+        inOrder.verify(channelStrategy).doFinish(any(FinishContext.class));
+        inOrder.verify(complaintSyncTxService).markFinished(COMPLAINT_ID);
+    }
+
+    // ==================== 凭证图片 ====================
+
+    @Test
+    @DisplayName("上传凭证: 通道未声明 UPLOAD 能力时抛不支持异常")
+    void uploadImage_throwsWhenUploadAbilityNotDeclared() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.UPLOAD)).thenReturn(false);
+
+        UnsupportedAbilityException exception = assertThrows(UnsupportedAbilityException.class,
+                () -> complaintService.uploadImage(COMPLAINT_ID, "proof.png", "aGVsbG8="));
+
+        assertEquals("pay.error.unsupportedAbilityWithDetail", exception.resolveMessageKey(), "能力校验失败须抛不支持异常");
+        verify(channelStrategy, never()).doUploadImage(any());
+    }
+
+    @Test
+    @DisplayName("上传凭证: 通道返回凭证 ID 时原样透出, 上下文携带商户要素")
+    void uploadImage_returnsChannelImageToken() {
+        PayComplaint complaint = complaint(ComplaintStatusEnum.PENDING.getCode());
+        complaint.setMchNo("M0001");
+        givenComplaint(complaint);
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.UPLOAD)).thenReturn(true);
+        ArgumentCaptor<UploadImageContext> contextCaptor = ArgumentCaptor.forClass(UploadImageContext.class);
+        when(channelStrategy.doUploadImage(contextCaptor.capture())).thenReturn("media-token-1");
+
+        String token = complaintService.uploadImage(COMPLAINT_ID, "proof.png", "aGVsbG8=");
+
+        assertEquals("media-token-1", token, "须返回通道侧凭证 ID");
+        assertEquals("M0001", contextCaptor.getValue().getMchNo(), "上传上下文须携带商户号");
+        assertEquals("WECHAT001", contextCaptor.getValue().getChannelMchNo(), "上传上下文须携带通道商户号");
+        assertEquals(ProductEnum.WECHAT_PAY.getCode(), contextCaptor.getValue().getProduct(), "上传上下文须携带产品编码");
+        assertEquals("proof.png", contextCaptor.getValue().getFileName(), "上传上下文须携带文件名");
+        assertEquals("aGVsbG8=", contextCaptor.getValue().getFileBase64(), "上传上下文须携带图片 Base64");
+    }
+
+    @Test
+    @DisplayName("上传凭证: 通道未返回可用凭证 ID 时抛业务异常")
+    void uploadImage_throwsWhenChannelReturnsBlankToken() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.UPLOAD)).thenReturn(true);
+        when(channelStrategy.doUploadImage(any(UploadImageContext.class))).thenReturn(" ");
+
+        BizInfoException exception = assertThrows(BizInfoException.class,
+                () -> complaintService.uploadImage(COMPLAINT_ID, "proof.png", "aGVsbG8="));
+
+        assertEquals("pay.error.complaint.uploadImageInvalid", exception.resolveMessageKey(), "空凭证 ID 须视为上传失败");
+    }
+
+    @Test
+    @DisplayName("下载凭证: 通道未声明 IMAGE 能力时抛不支持异常")
+    void downloadImage_throwsWhenImageAbilityNotDeclared() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.IMAGE)).thenReturn(false);
+
+        UnsupportedAbilityException exception = assertThrows(UnsupportedAbilityException.class,
+                () -> complaintService.downloadImage(COMPLAINT_ID, "media-1"));
+
+        assertEquals("pay.error.unsupportedAbilityWithDetail", exception.resolveMessageKey(), "能力校验失败须抛不支持异常");
+        verify(channelStrategy, never()).doDownloadImage(any());
+    }
+
+    @Test
+    @DisplayName("下载凭证: 能力校验通过时原样返回通道图片字节")
+    void downloadImage_returnsChannelImageBytes() {
+        PayComplaint complaint = complaint(ComplaintStatusEnum.PENDING.getCode());
+        givenComplaint(complaint);
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.IMAGE)).thenReturn(true);
+        byte[] bytes = new byte[]{1, 2, 3};
+        ArgumentCaptor<DownloadImageContext> contextCaptor = ArgumentCaptor.forClass(DownloadImageContext.class);
+        when(channelStrategy.doDownloadImage(contextCaptor.capture())).thenReturn(bytes);
+
+        byte[] result = complaintService.downloadImage(COMPLAINT_ID, "media-1");
+
+        assertArrayEquals(bytes, result, "须原样返回通道图片字节");
+        assertEquals("media-1", contextCaptor.getValue().getMediaId(), "下载上下文须携带媒体 ID");
+        assertSame(complaint, contextCaptor.getValue().getComplaint(), "下载上下文须携带投诉单实体");
+    }
+
+    // ==================== 查询 ====================
+
+    @Test
+    @DisplayName("实体查询: 投诉单不存在时抛数据不存在异常")
+    void findByIdEntity_throwsWhenComplaintNotFound() {
+        when(payComplaintManager.findById(99L)).thenReturn(Optional.empty());
+
+        DataNotExistException exception = assertThrows(DataNotExistException.class,
+                () -> complaintService.findByIdEntity(99L));
+
+        assertEquals("pay.error.complaint.notFound", exception.resolveMessageKey(), "投诉单不存在须抛明确业务异常");
+    }
+
+    // ==================== 同步 ====================
+
+    @Test
+    @DisplayName("同步: 单条落库失败被隔离, 其余条目继续落库")
+    void syncComplaints_isolatesSinglePersistenceFailure() {
+        givenStrategy();
+        ComplaintSyncBo first = new ComplaintSyncBo().setChannelComplaintId("C1");
+        ComplaintSyncBo second = new ComplaintSyncBo().setChannelComplaintId("C2");
+        when(channelStrategy.doSyncList(any(ComplaintSyncContext.class))).thenReturn(List.of(first, second));
+        doThrow(new IllegalStateException("模拟落库失败"))
+                .when(complaintSyncTxService).saveOrUpdateSync(any(), any(), any(), any(), eq(first));
+
+        int count = complaintService.syncComplaints("M0001", "WECHAT001", ProductEnum.WECHAT_PAY.getCode(),
+                CHANNEL, OffsetDateTime.now().minusDays(7), OffsetDateTime.now());
+
+        assertEquals(1, count, "单条落库失败时仅统计成功条目");
+        verify(complaintSyncTxService, times(2)).saveOrUpdateSync(any(), any(), any(), any(), any());
+    }
+
+    // ==================== 测试夹具 ====================
+
+    /// 构造投诉单(通道/平台/状态为断言关注点, 其余字段按默认值)
+    private PayComplaint complaint(String status) {
+        PayComplaint complaint = new PayComplaint()
+                .setChannel(CHANNEL)
+                .setPlatform(PLATFORM)
+                .setProduct(ProductEnum.WECHAT_PAY.getCode())
+                .setChannelMchNo("WECHAT001")
+                .setStatus(status)
+                .setReplyCount(0);
+        complaint.setId(COMPLAINT_ID);
+        // 父类 setter 返回父类型, 单独赋值
+        complaint.setMchNo("M0001");
+        return complaint;
+    }
+
+    /// 给定投诉单查询结果
+    private void givenComplaint(PayComplaint complaint) {
+        when(payComplaintManager.findById(COMPLAINT_ID)).thenReturn(Optional.of(complaint));
+    }
+
+    /// 给定通道策略(工厂按通道选型返回 mock 策略)
+    private void givenStrategy() {
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.create(CHANNEL)).thenReturn(channelStrategy);
+    }
+}
