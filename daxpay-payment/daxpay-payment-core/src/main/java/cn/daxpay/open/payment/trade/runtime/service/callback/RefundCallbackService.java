@@ -48,7 +48,7 @@ public class RefundCallbackService {
             RefundOrder refundOrder = resolveRefundOrder(callbackData);
             if (Objects.isNull(refundOrder)) {
                 callbackData.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
-                        .setCallbackErrorMsg("退款订单不存在");
+                        .setCallbackError("error.payment.callback.refundNotFound");
                 log.warn("退款回调: 退款订单不存在 refundNo={} relationOrderNo={} outRefundNo={}",
                         callbackData.getRefundNo(), callbackData.getRelationOrderNo(), callbackData.getOutRefundNo());
                 return;
@@ -65,20 +65,20 @@ public class RefundCallbackService {
                         && Objects.equals(CallbackStatusEnum.SUCCESS.getCode(), callbackData.getTradeStatus());
                 if (contradiction) {
                     callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
-                            .setCallbackErrorMsg("退款单已终态(" + oldStatus + ")但通道回调退款成功，请核实通道实际退款结果");
+                            .setCallbackError("error.payment.callback.refundTerminalSuccess", oldStatus);
                     log.warn("退款回调: 退款单 {} 已终态 {} 但通道回调退款成功, 矛盾证据待人工核实",
                             refundOrder.getRefundNo(), oldStatus);
                     return;
                 }
                 callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                        .setCallbackErrorMsg("退款单已处于终态，忽略回调");
+                        .setCallbackError("error.payment.callback.refundTerminalIgnore");
                 log.warn("退款回调: 退款单 {} 已处于终态 {}，忽略", refundOrder.getRefundNo(), oldStatus);
                 return;
             }
             // 非终态回调(如通道返回 PROCESSING): 不触发结算, 保持 PROGRESS
             if (StrUtil.isBlank(callbackData.getTradeStatus())) {
                 callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                        .setCallbackErrorMsg("退款回调非终态，忽略: " + callbackData.getTradeErrorMsg());
+                        .setCallbackError("error.payment.callback.refundNonFinalIgnore", callbackData.getTradeErrorMsg());
                 log.warn("退款回调非终态，忽略: refundNo={} tradeStatus为空",
                         callbackData.getRefundNo());
                 return;
@@ -92,7 +92,7 @@ public class RefundCallbackService {
             }
         })) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("退款回调正在处理中，请稍后重试");
+                    .setCallbackError("error.payment.callback.refundProcessing");
             log.warn("退款号: {} 回调正在处理中，本次回调未处理，等待通道重试", lockId);
             // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
             throw new CallbackBusyException();
@@ -130,7 +130,7 @@ public class RefundCallbackService {
                 callbackData.getRelationOrderNo());
         if (!settled) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("退款单已处理，忽略回调");
+                    .setCallbackError("error.payment.callback.refundAlreadyHandled");
         }
     }
 
@@ -144,7 +144,7 @@ public class RefundCallbackService {
                 callbackData.getTradeErrorMsg());
         if (!settled) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("退款单已处理，忽略回调");
+                    .setCallbackError("error.payment.callback.refundAlreadyHandled");
         }
     }
 
@@ -158,7 +158,7 @@ public class RefundCallbackService {
                 callbackData.getTradeErrorMsg());
         if (!settled) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("退款单已处理，忽略回调");
+                    .setCallbackError("error.payment.callback.refundAlreadyHandled");
         }
     }
 }

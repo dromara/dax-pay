@@ -1,0 +1,21 @@
+{
+  "payNotFound": "Không tìm thấy đơn thanh toán",
+  "payProcessing": "Gọi lại đang được xử lý, vui lòng thử lại sau",
+  "paySuccessIgnore": "Giao dịch thanh toán đã thành công, bỏ qua gọi lại",
+  "payTerminalSuccess": "Đơn hàng đã ở trạng thái kết thúc ({0}) nhưng gọi lại kênh báo thanh toán thành công; đã chuyển sang đơn bất thường để xử lý thủ công",
+  "payNotPayingIgnore": "Đơn hàng không ở trạng thái đang thanh toán, bỏ qua",
+  "payAmountMismatch": "Số tiền gọi lại kênh không khớp với số tiền đơn hàng (đơn hàng={0}, gọi lại={1}), vui lòng xác minh thủ công",
+  "refundNotFound": "Không tìm thấy đơn hoàn tiền",
+  "refundTerminalSuccess": "Đơn hoàn tiền đã ở trạng thái kết thúc ({0}) nhưng gọi lại kênh báo hoàn tiền thành công; vui lòng xác minh kết quả hoàn tiền thực tế tại kênh",
+  "refundTerminalIgnore": "Đơn hoàn tiền đã ở trạng thái kết thúc, bỏ qua gọi lại",
+  "refundNonFinalIgnore": "Gọi lại hoàn tiền không phải trạng thái kết thúc, bỏ qua: {0}",
+  "refundProcessing": "Gọi lại hoàn tiền đang được xử lý, vui lòng thử lại sau",
+  "refundAlreadyHandled": "Đơn hoàn tiền đã được xử lý, bỏ qua gọi lại",
+  "transferNotFound": "Không tìm thấy đơn chuyển tiền, đã ghi nhận gọi lại",
+  "transferProcessing": "Gọi lại đang được xử lý, vui lòng thử lại sau",
+  "transferTerminalIgnore": "Đơn chuyển tiền đã ở trạng thái kết thúc, đã ghi nhận gọi lại",
+  "transferInvalidStatus": "Trạng thái đơn chuyển tiền không hợp lệ, đã ghi nhận gọi lại",
+  "allocNotFound": "Không tìm thấy đơn phân chia",
+  "allocNotProcessingIgnore": "Đơn phân chia không còn ở trạng thái đang xử lý, bỏ qua theo tính idempotent",
+  "allocEmptyDetail": "Kết quả chi tiết gọi lại phân chia trống"
+}

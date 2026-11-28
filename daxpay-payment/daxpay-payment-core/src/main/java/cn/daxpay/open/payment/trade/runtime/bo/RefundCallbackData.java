@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.bo;
 
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import lombok.Data;
 import lombok.experimental.Accessors;
@@ -39,10 +40,27 @@ public class RefundCallbackData {
     /// 退款完成时间(UTC)
     private OffsetDateTime finishTime;
 
-    /// 回调信息错误信息
+    /// 回调信息错误信息(固定中文文案, 供无词条/历史版本兜底)
     private String callbackErrorMsg;
+
+    /// 回调处理错误消息 key(i18n, 落回调记录后查询时按请求语言重译)
+    private String callbackErrorKey;
+
+    /// 回调处理错误消息参数(JSON 数组文本)
+    private String callbackErrorArgs;
 
     /// 回调处理状态
     /// @see CallbackStatusEnum
     private CallbackStatusEnum callbackStatus = CallbackStatusEnum.SUCCESS;
+
+    /// 记录回调处理错误: 固定中文文案落 [callbackErrorMsg], 同时保留 i18n key/参数供查询时按请求语言重译
+    ///
+    /// 与 [BizErrorMessageUtil.BizErrorDetail] 落库口径一致; 通道返回原文(tradeErrorMsg)不走这里, 保持原文不翻译。
+    public RefundCallbackData setCallbackError(String errorKey, Object... args) {
+        BizErrorMessageUtil.BizErrorDetail detail = BizErrorMessageUtil.of(errorKey, args);
+        this.callbackErrorMsg = detail.message();
+        this.callbackErrorKey = detail.errorKey();
+        this.callbackErrorArgs = detail.errorArgsJson();
+        return this;
+    }
 }

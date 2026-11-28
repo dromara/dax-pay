@@ -85,7 +85,8 @@
     "alreadySuccessOnClose": "Channel confirmed this refund has succeeded. Automatically corrected to success, no need to close."
   },
   "callback": {
-    "abnormal": "Callback processing exception, please contact platform support"
+    "abnormal": "Callback processing exception, please contact platform support",
+    "busy": "The callback is being processed; please retry later"
   },
   "transfer": {
     "createFailed": "Transfer initiation failed: {0}",
@@ -195,9 +196,6 @@
     "bizOrderAppIdMismatch": "The merchant order no. already exists under a different application; please confirm again",
     "bizOrderChannelMchMismatch": "The merchant order no. already exists with a different channel merchant; please confirm again",
     "bizOrderCapabilityMismatch": "The merchant order no. already exists with a different payment capability; please confirm again"
-  },
-  "callback": {
-    "busy": "The callback is being processed; please retry later"
   },
   "lookup": {
     "bizOrderNoAmbiguous": "Multiple transactions exist for this business order number; please specify the fund transaction no. (tradeNo) for exact lookup",

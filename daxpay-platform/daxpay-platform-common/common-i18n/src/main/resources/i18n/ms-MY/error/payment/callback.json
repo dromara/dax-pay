@@ -1,0 +1,21 @@
+{
+  "payNotFound": "Pesanan pembayaran tidak ditemui",
+  "payProcessing": "Panggilan balik sedang diproses, sila cuba lagi kemudian",
+  "paySuccessIgnore": "Transaksi pembayaran sudah berjaya, panggilan balik diabaikan",
+  "payTerminalSuccess": "Pesanan sudah dalam status terminal ({0}) tetapi panggilan balik saluran melaporkan pembayaran berjaya; ditukar kepada pesanan abnormal untuk pengendalian manual",
+  "payNotPayingIgnore": "Pesanan bukan dalam status sedang membayar, diabaikan",
+  "payAmountMismatch": "Jumlah panggilan balik saluran tidak sepadan dengan jumlah pesanan (pesanan={0}, panggilan balik={1}), sila sahkan secara manual",
+  "refundNotFound": "Pesanan bayaran balik tidak ditemui",
+  "refundTerminalSuccess": "Pesanan bayaran balik sudah dalam status terminal ({0}) tetapi panggilan balik saluran melaporkan bayaran balik berjaya; sila sahkan hasil bayaran balik sebenar dengan saluran",
+  "refundTerminalIgnore": "Pesanan bayaran balik sudah dalam status terminal, panggilan balik diabaikan",
+  "refundNonFinalIgnore": "Panggilan balik bayaran balik bukan status terminal, diabaikan: {0}",
+  "refundProcessing": "Panggilan balik bayaran balik sedang diproses, sila cuba lagi kemudian",
+  "refundAlreadyHandled": "Pesanan bayaran balik sudah dikendalikan, panggilan balik diabaikan",
+  "transferNotFound": "Pesanan pemindahan tidak ditemui, panggilan balik direkodkan",
+  "transferProcessing": "Panggilan balik sedang diproses, sila cuba lagi kemudian",
+  "transferTerminalIgnore": "Pesanan pemindahan sudah dalam status terminal, panggilan balik direkodkan",
+  "transferInvalidStatus": "Status pesanan pemindahan tidak sah, panggilan balik direkodkan",
+  "allocNotFound": "Pesanan pembahagian tidak ditemui",
+  "allocNotProcessingIgnore": "Pesanan pembahagian tidak lagi diproses, diabaikan secara idempoten",
+  "allocEmptyDetail": "Hasil butiran panggilan balik pembahagian kosong"
+}

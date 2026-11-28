@@ -1,0 +1,21 @@
+{
+  "payNotFound": "支付訂單不存在",
+  "payProcessing": "回調正在處理中，請稍後重試",
+  "paySuccessIgnore": "支付單已是成功狀態，忽略回調",
+  "payTerminalSuccess": "訂單已終態({0})但通道回調支付成功，已轉異常訂單處理",
+  "payNotPayingIgnore": "訂單不是支付中狀態，忽略",
+  "payAmountMismatch": "通道回調金額與訂單金額不一致(訂單={0}, 回調={1})，請人工核實",
+  "refundNotFound": "退款訂單不存在",
+  "refundTerminalSuccess": "退款單已終態({0})但通道回調退款成功，請核實通道實際退款結果",
+  "refundTerminalIgnore": "退款單已處於終態，忽略回調",
+  "refundNonFinalIgnore": "退款回調非終態，忽略: {0}",
+  "refundProcessing": "退款回調正在處理中，請稍後重試",
+  "refundAlreadyHandled": "退款單已處理，忽略回調",
+  "transferNotFound": "轉帳單不存在,記錄回調記錄",
+  "transferProcessing": "回調正在處理中，請稍後重試",
+  "transferTerminalIgnore": "轉帳單狀態已處理,記錄回調記錄",
+  "transferInvalidStatus": "轉帳單狀態非法,記錄回調記錄",
+  "allocNotFound": "分帳單不存在",
+  "allocNotProcessingIgnore": "分帳單已非處理中狀態, 冪等忽略",
+  "allocEmptyDetail": "分帳回調明細結果為空"
+}

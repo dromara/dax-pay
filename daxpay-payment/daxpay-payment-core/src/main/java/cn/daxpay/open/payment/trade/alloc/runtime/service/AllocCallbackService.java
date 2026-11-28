@@ -54,7 +54,7 @@ public class AllocCallbackService {
         if (Objects.isNull(allocOrder)) {
             log.warn("分账回调: 分账单不存在, allocNo={}, outAllocNo={}", data.getTradeNo(), data.getOutTradeNo());
             // 回传处理状态, 供外层落回调记录(本服务不落记录, 只审计不重放)
-            data.setCallbackStatus(CallbackStatusEnum.NOT_FOUND).setCallbackErrorMsg("分账单不存在");
+            data.setCallbackStatus(CallbackStatusEnum.NOT_FOUND).setCallbackError("error.payment.callback.allocNotFound");
             return;
         }
         this.doAllocCallback(allocOrder, data, detailResults);
@@ -69,14 +69,14 @@ public class AllocCallbackService {
                     || !Objects.equals(latest.getStatus(), AllocOrderStatusEnum.PROCESSING.getCode())) {
                 log.info("分账回调幂等: 分账单 {} 非处理中, 跳过", allocOrder.getAllocNo());
                 // 回传处理状态: 非处理中不流转, 幂等忽略(供外层落回调记录)
-                data.setCallbackStatus(CallbackStatusEnum.IGNORE).setCallbackErrorMsg("分账单已非处理中状态, 幂等忽略");
+                data.setCallbackStatus(CallbackStatusEnum.IGNORE).setCallbackError("error.payment.callback.allocNotProcessingIgnore");
                 return;
             }
             // 按逐明细结果聚合状态
             if (Objects.isNull(detailResults) || detailResults.isEmpty()) {
                 log.warn("分账回调: 明细结果为空, allocNo={}", latest.getAllocNo());
                 // 回传处理状态: 通知数据异常, 不流转(供外层落回调记录)
-                data.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg("分账回调明细结果为空");
+                data.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackError("error.payment.callback.allocEmptyDetail");
                 return;
             }
             long successCount = detailResults.stream()

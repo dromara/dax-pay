@@ -57,6 +57,14 @@ public class BizErrorMessageUtil {
         return new BizErrorDetail(e.getMessage(), null, null);
     }
 
+    /// 由 messageKey 与占位符参数构造结构化错误明细(固定中文文案 + key + 参数 JSON)
+    ///
+    /// 用于业务代码主动留痕(如回调处理结果落审计表), 与 [#resolveDetail] 落库口径保持一致,
+    /// 保证同一条错误无论在异常路径还是业务判断路径落库, 读时都能按请求语言重译。
+    public BizErrorDetail of(String errorKey, Object... args) {
+        return new BizErrorDetail(I18nUtil.get(errorKey, Locale.CHINA, args), errorKey, toArgsJson(args));
+    }
+
     /// 按当前请求语言重译错误消息
     ///
     /// error_key 为空(历史单据/非业务异常) 或当前语言无词条时返回 fallback(库内已存的 error_msg 原文);

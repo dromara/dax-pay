@@ -1,0 +1,21 @@
+{
+  "payNotFound": "결제 주문이 존재하지 않습니다",
+  "payProcessing": "콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요",
+  "paySuccessIgnore": "결제 거래가 이미 성공 상태이므로 콜백을 무시했습니다",
+  "payTerminalSuccess": "주문이 이미 종료 상태({0})이지만 채널 콜백에서 결제 성공이 확인되어 이상 주문으로 전환하여 수동 처리합니다",
+  "payNotPayingIgnore": "주문이 결제 중 상태가 아니므로 무시했습니다",
+  "payAmountMismatch": "채널 콜백 금액이 주문 금액과 일치하지 않습니다(주문={0}, 콜백={1}). 수동으로 확인하세요",
+  "refundNotFound": "환불 주문이 존재하지 않습니다",
+  "refundTerminalSuccess": "환불 주문이 이미 종료 상태({0})이지만 채널 콜백에서 환불 성공이 확인되었습니다. 채널의 실제 환불 결과를 확인하세요",
+  "refundTerminalIgnore": "환불 주문이 이미 종료 상태이므로 콜백을 무시했습니다",
+  "refundNonFinalIgnore": "환불 콜백이 종료 상태가 아니므로 무시했습니다: {0}",
+  "refundProcessing": "환불 콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요",
+  "refundAlreadyHandled": "환불 주문이 이미 처리되어 콜백을 무시했습니다",
+  "transferNotFound": "이체 주문이 존재하지 않습니다. 콜백을 기록했습니다",
+  "transferProcessing": "콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요",
+  "transferTerminalIgnore": "이체 주문이 이미 종료 상태이므로 콜백을 기록했습니다",
+  "transferInvalidStatus": "이체 주문 상태가 올바르지 않습니다. 콜백을 기록했습니다",
+  "allocNotFound": "분배 주문이 존재하지 않습니다",
+  "allocNotProcessingIgnore": "분배 주문이 처리 중 상태가 아니므로 멱등 무시했습니다",
+  "allocEmptyDetail": "분배 콜백 상세 결과가 비어 있습니다"
+}

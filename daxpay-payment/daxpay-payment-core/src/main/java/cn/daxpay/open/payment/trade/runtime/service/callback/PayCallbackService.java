@@ -65,7 +65,7 @@ public class PayCallbackService {
         }
         if (Objects.isNull(trade)) {
             callbackData.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
-                    .setCallbackErrorMsg("支付订单不存在");
+                    .setCallbackError("error.payment.callback.payNotFound");
             return null;
         }
         // 统一锁键: payment:trade:{tradeId}, 与同步/关单路径互斥
@@ -77,7 +77,7 @@ public class PayCallbackService {
         );
         if (!result.acquired()) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("回调正在处理中，请稍后重试");
+                    .setCallbackError("error.payment.callback.payProcessing");
             log.warn("订单号: {} 回调正在处理中，本次回调未处理，等待通道重试", callbackData.getTradeNo());
             // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
             throw new CallbackBusyException();
@@ -92,7 +92,7 @@ public class PayCallbackService {
         PayTrade trade = payTradeManager.findById(tradeId).orElse(null);
         if (Objects.isNull(trade)) {
             callbackData.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
-                    .setCallbackErrorMsg("支付订单不存在");
+                    .setCallbackError("error.payment.callback.payNotFound");
             return null;
         }
         if (Objects.nonNull(callbackData.getOutTradeNo())) {
@@ -129,7 +129,7 @@ public class PayCallbackService {
         String status = trade.getStatus();
         if (Objects.equals(status, PayFundStatusEnum.SUCCESS.getCode())) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("支付单已是成功状态，忽略回调");
+                    .setCallbackError("error.payment.callback.paySuccessIgnore");
             log.info("支付回调: 交易 {} 已成功，幂等忽略", trade.getTradeNo());
             return;
         }
@@ -150,7 +150,7 @@ public class PayCallbackService {
         // 终态(FAIL/CLOSE/CANCEL)收到成功回调: 通道已收款但本地已终态, 转异常订单人工处置
         abnormalOrderService.recordFromCallback(trade, callbackData);
         callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
-                .setCallbackErrorMsg("订单已终态(" + status + ")但通道回调支付成功，已转异常订单处理");
+                .setCallbackError("error.payment.callback.payTerminalSuccess", status);
         log.warn("支付回调: 交易 {} 状态为 {}，通道回调成功，已转异常订单", trade.getTradeNo(), status);
     }
 
@@ -158,7 +158,7 @@ public class PayCallbackService {
     private void fail(PayTrade trade, CallbackData callbackData) {
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("订单不是支付中状态，忽略");
+                    .setCallbackError("error.payment.callback.payNotPayingIgnore");
             return;
         }
         payUniHandleService.payFail(trade, callbackData.getTradeErrorMsg());
@@ -173,11 +173,13 @@ public class PayCallbackService {
 
     /// 回调金额不一致: 不置成功; 支付中订单转失败并落异常订单人工核实
     private void handleAmountMismatch(PayTrade trade, CallbackData callbackData) {
-        String msg = "通道回调金额与订单金额不一致(订单=" + trade.getAmount()
-                + ", 回调=" + callbackData.getAmount() + ")，请人工核实";
         log.error("支付回调金额不一致: tradeNo={}, orderAmount={}, callbackAmount={}",
                 trade.getTradeNo(), trade.getAmount(), callbackData.getAmount());
-        callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(msg);
+        callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
+                .setCallbackError("error.payment.callback.payAmountMismatch",
+                        trade.getAmount(), callbackData.getAmount());
+        // 固定中文文案沿用上面生成的同一份, 保证回调记录/资金处理/异常台账三处留痕一致
+        String msg = callbackData.getCallbackErrorMsg();
         // 支付中订单: 转失败并落异常订单(FAIL_PAID), 由运营核实通道后人工确认或忽略;
         // INIT 订单无支付动作, 不翻转, 仅记录回调异常
         if (Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {

@@ -27,7 +27,7 @@ public class PayCallbackRecordAdminService {
     /// 分页查询
     public PageResult<PayCallbackRecordResult> page(PageParam pageParam, PayCallbackRecordQuery query) {
         Page<PayCallbackRecord> page = callbackRecordManager.page(pageParam, query);
-        var records = page.getRecords().stream().map(PayCallbackRecordConvert.CONVERT::toResult).toList();
+        var records = page.getRecords().stream().map(PayCallbackRecordConvert.CONVERT::toResultWithErrorMsg).toList();
         PageResult<PayCallbackRecordResult> pageResult = new PageResult<PayCallbackRecordResult>()
                 .setRecords(records)
                 .setTotal(page.getTotal())
@@ -41,7 +41,7 @@ public class PayCallbackRecordAdminService {
     public PayCallbackRecordResult findById(Long id) {
         PayCallbackRecord record = callbackRecordManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("error.payment.order.callbackRecordNotExist"));
-        PayCallbackRecordResult result = PayCallbackRecordConvert.CONVERT.toResult(record);
+        PayCallbackRecordResult result = PayCallbackRecordConvert.CONVERT.toResultWithErrorMsg(record);
         transService.translate(result);
         return result;
     }

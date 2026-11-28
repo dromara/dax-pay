@@ -85,7 +85,8 @@
     "alreadySuccessOnClose": "채널에서 이 환불의 성공을 확인했습니다. 자동으로 성공으로 정정되었으며, 닫을 필요가 없습니다."
   },
   "callback": {
-    "abnormal": "콜백 처리 중 예외가 발생했습니다. 플랫폼 지원에 문의하세요"
+    "abnormal": "콜백 처리 중 예외가 발생했습니다. 플랫폼 지원에 문의하세요",
+    "busy": "콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요"
   },
   "transfer": {
     "createFailed": "송금 발신에 실패했습니다: {0}",
@@ -195,9 +196,6 @@
     "bizOrderAppIdMismatch": "가맹점 주문 번호가 이미 존재하며 소속 앱이 다릅니다. 다시 확인해 주세요",
     "bizOrderChannelMchMismatch": "가맹점 주문 번호가 이미 존재하며 채널 가맹점이 다릅니다. 다시 확인해 주세요",
     "bizOrderCapabilityMismatch": "가맹점 주문 번호가 이미 존재하며 결제 능력이 다릅니다. 다시 확인해 주세요"
-  },
-  "callback": {
-    "busy": "콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요"
   },
   "lookup": {
     "bizOrderNoAmbiguous": "이 업무 주문 번호에 여러 거래가 존재합니다. 자금 거래 번호(tradeNo)를 지정해 정확히 조회해 주세요",

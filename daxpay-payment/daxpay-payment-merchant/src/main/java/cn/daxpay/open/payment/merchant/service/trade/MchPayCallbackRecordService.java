@@ -38,7 +38,7 @@ public class MchPayCallbackRecordService {
         forceMchNo(query);
         Page<PayCallbackRecord> page = callbackRecordManager.page(pageParam, query);
         var records = page.getRecords().stream()
-                .map(PayCallbackRecordConvert.CONVERT::toResult)
+                .map(PayCallbackRecordConvert.CONVERT::toResultWithErrorMsg)
                 .toList();
         // 翻译通道商户名称等 @Trans 字段(与运营端对齐), 须在裁剪前执行
         transService.translate(records);
@@ -58,7 +58,7 @@ public class MchPayCallbackRecordService {
         String mchNo = requireMchNo();
         PayCallbackRecord record = callbackRecordManager.findByIdAndMchNo(id, mchNo)
                 .orElseThrow(() -> new DataNotExistException("error.payment.order.callbackRecordNotExist"));
-        PayCallbackRecordResult result = PayCallbackRecordConvert.CONVERT.toResult(record);
+        PayCallbackRecordResult result = PayCallbackRecordConvert.CONVERT.toResultWithErrorMsg(record);
         // 翻译通道商户名称等 @Trans 字段(与运营端对齐), 须在裁剪前执行
         transService.translate(result);
         return sanitizeForMerchant(result);

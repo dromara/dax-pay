@@ -1,0 +1,21 @@
+{
+  "payNotFound": "Pesanan pembayaran tidak ditemukan",
+  "payProcessing": "Panggilan balik sedang diproses, silakan coba lagi nanti",
+  "paySuccessIgnore": "Transaksi pembayaran sudah berhasil, panggilan balik diabaikan",
+  "payTerminalSuccess": "Pesanan sudah dalam status akhir ({0}) tetapi panggilan balik kanal melaporkan pembayaran berhasil; dialihkan ke pesanan abnormal untuk penanganan manual",
+  "payNotPayingIgnore": "Pesanan tidak dalam status sedang membayar, diabaikan",
+  "payAmountMismatch": "Jumlah panggilan balik kanal tidak sesuai dengan jumlah pesanan (pesanan={0}, panggilan balik={1}), silakan verifikasi secara manual",
+  "refundNotFound": "Pesanan pengembalian dana tidak ditemukan",
+  "refundTerminalSuccess": "Pesanan pengembalian dana sudah dalam status akhir ({0}) tetapi panggilan balik kanal melaporkan pengembalian dana berhasil; silakan verifikasi hasil pengembalian dana sebenarnya di kanal",
+  "refundTerminalIgnore": "Pesanan pengembalian dana sudah dalam status akhir, panggilan balik diabaikan",
+  "refundNonFinalIgnore": "Panggilan balik pengembalian dana bukan status akhir, diabaikan: {0}",
+  "refundProcessing": "Panggilan balik pengembalian dana sedang diproses, silakan coba lagi nanti",
+  "refundAlreadyHandled": "Pesanan pengembalian dana sudah ditangani, panggilan balik diabaikan",
+  "transferNotFound": "Pesanan transfer tidak ditemukan, panggilan balik dicatat",
+  "transferProcessing": "Panggilan balik sedang diproses, silakan coba lagi nanti",
+  "transferTerminalIgnore": "Pesanan transfer sudah dalam status akhir, panggilan balik dicatat",
+  "transferInvalidStatus": "Status pesanan transfer tidak valid, panggilan balik dicatat",
+  "allocNotFound": "Pesanan pembagian dana tidak ditemukan",
+  "allocNotProcessingIgnore": "Pesanan pembagian dana tidak lagi diproses, diabaikan secara idempoten",
+  "allocEmptyDetail": "Hasil detail panggilan balik pembagian dana kosong"
+}

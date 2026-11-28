@@ -51,7 +51,7 @@ public class TransferCallbackService {
         TransferTrade trade = this.resolveTrade(data);
         if (Objects.isNull(trade)) {
             data.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
-                    .setCallbackErrorMsg("转账单不存在,记录回调记录");
+                    .setCallbackError("error.payment.callback.transferNotFound");
             log.warn("转账回调: 凭证不存在 channel={} tradeNo={} outTradeNo={}",
                     channel, data.getTradeNo(), data.getOutTradeNo());
             payCallbackRecordService.saveTransfer(channelMchNo, data);
@@ -63,7 +63,7 @@ public class TransferCallbackService {
                 () -> self.doTransferCallback(channelMchNo, channel, data, tradeId));
         if (!acquired) {
             data.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("回调正在处理中，请稍后重试");
+                    .setCallbackError("error.payment.callback.transferProcessing");
             log.warn("转账回调: transferNo={} 回调正在处理中，本次回调未处理，等待通道重试", data.getTradeNo());
             // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
             throw new CallbackBusyException();
@@ -77,7 +77,7 @@ public class TransferCallbackService {
         TransferTrade trade = transferTradeManager.findById(tradeId).orElse(null);
         if (Objects.isNull(trade)) {
             data.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
-                    .setCallbackErrorMsg("转账单不存在,记录回调记录");
+                    .setCallbackError("error.payment.callback.transferNotFound");
             payCallbackRecordService.saveTransfer(channelMchNo, data);
             return;
         }
@@ -85,7 +85,7 @@ public class TransferCallbackService {
         String oldStatus = trade.getStatus();
         if (Objects.equals(oldStatus, "success") || Objects.equals(oldStatus, "close")) {
             data.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackErrorMsg("转账单状态已处理,记录回调记录");
+                    .setCallbackError("error.payment.callback.transferTerminalIgnore");
             log.info("转账回调: 凭证 {} 已处于终态 {}, 忽略", trade.getTradeNo(), oldStatus);
             payCallbackRecordService.saveTransfer(channelMchNo, data);
             return;
@@ -96,7 +96,7 @@ public class TransferCallbackService {
                     && Objects.equals(CallbackStatusEnum.SUCCESS.getCode(), data.getTradeStatus());
             if (!failToSuccessFix) {
                 data.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                        .setCallbackErrorMsg("转账单状态非法,记录回调记录");
+                        .setCallbackError("error.payment.callback.transferInvalidStatus");
                 log.warn("转账回调: 凭证 {} 状态为 {} 非处理中, 忽略", trade.getTradeNo(), oldStatus);
                 payCallbackRecordService.saveTransfer(channelMchNo, data);
                 return;

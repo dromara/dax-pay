@@ -85,7 +85,8 @@
     "alreadySuccessOnClose": "通道確認該退款已成功，已自動糾正為成功，無需關閉"
   },
   "callback": {
-    "abnormal": "回撥處理異常，請聯繫平台客服"
+    "abnormal": "回撥處理異常，請聯繫平台客服",
+    "busy": "回調正在處理中，請稍後重試"
   },
   "transfer": {
     "createFailed": "轉帳發起失敗: {0}",
@@ -195,9 +196,6 @@
     "bizOrderAppIdMismatch": "商戶訂單號已存在且所屬應用不一致，請重新確認",
     "bizOrderChannelMchMismatch": "商戶訂單號已存在且通道商戶不一致，請重新確認",
     "bizOrderCapabilityMismatch": "商戶訂單號已存在且支付能力不一致，請重新確認"
-  },
-  "callback": {
-    "busy": "回調正在處理中，請稍後重試"
   },
   "lookup": {
     "bizOrderNoAmbiguous": "該業務訂單號存在多筆交易，請指定資金交易號(tradeNo)精確定位",

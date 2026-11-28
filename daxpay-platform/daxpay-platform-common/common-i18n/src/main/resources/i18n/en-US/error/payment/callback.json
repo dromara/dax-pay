@@ -1,0 +1,21 @@
+{
+  "payNotFound": "Payment order not found",
+  "payProcessing": "Callback is being processed, please retry later",
+  "paySuccessIgnore": "Payment trade already succeeded, callback ignored",
+  "payTerminalSuccess": "Order already in terminal status ({0}) but channel callback reports payment success; converted to abnormal order for manual handling",
+  "payNotPayingIgnore": "Order is not in paying status, ignored",
+  "payAmountMismatch": "Channel callback amount does not match order amount (order={0}, callback={1}), please verify manually",
+  "refundNotFound": "Refund order not found",
+  "refundTerminalSuccess": "Refund order already in terminal status ({0}) but channel callback reports refund success; please verify the actual refund result with the channel",
+  "refundTerminalIgnore": "Refund order already in terminal status, callback ignored",
+  "refundNonFinalIgnore": "Refund callback is not in final status, ignored: {0}",
+  "refundProcessing": "Refund callback is being processed, please retry later",
+  "refundAlreadyHandled": "Refund order already handled, callback ignored",
+  "transferNotFound": "Transfer order not found, callback recorded",
+  "transferProcessing": "Callback is being processed, please retry later",
+  "transferTerminalIgnore": "Transfer order already in terminal status, callback recorded",
+  "transferInvalidStatus": "Transfer order status invalid, callback recorded",
+  "allocNotFound": "Allocation order not found",
+  "allocNotProcessingIgnore": "Allocation order is no longer processing, idempotently ignored",
+  "allocEmptyDetail": "Allocation callback detail result is empty"
+}

@@ -1,0 +1,21 @@
+{
+  "payNotFound": "支払注文が存在しません",
+  "payProcessing": "コールバックを処理中です。しばらくしてから再試行してください",
+  "paySuccessIgnore": "支払取引は既に成功状態のため、コールバックを無視しました",
+  "payTerminalSuccess": "注文は既に終了状態({0})ですが、チャネルコールバックで支払成功が通知されたため、異常注文として手動処理に回しました",
+  "payNotPayingIgnore": "注文は支払中状態ではないため、無視しました",
+  "payAmountMismatch": "チャネルコールバック金額が注文金額と一致しません(注文={0}、コールバック={1})。手動で確認してください",
+  "refundNotFound": "返金注文が存在しません",
+  "refundTerminalSuccess": "返金注文は既に終了状態({0})ですが、チャネルコールバックで返金成功が通知されました。チャネルの実際の返金結果を確認してください",
+  "refundTerminalIgnore": "返金注文は既に終了状態のため、コールバックを無視しました",
+  "refundNonFinalIgnore": "返金コールバックは終了状態ではないため、無視しました: {0}",
+  "refundProcessing": "返金コールバックを処理中です。しばらくしてから再試行してください",
+  "refundAlreadyHandled": "返金注文は処理済みのため、コールバックを無視しました",
+  "transferNotFound": "振込注文が存在しません。コールバックを記録しました",
+  "transferProcessing": "コールバックを処理中です。しばらくしてから再試行してください",
+  "transferTerminalIgnore": "振込注文は既に終了状態のため、コールバックを記録しました",
+  "transferInvalidStatus": "振込注文の状態が不正です。コールバックを記録しました",
+  "allocNotFound": "分帳注文が存在しません",
+  "allocNotProcessingIgnore": "分帳注文は処理中ではないため、冪等に無視しました",
+  "allocEmptyDetail": "分帳コールバックの明細結果が空です"
+}

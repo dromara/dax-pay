@@ -85,7 +85,8 @@
     "alreadySuccessOnClose": "通道确认该退款已成功，已自动纠正为成功，无需关闭"
   },
   "callback": {
-    "abnormal": "回调处理异常，请联系平台客服"
+    "abnormal": "回调处理异常，请联系平台客服",
+    "busy": "回调正在处理中，请稍后重试"
   },
   "transfer": {
     "createFailed": "转账发起失败: {0}",
@@ -195,9 +196,6 @@
     "bizOrderAppIdMismatch": "商户订单号已存在且所属应用不一致，请重新确认",
     "bizOrderChannelMchMismatch": "商户订单号已存在且通道商户不一致，请重新确认",
     "bizOrderCapabilityMismatch": "商户订单号已存在且支付能力不一致，请重新确认"
-  },
-  "callback": {
-    "busy": "回调正在处理中，请稍后重试"
   },
   "lookup": {
     "bizOrderNoAmbiguous": "该业务订单号存在多笔交易，请指定资金交易号(tradeNo)精确定位",

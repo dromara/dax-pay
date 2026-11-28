@@ -4,6 +4,7 @@ import cn.daxpay.open.payment.common.entity.MchBaseEntity;
 import cn.daxpay.open.payment.trade.record.convert.PayCallbackRecordConvert;
 import cn.daxpay.open.payment.trade.record.result.PayCallbackRecordResult;
 import cn.daxpay.open.platform.common.mybatisplus.function.ToResult;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeFlowTypeEnum;
@@ -22,7 +23,7 @@ import lombok.experimental.Accessors;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Accessors(chain = true)
-@TableName("pay_callback_record")
+@TableName(value = "pay_callback_record", autoResultMap = true)
 public class PayCallbackRecord extends MchBaseEntity implements ToResult<PayCallbackRecordResult> {
 
     /// 应用号
@@ -53,8 +54,15 @@ public class PayCallbackRecord extends MchBaseEntity implements ToResult<PayCall
     /// @see CallbackStatusEnum
     private String status;
 
-    /// 错误信息
+    /// 错误信息(固定中文文案, 通道诊断原文场景直接存原文)
     private String errorMsg;
+
+    /// 错误消息 key(i18n, 查询时按请求语言重译)
+    private String errorKey;
+
+    /// 错误消息参数(JSON 数组文本)
+    @TableField(typeHandler = JsonbStringTypeHandler.class)
+    private String errorArgs;
 
     /// 错误信息截断(最长300), 防止超长写入
     public PayCallbackRecord setErrorMsg(String errorMsg) {
