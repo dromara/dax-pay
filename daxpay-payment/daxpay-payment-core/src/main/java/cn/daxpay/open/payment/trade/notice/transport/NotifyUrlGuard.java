@@ -12,11 +12,11 @@ import java.util.Arrays;
 
 /// # 通知地址安全守卫
 ///
-/// 出站通知(HTTP 回调)目标地址的 SSRF 加固校验, 保存通知配置与发送前各调用一次。
-/// 口径: 允许公网地址与 RFC1918 内网地址(自建部署的通知接收方常在内网), 拒绝危险地址族:
-/// 0.0.0.0/8、127.0.0.0/8(环回, 由 allowLoopback 参数显式放行)、169.254.0.0/16(链路本地/云元数据)、
-/// 224.0.0.0/4(组播)、240.0.0.0/8(保留), 以及 IPv6 的 ::1(环回)、fc00::/7(唯一本地)、
-/// fe80::/10(链路本地)与未指定地址; IPv4-mapped IPv6(::ffff:a.b.c.d)按内嵌 IPv4 判定。
+/// 出站通知(HTTP 回调)目标地址的危险地址族校验, 保存通知配置与发送前各调用一次。
+/// 口径: 允许公网地址、RFC1918 内网地址(自建部署的通知接收方常在内网)与环回地址(默认放行, 自建同机
+/// 部署与本地联调均依赖 127.0.0.1; 调用方显式 allowLoopback=false 时拦截), 拒绝其余危险地址族:
+/// 0.0.0.0/8、169.254.0.0/16(链路本地/云元数据)、224.0.0.0/4(组播)、240.0.0.0/8(保留), 以及 IPv6 的
+/// fc00::/7(唯一本地)、fe80::/10(链路本地)与未指定地址; IPv4-mapped IPv6(::ffff:a.b.c.d)按内嵌 IPv4 判定。
 ///
 /// 不使用 hutool 的 `NetUtil.isInnerIP`: 其只覆盖 10/172.16/192.168 与 127.0.0.1, 漏 169.254 与全部 IPv6。
 /// 文案统一走 i18n key(`error.notify.url.*`), 不在此类内直写中文。
@@ -38,7 +38,7 @@ public final class NotifyUrlGuard {
     ///
     /// 地址不合法时直接抛业务异常, 由调用方决定保存拦截或发送判失败
     /// @param url 通知地址
-    /// @param allowLoopback 是否放行环回地址(同机部署且接收方在 127.0.0.1 时需显式开启)
+    /// @param allowLoopback 是否放行环回地址(常态化放行; 仅显式关闭时拦截 127.0.0.0/8 与 ::1)
     public static void check(String url, boolean allowLoopback) {
         if (StrUtil.isBlank(url)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "error.notify.url.blank");

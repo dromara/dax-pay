@@ -23,7 +23,8 @@ import java.util.Objects;
 /// ACK 规则: HTTP 2xx 且 body trim 后忽略大小写等于 SUCCESS。
 /// system 与 easy_pay 两种报文格式共用本发送器。
 ///
-/// 安全口径: 发送前经 [NotifyUrlGuard] 校验目标地址(允许公网与内网, 拒绝危险地址族);
+/// 安全口径: 发送前经 [NotifyUrlGuard] 校验目标地址(允许公网、内网与环回, 仅显式关闭环回放行时拦截;
+/// 拒绝 0/8、169.254/16、组播与保留段等危险地址族);
 /// 重定向由全局 HttpClient 的 `disableRedirectHandling()` 关闭(见 `RestClientConfiguration#httpClient`),
 /// 目标返回 3xx 时即按非 2xx 判失败, 不会跟随到未经校验的地址;
 /// 响应体在 exchange 回调里用 [InputStream] 限读前 2048 字节, 剩余部分随响应关闭丢弃(受响应超时约束),
@@ -43,11 +44,12 @@ public class HttpTransportSender implements NoticeTransportSender {
 
     private final RestClient restClient;
 
-    /// 是否放行环回地址(同机部署且通知接收方在本机时需显式开启)
+    /// 是否放行环回地址(默认放行: 自建部署的通知接收方常与平台同机, 本地联调也走 127.0.0.1;
+    /// 显式配置 false 可拦截 127.0.0.0/8 与 ::1)
     private final boolean allowLoopback;
 
     public HttpTransportSender(RestClient restClient,
-                               @Value("${daxpay.notice.allow-loopback:false}") boolean allowLoopback) {
+                               @Value("${daxpay.notice.allow-loopback:true}") boolean allowLoopback) {
         this.restClient = restClient;
         this.allowLoopback = allowLoopback;
     }
