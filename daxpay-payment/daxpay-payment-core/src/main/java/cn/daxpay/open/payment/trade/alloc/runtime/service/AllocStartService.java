@@ -13,6 +13,10 @@ import cn.daxpay.open.payment.trade.alloc.enums.AllocFinishModeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
+import cn.daxpay.open.payment.trade.alloc.group.bo.AllocGroupAllocBo;
+import cn.daxpay.open.payment.trade.alloc.group.bo.AllocGroupAllocItemBo;
+import cn.daxpay.open.payment.trade.alloc.group.entity.AllocGroup;
+import cn.daxpay.open.payment.trade.alloc.group.service.AllocGroupService;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
 import cn.daxpay.open.payment.trade.alloc.runtime.bo.AllocatableContainer;
 import cn.daxpay.open.payment.trade.alloc.runtime.mq.AllocSyncMessage;
@@ -71,6 +75,7 @@ public class AllocStartService {
 
     private final AllocAssistService assistService;
     private final AllocCapabilityService capabilityService;
+    private final AllocGroupService allocGroupService;
     private final AllocOrderManager allocOrderManager;
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager normalPayOrderManager;
@@ -141,6 +146,8 @@ public class AllocStartService {
     @Transactional(rollbackFor = Exception.class)
     public AllocStrategyContext createOrder(AllocParam param) {
         String mchNo = paymentContext.getMchNo();
+        // 明细来源二选一: 接收方列表 / 分账组
+        this.validateReceiverOrGroup(param);
         // 定位原支付资金凭证
         PayTrade trade = resolveTrade(param);
         // 校验可分账
@@ -156,15 +163,22 @@ public class AllocStartService {
         }
         // 通道策略校验
         AbsAllocStrategy strategy = AllocStrategyFactory.create(trade.getChannel());
+        // 按组分账: 解析组成员并按比例折算明细(手工路径返回 null, 组不存在/无可用成员直接拒绝)
+        AllocGroupAllocBo groupAlloc = this.resolveGroupAlloc(param, trade, container);
         // 通道能力上限校验(单次接收方条数/支付后最小间隔)
-        int receiverCount = Objects.isNull(param.getReceivers()) ? 0 : param.getReceivers().size();
+        int receiverCount = Objects.nonNull(groupAlloc)
+                ? groupAlloc.getItems().size()
+                : (Objects.isNull(param.getReceivers()) ? 0 : param.getReceivers().size());
         this.validateChannelLimits(trade, receiverCount, strategy);
         // 生成分账单号
         String allocNo = TradeNoGenerateUtil.alloc();
-        // 构建主单
-        AllocOrder allocOrder = buildAllocOrder(param, trade, container, allocNo, mchNo);
-        // 构建明细
-        List<AllocDetail> details = buildDetails(param, allocNo);
+        // 构建主单(按组时记录分账组ID)
+        AllocGroup allocGroup = Objects.nonNull(groupAlloc) ? groupAlloc.getGroup() : null;
+        AllocOrder allocOrder = buildAllocOrder(param, trade, container, allocNo, mchNo, allocGroup);
+        // 构建明细(按组时落成员比例快照)
+        List<AllocDetail> details = Objects.nonNull(groupAlloc)
+                ? buildGroupDetails(groupAlloc.getItems(), allocNo)
+                : buildDetails(param, allocNo);
         // 计算总分账金额
         long totalAmount = details.stream().mapToLong(AllocDetail::getAmount).sum();
         allocOrder.setAmount(totalAmount);
@@ -330,12 +344,15 @@ public class AllocStartService {
         if (Objects.isNull(container) || !Boolean.TRUE.equals(container.getAllocation())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.notAllocOrder");
         }
-        // 接收方账号去重(同账号不可重复, 否则明细重复且通道侧可能重复打款)
-        long distinctAccounts = param.getReceivers().stream()
-                .map(AllocParam.AllocReceiverParam::getReceiverAccount)
-                .distinct().count();
-        if (distinctAccounts < param.getReceivers().size()) {
-            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.duplicateReceiver");
+        // 接收方列表路径的接收方校验(按组路径的明细由组成员比例折算, 金额天然不超过可分基数)
+        if (this.hasReceivers(param)) {
+            // 接收方账号去重(同账号不可重复, 否则明细重复且通道侧可能重复打款)
+            long distinctAccounts = param.getReceivers().stream()
+                    .map(AllocParam.AllocReceiverParam::getReceiverAccount)
+                    .distinct().count();
+            if (distinctAccounts < param.getReceivers().size()) {
+                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.duplicateReceiver");
+            }
         }
         // 支付产品分账能力拦截: 服务商产品(wechat_isv/alipay_isv)与未实现分账策略的通道一律拒绝。
         // 仅按通道判定会把服务商产品放进来(产品→通道映射后应到直连策略), 策略固定用直连凭证必然失败。
@@ -347,17 +364,74 @@ public class AllocStartService {
         }
         // 分账额度校验(多次分账累计口径): 本次申请额 ≤ 当前可分额度(扣已退与在途退款)
         // 金额入参已是分, 直接汇总
-        long totalAmount = param.getReceivers().stream()
-                .mapToLong(AllocParam.AllocReceiverParam::getAmount)
-                .sum();
-        if (totalAmount > this.resolveAllocatableAmount(trade)) {
-            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.amountExceed");
+        if (this.hasReceivers(param)) {
+            long totalAmount = param.getReceivers().stream()
+                    .mapToLong(AllocParam.AllocReceiverParam::getAmount)
+                    .sum();
+            if (totalAmount > this.resolveAllocatableAmount(trade)) {
+                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.amountExceed");
+            }
         }
         // 多次分账模式(manual)须通道具备多次能力, 否则该笔分账即解冻剩余不可追加
         if (AllocFinishModeEnum.MANUAL == this.resolveFinishMode(param)
                 && !capabilityService.supports(trade.getChannel(), AllocCapabilityEnum.MULTI)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.singleOnly");
         }
+    }
+
+    /// 明细来源二选一校验(接收方列表 / 分账组)
+    ///
+    /// 同时指定会让"按组比例折算"与"手填金额"口径冲突, 同时为空则没有任何分账明细, 一律拒绝。
+    private void validateReceiverOrGroup(AllocParam param) {
+        boolean hasReceivers = this.hasReceivers(param);
+        boolean hasGroupNo = this.hasGroupNo(param);
+        if (hasReceivers && hasGroupNo) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.alloc.receiverGroupConflict");
+        }
+        if (!hasReceivers && !hasGroupNo) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.alloc.receiverGroupRequired");
+        }
+    }
+
+    /// 是否携带接收方列表
+    private boolean hasReceivers(AllocParam param) {
+        return Objects.nonNull(param.getReceivers()) && !param.getReceivers().isEmpty();
+    }
+
+    /// 是否按分账组发起
+    private boolean hasGroupNo(AllocParam param) {
+        return Objects.nonNull(param.getGroupNo()) && !param.getGroupNo().isBlank();
+    }
+
+    /// 按组分账解析(手工路径返回 null)
+    ///
+    /// 组成员按比例折算金额, 组须属于订单的通道商户; 档案非已绑定/应用不一致/折算金额为零的成员会被剔除,
+    /// 剔除后无可用成员由组服务抛 `pay.error.alloc.groupNoReceiverAvailable`。
+    private AllocGroupAllocBo resolveGroupAlloc(AllocParam param, PayTrade trade, AllocatableContainer container) {
+        if (!this.hasGroupNo(param)) {
+            return null;
+        }
+        return allocGroupService.resolveForAlloc(param.getGroupNo(), trade.getChannelMchNo(),
+                container.getChannelAppId(), this.resolveAllocatableAmount(trade));
+    }
+
+    /// 构建按分账组折算后的明细(落成员比例快照)
+    private List<AllocDetail> buildGroupDetails(List<AllocGroupAllocItemBo> items, String allocNo) {
+        List<AllocDetail> details = new ArrayList<>();
+        for (AllocGroupAllocItemBo item : items) {
+            AllocDetail detail = new AllocDetail()
+                    .setAllocNo(allocNo)
+                    .setReceiverType(item.getReceiverType())
+                    .setReceiverAccount(item.getReceiverAccount())
+                    .setReceiverName(item.getReceiverName())
+                    .setAmount(item.getAmount())
+                    .setRatio(item.getRatio())
+                    .setResult(AllocDetailResultEnum.PENDING.getCode());
+            details.add(detail);
+        }
+        return details;
     }
 
     /// 当前可分账额度(多次分账累计口径): 可退金额 − 已分累计 − 在途分账
@@ -415,7 +489,7 @@ public class AllocStartService {
 
     /// 构建分账主单(继承原支付通道快照)
     private AllocOrder buildAllocOrder(AllocParam param, PayTrade trade, AllocatableContainer container,
-                                       String allocNo, String mchNo) {
+                                       String allocNo, String mchNo, AllocGroup allocGroup) {
         AllocOrder order = new AllocOrder()
                 .setAllocNo(allocNo)
                 .setBizAllocNo(param.getBizAllocNo())
@@ -436,6 +510,7 @@ public class AllocStartService {
                 .setChannelMchNo(trade.getChannelMchNo())
                 .setCapability(container.getCapability())
                 .setChannelAppId(container.getChannelAppId())
+                .setGroupId(Objects.nonNull(allocGroup) ? allocGroup.getId() : null)
                 .setNotifyUrl(param.getNotifyUrl())
                 .setAttach(param.getAttach())
                 .setAppId(container.getAppId());

@@ -91,6 +91,14 @@
       "notNull": "應用ID不可為空",
       "size64": "應用號不可超過64位"
     },
+    "groupNo": {
+      "notBlank": "分帳組編號不可為空"
+    },
+    "ratio": {
+      "notNull": "分帳比例不可為空",
+      "min": "分帳比例必須大於零",
+      "max": "分帳比例超出範圍"
+    },
     "channelMchNo": {
       "size": "通道商戶號長度超出限制",
       "notBlank": "通道商戶號不可為空"

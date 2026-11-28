@@ -53,12 +53,19 @@ public class AllocParam {
     @Schema(description = "分账描述")
     private String description;
 
-    /// 接收方列表(至少一个, 上限50, 避免超大请求并匹配通道侧单次分账接收方上限)
-    @NotEmpty(message = "{validation.field.receivers.notEmpty}")
+    /// 接收方列表(与分账组二选一; 上限50, 避免超大请求并匹配通道侧单次分账接收方上限)
     @Size(max = 50, message = "{validation.field.receivers.size}")
     @Valid
     @Schema(description = "接收方列表")
     private List<AllocReceiverParam> receivers;
+
+    /// 分账组编号(与 receivers 二选一)
+    ///
+    /// 传入后按组成员比例折算明细: 成员金额 = 可分基数 × 万分比 / 10000, 向下取整;
+    /// 同时传 receivers 或同时为空均拒绝。
+    @Size(max = 32, message = "{validation.field.groupNo.size}")
+    @Schema(description = "分账组编号")
+    private String groupNo;
 
     /// 分账完结模式(auto-分账即完结 / manual-需显式完结, 未传默认 auto 兼容存量单次语义)
     /// 多次分账: 前几笔传 manual(剩余资金保持冻结可继续分账), 最后一笔传 auto 或调用完结接口

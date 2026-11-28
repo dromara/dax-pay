@@ -91,6 +91,14 @@
       "notNull": "Application ID cannot be null",
       "size64": "Merchant app ID cannot exceed 64 characters"
     },
+    "groupNo": {
+      "notBlank": "Group number is required"
+    },
+    "ratio": {
+      "notNull": "Ratio is required",
+      "min": "Ratio must be greater than zero",
+      "max": "Ratio is out of range"
+    },
     "channelMchNo": {
       "size": "Channel merchant no exceeds the length limit",
       "notBlank": "Channel merchant no cannot be blank"

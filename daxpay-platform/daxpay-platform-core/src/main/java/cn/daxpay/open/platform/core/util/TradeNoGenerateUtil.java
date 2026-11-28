@@ -40,6 +40,11 @@ public final class TradeNoGenerateUtil {
         return prefix() + "ALC" + IdUtil.getSnowflakeNextId();
     }
 
+    /// 生成分账组编号
+    public static String allocGroup() {
+        return prefix() + "ALG" + IdUtil.getSnowflakeNextId();
+    }
+
     /// 拼接环境前缀, 不添加分隔符, 部分通道不允许特殊符号
     private static String prefix() {
         return Objects.isNull(env) ? "" : env;

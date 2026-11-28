@@ -94,6 +94,17 @@
     "locateRequired": "Nombor pemindahan platform dan nombor pemindahan peniaga + saluran tidak boleh kosong serentak"
   },
   "alloc": {
+    "receiverGroupConflict": "Penerima pembahagian dan kumpulan pembahagian tidak boleh ditentukan serentak",
+    "receiverGroupRequired": "Penerima pembahagian atau kumpulan pembahagian mesti ditentukan salah satu",
+    "groupNotFound": "Kumpulan pembahagian tidak ditemui",
+    "groupNameDuplicate": "Nama kumpulan pembahagian sudah wujud",
+    "groupRatioExceed": "Jumlah nisbah ahli kumpulan pembahagian melebihi 100%",
+    "groupMemberDuplicate": "Ahli kumpulan pembahagian berganda",
+    "groupNoReceiverAvailable": "Tiada penerima tersedia dalam kumpulan pembahagian",
+    "groupReceiverNotBound": "Penerima kumpulan pembahagian belum terikat",
+    "groupDefaultExists": "Kumpulan pembahagian lalai tidak boleh dipadam, sila buang lalai dahulu",
+    "groupChannelMchMismatch": "Kumpulan pembahagian bukan milik pedagang saluran ini",
+    "groupNotBelong": "Kumpulan pembahagian bukan milik pedagang semasa",
     "receiverCountExceed": "Penerima pembahagian dalam satu transaksi tidak boleh melebihi {0}",
     "minDelayNotReached": "Pembahagian tidak tersedia dalam {0} saat selepas pembayaran berjaya, sila cuba lagi kemudian",
     "illegalTransition": "Peralihan status tidak sah: {0} → {1}",

@@ -39,6 +39,10 @@ public class AllocDetailResult extends BaseResult {
     @Schema(description = "分账金额(分)")
     private Long amount;
 
+    /// 分账比例(万分比, 按组分账时记录成员比例快照)
+    @Schema(description = "分账比例(万分比)")
+    private Integer ratio;
+
     /// 明细结果
     /// @see cn.daxpay.open.payment.trade.alloc.enums.AllocDetailResultEnum
     @Schema(description = "明细结果")

@@ -46,6 +46,9 @@ public class AllocDetail extends MpBaseEntity {
     /// 分账金额(分)
     private Long amount;
 
+    /// 分账比例(万分比, 按组分账时记录成员比例快照, 手工分账为空)
+    private Integer ratio;
+
     /// 明细结果
     /// @see AllocDetailResultEnum
     private String result;

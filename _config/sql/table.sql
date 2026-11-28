@@ -10883,6 +10883,7 @@ CREATE TABLE public.pay_alloc_detail (
     receiver_account character varying(256) NOT NULL,
     receiver_name character varying(256),
     amount bigint NOT NULL,
+    ratio integer,
     result character varying(32) DEFAULT 'pending'::character varying NOT NULL,
     out_detail_id character varying(150),
     error_code character varying(64),
@@ -10937,6 +10938,12 @@ COMMENT ON COLUMN public.pay_alloc_detail.receiver_name IS '接收方姓名';
 --
 
 COMMENT ON COLUMN public.pay_alloc_detail.amount IS '分账金额';
+
+--
+-- Name: COLUMN pay_alloc_detail.ratio; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_detail.ratio IS '分账比例万分比';
 
 --
 -- Name: COLUMN pay_alloc_detail.result; Type: COMMENT; Schema: public; Owner: -
@@ -11005,6 +11012,221 @@ COMMENT ON COLUMN public.pay_alloc_detail.version IS '乐观锁版本';
 COMMENT ON COLUMN public.pay_alloc_detail.deleted IS '逻辑删除';
 
 --
+-- Name: pay_alloc_group; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_alloc_group (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    channel_mch_no character varying(64) NOT NULL,
+    group_no character varying(32) NOT NULL,
+    name character varying(64) NOT NULL,
+    total_ratio integer DEFAULT 0 NOT NULL,
+    default_group boolean DEFAULT false NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_alloc_group; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_alloc_group IS '分账组';
+
+--
+-- Name: COLUMN pay_alloc_group.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.id IS '主键';
+
+--
+-- Name: COLUMN pay_alloc_group.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.mch_no IS '商户号';
+
+--
+-- Name: COLUMN pay_alloc_group.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.channel_mch_no IS '通道商户号';
+
+--
+-- Name: COLUMN pay_alloc_group.group_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.group_no IS '分账组编号';
+
+--
+-- Name: COLUMN pay_alloc_group.name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.name IS '分账组名称';
+
+--
+-- Name: COLUMN pay_alloc_group.total_ratio; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.total_ratio IS '分账比例合计万分比';
+
+--
+-- Name: COLUMN pay_alloc_group.default_group; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.default_group IS '是否默认分账组';
+
+--
+-- Name: COLUMN pay_alloc_group.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_alloc_group.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_alloc_group.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_alloc_group.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_alloc_group.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_alloc_group.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group.deleted IS '逻辑删除';
+
+--
+-- Name: pay_alloc_group_member; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_alloc_group_member (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    receiver_ref_id bigint NOT NULL,
+    receiver_type character varying(32) NOT NULL,
+    receiver_account character varying(256) NOT NULL,
+    receiver_name character varying(256),
+    channel_app_id character varying(64),
+    ratio integer DEFAULT 0 NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_alloc_group_member; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_alloc_group_member IS '分账组成员';
+
+--
+-- Name: COLUMN pay_alloc_group_member.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.id IS '主键';
+
+--
+-- Name: COLUMN pay_alloc_group_member.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.group_id IS '分账组ID';
+
+--
+-- Name: COLUMN pay_alloc_group_member.receiver_ref_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.receiver_ref_id IS '接收方引用ID';
+
+--
+-- Name: COLUMN pay_alloc_group_member.receiver_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.receiver_type IS '接收方类型';
+
+--
+-- Name: COLUMN pay_alloc_group_member.receiver_account; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.receiver_account IS '接收方账号';
+
+--
+-- Name: COLUMN pay_alloc_group_member.receiver_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.receiver_name IS '接收方姓名';
+
+--
+-- Name: COLUMN pay_alloc_group_member.channel_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.channel_app_id IS '通道应用ID';
+
+--
+-- Name: COLUMN pay_alloc_group_member.ratio; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.ratio IS '分账比例万分比';
+
+--
+-- Name: COLUMN pay_alloc_group_member.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_alloc_group_member.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_alloc_group_member.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_alloc_group_member.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_alloc_group_member.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_alloc_group_member.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_group_member.deleted IS '逻辑删除';
+
+--
 -- Name: pay_alloc_order; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11031,6 +11253,7 @@ CREATE TABLE public.pay_alloc_order (
     channel_mch_no character varying(64),
     capability character varying(64),
     channel_app_id character varying(128),
+    group_id bigint,
     notify_url character varying(200),
     attach character varying(500),
     client_ip character varying(64),
@@ -11184,6 +11407,12 @@ COMMENT ON COLUMN public.pay_alloc_order.capability IS '支付能力编码';
 --
 
 COMMENT ON COLUMN public.pay_alloc_order.channel_app_id IS '通道应用AppId快照';
+
+--
+-- Name: COLUMN pay_alloc_order.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.group_id IS '分账组ID';
 
 --
 -- Name: COLUMN pay_alloc_order.notify_url; Type: COMMENT; Schema: public; Owner: -
@@ -20841,6 +21070,20 @@ ALTER TABLE ONLY public.pay_alloc_detail
     ADD CONSTRAINT pk_pay_alloc_detail PRIMARY KEY (id);
 
 --
+-- Name: pay_alloc_group pk_pay_alloc_group; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_alloc_group
+    ADD CONSTRAINT pk_pay_alloc_group PRIMARY KEY (id);
+
+--
+-- Name: pay_alloc_group_member pk_pay_alloc_group_member; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_alloc_group_member
+    ADD CONSTRAINT pk_pay_alloc_group_member PRIMARY KEY (id);
+
+--
 -- Name: pay_alloc_order pk_pay_alloc_order; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -22083,6 +22326,30 @@ CREATE INDEX idx_pay_alloc_detail_alloc_no ON public.pay_alloc_detail USING btre
 --
 
 COMMENT ON INDEX public.idx_pay_alloc_detail_alloc_no IS '分账单号反查明细';
+
+--
+-- Name: idx_pay_alloc_group_mch; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_alloc_group_mch ON public.pay_alloc_group USING btree (mch_no);
+
+--
+-- Name: INDEX idx_pay_alloc_group_mch; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_alloc_group_mch IS '商户维度检索';
+
+--
+-- Name: idx_pay_alloc_group_member_group; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_alloc_group_member_group ON public.pay_alloc_group_member USING btree (group_id);
+
+--
+-- Name: INDEX idx_pay_alloc_group_member_group; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_alloc_group_member_group IS '按组查成员';
 
 --
 -- Name: idx_pay_alloc_order_mch_create_time; Type: INDEX; Schema: public; Owner: -
@@ -24003,6 +24270,54 @@ CREATE UNIQUE INDEX uk_pay_abnormal_order_trade_pending ON public.pay_abnormal_o
 --
 
 COMMENT ON INDEX public.uk_pay_abnormal_order_trade_pending IS '同一交易仅一条待处理异常单';
+
+--
+-- Name: uk_pay_alloc_group_default; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_group_default ON public.pay_alloc_group USING btree (channel_mch_no) WHERE ((deleted = false) AND (default_group = true));
+
+--
+-- Name: INDEX uk_pay_alloc_group_default; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_group_default IS '通道商户下默认组唯一';
+
+--
+-- Name: uk_pay_alloc_group_member; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_group_member ON public.pay_alloc_group_member USING btree (group_id, receiver_ref_id) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_alloc_group_member; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_group_member IS '同组成员不重复';
+
+--
+-- Name: uk_pay_alloc_group_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_group_name ON public.pay_alloc_group USING btree (channel_mch_no, name) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_alloc_group_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_group_name IS '通道商户下组名唯一';
+
+--
+-- Name: uk_pay_alloc_group_no; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_group_no ON public.pay_alloc_group USING btree (group_no) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_alloc_group_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_group_no IS '分账组编号唯一';
 
 --
 -- Name: uk_pay_alloc_order_alloc_no; Type: INDEX; Schema: public; Owner: -

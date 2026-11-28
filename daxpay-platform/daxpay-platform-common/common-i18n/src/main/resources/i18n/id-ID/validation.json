@@ -60,6 +60,14 @@
       "notNull": "ID Aplikasi tidak boleh nol",
       "size64": "ID aplikasi pedagang tidak boleh melebihi 64 karakter"
     },
+    "groupNo": {
+      "notBlank": "Nomor grup pembagian wajib diisi"
+    },
+    "ratio": {
+      "notNull": "Rasio pembagian wajib diisi",
+      "min": "Rasio pembagian harus lebih besar dari nol",
+      "max": "Rasio pembagian di luar rentang"
+    },
     "channelMchNo": {
       "size": "Nomor pedagang saluran melebihi batas panjang",
       "notBlank": "Nomor pedagang saluran tidak boleh kosong"

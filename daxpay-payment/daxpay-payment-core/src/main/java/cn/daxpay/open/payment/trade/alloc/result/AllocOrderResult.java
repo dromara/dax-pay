@@ -119,6 +119,10 @@ public class AllocOrderResult extends BaseResult {
     @Schema(description = "通道商户号")
     private String channelMchNo;
 
+    /// 分账组ID(按组分账时记录)
+    @Schema(description = "分账组ID")
+    private Long groupId;
+
     /// 商户扩展参数
     @Schema(description = "商户扩展参数")
     private String attach;

@@ -30,6 +30,7 @@ import cn.daxpay.open.payment.route.entity.scene.PayRouteSceneConfig;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.merchant.ChannelMerchantCleanupStrategy;
 import cn.daxpay.open.payment.strategy.product.AbsProductStrategy;
+import cn.daxpay.open.payment.trade.alloc.group.service.AllocGroupCleanupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -64,6 +65,8 @@ public class ChannelMerchantService {
     private final ChannelTerminalManager channelTerminalManager;
     // 系统终端-通道终端绑定（冗余 channelMchNo 列, 随台账同批清理防孤儿绑定）
     private final TerminalChannelBindManager terminalChannelBindManager;
+    // 分账组与成员（按 channelMchNo 关联）
+    private final AllocGroupCleanupService allocGroupCleanupService;
 
     /// 分页
     public PageResult<ChannelMerchantResult> page(PageParam pageParam, ChannelMerchantQuery query){
@@ -137,6 +140,8 @@ public class ChannelMerchantService {
         gatewayCashierItemManager.deleteByField(GatewayCashierItem::getChannelMchNo, channelMchNo);
         channelTerminalManager.deleteByField(DeviceChannelTerminal::getChannelMchNo, channelMchNo);
         terminalChannelBindManager.deleteByChannelMchNo(channelMchNo);
+        // 分账组与成员(按通道商户归属, 主表删除后不再可分账)
+        allocGroupCleanupService.deleteByChannelMchNo(channelMchNo);
 
         // 3. 通道扩展表 + KeyConfig 清理（按 product 一对一,未实现策略的通道静默跳过）
         PaymentStrategyFactory.findOptionallyByProduct(mchInfo.getProduct(), ChannelMerchantCleanupStrategy.class)

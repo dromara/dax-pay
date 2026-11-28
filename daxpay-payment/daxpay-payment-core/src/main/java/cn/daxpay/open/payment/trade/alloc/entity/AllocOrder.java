@@ -119,6 +119,9 @@ public class AllocOrder extends MchBaseEntity {
     /// 通道应用 AppId(继承自原支付单快照)
     private String channelAppId;
 
+    /// 分账组ID(按组分账时记录, 手工分账为空)
+    private Long groupId;
+
     // ===== 商户出站 / 审计 =====
 
     /// 异步通知地址(出站商户通知用)

@@ -99,6 +99,17 @@
     "locateRequired": "平台转账单号与商户转账号+通道不能都为空"
   },
   "alloc": {
+    "receiverGroupConflict": "分账接收方与分账组不可同时指定",
+    "receiverGroupRequired": "分账接收方与分账组必须指定其一",
+    "groupNotFound": "分账组不存在",
+    "groupNameDuplicate": "分账组名称已存在",
+    "groupRatioExceed": "分账组成员比例合计超过100%",
+    "groupMemberDuplicate": "分账组成员不可重复",
+    "groupNoReceiverAvailable": "分账组无可用接收方",
+    "groupReceiverNotBound": "分账组接收方未绑定",
+    "groupDefaultExists": "默认分账组不可删除，请先取消默认",
+    "groupChannelMchMismatch": "分账组不属于该通道商户",
+    "groupNotBelong": "分账组不属于当前商户",
     "receiverCountExceed": "单次分账接收方不能超过 {0} 个",
     "minDelayNotReached": "支付成功后 {0} 秒内不可分账，请稍后再试",
     "illegalTransition": "非法状态转换: {0} → {1}",

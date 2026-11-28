@@ -99,6 +99,17 @@
     "locateRequired": "平台轉賬單號與商戶轉賬號+通道不能都為空"
   },
   "alloc": {
+    "receiverGroupConflict": "分帳接收方與分帳組不可同時指定",
+    "receiverGroupRequired": "分帳接收方與分帳組必須指定其一",
+    "groupNotFound": "分帳組不存在",
+    "groupNameDuplicate": "分帳組名稱已存在",
+    "groupRatioExceed": "分帳組成員比例合計超過100%",
+    "groupMemberDuplicate": "分帳組成員不可重複",
+    "groupNoReceiverAvailable": "分帳組無可用收款方",
+    "groupReceiverNotBound": "分帳組收款方未綁定",
+    "groupDefaultExists": "預設分帳組不可刪除，請先取消預設",
+    "groupChannelMchMismatch": "分帳組不屬於該通道商戶",
+    "groupNotBelong": "分帳組不屬於目前商戶",
     "receiverCountExceed": "單次分帳接收方不能超過 {0} 個",
     "minDelayNotReached": "支付成功後 {0} 秒內不可分帳，請稍後再試",
     "illegalTransition": "非法狀態轉換: {0} → {1}",

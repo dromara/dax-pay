@@ -99,6 +99,17 @@
     "locateRequired": "プラットフォーム送金番号、またはマーチャント送金番号+チャネルのいずれかが必要です"
   },
   "alloc": {
+    "receiverGroupConflict": "分帳受取人と分帳グループは同時に指定できません",
+    "receiverGroupRequired": "分帳受取人または分帳グループのいずれかを指定する必要があります",
+    "groupNotFound": "分帳グループが存在しません",
+    "groupNameDuplicate": "分帳グループ名は既に存在します",
+    "groupRatioExceed": "分帳グループメンバーの比率合計が100%を超えています",
+    "groupMemberDuplicate": "分帳グループメンバーが重複しています",
+    "groupNoReceiverAvailable": "分帳グループに利用可能な受取人がありません",
+    "groupReceiverNotBound": "分帳グループの受取人がバインドされていません",
+    "groupDefaultExists": "デフォルトの分帳グループは削除できません。先にデフォルトを解除してください",
+    "groupChannelMchMismatch": "分帳グループはこのチャネル加盟店に属していません",
+    "groupNotBelong": "分帳グループは現在の加盟店に属していません",
     "receiverCountExceed": "1 回の分帳の受取人は {0} 件を超えられません",
     "minDelayNotReached": "支払い成功後 {0} 秒以内は分帳できません。しばらくしてからお試しください",
     "illegalTransition": "不正な状態遷移: {0} → {1}",

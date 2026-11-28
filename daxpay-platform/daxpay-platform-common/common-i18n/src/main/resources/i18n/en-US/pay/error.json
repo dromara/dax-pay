@@ -99,6 +99,17 @@
     "locateRequired": "Either platform transfer number, or merchant transfer number together with channel, is required"
   },
   "alloc": {
+    "receiverGroupConflict": "Allocation receivers and allocation group cannot be specified at the same time",
+    "receiverGroupRequired": "Either allocation receivers or allocation group must be specified",
+    "groupNotFound": "Allocation group not found",
+    "groupNameDuplicate": "Allocation group name already exists",
+    "groupRatioExceed": "Total ratio of allocation group members exceeds 100%",
+    "groupMemberDuplicate": "Duplicate allocation group member",
+    "groupNoReceiverAvailable": "No available receivers in the allocation group",
+    "groupReceiverNotBound": "Allocation group receiver is not bound",
+    "groupDefaultExists": "The default allocation group cannot be deleted, please clear default first",
+    "groupChannelMchMismatch": "The allocation group does not belong to this channel merchant",
+    "groupNotBelong": "The allocation group does not belong to the current merchant",
     "receiverCountExceed": "A single allocation cannot exceed {0} receivers",
     "minDelayNotReached": "Allocation is not available within {0} seconds after payment, please try again later",
     "illegalTransition": "Illegal status transition: {0} → {1}",

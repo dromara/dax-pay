@@ -91,6 +91,14 @@
       "notNull": "应用ID不可为空",
       "size64": "应用号不可超过64位"
     },
+    "groupNo": {
+      "notBlank": "分账组编号不可为空"
+    },
+    "ratio": {
+      "notNull": "分账比例不可为空",
+      "min": "分账比例必须大于零",
+      "max": "分账比例超出范围"
+    },
     "channelMchNo": {
       "size": "通道商户号长度超出限制",
       "notBlank": "通道商户号不可为空"

@@ -94,6 +94,17 @@
     "locateRequired": "Số chuyển khoản nền tảng và số chuyển khoản thương gia + kênh không được đồng thời để trống"
   },
   "alloc": {
+    "receiverGroupConflict": "Không thể chỉ định đồng thời người nhận chia tiền và nhóm chia tiền",
+    "receiverGroupRequired": "Phải chỉ định một trong hai: người nhận chia tiền hoặc nhóm chia tiền",
+    "groupNotFound": "Không tìm thấy nhóm chia tiền",
+    "groupNameDuplicate": "Tên nhóm chia tiền đã tồn tại",
+    "groupRatioExceed": "Tổng tỷ lệ thành viên nhóm chia tiền vượt quá 100%",
+    "groupMemberDuplicate": "Thành viên nhóm chia tiền bị trùng",
+    "groupNoReceiverAvailable": "Nhóm chia tiền không có người nhận khả dụng",
+    "groupReceiverNotBound": "Người nhận của nhóm chia tiền chưa được liên kết",
+    "groupDefaultExists": "Nhóm chia tiền mặc định không thể xóa, vui lòng bỏ mặc định trước",
+    "groupChannelMchMismatch": "Nhóm chia tiền không thuộc merchant kênh này",
+    "groupNotBelong": "Nhóm chia tiền không thuộc merchant hiện tại",
     "receiverCountExceed": "Nguoi nhan chia tien trong mot lan khong duoc vuot qua {0}",
     "minDelayNotReached": "Khong the chia tien trong vong {0} giay sau khi thanh toan thanh cong, vui long thu lai sau",
     "illegalTransition": "Chuyển đổi trạng thái không hợp lệ: {0} → {1}",

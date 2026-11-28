@@ -55,6 +55,11 @@ public class UnipayAllocParam extends MerchantPaymentCommonParam {
     @Schema(description = "接收方列表")
     private List<ReceiverParam> receivers;
 
+    /// 分账组编号(与接收方列表二选一; 传入后按组成员比例折算金额, 成员须提前在通道侧完成绑定)
+    @Schema(description = "分账组编号")
+    @Size(max = 32, message = "{validation.field.groupNo.size}")
+    private String groupNo;
+
     /// 分账完结模式: auto(默认, 发起即解冻剩余, 单次即完结) / manual(保持冻结, 可追加多次分账)
     ///
     /// 仅支持多次分账的通道接受 manual, 之后须另行调用完结接口解冻剩余; 非法取值由编排层校验拒绝。

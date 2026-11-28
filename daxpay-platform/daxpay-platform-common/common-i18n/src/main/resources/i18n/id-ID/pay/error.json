@@ -94,6 +94,17 @@
     "locateRequired": "Nomor transfer platform dan nomor transfer pedagang + saluran tidak boleh kosong semua"
   },
   "alloc": {
+    "receiverGroupConflict": "Penerima pembagian dan grup pembagian tidak dapat ditentukan bersamaan",
+    "receiverGroupRequired": "Penerima pembagian atau grup pembagian harus ditentukan salah satu",
+    "groupNotFound": "Grup pembagian tidak ditemukan",
+    "groupNameDuplicate": "Nama grup pembagian sudah ada",
+    "groupRatioExceed": "Total rasio anggota grup pembagian melebihi 100%",
+    "groupMemberDuplicate": "Anggota grup pembagian duplikat",
+    "groupNoReceiverAvailable": "Tidak ada penerima yang tersedia di grup pembagian",
+    "groupReceiverNotBound": "Penerima grup pembagian belum terikat",
+    "groupDefaultExists": "Grup pembagian default tidak dapat dihapus, harap hapus default terlebih dahulu",
+    "groupChannelMchMismatch": "Grup pembagian bukan milik merchant channel ini",
+    "groupNotBelong": "Grup pembagian bukan milik merchant saat ini",
     "receiverCountExceed": "Penerima pembagian dalam satu kali tidak boleh melebihi {0}",
     "minDelayNotReached": "Pembagian tidak tersedia dalam {0} detik setelah pembayaran berhasil, silakan coba lagi nanti",
     "illegalTransition": "Transisi status ilegal: {0} → {1}",

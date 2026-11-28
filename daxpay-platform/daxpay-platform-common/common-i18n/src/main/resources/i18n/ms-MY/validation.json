@@ -60,6 +60,14 @@
       "notNull": "ID permohonan tidak boleh batal",
       "size64": "ID apl pedagang tidak boleh melebihi 64 aksara"
     },
+    "groupNo": {
+      "notBlank": "Nombor kumpulan pembahagian diperlukan"
+    },
+    "ratio": {
+      "notNull": "Nisbah pembahagian diperlukan",
+      "min": "Nisbah pembahagian mesti lebih besar daripada sifar",
+      "max": "Nisbah pembahagian di luar julat"
+    },
     "channelMchNo": {
       "size": "No pedagang saluran melebihi had panjang",
       "notBlank": "No pedagang saluran tidak boleh kosong"
