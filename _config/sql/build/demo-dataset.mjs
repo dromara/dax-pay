@@ -647,7 +647,6 @@ export function buildTerminals(gen, ctx) {
     broadcast_enable: true,
     print_enable: true,
     template_code: 'standard',
-    store_strict_match: false,
   })
 
   // ===== 交易段四维度打通用的句柄（挂在 ctx.device，buildTransactions/buildGatewayOrders 消费）=====
