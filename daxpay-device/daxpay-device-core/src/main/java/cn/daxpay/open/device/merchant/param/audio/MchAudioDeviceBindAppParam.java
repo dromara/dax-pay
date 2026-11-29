@@ -17,8 +17,8 @@ public class MchAudioDeviceBindAppParam {
     @NotNull(message = "{validation.field.id.notNull}")
     private Long id;
 
-    /// 应用号(空=全部应用; 非空须归属当前商户)
-    @Schema(description = "应用号(空=全部应用)")
+    /// 应用号(空=未分配; 非空须归属当前商户)
+    @Schema(description = "应用号(空=未分配)")
     @Size(max = 50, message = "{validation.field.appId.size}")
     private String appId;
 }

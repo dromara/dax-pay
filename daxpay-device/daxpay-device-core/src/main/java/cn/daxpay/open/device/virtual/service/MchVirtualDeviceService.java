@@ -8,6 +8,7 @@ import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindAppParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindStoreBatchParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindStoreParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceUpdateParam;
+import cn.daxpay.open.device.merchant.param.audio.MchVirtualDeviceClaimParam;
 import cn.daxpay.open.device.merchant.result.audio.MchAudioDeviceExportResult;
 import cn.daxpay.open.device.print.service.PrintPushService;
 import cn.daxpay.open.device.virtual.client.service.VirtualDevicePushClient;
@@ -54,8 +55,9 @@ import java.util.Objects;
 
 /// # 收款设备(虚拟设备)商户自助管理
 ///
-/// 商户端能力: 查看名下虚拟设备、导出、改名、调整应用/门店(支持批量)、启停、试播试打、激活二维码内容;
-/// 设备归属绑定由运营端完成, 商户在 APP 端凭运营发放的设备号激活。
+/// 商户端能力: 查看名下虚拟设备、导出、改名、调整应用/门店(支持批量)、启停、试播试打、激活二维码内容、
+/// 认领平台库存设备(与码牌「运营制号 + 商户认领」同链路, 也支持运营端直接绑定商户);
+/// 商户在 APP 端凭设备号激活。
 /// 设备表继承 MpBaseEntity(库存行 mchNo 为空, 不参与 mch_no 行级隔离),
 /// 所有读写均显式走 [PaymentContext] 归属校验。
 /// 门店空 = 未分配, 不参与门店级播报/打印匹配(避免多门店串播/串打)。
@@ -230,7 +232,7 @@ public class MchVirtualDeviceService {
         virtualDeviceManager.updateById(device);
     }
 
-    /// 调整使用应用(appId 空=全部应用)
+    /// 调整使用应用(appId 空=未分配)
     @Transactional(rollbackFor = Exception.class)
     public void bindApp(MchAudioDeviceBindAppParam param) {
         DeviceVirtual device = requireOwned(param.getId());
@@ -238,7 +240,7 @@ public class MchVirtualDeviceService {
         virtualDeviceManager.changeApp(device.getId(), appId);
     }
 
-    /// 批量调整使用应用(appId 空=全部应用)
+    /// 批量调整使用应用(appId 空=未分配)
     ///
     /// 逐个校验设备归属当前商户(跨商户 id 直接拒绝), 再校验应用归属并单事务一次更新。
     @Transactional(rollbackFor = Exception.class)
@@ -279,6 +281,36 @@ public class MchVirtualDeviceService {
     public void unbindStore(Long id) {
         DeviceVirtual device = requireOwned(id);
         virtualDeviceManager.changeStore(device.getId(), null);
+    }
+
+    /// 认领平台库存设备(未绑定商户 → 当前商户名下, 可同时落可选归属)
+    ///
+    /// 设备号支持两种输入: APP 上显示的设备号, 或直接粘贴 APP 激活二维码内容 `daxpay:activate:{sn}`。
+    /// 归属可选: 应用/门店有值则校验归属后落库, 空则写 null(应用/门店空=未分配)。
+    /// 并发场景由 [VirtualDeviceManager#claimBlank] 的条件更新兜底, 仅一个认领生效。
+    @Transactional(rollbackFor = Exception.class)
+    public void claim(MchVirtualDeviceClaimParam param) {
+        String mchNo = requireMchNo();
+        DeviceVirtual device = virtualDeviceManager.findByDeviceNo(normalizeClaimDeviceNo(param.getDeviceNo()))
+                // 设备: 设备不存在
+                .orElseThrow(() -> new DataNotExistException("error.device.virtual.notFound"));
+        // 可选归属: 非空须归属当前商户, 空保留 null 语义(不限定应用/不参与门店级匹配)
+        String appId = resolveAppIdOrNull(mchNo, param.getAppId());
+        String storeNo = StrUtil.blankToDefault(StrUtil.trim(param.getStoreNo()), null);
+        if (storeNo != null) {
+            validateStoreBelongToMch(storeNo, mchNo);
+        }
+        // 空白设备才可认领; 已分配商户(含已归属自己)按已被认领处理, 提示走运营划拨渠道
+        if (StrUtil.isNotBlank(device.getMchNo())
+                || !virtualDeviceManager.claimBlank(device.getId(), mchNo, appId, storeNo)) {
+            // 设备: 设备已被认领或已绑定商户
+            throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.virtual.alreadyAssigned");
+        }
+    }
+
+    /// 认领输入归一: 去掉激活二维码协议前缀, 允许直接粘贴扫码内容
+    private String normalizeClaimDeviceNo(String raw) {
+        return StrUtil.trim(StrUtil.removePrefix(StrUtil.trim(raw), VirtualDeviceQrService.ACTIVATE_SCHEME));
     }
 
     /// 启用/停用设备
@@ -395,7 +427,7 @@ public class MchVirtualDeviceService {
         }
     }
 
-    /// 应用号解析: 空=全部应用; 非空须归属当前商户
+    /// 应用号解析: 空=未分配; 非空须归属当前商户
     private String resolveAppIdOrNull(String mchNo, String appId) {
         if (StrUtil.isBlank(appId)) {
             return null;

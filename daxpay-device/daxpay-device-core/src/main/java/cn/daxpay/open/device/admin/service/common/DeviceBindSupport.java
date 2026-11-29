@@ -37,7 +37,7 @@ public class DeviceBindSupport {
                 .orElseThrow(() -> new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.merchantNotExist"));
     }
 
-    /// 绑商户可选应用: 空写 null(全部应用); 非空校验归属与启用后返回规范化 appId
+    /// 绑商户可选应用: 空写 null(未分配, 该设备不参与播报); 非空校验归属与启用后返回规范化 appId
     public String resolveOptionalAppId(String mchNo, String appId) {
         if (StrUtil.isBlank(appId)) {
             return null;

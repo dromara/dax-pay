@@ -36,10 +36,6 @@ public class DeviceMchAppConfig extends MchBaseEntity {
     /// 是否允许打印(false=虚拟设备消息不附带 printData, 只播不印)
     private Boolean printEnable;
 
-    /// 门店订单严格匹配设备(true=门店订单只推绑定该门店的设备, 未绑门店设备不再参与;
-    /// false/空=未绑门店设备视为商户通用照常推送, 存量行为不变)
-    private Boolean storeStrictMatch;
-
     /// 打印版式代码(内置版式常量, 首期 standard 标准小票; 空值消费侧回落 standard)
     private String templateCode;
 }

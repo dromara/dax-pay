@@ -41,7 +41,7 @@ public class DeviceVirtual extends MpBaseEntity implements ToResult<VirtualDevic
     /// 所属商户号(绑定后写入, 空=未绑定)
     private String mchNo;
 
-    /// 关联应用号(绑定应用后有值, 空=全部应用)
+    /// 关联应用号(绑定应用后有值, 空=未分配)
     private String appId;
 
     /// 使用门店号(空=未分配, 不参与门店级播报/打印匹配; 对应 MchStoreInfo#storeNo)

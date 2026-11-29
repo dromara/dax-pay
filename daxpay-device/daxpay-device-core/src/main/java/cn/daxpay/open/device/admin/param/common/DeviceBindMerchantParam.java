@@ -28,7 +28,7 @@ public class DeviceBindMerchantParam {
     @NotBlank(message = "{validation.field.mchNo.notBlank}")
     private String mchNo;
 
-    /// 关联应用号(可空, 空=全部应用)
+    /// 关联应用号(可空, 空=未分配)
     @Schema(description = "关联应用号(可空)")
     @Size(max = 50, message = "{validation.field.appId.size}")
     private String appId;

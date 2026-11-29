@@ -122,11 +122,10 @@ public class DevicePaySuccessConsumer {
             log.debug("应用播报联动静默, 跳过设备联动: appId={}, tradeNo={}", trade.getAppId(), tradeNo);
             return;
         }
-        // 商户名下启用且已激活的虚拟设备(appId 过滤 + 门店匹配语义见 Manager 注释);
-        // 门店严格匹配开(true)=门店订单只推绑定该门店的设备, 应用无配置行时取默认 false(并集)
-        boolean storeStrict = config != null && Boolean.TRUE.equals(config.getStoreStrictMatch());
+        // 商户名下启用且已激活的虚拟设备(应用/门店强制归属匹配, 语义见 Manager 注释);
+        // 未分配应用或门店的设备不参与播报, 订单侧归属缺失由 Manager 按 fail-closed 处理
         List<DeviceVirtual> devices = virtualDeviceManager.findAllEnabledByMchNo(
-                app.getMchNo(), trade.getAppId(), trade.getStoreNo(), storeStrict);
+                app.getMchNo(), trade.getAppId(), trade.getStoreNo());
         if (devices.isEmpty()) {
             return;
         }

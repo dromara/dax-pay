@@ -28,9 +28,6 @@ public class AppSimpleConfigResult {
     @Schema(description = "小票打印开关")
     private Boolean printEnable;
 
-    @Schema(description = "门店订单严格匹配(true=仅推送绑定该门店的设备; false=未绑门店设备视为商户通用照常推送)")
-    private Boolean storeStrictMatch;
-
     @Schema(description = "打印版式代码(内置版式, 默认 standard)")
     private String templateCode;
 }

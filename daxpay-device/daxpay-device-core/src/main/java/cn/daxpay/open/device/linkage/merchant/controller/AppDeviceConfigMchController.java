@@ -53,7 +53,7 @@ public class AppDeviceConfigMchController {
     public Result<Void> saveSimple(@RequestBody @Validated MchAppDeviceConfigParam param) {
         checkOwnership(param.getAppId());
         appDeviceConfigService.saveSimpleConfig(param.getAppId(), param.getBroadcastEnable(),
-                param.getPrintEnable(), param.getTemplateCode(), param.getStoreStrictMatch());
+                param.getPrintEnable(), param.getTemplateCode());
         return Res.ok();
     }
 

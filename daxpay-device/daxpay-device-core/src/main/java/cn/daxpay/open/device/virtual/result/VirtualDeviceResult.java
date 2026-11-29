@@ -38,9 +38,9 @@ public class VirtualDeviceResult extends MchBaseResult {
     @Schema(description = "关联应用号")
     private String appId;
 
-    /// 应用名称(由 appId 翻译, 空=全部应用)
+    /// 应用名称(由 appId 翻译, 空=未分配)
     @Trans(entity = MchAppInfo.class, source = Fields.appId, result = MchAppInfo.Fields.appName)
-    @Schema(description = "应用名称(空=全部应用)")
+    @Schema(description = "应用名称(空=未分配)")
     private String appName;
 
     @Schema(description = "是否启用")

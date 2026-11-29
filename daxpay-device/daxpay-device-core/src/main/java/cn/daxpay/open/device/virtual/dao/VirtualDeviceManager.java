@@ -106,6 +106,19 @@ public class VirtualDeviceManager extends BaseManager<VirtualDeviceMapper, Devic
                 .update();
     }
 
+    /// 认领空白设备: 仅当 mchNo 为空(平台库存)时写入认领商户, 并可同时落可选归属(应用/门店, 空写 null)
+    ///
+    /// 条件更新兜底并发场景——两个商户同时认领同一设备时, 仅一个 update 生效, 另一个返回 false
+    public boolean claimBlank(Long id, String mchNo, String appId, String storeNo) {
+        return lambdaUpdate()
+                .set(DeviceVirtual::getMchNo, mchNo)
+                .set(DeviceVirtual::getAppId, appId)
+                .set(DeviceVirtual::getStoreNo, storeNo)
+                .eq(DeviceVirtual::getId, id)
+                .isNull(DeviceVirtual::getMchNo)
+                .update();
+    }
+
     /// 批量解绑商户(回平台库存, 保留设备档案; 清空应用/门店等使用配置)
     public void unbindMerchant(Collection<Long> ids) {
         lambdaUpdate()
@@ -148,43 +161,27 @@ public class VirtualDeviceManager extends BaseManager<VirtualDeviceMapper, Devic
 
     /// 查商户名下启用且已激活的虚拟设备(播报/打印目标设备集)
     ///
-    /// 支付通知匹配语义: appId 非空只命中"设备 appId 为空或与支付应用相同"的设备;
-    /// storeNo 非空命中**并集**——该店专属设备 + 未分配门店的商户通用设备
-    /// (未绑门店的存量设备继续全店命中, 行为零变化; 换取连锁店精确播报不串播)。
-    /// 未激活设备(secret 为空)无法解密推送, 直接排除。
-    /// 本重载固定非严格匹配(storeStrict=false), 供不关心门店严格开关的查询方使用。
-    public List<DeviceVirtual> findAllEnabledByMchNo(String mchNo, String appId, String storeNo) {
-        return findAllEnabledByMchNo(mchNo, appId, storeNo, false);
-    }
-
-    /// 查商户名下启用且已激活的虚拟设备(全参: storeStrict=门店严格匹配)
+    /// 应用与门店均为**强制归属维度**, 设备必须同时精确绑定才能参与:
+    /// - 设备 appId 为空(未分配应用) 或与订单应用不同 → 不命中;
+    /// - 设备 storeNo 为空(未分配门店) 或与订单门店不同 → 不命中。
     ///
-    /// storeStrict=true 且 storeNo 非空时只命中该店专属设备(未绑门店设备不参与,
-    /// 应用级「门店订单严格匹配」开关联动设备定向); false 走门店并集语义(存量行为)。
-    public List<DeviceVirtual> findAllEnabledByMchNo(String mchNo, String appId, String storeNo, boolean storeStrict) {
-        var query = lambdaQuery()
+    /// 订单侧应用/门店缺失属于上游异常(支付域 `MchStoreInfoService#resolveStoreNo`
+    /// 保证订单门店非空), 直接返回空表不推送(fail-closed):
+    /// 宁可漏播(可解释为设备未分配)也不错播(商户内全量设备串播, 无法解释)。
+    /// 未激活设备(secret 为空)无法解密推送, 直接排除。
+    public List<DeviceVirtual> findAllEnabledByMchNo(String mchNo, String appId, String storeNo) {
+        if (StrUtil.hasBlank(mchNo, appId, storeNo)) {
+            // 设备: 订单商户/应用/门店缺失, 跳过播报匹配(fail-closed)
+            log.warn("设备匹配跳过: 商户/应用/门店缺失, mchNo={}, appId={}, storeNo={}", mchNo, appId, storeNo);
+            return List.of();
+        }
+        return lambdaQuery()
                 .eq(DeviceVirtual::getMchNo, mchNo)
                 .eq(DeviceVirtual::getEnable, true)
-                .isNotNull(DeviceVirtual::getSecret);
-        if (StrUtil.isNotBlank(storeNo)) {
-            if (storeStrict) {
-                // 门店严格匹配: 仅该店专属设备, 未绑门店设备不再参与
-                query.eq(DeviceVirtual::getStoreNo, storeNo);
-            } else {
-                // 门店并集: 该店专属设备 + 未分配门店的商户通用设备
-                query.and(wrapper -> wrapper
-                        .eq(DeviceVirtual::getStoreNo, storeNo)
-                        .or()
-                        .isNull(DeviceVirtual::getStoreNo));
-            }
-        }
-        if (appId != null) {
-            query.and(wrapper -> wrapper
-                    .isNull(DeviceVirtual::getAppId)
-                    .or()
-                    .eq(DeviceVirtual::getAppId, appId));
-        }
-        return query.list();
+                .isNotNull(DeviceVirtual::getSecret)
+                .eq(DeviceVirtual::getAppId, appId)
+                .eq(DeviceVirtual::getStoreNo, storeNo)
+                .list();
     }
 
     /// 按主键加载当前商户名下的虚拟设备(商户端读写统一入口)
@@ -203,7 +200,7 @@ public class VirtualDeviceManager extends BaseManager<VirtualDeviceMapper, Devic
                 .oneOpt();
     }
 
-    /// 商户调整使用应用(appId 为空=全部应用)
+    /// 商户调整使用应用(appId 为空=未分配)
     public void changeApp(Long id, String appId) {
         lambdaUpdate()
                 .set(DeviceVirtual::getAppId, appId)

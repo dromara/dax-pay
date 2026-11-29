@@ -5,6 +5,7 @@ import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindAppParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindStoreBatchParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindStoreParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceUpdateParam;
+import cn.daxpay.open.device.merchant.param.audio.MchVirtualDeviceClaimParam;
 import cn.daxpay.open.device.virtual.param.VirtualDeviceQuery;
 import cn.daxpay.open.device.virtual.param.VirtualDeviceTestParam;
 import cn.daxpay.open.device.virtual.result.VirtualDeviceResult;
@@ -33,8 +34,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /// # 虚拟设备管理(商户端)
 ///
-/// 只开放商户自助能力: 查看/导出/改名/应用门店调整(支持批量)/启停/试播试打/激活二维码内容。
-/// 设备录入、商户归属变更、密钥重置属运营端能力; 商户号由 Service 从 PaymentContext 强制校验。
+/// 只开放商户自助能力: 查看/导出/改名/应用门店调整(支持批量)/启停/试播试打/激活二维码内容/
+/// 认领平台库存设备(与码牌认领同链路)。
+/// 设备录入、商户归属划拨、密钥重置属运营端能力; 商户号由 Service 从 PaymentContext 强制校验。
 /// 菜单码与权限码与运营端统一为 device:virtual, 两端仅端点前缀区分;
 /// 设备 APP 侧免登录协议仍为 `/client/device/audio`, 消息主题仍为 `daxpay/device/audio/{deviceNo}`, 不随菜单改名。
 /// 端点保留旧前缀 `/mch/device/audio` 作过渡兼容(存量小程序/浏览器书签), 待存量客户端全部升级后再移除。
@@ -80,7 +82,7 @@ public class MchVirtualDeviceController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "调整使用应用(空=全部应用)")
+    @Operation(summary = "调整使用应用(空=未分配)")
     @PostMapping("/bind-app")
     public Result<Void> bindApp(@RequestBody @Validated MchAudioDeviceBindAppParam param) {
         mchAudioDeviceService.bindApp(param);
@@ -88,7 +90,7 @@ public class MchVirtualDeviceController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "批量调整使用应用(空=全部应用)")
+    @Operation(summary = "批量调整使用应用(空=未分配)")
     @PostMapping("/bind-app-batch")
     public Result<Void> bindAppBatch(@RequestBody @Validated MchAudioDeviceBindAppBatchParam param) {
         mchAudioDeviceService.bindAppBatch(param);
@@ -116,6 +118,14 @@ public class MchVirtualDeviceController {
     @PostMapping("/unbind-store")
     public Result<Void> unbindStore(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         mchAudioDeviceService.unbindStore(id);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "认领平台库存设备")
+    @PostMapping("/claim")
+    public Result<Void> claim(@RequestBody @Validated MchVirtualDeviceClaimParam param) {
+        mchAudioDeviceService.claim(param);
         return Res.ok();
     }
 

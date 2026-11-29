@@ -5,6 +5,7 @@ import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindAppParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindStoreBatchParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceBindStoreParam;
 import cn.daxpay.open.device.merchant.param.audio.MchAudioDeviceUpdateParam;
+import cn.daxpay.open.device.merchant.param.audio.MchVirtualDeviceClaimParam;
 import cn.daxpay.open.device.virtual.param.VirtualDeviceQuery;
 import cn.daxpay.open.device.virtual.param.VirtualDeviceTestParam;
 import cn.daxpay.open.device.virtual.result.VirtualDeviceResult;
@@ -36,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 /// 收编后 App 端点与 Web 契约解耦, 移动端可独立裁剪字段与参数, 且自动受 `/app-mch/**` 身份域守卫保护。
 ///
 /// 不做导出: 小程序无文件落盘诉求(AGENTS 口径「小程序不做导出」), 导出保留在 Web 商户端。
-/// 不做设备生成/归属变更/删除: 设备资产由运营端批量发放绑定, 商户只消费(与码牌「运营制码 + 商户认领」同链路)。
+/// 不做设备生成/删除: 设备资产由运营端批量发放, 商户侧只消费并可自助认领(与码牌「运营制号 + 商户认领」同链路)。
 @PermCode(menuCode = PermCodes.Device.Virtual.MENU)
 @Validated
 @Tag(name = "小程序商户端-收款设备管理")
@@ -70,7 +71,7 @@ public class AppMerchantVirtualDeviceController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "调整使用应用(空=全部应用)")
+    @Operation(summary = "调整使用应用(空=未分配)")
     @PostMapping("/bind-app")
     public Result<Void> bindApp(@RequestBody @Validated MchAudioDeviceBindAppParam param) {
         mchVirtualDeviceService.bindApp(param);
@@ -78,7 +79,7 @@ public class AppMerchantVirtualDeviceController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "批量调整使用应用(空=全部应用)")
+    @Operation(summary = "批量调整使用应用(空=未分配)")
     @PostMapping("/bind-app-batch")
     public Result<Void> bindAppBatch(@RequestBody @Validated MchAudioDeviceBindAppBatchParam param) {
         mchVirtualDeviceService.bindAppBatch(param);
@@ -106,6 +107,14 @@ public class AppMerchantVirtualDeviceController {
     @PostMapping("/unbind-store")
     public Result<Void> unbindStore(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         mchVirtualDeviceService.unbindStore(id);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "认领平台库存设备")
+    @PostMapping("/claim")
+    public Result<Void> claim(@RequestBody @Validated MchVirtualDeviceClaimParam param) {
+        mchVirtualDeviceService.claim(param);
         return Res.ok();
     }
 

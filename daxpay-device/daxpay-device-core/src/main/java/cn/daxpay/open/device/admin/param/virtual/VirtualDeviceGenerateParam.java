@@ -30,7 +30,7 @@ public class VirtualDeviceGenerateParam {
     @Size(max = 64, message = "{validation.field.mchNo.size64}")
     private String mchNo;
 
-    @Schema(description = "关联应用号(仅绑定商户时有效, 空=全部应用)")
+    @Schema(description = "关联应用号(仅绑定商户时有效, 空=未分配)")
     @Size(max = 64, message = "{validation.field.appId.size64}")
     private String appId;
 

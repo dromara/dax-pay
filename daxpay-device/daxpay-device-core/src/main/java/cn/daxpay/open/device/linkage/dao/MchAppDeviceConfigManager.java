@@ -46,7 +46,6 @@ public class MchAppDeviceConfigManager extends BaseManager<MchAppDeviceConfigMap
                 .set(DeviceMchAppConfig::getMchNo, config.getMchNo())
                 .set(DeviceMchAppConfig::getBroadcastEnable, config.getBroadcastEnable())
                 .set(DeviceMchAppConfig::getPrintEnable, config.getPrintEnable())
-                .set(DeviceMchAppConfig::getStoreStrictMatch, config.getStoreStrictMatch())
                 .set(DeviceMchAppConfig::getTemplateCode, config.getTemplateCode())
                 .eq(DeviceMchAppConfig::getId, existing.getId())
                 .update();

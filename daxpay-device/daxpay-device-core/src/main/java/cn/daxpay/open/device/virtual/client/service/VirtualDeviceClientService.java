@@ -130,7 +130,7 @@ public class VirtualDeviceClientService {
             // 设备: 设备已停用, 请联系平台运营
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.virtual.deviceDisabled");
         }
-        // 归属绑定在运营端完成, 未绑定商户的设备不可激活
+        // 设备须先归属商户(运营端绑定或商户自助认领), 未绑定商户的设备不可激活
         if (StrUtil.isBlank(device.getMchNo())) {
             throw activateFail();
         }

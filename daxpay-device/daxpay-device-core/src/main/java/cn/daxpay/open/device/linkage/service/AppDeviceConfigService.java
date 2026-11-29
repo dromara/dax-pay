@@ -41,20 +41,18 @@ public class AppDeviceConfigService {
                 .setAppName(app.getAppName())
                 .setBroadcastEnable(config == null || !Boolean.FALSE.equals(config.getBroadcastEnable()))
                 .setPrintEnable(config == null || !Boolean.FALSE.equals(config.getPrintEnable()))
-                .setStoreStrictMatch(config != null && Boolean.TRUE.equals(config.getStoreStrictMatch()))
                 .setTemplateCode(config == null || StrUtil.isBlank(config.getTemplateCode())
                         ? PrintTemplateConstants.CODE_STANDARD
                         : config.getTemplateCode());
     }
 
-    /// 保存(播报/打印/版式三件套 + 门店严格匹配可选开关; 存在则全量覆盖, 不存在则新建)
+    /// 保存(播报/打印/版式三件套; 存在则全量覆盖, 不存在则新建)
     ///
     /// 运营端与商户端共用: 运营端无商户上下文, mchNo 由应用归属反查显式写入(MchBaseEntity
     /// insert 必须显式 setMchNo 且单独赋值不链式, 见实体注释)。
-    /// storeStrictMatch 为可选开关: 空/null 一律落 false(未绑门店设备视为商户通用), 存量行为零变化。
+    /// 设备归属(应用/门店)为强制维度, 未分配即不参与播报, 故无「门店严格匹配」可选开关。
     @Transactional(rollbackFor = Exception.class)
-    public void saveSimpleConfig(String appId, Boolean broadcastEnable, Boolean printEnable, String templateCode,
-                                 Boolean storeStrictMatch) {
+    public void saveSimpleConfig(String appId, Boolean broadcastEnable, Boolean printEnable, String templateCode) {
         MchAppInfo app = requireApp(appId);
         String code = StrUtil.isBlank(templateCode) ? PrintTemplateConstants.CODE_STANDARD : templateCode;
         if (!PrintTemplateConstants.exists(code)) {
@@ -65,7 +63,6 @@ public class AppDeviceConfigService {
                 .setAppId(appId)
                 .setBroadcastEnable(broadcastEnable)
                 .setPrintEnable(printEnable)
-                .setStoreStrictMatch(Boolean.TRUE.equals(storeStrictMatch))
                 .setTemplateCode(code);
         // MchBaseEntity 的 setMchNo 返回父类型, 单独赋值不链式(运营端 insert 必须显式写 mchNo)
         config.setMchNo(app.getMchNo());
@@ -76,7 +73,7 @@ public class AppDeviceConfigService {
     @Transactional(rollbackFor = Exception.class)
     public void saveSimpleConfig(AppSimpleConfigParam param) {
         saveSimpleConfig(param.getAppId(), param.getBroadcastEnable(), param.getPrintEnable(),
-                param.getTemplateCode(), param.getStoreStrictMatch());
+                param.getTemplateCode());
     }
 
     /// 应用必存在(运营端上下文无商户租户, 走忽略租户口径)

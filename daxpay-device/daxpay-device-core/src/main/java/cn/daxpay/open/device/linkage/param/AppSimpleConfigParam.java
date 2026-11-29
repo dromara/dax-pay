@@ -28,9 +28,6 @@ public class AppSimpleConfigParam {
     @NotNull(message = "{validation.field.printEnable.notNull}")
     private Boolean printEnable;
 
-    @Schema(description = "门店订单严格匹配(true=仅推送绑定该门店的设备, 未绑门店设备不参与; 空/false=未绑门店设备视为商户通用照常推送)")
-    private Boolean storeStrictMatch;
-
     @Schema(description = "打印版式代码(内置版式, 空=standard)")
     @Size(max = 32, message = "{validation.field.templateCode.size}")
     private String templateCode;
