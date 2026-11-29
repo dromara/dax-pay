@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.unipay.aop;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.unipay.param.MerchantPaymentCommonParam;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.common.json.util.JacksonUtil;
 import cn.daxpay.open.platform.common.request.context.RequestContextHolder;
@@ -221,7 +222,8 @@ public class PaymentVerifyAspect {
             }
         } else if (Objects.nonNull(error)) {
             event.setSuccess(false);
-            event.setErrorMsg(StrUtil.sub(error.getMessage(), 0, 512));
+            // BizException.getMessage() 是未解析的 messageKey, 审计日志按固定中文落可读文案
+            event.setErrorMsg(StrUtil.sub(BizErrorMessageUtil.resolve(error), 0, 512));
             try {
                 Map<String, Object> errBody = new LinkedHashMap<>(2);
                 errBody.put("exception", error.getClass().getSimpleName());
