@@ -417,7 +417,7 @@ public interface PermCodes {
             String MENU = "system:notify:notice";
         }
 
-        /// 已发消息 menuCode=system:notify:message
+        /// 用户通知 menuCode=system:notify:message
         ///
         /// 运营端手工定向发送的站内消息溯源与回执(事件驱动的系统消息不在此页展示).
         interface NotifyMessage {

@@ -218,7 +218,7 @@ public class PaySyncService {
         // 非支付中: 已 SUCCESS 或终态(FAIL/CLOSE/CANCEL)
         if (isTerminalAbnormal(orderStatus) && Objects.equals(PayFundStatusEnum.SUCCESS, payStatus)) {
             // 通道已收款但本地已终态: 转异常订单人工处置, 不自动翻转
-            abnormalOrderService.recordFromSync(trade, syncResult);
+            abnormalOrderService.recordTerminalFromSync(trade, syncResult);
             syncResult.setSyncErrorMsg("通道已收款但订单已终态(" + orderStatus + ")，已转异常订单处理");
             return true;
         }
@@ -268,7 +268,7 @@ public class PaySyncService {
             syncResult.setSyncSuccess(false).setSyncErrorMsg(msg);
             // 走到本方法时资金态必为 PROCESSING(终态+成功在 checkAndAdjust 已转异常), 可安全转失败
             payUniHandleService.payFail(trade, msg);
-            abnormalOrderService.recordFromSync(trade, syncResult);
+            abnormalOrderService.recordAmountMismatchFromSync(trade, syncResult);
             return;
         }
         trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());

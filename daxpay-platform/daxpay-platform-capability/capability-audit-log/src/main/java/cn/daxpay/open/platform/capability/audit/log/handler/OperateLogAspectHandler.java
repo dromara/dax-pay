@@ -1,6 +1,7 @@
 package cn.daxpay.open.platform.capability.audit.log.handler;
 
 import cn.daxpay.open.platform.common.json.util.JacksonUtil;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.request.context.RequestContextHolder;
 import cn.daxpay.open.platform.common.spring.util.AopUtil;
 import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
@@ -111,7 +112,8 @@ public class OperateLogAspectHandler {
                     .setPayloadMaxLength(log.payloadMaxLength());
             // 异常流
             if (Objects.nonNull(e)) {
-                operateLog.setSuccess(false).setErrorMsg(e.getMessage());
+                // BizException.getMessage() 是未解析的 messageKey, 日志表按固定中文落可读文案
+                operateLog.setSuccess(false).setErrorMsg(BizErrorMessageUtil.resolve(e));
             }
 
             // 参数

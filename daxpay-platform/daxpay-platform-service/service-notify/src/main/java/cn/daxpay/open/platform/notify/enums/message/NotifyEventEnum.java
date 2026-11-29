@@ -43,6 +43,20 @@ public enum NotifyEventEnum {
         "订单 {bizNo} 的通知（{eventName}）在重试 {retryCount} 次后仍未送达您的系统，请检查通知地址配置或手动补发通知。",
         "/mch/app", null, 0),
 
+    /// 异常订单产生(运营视角: 通道证据与本地状态矛盾, 待人工核实)
+    abnormalOrderCreatedAdmin("trade.abnormal.created.admin", "异常订单待核实",
+        NotifyTargetTypeEnum.adminAll, NotifySeverityEnum.important, "payment",
+        "异常订单待核实",
+        "交易 {tradeNo}（商户 {mchNo}）出现异常：{abnormalType}，订单金额 {amount}，通道金额 {channelAmount}。请及时核实处置。",
+        null, "/trade/abnormal-order", 0),
+
+    /// 异常订单产生(商户视角: 交易状态与通道资金不一致, 平台正在核实)
+    abnormalOrderCreatedMerchant("trade.abnormal.created.merchant", "交易异常待核实",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
+        "交易异常待核实",
+        "您的交易 {tradeNo} 出现异常：{abnormalType}，订单金额 {amount}，通道金额 {channelAmount}。平台正在核实处理，如有疑问请联系平台。",
+        "/trade/abnormal-order", null, 0),
+
     // ==================== 设备 ====================
 
     /// 虚拟设备被重新激活(已激活设备凭设备号再次激活即轮换凭证, 提示商户核查是否本人换机)

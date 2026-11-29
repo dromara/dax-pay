@@ -49,7 +49,7 @@ public class NotifyMessageAdminController {
     }
 
     @PermCode(code = PermCodes.Action.VIEW)
-    @Operation(summary = "已发消息分页(按发送批次聚合)")
+    @Operation(summary = "用户通知分页(按发送批次聚合)")
     @GetMapping("/page")
     public Result<PageResult<NotifyManualMessageResult>> page(PageParam pageParam, NotifyManualMessageQuery query) {
         return Res.ok(messageAdminService.page(pageParam, query));

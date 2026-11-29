@@ -168,7 +168,10 @@ public enum ProductEnum implements I18nSupport {
     private final String code;
 
     /// 预留产品编码: 已声明产品策略但通道尚未实连, 前端按「规划中」展示(实连后从此集合移除)
-    private static final Set<String> RESERVED_CODES = Set.of(SHENG_ISV.getCode());
+    ///
+    /// 2026-11-28: 盛付通服务商(sheng_isv)通道已实现并完成产品页, 从预留集合移除正式转正;
+    /// 后续新增占位产品在此登记, 实连后移除。
+    private static final Set<String> RESERVED_CODES = Set.of();
 
     /// 翻译 key 前缀
     @Override

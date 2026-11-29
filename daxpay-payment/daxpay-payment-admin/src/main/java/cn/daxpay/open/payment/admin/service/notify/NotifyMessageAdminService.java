@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 /// 运营端手工站内消息服务
 ///
 /// 只承担"运营发起的定向消息": 业务事件通知仍走各业务服务的 NotifyMessageFacade 调用,
-/// 两者的区别是本服务写入 sender_id/sender_client, 从而在已发消息台账里可按发送人追溯.
+/// 两者的区别是本服务写入 sender_id/sender_client, 从而在用户通知台账里可按发送人追溯.
 ///
 /// 群发拦截: 全部商户不在此处扇出, 统一走公告的端级受众, 理由同公告模型
 /// (一条操作写海量行 / 后来注册的主体看不到历史消息).
@@ -86,7 +86,7 @@ public class NotifyMessageAdminService {
             .setContentOverride(StrUtil.subPre(param.getContent().trim(), 1000))
             .setLinkOverride(StrUtil.subPre(StrUtil.trimToNull(param.getLink()), 255))
             .setLevelOverride(StrUtil.blankToDefault(param.getLevel(), NotifySeverityEnum.normal.getCode()))
-            // 批次号: 一次发送的 N 行共享, 已发消息台账按此聚合为一行
+            // 批次号: 一次发送的 N 行共享, 用户通知台账按此聚合为一行
             .setBizNo("manual:" + IdUtil.getSnowflakeNextIdStr())
             .setSenderId(SecurityUtil.getUserId())
             .setSenderClient(ClientEnum.ADMIN.getCode());
@@ -98,7 +98,7 @@ public class NotifyMessageAdminService {
         return report;
     }
 
-    /// 已发消息台账分页(按发送批次聚合)
+    /// 用户通知台账分页(按发送批次聚合)
     ///
     /// 发送端固定为 admin: 运营端的手工消息只看运营自己发的(系统事件消息无发送端概念, 不受该条件限制).
     /// bizTypeDesc 不落库, 在此把事件码转成展示名.
@@ -162,6 +162,8 @@ public class NotifyMessageAdminService {
             case mchDisabled -> I18nUtil.get("notify.message.eventMchDisabled");
             case tradeNoticeExhausted -> I18nUtil.get("notify.message.eventTradeNoticeExhausted");
             case virtualDeviceReactivated -> I18nUtil.get("notify.message.eventVirtualDeviceReactivated");
+            case abnormalOrderCreatedAdmin, abnormalOrderCreatedMerchant ->
+                    I18nUtil.get("notify.message.eventAbnormalOrderCreated");
         };
     }
 }

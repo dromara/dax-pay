@@ -29,7 +29,7 @@ public class NotifyMessageRenderService {
     /// 正文字段长度上限(留出余量, 列宽 1024)
     private static final int MAX_CONTENT_LENGTH = 1000;
 
-    /// 手工发送的业务类型标记(通知中心"手工通知"分类与已发消息列表按此过滤)
+    /// 手工发送的业务类型标记(通知中心"手工通知"分类与用户通知列表按此过滤)
     private static final String BIZ_TYPE_MANUAL = "manual";
 
     /// 手工发送的来源标记(与事件驱动的 payment/device 等来源区分)
