@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.transfer.dao;
 
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
@@ -66,6 +67,10 @@ public class WechatTransferOrderManager
                 .set(WechatTransferOrder::getOutTransferNo, order.getOutTransferNo())
                 .set(WechatTransferOrder::getTransferBody, order.getTransferBody())
                 .set(WechatTransferOrder::getErrorMsg, order.getErrorMsg())
+                .set(WechatTransferOrder::getErrorKey, order.getErrorKey())
+                // jsonb 列须显式指定类型处理器, 否则 varchar 参数会被 PG 拒绝
+                .set(WechatTransferOrder::getErrorArgs, order.getErrorArgs(),
+                        "typeHandler=" + JsonbStringTypeHandler.class.getName())
                 .update();
     }
 }

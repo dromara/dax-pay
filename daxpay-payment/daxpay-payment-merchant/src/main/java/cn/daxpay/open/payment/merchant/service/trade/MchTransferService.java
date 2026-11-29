@@ -54,7 +54,7 @@ public class MchTransferService {
     /// 微信转账单分页
     public PageResult<WechatTransferOrderResult> wechatPage(PageParam pageParam, WechatTransferOrderQuery query) {
         Page<WechatTransferOrder> page = wechatTransferOrderManager.page(pageParam, query);
-        PageResult<WechatTransferOrderResult> pageResult = toPageResult(page, WechatTransferOrderConvert.CONVERT::toResult);
+        PageResult<WechatTransferOrderResult> pageResult = toPageResult(page, WechatTransferOrderConvert.CONVERT::toResultWithErrorMsg);
         transService.translate(pageResult);
         // 收款人信息脱敏
         pageResult.getRecords().forEach(PayeeDesensitizeUtil::desensitize);
@@ -65,7 +65,7 @@ public class MchTransferService {
     public WechatTransferOrderResult wechatFindById(Long id) {
         WechatTransferOrder entity = wechatTransferOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.transfer.notFound"));
-        WechatTransferOrderResult result = WechatTransferOrderConvert.CONVERT.toResult(entity);
+        WechatTransferOrderResult result = WechatTransferOrderConvert.CONVERT.toResultWithErrorMsg(entity);
         // 待领取状态填充确认收款链接
         if ("processing".equals(entity.getStatus())) {
             result.setConfirmUrl(transferConfirmUrlService.buildConfirmUrl(entity.getTransferNo()));
@@ -79,7 +79,7 @@ public class MchTransferService {
     /// 支付宝转账单分页
     public PageResult<AlipayTransferOrderResult> alipayPage(PageParam pageParam, AlipayTransferOrderQuery query) {
         Page<AlipayTransferOrder> page = alipayTransferOrderManager.page(pageParam, query);
-        PageResult<AlipayTransferOrderResult> pageResult = toPageResult(page, AlipayTransferOrderConvert.CONVERT::toResult);
+        PageResult<AlipayTransferOrderResult> pageResult = toPageResult(page, AlipayTransferOrderConvert.CONVERT::toResultWithErrorMsg);
         transService.translate(pageResult);
         // 收款人信息脱敏
         pageResult.getRecords().forEach(PayeeDesensitizeUtil::desensitize);
@@ -90,7 +90,7 @@ public class MchTransferService {
     public AlipayTransferOrderResult alipayFindById(Long id) {
         AlipayTransferOrder entity = alipayTransferOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.transfer.notFound"));
-        AlipayTransferOrderResult result = AlipayTransferOrderConvert.CONVERT.toResult(entity);
+        AlipayTransferOrderResult result = AlipayTransferOrderConvert.CONVERT.toResultWithErrorMsg(entity);
         transService.translate(result);
         // 收款人信息脱敏
         PayeeDesensitizeUtil.desensitize(result);
@@ -100,7 +100,7 @@ public class MchTransferService {
     /// 抖音转账单分页
     public PageResult<DouyinTransferOrderResult> douyinPage(PageParam pageParam, DouyinTransferOrderQuery query) {
         Page<DouyinTransferOrder> page = douyinTransferOrderManager.page(pageParam, query);
-        PageResult<DouyinTransferOrderResult> pageResult = toPageResult(page, DouyinTransferOrderConvert.CONVERT::toResult);
+        PageResult<DouyinTransferOrderResult> pageResult = toPageResult(page, DouyinTransferOrderConvert.CONVERT::toResultWithErrorMsg);
         transService.translate(pageResult);
         // 收款人信息脱敏
         pageResult.getRecords().forEach(PayeeDesensitizeUtil::desensitize);
@@ -111,7 +111,7 @@ public class MchTransferService {
     public DouyinTransferOrderResult douyinFindById(Long id) {
         DouyinTransferOrder entity = douyinTransferOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.transfer.notFound"));
-        DouyinTransferOrderResult result = DouyinTransferOrderConvert.CONVERT.toResult(entity);
+        DouyinTransferOrderResult result = DouyinTransferOrderConvert.CONVERT.toResultWithErrorMsg(entity);
         transService.translate(result);
         // 收款人信息脱敏
         PayeeDesensitizeUtil.desensitize(result);

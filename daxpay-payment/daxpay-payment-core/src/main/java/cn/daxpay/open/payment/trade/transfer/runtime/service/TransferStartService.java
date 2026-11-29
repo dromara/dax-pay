@@ -139,15 +139,15 @@ public class TransferStartService {
             // 发起异常: 置 FAIL 并记录错误, 然后向上抛出, 避免接口返回"假成功"误导调用方
             log.error("转账发起失败: tradeNo={}, channel={}", trade.getTradeNo(), channel, e);
             // BizException.getMessage() 返回 messageKey(未解析), 需按固定中文解析为本地化文案再落库,
-            // 避免订单 errorMsg 存 key 字符串
-            String errorMsg = BizErrorMessageUtil.resolve(e);
-            assistService.fail(channel, trade, errorMsg);
+            // 避免订单 errorMsg 存 key 字符串; 同时结构化留存 key/args, 查询时按请求语言重译
+            BizErrorMessageUtil.BizErrorDetail detail = BizErrorMessageUtil.resolveDetail(e);
+            assistService.fail(channel, trade, detail);
             // BizException 直接透传, 保留通道原始 messageKey(由 RestExceptionHandler 按请求 locale 解析),
             // 避免外层"转账发起失败"与通道前缀叠加成双重前缀; 非 BizException(如网络异常)无 messageKey, 兜底包装
             if (e instanceof BizException biz) {
                 throw biz;
             }
-            throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "pay.error.transfer.createFailed", errorMsg);
+            throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "pay.error.transfer.createFailed", detail.message());
         }
     }
 

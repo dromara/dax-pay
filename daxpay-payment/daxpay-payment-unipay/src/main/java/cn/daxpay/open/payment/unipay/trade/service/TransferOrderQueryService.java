@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.transfer.entity.TransferTrade;
 import cn.daxpay.open.payment.unipay.param.trade.transfer.TransferOrderQueryParam;
 import cn.daxpay.open.payment.unipay.result.trade.transfer.TransferOrderResult;
 import cn.daxpay.open.payment.unipay.trade.convert.UnipayTransferConvert;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,14 +41,22 @@ public class TransferOrderQueryService {
     }
 
     /// 从通道转账单(容器)取错误信息(按容器通道分流)
+    ///
+    /// 容器同时存有 error_key/error_args, 读时按请求语言重译, 无词条/历史单回退容器 error_msg 原文。
     private String findContainerErrorMsg(TransferTrade trade) {
         return switch (trade.getContainerChannel()) {
             case "wechat" -> wechatTransferOrderManager.findById(trade.getContainerId())
-                    .map(entity -> entity.getErrorMsg()).orElse(null);
+                    .map(entity -> BizErrorMessageUtil.render(
+                            entity.getErrorKey(), entity.getErrorArgs(), entity.getErrorMsg()))
+                    .orElse(null);
             case "alipay" -> alipayTransferOrderManager.findById(trade.getContainerId())
-                    .map(entity -> entity.getErrorMsg()).orElse(null);
+                    .map(entity -> BizErrorMessageUtil.render(
+                            entity.getErrorKey(), entity.getErrorArgs(), entity.getErrorMsg()))
+                    .orElse(null);
             case "douyin" -> douyinTransferOrderManager.findById(trade.getContainerId())
-                    .map(entity -> entity.getErrorMsg()).orElse(null);
+                    .map(entity -> BizErrorMessageUtil.render(
+                            entity.getErrorKey(), entity.getErrorArgs(), entity.getErrorMsg()))
+                    .orElse(null);
             default -> null;
         };
     }

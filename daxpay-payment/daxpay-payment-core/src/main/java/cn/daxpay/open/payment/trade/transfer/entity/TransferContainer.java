@@ -86,4 +86,10 @@ public interface TransferContainer {
     TransferContainer setReqTime(OffsetDateTime reqTime);
 
     TransferContainer setErrorMsg(String errorMsg);
+
+    /// 错误消息 key(i18n 原文 key, 查询时按请求语言重译)
+    TransferContainer setErrorKey(String errorKey);
+
+    /// 错误消息参数(占位符参数 JSON 数组文本)
+    TransferContainer setErrorArgs(String errorArgs);
 }

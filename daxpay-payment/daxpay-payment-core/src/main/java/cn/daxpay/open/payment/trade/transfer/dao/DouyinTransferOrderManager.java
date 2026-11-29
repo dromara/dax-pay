@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.transfer.dao;
 
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
@@ -57,6 +58,10 @@ public class DouyinTransferOrderManager
                 .set(DouyinTransferOrder::getFinishTime, order.getFinishTime())
                 .set(DouyinTransferOrder::getOutTransferNo, order.getOutTransferNo())
                 .set(DouyinTransferOrder::getErrorMsg, order.getErrorMsg())
+                .set(DouyinTransferOrder::getErrorKey, order.getErrorKey())
+                // jsonb 列须显式指定类型处理器, 否则 varchar 参数会被 PG 拒绝
+                .set(DouyinTransferOrder::getErrorArgs, order.getErrorArgs(),
+                        "typeHandler=" + JsonbStringTypeHandler.class.getName())
                 .update();
     }
 }

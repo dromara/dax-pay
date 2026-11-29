@@ -14,6 +14,7 @@ import cn.daxpay.open.payment.trade.transfer.entity.TransferTrade;
 import cn.daxpay.open.payment.trade.transfer.entity.WechatTransferOrder;
 import cn.daxpay.open.payment.trade.transfer.param.TransferParam;
 import cn.daxpay.open.payment.trade.transfer.param.TransferReportInfo;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
@@ -227,8 +228,9 @@ public class TransferAssistService {
         trade.setOutTransferNo(outTransferNo);
         trade.setRelationNo(relationNo);
         boolean tradeUpdated = transferTradeManager.casUpdateStatus(trade, Set.of(PayFundStatusEnum.PROCESSING.getCode(), PayFundStatusEnum.FAIL.getCode()));
-        // 容器镜像 CAS
-        MirrorResult mirror = mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.PROCESSING.getCode(), PayFundStatusEnum.FAIL.getCode()), null, transferBody, null);
+        // 容器镜像 CAS(成功路径无错误明细, 传空明细清空结构化的错误字段)
+        MirrorResult mirror = mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.PROCESSING.getCode(), PayFundStatusEnum.FAIL.getCode()),
+                new BizErrorMessageUtil.BizErrorDetail(null, null, null), transferBody, null);
         if (!tradeUpdated && !mirror.updated()) {
             log.warn("转账成功CAS竞争失败: tradeNo={}", trade.getTradeNo());
             return false;
@@ -240,16 +242,28 @@ public class TransferAssistService {
 
     /// 转账失败处理: 容器+凭证双 CAS 转 FAIL, 成功后注册商户通知
     ///
+    /// 仅传原始文案(如通道回调/同步原文), 无结构化 key/args。
+    ///
     /// @return true=本次流转成功; false=CAS 竞争失败/终态幂等, 调用方应幂等退出
     @Transactional(rollbackFor = Exception.class)
     public boolean fail(String channel, TransferTrade trade, String errorMsg) {
+        return this.fail(channel, trade, new BizErrorMessageUtil.BizErrorDetail(errorMsg, null, null));
+    }
+
+    /// 转账失败处理(结构化错误明细)
+    ///
+    /// 容器同时落 error_msg(固定中文文案) 与 error_key/error_args(供查询时按请求语言重译)。
+    ///
+    /// @return true=本次流转成功; false=CAS 竞争失败/终态幂等, 调用方应幂等退出
+    @Transactional(rollbackFor = Exception.class)
+    public boolean fail(String channel, TransferTrade trade, BizErrorMessageUtil.BizErrorDetail detail) {
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {
             log.warn("转账失败忽略: tradeNo={} 状态为 {} 非 processing", trade.getTradeNo(), trade.getStatus());
             return false;
         }
         trade.setStatus(PayFundStatusEnum.FAIL.getCode());
         boolean tradeUpdated = transferTradeManager.casUpdateStatus(trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()));
-        MirrorResult mirror = mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()), errorMsg, null, null);
+        MirrorResult mirror = mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()), detail, null, null);
         if (!tradeUpdated && !mirror.updated()) {
             log.warn("转账失败CAS竞争失败: tradeNo={}", trade.getTradeNo());
             return false;
@@ -261,16 +275,28 @@ public class TransferAssistService {
 
     /// 转账关闭处理: 容器+凭证双 CAS 转 CLOSE, 成功后注册商户通知
     ///
+    /// 仅传原始文案(如通道回调/同步原文), 无结构化 key/args。
+    ///
     /// @return true=本次流转成功; false=CAS 竞争失败/终态幂等, 调用方应幂等退出
     @Transactional(rollbackFor = Exception.class)
     public boolean close(String channel, TransferTrade trade, String errorMsg) {
+        return this.close(channel, trade, new BizErrorMessageUtil.BizErrorDetail(errorMsg, null, null));
+    }
+
+    /// 转账关闭处理(结构化错误明细)
+    ///
+    /// 容器同时落 error_msg(固定中文文案) 与 error_key/error_args(供查询时按请求语言重译)。
+    ///
+    /// @return true=本次流转成功; false=CAS 竞争失败/终态幂等, 调用方应幂等退出
+    @Transactional(rollbackFor = Exception.class)
+    public boolean close(String channel, TransferTrade trade, BizErrorMessageUtil.BizErrorDetail detail) {
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {
             log.warn("转账关闭忽略: tradeNo={} 状态为 {} 非 processing", trade.getTradeNo(), trade.getStatus());
             return false;
         }
         trade.setStatus(PayFundStatusEnum.CLOSE.getCode());
         boolean tradeUpdated = transferTradeManager.casUpdateStatus(trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()));
-        MirrorResult mirror = mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()), errorMsg, null, null);
+        MirrorResult mirror = mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()), detail, null, null);
         if (!tradeUpdated && !mirror.updated()) {
             log.warn("转账关闭CAS竞争失败: tradeNo={}", trade.getTradeNo());
             return false;
@@ -299,29 +325,31 @@ public class TransferAssistService {
         trade.setOutTransferNo(null);
         trade.setFinishTime(null);
         transferTradeManager.casUpdateStatus(trade, Set.of(PayFundStatusEnum.FAIL.getCode()));
-        mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.FAIL.getCode()), null, null, null);
+        // 重试重置: 传空明细同时清空 error_msg 与 error_key/error_args
+        mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.FAIL.getCode()),
+                new BizErrorMessageUtil.BizErrorDetail(null, null, null), null, null);
     }
 
     // ===== 容器镜像(按通道路由, 编排服务唯一接触具体容器的地方) =====
 
     /// 按通道装载容器并镜像状态更新(CAS), 返回更新结果与通知地址
     ///
-    /// 容器状态/完成时间/通道单号取自凭证 [trade]; errorMsg 单独传入(success 传 null 清空);
+    /// 容器状态/完成时间/通道单号取自凭证 [trade]; 错误明细单独传入(success/重试重置传空明细清空);
     /// 特有字段(微信拉起确认参数/抖音转账场景)有值才覆盖, 终态沿用容器既有值。
     private MirrorResult mirrorContainer(String channel, TransferTrade trade, Set<String> expectFrom,
-                                         String errorMsg, String transferBody, String transferScene) {
+                                         BizErrorMessageUtil.BizErrorDetail detail, String transferBody, String transferScene) {
         MirrorExtras extras = new MirrorExtras(transferBody, transferScene, null);
         return switch (channel) {
-            case "wechat" -> doMirror(wechatRoute(), trade, expectFrom, errorMsg, extras);
-            case "alipay" -> doMirror(alipayRoute(), trade, expectFrom, errorMsg, extras);
-            case "douyin" -> doMirror(douyinRoute(), trade, expectFrom, errorMsg, extras);
+            case "wechat" -> doMirror(wechatRoute(), trade, expectFrom, detail, extras);
+            case "alipay" -> doMirror(alipayRoute(), trade, expectFrom, detail, extras);
+            case "douyin" -> doMirror(douyinRoute(), trade, expectFrom, detail, extras);
             default -> throw new IllegalArgumentException("未知转账通道: " + channel);
         };
     }
 
     /// 终态镜像公共段: 状态/完成时间/通道单号/错误信息 + 特有字段钩子 + CAS
     private <T extends TransferContainer> MirrorResult doMirror(ChannelRoute<T> route, TransferTrade trade,
-            Set<String> expectFrom, String errorMsg, MirrorExtras extras) {
+            Set<String> expectFrom, BizErrorMessageUtil.BizErrorDetail detail, MirrorExtras extras) {
         T order = route.loader().apply(trade.getContainerId());
         if (Objects.isNull(order)) {
             log.warn("转账容器不存在, 跳过容器更新: tradeNo={}", trade.getTradeNo());
@@ -330,7 +358,10 @@ public class TransferAssistService {
         order.setStatus(trade.getStatus());
         order.setFinishTime(trade.getFinishTime());
         order.setOutTransferNo(trade.getOutTransferNo());
-        order.setErrorMsg(errorMsg);
+        // 错误文案与结构化 key/args 同批落容器, 供查询时按请求语言重译
+        order.setErrorMsg(Objects.isNull(detail) ? null : detail.message());
+        order.setErrorKey(Objects.isNull(detail) ? null : detail.errorKey());
+        order.setErrorArgs(Objects.isNull(detail) ? null : detail.errorArgsJson());
         route.mirrorExtras().accept(order, extras);
         boolean updated = route.casUpdater().apply(order, expectFrom);
         return new MirrorResult(updated, order.getNotifyUrl());

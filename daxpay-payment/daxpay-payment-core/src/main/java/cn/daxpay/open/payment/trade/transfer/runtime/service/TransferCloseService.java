@@ -55,7 +55,7 @@ public class TransferCloseService {
             // 通道支持性校验(不支持直接抛错, 不改变状态)
             AbsTransferStrategy strategy = TransferStrategyFactory.create(channel);
             strategy.doClose(context);
-            assistService.close(channel, latestTrade, null);
+            assistService.close(channel, latestTrade, (String) null);
         }, () -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.closeNotProcessing"));
     }
 }
