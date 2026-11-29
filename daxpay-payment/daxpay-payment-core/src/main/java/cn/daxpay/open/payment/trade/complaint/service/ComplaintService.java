@@ -101,7 +101,8 @@ public class ComplaintService {
         PayComplaint complaint = payComplaintManager.findById(complaintId)
                 .orElseThrow(DataNotExistException::new);
         return payComplaintNotifyRecordManager
-                .findByComplaint(complaint.getChannel(), complaint.getChannelComplaintId(), 50)
+                .findByComplaint(complaint.getChannel(), complaint.getPlatform(),
+                        complaint.getChannelComplaintId(), 50)
                 .stream()
                 .map(record -> new ComplaintNotifyRecordResult()
                         .setId(record.getId())

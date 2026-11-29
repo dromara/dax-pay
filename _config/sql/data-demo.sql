@@ -1,5 +1,5 @@
 -- ============================================================================
--- data-demo.sql — DaxPay 演示版数据脚本 | 工具 build/export-sql.mjs | 时间 2026-11-29T08:40:49.013Z
+-- data-demo.sql — DaxPay 演示版数据脚本 | 工具 build/export-sql.mjs | 时间 2026-11-29T14:08:36.323Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432（[4] 段为剧本生成，不取库内业务数据）
 -- 内容: [2] 纯净种子  [3] 菜单种子（含演示菜单）  [4] 演示数据（旁路 mock 元数据 + 剧本生成的商户/通道/流水）
 -- 用法: 先执行 table.sql，再执行本文件（与 data.sql 二选一，不要都执行）
@@ -5061,7 +5061,7 @@ INSERT INTO public.iam_role_code (id, role_id, code_id) VALUES (2079866296000000
 -- Data for Name: iam_user_expand_info; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.iam_user_expand_info (id, sex, avatar, birthday, last_login_ip, login_count, register_source, register_channel, creator, last_modifier, version, deleted, create_time, last_modified_time, last_login_time, register_time, current_login_time) VALUES (1, NULL, NULL, NULL, '0:0:0:0:0:0:0:1', 133, NULL, NULL, 0, 1, 12, false, '2026-03-28 14:26:08+00', '2026-07-16 05:09:46.145161+00', '2026-11-29 08:29:59.593315+00', NULL, '2026-11-29 08:29:59.593315+00');
+INSERT INTO public.iam_user_expand_info (id, sex, avatar, birthday, last_login_ip, login_count, register_source, register_channel, creator, last_modifier, version, deleted, create_time, last_modified_time, last_login_time, register_time, current_login_time) VALUES (1, NULL, NULL, NULL, '127.0.0.1', 137, NULL, NULL, 0, 1, 12, false, '2026-03-28 14:26:08+00', '2026-07-16 05:09:46.145161+00', '2026-11-29 13:26:03.411528+00', NULL, '2026-11-29 13:26:03.411528+00');
 
 --
 -- Data for Name: iam_user_info; Type: TABLE DATA; Schema: public; Owner: -

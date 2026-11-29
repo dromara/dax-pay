@@ -1,6 +1,8 @@
 package cn.daxpay.open.payment.trade.complaint.entity;
 
 import cn.daxpay.open.payment.common.entity.MchBaseEntity;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -35,6 +37,9 @@ public class PayComplaintNotifyConfig extends MchBaseEntity {
     private Boolean enabled;
 
     /// 注册到通道的投诉通知地址
+    ///
+    /// 关闭回调时需清空该列, 而 MyBatis-Plus 默认跳过 null 字段, 故 update 策略改为始终写入。
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String notifyUrl;
 
     /// 注册状态(成功/失败/未注册)
@@ -44,5 +49,8 @@ public class PayComplaintNotifyConfig extends MchBaseEntity {
     private OffsetDateTime lastRegisterTime;
 
     /// 最近一次注册或注销失败原因
+    ///
+    /// 重新注册成功时需清空该列, 同 notifyUrl 恒写策略。
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String lastError;
 }

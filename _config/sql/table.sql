@@ -1,14 +1,14 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-29T08:40:49.013Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-29T14:08:36.323Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
--- 内容: [1] 表结构 178 张表（建表 / 主键 / 索引 / 注释）
+-- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
 -- 说明: 只建表不插数据；执行前库须为空，重复执行会主键冲突
 -- 警告: 构建产物，禁止手编；改表结构改 dev 库后重跑脚本
 -- ============================================================================
 
 -- ============================================================================
--- [1] 表结构（178 张表：建表 / 主键 / 索引 / 注释）
+-- [1] 表结构（180 张表：建表 / 主键 / 索引 / 注释）
 -- ============================================================================
 
 --
@@ -12466,6 +12466,291 @@ COMMENT ON COLUMN public.pay_complaint_nego.version IS '乐观锁版本号';
 COMMENT ON COLUMN public.pay_complaint_nego.deleted IS '逻辑删除标志';
 
 --
+-- Name: pay_complaint_notify_config; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_complaint_notify_config (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    channel character varying(32) NOT NULL,
+    platform character varying(32) NOT NULL,
+    product character varying(32),
+    channel_mch_no character varying(64),
+    enabled boolean DEFAULT false NOT NULL,
+    notify_url character varying(255),
+    register_status character varying(32),
+    last_register_time timestamp(6) with time zone,
+    last_error character varying(500),
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_complaint_notify_config; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_complaint_notify_config IS '投诉回调配置';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.id IS '主键';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.mch_no IS '商户编号';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.channel IS '支付通道';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.platform; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.platform IS '投诉平台';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.product; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.product IS '支付产品';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.channel_mch_no IS '渠道商户号';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.enabled; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.enabled IS '是否启用';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.notify_url; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.notify_url IS '回调通知地址';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.register_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.register_status IS '注册状态';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.last_register_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.last_register_time IS '最近注册时间';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.last_error; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.last_error IS '最近失败原因';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_complaint_notify_config.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_config.deleted IS '逻辑删除';
+
+--
+-- Name: pay_complaint_notify_record; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_complaint_notify_record (
+    id bigint NOT NULL,
+    mch_no character varying(64),
+    channel character varying(32) NOT NULL,
+    platform character varying(32) NOT NULL,
+    product character varying(32),
+    channel_mch_no character varying(64),
+    notify_id character varying(64),
+    event_type character varying(64),
+    action_type character varying(64),
+    channel_complaint_id character varying(64),
+    status character varying(32) NOT NULL,
+    task_id bigint,
+    error_msg character varying(500),
+    raw_body text,
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_complaint_notify_record; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_complaint_notify_record IS '投诉回调记录';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.id IS '主键';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.mch_no IS '商户编号';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.channel IS '支付通道';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.platform; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.platform IS '投诉平台';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.product; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.product IS '支付产品';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.channel_mch_no IS '渠道商户号';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.notify_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.notify_id IS '回调通知号';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.event_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.event_type IS '回调事件类型';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.action_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.action_type IS '回调动作类型';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.channel_complaint_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.channel_complaint_id IS '通道投诉单号';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.status IS '处理状态';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.task_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.task_id IS '同步任务号';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.error_msg; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.error_msg IS '失败原因';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.raw_body; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.raw_body IS '回调原始报文';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_complaint_notify_record.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_notify_record.deleted IS '逻辑删除';
+
+--
 -- Name: pay_complaint_sync_record; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12594,49 +12879,6 @@ COMMENT ON COLUMN public.pay_complaint_sync_record.deleted IS '逻辑删除';
 --
 -- Name: pay_complaint_sync_task; Type: TABLE; Schema: public; Owner: -
 --
-
-CREATE TABLE public.pay_complaint_notify_config (
-    id bigint NOT NULL,
-    mch_no character varying(64) NOT NULL,
-    channel character varying(32) NOT NULL,
-    platform character varying(32) NOT NULL,
-    product character varying(32),
-    channel_mch_no character varying(64),
-    enabled boolean DEFAULT false NOT NULL,
-    notify_url character varying(255),
-    register_status character varying(32),
-    last_register_time timestamp(6) with time zone,
-    last_error character varying(500),
-    creator bigint,
-    create_time timestamp(6) with time zone DEFAULT now(),
-    last_modifier bigint,
-    last_modified_time timestamp(6) with time zone,
-    version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
-);
-
-CREATE TABLE public.pay_complaint_notify_record (
-    id bigint NOT NULL,
-    mch_no character varying(64),
-    channel character varying(32) NOT NULL,
-    platform character varying(32) NOT NULL,
-    product character varying(32),
-    channel_mch_no character varying(64),
-    notify_id character varying(64),
-    event_type character varying(64),
-    action_type character varying(64),
-    channel_complaint_id character varying(64),
-    status character varying(32) NOT NULL,
-    task_id bigint,
-    error_msg character varying(500),
-    raw_body text,
-    creator bigint,
-    create_time timestamp(6) with time zone DEFAULT now(),
-    last_modifier bigint,
-    last_modified_time timestamp(6) with time zone,
-    version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
-);
 
 CREATE TABLE public.pay_complaint_sync_task (
     id bigint NOT NULL,
@@ -12822,240 +13064,6 @@ COMMENT ON COLUMN public.pay_complaint_sync_task.version IS '乐观锁版本';
 --
 
 COMMENT ON COLUMN public.pay_complaint_sync_task.deleted IS '逻辑删除';
-
---
--- Name: TABLE pay_complaint_notify_config; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.pay_complaint_notify_config IS '投诉回调配置';
-
---
--- Name: COLUMN pay_complaint_notify_config.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.mch_no IS '商户编号';
-
---
--- Name: COLUMN pay_complaint_notify_config.channel; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.channel IS '支付通道';
-
---
--- Name: COLUMN pay_complaint_notify_config.platform; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.platform IS '投诉平台';
-
---
--- Name: COLUMN pay_complaint_notify_config.product; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.product IS '支付产品';
-
---
--- Name: COLUMN pay_complaint_notify_config.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.channel_mch_no IS '渠道商户号';
-
---
--- Name: COLUMN pay_complaint_notify_config.enabled; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.enabled IS '是否启用';
-
---
--- Name: COLUMN pay_complaint_notify_config.notify_url; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.notify_url IS '回调通知地址';
-
---
--- Name: COLUMN pay_complaint_notify_config.register_status; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.register_status IS '注册状态';
-
---
--- Name: COLUMN pay_complaint_notify_config.last_register_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.last_register_time IS '最近注册时间';
-
---
--- Name: COLUMN pay_complaint_notify_config.last_error; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.last_error IS '最近失败原因';
-
---
--- Name: COLUMN pay_complaint_notify_config.id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.id IS '主键';
-
---
--- Name: COLUMN pay_complaint_notify_config.creator; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.creator IS '创建人';
-
---
--- Name: COLUMN pay_complaint_notify_config.create_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.create_time IS '创建时间';
-
---
--- Name: COLUMN pay_complaint_notify_config.last_modifier; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.last_modifier IS '最后修改人';
-
---
--- Name: COLUMN pay_complaint_notify_config.last_modified_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.last_modified_time IS '最后修改时间';
-
---
--- Name: COLUMN pay_complaint_notify_config.version; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.version IS '乐观锁版本';
-
---
--- Name: COLUMN pay_complaint_notify_config.deleted; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_config.deleted IS '逻辑删除';
-
---
--- Name: TABLE pay_complaint_notify_record; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.pay_complaint_notify_record IS '投诉回调记录';
-
---
--- Name: COLUMN pay_complaint_notify_record.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.mch_no IS '商户编号';
-
---
--- Name: COLUMN pay_complaint_notify_record.channel; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.channel IS '支付通道';
-
---
--- Name: COLUMN pay_complaint_notify_record.platform; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.platform IS '投诉平台';
-
---
--- Name: COLUMN pay_complaint_notify_record.product; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.product IS '支付产品';
-
---
--- Name: COLUMN pay_complaint_notify_record.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.channel_mch_no IS '渠道商户号';
-
---
--- Name: COLUMN pay_complaint_notify_record.notify_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.notify_id IS '回调通知号';
-
---
--- Name: COLUMN pay_complaint_notify_record.event_type; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.event_type IS '回调事件类型';
-
---
--- Name: COLUMN pay_complaint_notify_record.action_type; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.action_type IS '回调动作类型';
-
---
--- Name: COLUMN pay_complaint_notify_record.channel_complaint_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.channel_complaint_id IS '通道投诉单号';
-
---
--- Name: COLUMN pay_complaint_notify_record.status; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.status IS '处理状态';
-
---
--- Name: COLUMN pay_complaint_notify_record.task_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.task_id IS '同步任务号';
-
---
--- Name: COLUMN pay_complaint_notify_record.error_msg; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.error_msg IS '失败原因';
-
---
--- Name: COLUMN pay_complaint_notify_record.raw_body; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.raw_body IS '回调原始报文';
-
---
--- Name: COLUMN pay_complaint_notify_record.id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.id IS '主键';
-
---
--- Name: COLUMN pay_complaint_notify_record.creator; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.creator IS '创建人';
-
---
--- Name: COLUMN pay_complaint_notify_record.create_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.create_time IS '创建时间';
-
---
--- Name: COLUMN pay_complaint_notify_record.last_modifier; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.last_modifier IS '最后修改人';
-
---
--- Name: COLUMN pay_complaint_notify_record.last_modified_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.last_modified_time IS '最后修改时间';
-
---
--- Name: COLUMN pay_complaint_notify_record.version; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.version IS '乐观锁版本';
-
---
--- Name: COLUMN pay_complaint_notify_record.deleted; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_notify_record.deleted IS '逻辑删除';
 
 --
 -- Name: pay_fund_flow; Type: TABLE; Schema: public; Owner: -
@@ -22373,6 +22381,20 @@ ALTER TABLE ONLY public.pay_complaint_nego
     ADD CONSTRAINT pk_pay_complaint_nego PRIMARY KEY (id);
 
 --
+-- Name: pay_complaint_notify_config pk_pay_complaint_notify_config; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_complaint_notify_config
+    ADD CONSTRAINT pk_pay_complaint_notify_config PRIMARY KEY (id);
+
+--
+-- Name: pay_complaint_notify_record pk_pay_complaint_notify_record; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_complaint_notify_record
+    ADD CONSTRAINT pk_pay_complaint_notify_record PRIMARY KEY (id);
+
+--
 -- Name: pay_complaint_sync_record pk_pay_complaint_sync_record; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -23804,6 +23826,42 @@ CREATE INDEX idx_pay_complaint_nego_complaint ON public.pay_complaint_nego USING
 COMMENT ON INDEX public.idx_pay_complaint_nego_complaint IS '投诉单时间线查询';
 
 --
+-- Name: idx_pay_complaint_notify_config_mch_no; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_notify_config_mch_no ON public.pay_complaint_notify_config USING btree (mch_no);
+
+--
+-- Name: INDEX idx_pay_complaint_notify_config_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_notify_config_mch_no IS '商户编号查询';
+
+--
+-- Name: idx_pay_complaint_notify_record_complaint; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_notify_record_complaint ON public.pay_complaint_notify_record USING btree (channel, platform, channel_complaint_id);
+
+--
+-- Name: INDEX idx_pay_complaint_notify_record_complaint; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_notify_record_complaint IS '投诉单查询';
+
+--
+-- Name: idx_pay_complaint_notify_record_notify; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_notify_record_notify ON public.pay_complaint_notify_record USING btree (channel, notify_id);
+
+--
+-- Name: INDEX idx_pay_complaint_notify_record_notify; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_notify_record_notify IS '通知号查询';
+
+--
 -- Name: idx_pay_complaint_platform_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -23850,66 +23908,6 @@ CREATE INDEX idx_pay_complaint_trade_no ON public.pay_complaint USING btree (tra
 --
 
 COMMENT ON INDEX public.idx_pay_complaint_trade_no IS '平台交易号查询';
-
---
--- Name: idx_pay_complaint_notify_config_mch_no; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_notify_config_mch_no ON public.pay_complaint_notify_config USING btree (mch_no);
-
---
--- Name: INDEX idx_pay_complaint_notify_config_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_notify_config_mch_no IS '商户编号查询';
-
---
--- Name: uk_pay_complaint_notify_config_direct; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_pay_complaint_notify_config_direct ON public.pay_complaint_notify_config USING btree (mch_no, channel, platform, channel_mch_no) WHERE ((deleted = false) AND (channel_mch_no IS NOT NULL));
-
---
--- Name: INDEX uk_pay_complaint_notify_config_direct; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_pay_complaint_notify_config_direct IS '直连商户回调配置唯一';
-
---
--- Name: uk_pay_complaint_notify_config_isv; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_pay_complaint_notify_config_isv ON public.pay_complaint_notify_config USING btree (mch_no, channel, platform, product) WHERE ((deleted = false) AND (channel_mch_no IS NULL));
-
---
--- Name: INDEX uk_pay_complaint_notify_config_isv; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_pay_complaint_notify_config_isv IS '服务商回调配置唯一';
-
---
--- Name: idx_pay_complaint_notify_record_notify; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_notify_record_notify ON public.pay_complaint_notify_record USING btree (channel, notify_id);
-
---
--- Name: INDEX idx_pay_complaint_notify_record_notify; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_notify_record_notify IS '通知号查询';
-
---
--- Name: idx_pay_complaint_notify_record_complaint; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_notify_record_complaint ON public.pay_complaint_notify_record USING btree (channel, platform, channel_complaint_id);
-
---
--- Name: INDEX idx_pay_complaint_notify_record_complaint; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_notify_record_complaint IS '投诉单查询';
 
 --
 -- Name: idx_pay_easy_pay_refund_order_out_trade_no; Type: INDEX; Schema: public; Owner: -
@@ -25818,6 +25816,30 @@ CREATE UNIQUE INDEX uk_pay_complaint_nego_channel ON public.pay_complaint_nego U
 --
 
 COMMENT ON INDEX public.uk_pay_complaint_nego_channel IS '投诉单协商记录唯一';
+
+--
+-- Name: uk_pay_complaint_notify_config_direct; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_complaint_notify_config_direct ON public.pay_complaint_notify_config USING btree (mch_no, channel, platform, channel_mch_no) WHERE ((deleted = false) AND (channel_mch_no IS NOT NULL));
+
+--
+-- Name: INDEX uk_pay_complaint_notify_config_direct; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_complaint_notify_config_direct IS '直连商户回调配置唯一';
+
+--
+-- Name: uk_pay_complaint_notify_config_isv; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_complaint_notify_config_isv ON public.pay_complaint_notify_config USING btree (mch_no, channel, platform, product) WHERE ((deleted = false) AND (channel_mch_no IS NULL));
+
+--
+-- Name: INDEX uk_pay_complaint_notify_config_isv; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_complaint_notify_config_isv IS '服务商回调配置唯一';
 
 --
 -- Name: uk_pay_fund_flow_pay_trade; Type: INDEX; Schema: public; Owner: -
