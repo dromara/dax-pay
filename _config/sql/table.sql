@@ -1,14 +1,14 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-22T04:49:01.408Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-29T08:40:49.013Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
--- 内容: [1] 表结构 171 张表（建表 / 主键 / 索引 / 注释）
+-- 内容: [1] 表结构 178 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
 -- 说明: 只建表不插数据；执行前库须为空，重复执行会主键冲突
 -- 警告: 构建产物，禁止手编；改表结构改 dev 库后重跑脚本
 -- ============================================================================
 
 -- ============================================================================
--- [1] 表结构（171 张表：建表 / 主键 / 索引 / 注释）
+-- [1] 表结构（178 张表：建表 / 主键 / 索引 / 注释）
 -- ============================================================================
 
 --
@@ -486,14 +486,14 @@ CREATE TABLE public.alipay_direct_app (
     channel_mch_no character varying(64) NOT NULL,
     app_name character varying(64),
     ali_app_id character varying(64),
-    mini_app_id character varying(64),
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
-    app_type character varying(32)
+    app_type character varying(32),
+    mini_app_id character varying(64)
 );
 
 --
@@ -531,12 +531,6 @@ COMMENT ON COLUMN public.alipay_direct_app.app_name IS '应用名称';
 --
 
 COMMENT ON COLUMN public.alipay_direct_app.ali_app_id IS '支付宝应用ID';
-
---
--- Name: COLUMN alipay_direct_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.alipay_direct_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落支付宝应用ID)';
 
 --
 -- Name: COLUMN alipay_direct_app.creator; Type: COMMENT; Schema: public; Owner: -
@@ -579,6 +573,12 @@ COMMENT ON COLUMN public.alipay_direct_app.deleted IS '逻辑删除标志';
 --
 
 COMMENT ON COLUMN public.alipay_direct_app.app_type IS '应用类型';
+
+--
+-- Name: COLUMN alipay_direct_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_direct_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落支付宝应用ID)';
 
 --
 -- Name: alipay_direct_app_capability; Type: TABLE; Schema: public; Owner: -
@@ -1060,13 +1060,13 @@ CREATE TABLE public.alipay_isv_app (
     id bigint NOT NULL,
     app_name character varying(64),
     ali_app_id character varying(64),
-    mini_app_id character varying(64),
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    mini_app_id character varying(64)
 );
 
 --
@@ -1092,12 +1092,6 @@ COMMENT ON COLUMN public.alipay_isv_app.app_name IS '应用名称';
 --
 
 COMMENT ON COLUMN public.alipay_isv_app.ali_app_id IS '支付宝应用ID';
-
---
--- Name: COLUMN alipay_isv_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.alipay_isv_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,服务商下默认值)';
 
 --
 -- Name: COLUMN alipay_isv_app.creator; Type: COMMENT; Schema: public; Owner: -
@@ -1134,6 +1128,12 @@ COMMENT ON COLUMN public.alipay_isv_app.version IS '乐观锁版本号';
 --
 
 COMMENT ON COLUMN public.alipay_isv_app.deleted IS '逻辑删除标志';
+
+--
+-- Name: COLUMN alipay_isv_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_isv_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,服务商下默认值)';
 
 --
 -- Name: alipay_isv_app_key_config; Type: TABLE; Schema: public; Owner: -
@@ -1272,13 +1272,13 @@ CREATE TABLE public.alipay_isv_channel_merchant (
     isv_app_id bigint,
     alipay_user_id character varying(64),
     app_auth_token character varying(128),
-    mini_app_id character varying(64),
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    mini_app_id character varying(64)
 );
 
 --
@@ -1330,12 +1330,6 @@ COMMENT ON COLUMN public.alipay_isv_channel_merchant.alipay_user_id IS '子商�
 COMMENT ON COLUMN public.alipay_isv_channel_merchant.app_auth_token IS '应用授权令牌';
 
 --
--- Name: COLUMN alipay_isv_channel_merchant.mini_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.alipay_isv_channel_merchant.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落服务商应用默认值)';
-
---
 -- Name: COLUMN alipay_isv_channel_merchant.creator; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -1370,6 +1364,12 @@ COMMENT ON COLUMN public.alipay_isv_channel_merchant.version IS '乐观锁版本
 --
 
 COMMENT ON COLUMN public.alipay_isv_channel_merchant.deleted IS '逻辑删除标志';
+
+--
+-- Name: COLUMN alipay_isv_channel_merchant.mini_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_isv_channel_merchant.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落服务商应用默认值)';
 
 --
 -- Name: alipay_transfer_config; Type: TABLE; Schema: public; Owner: -
@@ -10579,7 +10579,6 @@ CREATE TABLE public.pay_abnormal_order (
     trade_type character varying(32),
     title character varying(100),
     amount bigint,
-    channel_amount bigint,
     currency character varying(8),
     trade_status character varying(32),
     abnormal_type character varying(32) NOT NULL,
@@ -10600,7 +10599,8 @@ CREATE TABLE public.pay_abnormal_order (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    channel_amount bigint
 );
 
 --
@@ -10656,12 +10656,6 @@ COMMENT ON COLUMN public.pay_abnormal_order.title IS '订单标题';
 --
 
 COMMENT ON COLUMN public.pay_abnormal_order.amount IS '交易金额';
-
---
--- Name: COLUMN pay_abnormal_order.channel_amount; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_abnormal_order.channel_amount IS '通道侧金额';
 
 --
 -- Name: COLUMN pay_abnormal_order.currency; Type: COMMENT; Schema: public; Owner: -
@@ -10790,6 +10784,255 @@ COMMENT ON COLUMN public.pay_abnormal_order.version IS '乐观锁版本号';
 COMMENT ON COLUMN public.pay_abnormal_order.deleted IS '逻辑删除标志';
 
 --
+-- Name: COLUMN pay_abnormal_order.channel_amount; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_abnormal_order.channel_amount IS '通道侧金额';
+
+--
+-- Name: pay_alloc_auto_rule; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_alloc_auto_rule (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    app_id character varying(64) NOT NULL,
+    channel_mch_no character varying(64) NOT NULL,
+    group_id bigint NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    delay_seconds integer DEFAULT 1800 NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_alloc_auto_rule; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_alloc_auto_rule IS '自动分账规则';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.id IS '主键';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.mch_no IS '商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.app_id IS '应用号';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.channel_mch_no IS '通道商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.group_id IS '分账组ID';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.enabled; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.enabled IS '是否启用';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.delay_seconds; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.delay_seconds IS '延迟分账秒数';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_alloc_auto_rule.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_rule.deleted IS '逻辑删除';
+
+--
+-- Name: pay_alloc_auto_task; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_alloc_auto_task (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    trade_no character varying(128) NOT NULL,
+    channel_mch_no character varying(64),
+    rule_id bigint,
+    group_id bigint,
+    status character varying(32) NOT NULL,
+    plan_time timestamp(6) with time zone,
+    finish_time timestamp(6) with time zone,
+    exec_count integer DEFAULT 0 NOT NULL,
+    alloc_no character varying(100),
+    reason character varying(255),
+    creator bigint,
+    create_time timestamp(6) with time zone,
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_alloc_auto_task; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_alloc_auto_task IS '自动分账任务';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.id IS '主键';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.mch_no IS '商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.trade_no IS '交易号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.channel_mch_no IS '通道商户号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.rule_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.rule_id IS '规则ID';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.group_id IS '分账组ID';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.status IS '任务状态';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.plan_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.plan_time IS '计划执行时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.finish_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.finish_time IS '处理完成时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.exec_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.exec_count IS '执行次数';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.alloc_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.alloc_no IS '分账单号';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.reason; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.reason IS '处理说明';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_alloc_auto_task.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_auto_task.deleted IS '逻辑删除';
+
+--
 -- Name: pay_alloc_detail; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10800,7 +11043,6 @@ CREATE TABLE public.pay_alloc_detail (
     receiver_account character varying(256) NOT NULL,
     receiver_name character varying(256),
     amount bigint NOT NULL,
-    ratio integer,
     result character varying(32) DEFAULT 'pending'::character varying NOT NULL,
     out_detail_id character varying(150),
     error_code character varying(64),
@@ -10811,7 +11053,10 @@ CREATE TABLE public.pay_alloc_detail (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    error_key character varying(128),
+    error_args jsonb,
+    ratio integer
 );
 
 --
@@ -10855,12 +11100,6 @@ COMMENT ON COLUMN public.pay_alloc_detail.receiver_name IS '接收方姓名';
 --
 
 COMMENT ON COLUMN public.pay_alloc_detail.amount IS '分账金额';
-
---
--- Name: COLUMN pay_alloc_detail.ratio; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_detail.ratio IS '分账比例万分比';
 
 --
 -- Name: COLUMN pay_alloc_detail.result; Type: COMMENT; Schema: public; Owner: -
@@ -10929,6 +11168,24 @@ COMMENT ON COLUMN public.pay_alloc_detail.version IS '乐观锁版本';
 COMMENT ON COLUMN public.pay_alloc_detail.deleted IS '逻辑删除';
 
 --
+-- Name: COLUMN pay_alloc_detail.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_detail.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_alloc_detail.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_detail.error_args IS '错误消息参数';
+
+--
+-- Name: COLUMN pay_alloc_detail.ratio; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_detail.ratio IS '分账比例万分比';
+
+--
 -- Name: pay_alloc_group; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10939,7 +11196,6 @@ CREATE TABLE public.pay_alloc_group (
     group_no character varying(32) NOT NULL,
     name character varying(64) NOT NULL,
     total_ratio integer DEFAULT 0 NOT NULL,
-    default_group boolean DEFAULT false NOT NULL,
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
@@ -10989,12 +11245,6 @@ COMMENT ON COLUMN public.pay_alloc_group.name IS '分账组名称';
 --
 
 COMMENT ON COLUMN public.pay_alloc_group.total_ratio IS '分账比例合计万分比';
-
---
--- Name: COLUMN pay_alloc_group.default_group; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_group.default_group IS '是否默认分账组';
 
 --
 -- Name: COLUMN pay_alloc_group.creator; Type: COMMENT; Schema: public; Owner: -
@@ -11170,7 +11420,6 @@ CREATE TABLE public.pay_alloc_order (
     channel_mch_no character varying(64),
     capability character varying(64),
     channel_app_id character varying(128),
-    group_id bigint,
     notify_url character varying(200),
     attach character varying(500),
     client_ip character varying(64),
@@ -11184,7 +11433,10 @@ CREATE TABLE public.pay_alloc_order (
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
     alloc_type character varying(32) DEFAULT 'alloc'::character varying NOT NULL,
-    finish_mode character varying(32) DEFAULT 'auto'::character varying NOT NULL
+    finish_mode character varying(32) DEFAULT 'auto'::character varying NOT NULL,
+    error_key character varying(128),
+    error_args jsonb,
+    group_id bigint
 );
 
 --
@@ -11326,12 +11578,6 @@ COMMENT ON COLUMN public.pay_alloc_order.capability IS '支付能力编码';
 COMMENT ON COLUMN public.pay_alloc_order.channel_app_id IS '通道应用AppId快照';
 
 --
--- Name: COLUMN pay_alloc_order.group_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_order.group_id IS '分账组ID';
-
---
 -- Name: COLUMN pay_alloc_order.notify_url; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -11414,6 +11660,24 @@ COMMENT ON COLUMN public.pay_alloc_order.alloc_type IS '分账单类型';
 --
 
 COMMENT ON COLUMN public.pay_alloc_order.finish_mode IS '完结模式';
+
+--
+-- Name: COLUMN pay_alloc_order.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_alloc_order.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.error_args IS '错误消息参数';
+
+--
+-- Name: COLUMN pay_alloc_order.group_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.group_id IS '分账组ID';
 
 --
 -- Name: pay_blacklist; Type: TABLE; Schema: public; Owner: -
@@ -11547,7 +11811,9 @@ CREATE TABLE public.pay_callback_record (
     callback_type character varying(20) NOT NULL,
     notify_info text NOT NULL,
     status character varying(20) NOT NULL,
-    error_msg character varying(500)
+    error_msg character varying(500),
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -11659,6 +11925,18 @@ COMMENT ON COLUMN public.pay_callback_record.status IS '回调处理状态';
 COMMENT ON COLUMN public.pay_callback_record.error_msg IS '错误信息';
 
 --
+-- Name: COLUMN pay_callback_record.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_callback_record.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_callback_record.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_callback_record.error_args IS '错误消息参数';
+
+--
 -- Name: pay_close_record; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11680,7 +11958,9 @@ CREATE TABLE public.pay_close_record (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -11796,6 +12076,709 @@ COMMENT ON COLUMN public.pay_close_record.version IS '乐观锁版本号';
 --
 
 COMMENT ON COLUMN public.pay_close_record.deleted IS '逻辑删除标志';
+
+--
+-- Name: COLUMN pay_close_record.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_record.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_close_record.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_record.error_args IS '错误消息参数';
+
+--
+-- Name: pay_complaint; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_complaint (
+    id bigint NOT NULL,
+    complaint_no character varying(32) NOT NULL,
+    channel character varying(32) NOT NULL,
+    platform character varying(32) NOT NULL,
+    product character varying(32),
+    channel_mch_no character varying(64) NOT NULL,
+    channel_complaint_id character varying(64) NOT NULL,
+    trade_no character varying(128),
+    out_trade_no character varying(150),
+    out_order_no character varying(150),
+    amount bigint,
+    complaint_type character varying(64),
+    complaint_reason character varying(255),
+    complaint_content text,
+    payer_name character varying(128),
+    payer_contact character varying(255),
+    status character varying(32) NOT NULL,
+    channel_status character varying(64),
+    deadline timestamp(6) with time zone,
+    overdue boolean DEFAULT false NOT NULL,
+    reply_count integer DEFAULT 0 NOT NULL,
+    finish_time timestamp(6) with time zone,
+    payer_image_ids text,
+    raw_json text,
+    sync_time timestamp(6) with time zone,
+    mch_no character varying(64) NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL,
+    complaint_time timestamp(6) with time zone
+);
+
+--
+-- Name: TABLE pay_complaint; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_complaint IS '投诉工单';
+
+--
+-- Name: COLUMN pay_complaint.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.id IS '主键';
+
+--
+-- Name: COLUMN pay_complaint.complaint_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.complaint_no IS '投诉单号';
+
+--
+-- Name: COLUMN pay_complaint.channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.channel IS '支付通道';
+
+--
+-- Name: COLUMN pay_complaint.platform; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.platform IS '投诉平台';
+
+--
+-- Name: COLUMN pay_complaint.product; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.product IS '支付产品';
+
+--
+-- Name: COLUMN pay_complaint.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.channel_mch_no IS '渠道商户号';
+
+--
+-- Name: COLUMN pay_complaint.channel_complaint_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.channel_complaint_id IS '渠道投诉单号';
+
+--
+-- Name: COLUMN pay_complaint.trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.trade_no IS '平台交易号';
+
+--
+-- Name: COLUMN pay_complaint.out_trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.out_trade_no IS '商户交易号';
+
+--
+-- Name: COLUMN pay_complaint.out_order_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.out_order_no IS '通道交易号';
+
+--
+-- Name: COLUMN pay_complaint.amount; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.amount IS '投诉金额';
+
+--
+-- Name: COLUMN pay_complaint.complaint_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.complaint_type IS '投诉类型';
+
+--
+-- Name: COLUMN pay_complaint.complaint_reason; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.complaint_reason IS '投诉原因';
+
+--
+-- Name: COLUMN pay_complaint.complaint_content; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.complaint_content IS '投诉内容';
+
+--
+-- Name: COLUMN pay_complaint.payer_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.payer_name IS '投诉人名称';
+
+--
+-- Name: COLUMN pay_complaint.payer_contact; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.payer_contact IS '投诉人联系方式';
+
+--
+-- Name: COLUMN pay_complaint.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.status IS '投诉状态';
+
+--
+-- Name: COLUMN pay_complaint.channel_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.channel_status IS '通道原始状态';
+
+--
+-- Name: COLUMN pay_complaint.deadline; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.deadline IS '处理时限';
+
+--
+-- Name: COLUMN pay_complaint.overdue; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.overdue IS '是否超时';
+
+--
+-- Name: COLUMN pay_complaint.reply_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.reply_count IS '回复次数';
+
+--
+-- Name: COLUMN pay_complaint.finish_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.finish_time IS '完结时间';
+
+--
+-- Name: COLUMN pay_complaint.payer_image_ids; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.payer_image_ids IS '投诉图片';
+
+--
+-- Name: COLUMN pay_complaint.raw_json; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.raw_json IS '原始报文';
+
+--
+-- Name: COLUMN pay_complaint.sync_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.sync_time IS '同步时间';
+
+--
+-- Name: COLUMN pay_complaint.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.mch_no IS '商户编号';
+
+--
+-- Name: COLUMN pay_complaint.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_complaint.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_complaint.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_complaint.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_complaint.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.version IS '乐观锁版本号';
+
+--
+-- Name: COLUMN pay_complaint.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.deleted IS '逻辑删除标志';
+
+--
+-- Name: COLUMN pay_complaint.complaint_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.complaint_time IS '投诉时间';
+
+--
+-- Name: pay_complaint_nego; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_complaint_nego (
+    id bigint NOT NULL,
+    complaint_id bigint NOT NULL,
+    direction character varying(16) NOT NULL,
+    content text,
+    image_ids text,
+    source character varying(16) DEFAULT 'sync'::character varying NOT NULL,
+    channel_nego_id character varying(64),
+    operator_id bigint,
+    operator_name character varying(64),
+    nego_time timestamp(6) with time zone,
+    mch_no character varying(64),
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_complaint_nego; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_complaint_nego IS '投诉协商记录';
+
+--
+-- Name: COLUMN pay_complaint_nego.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.id IS '主键';
+
+--
+-- Name: COLUMN pay_complaint_nego.complaint_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.complaint_id IS '投诉单ID';
+
+--
+-- Name: COLUMN pay_complaint_nego.direction; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.direction IS '协商方向';
+
+--
+-- Name: COLUMN pay_complaint_nego.content; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.content IS '留言内容';
+
+--
+-- Name: COLUMN pay_complaint_nego.image_ids; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.image_ids IS '图片凭证';
+
+--
+-- Name: COLUMN pay_complaint_nego.source; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.source IS '记录来源';
+
+--
+-- Name: COLUMN pay_complaint_nego.channel_nego_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.channel_nego_id IS '渠道协商记录号';
+
+--
+-- Name: COLUMN pay_complaint_nego.operator_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.operator_id IS '处理人ID';
+
+--
+-- Name: COLUMN pay_complaint_nego.operator_name; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.operator_name IS '处理人名称';
+
+--
+-- Name: COLUMN pay_complaint_nego.nego_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.nego_time IS '协商时间';
+
+--
+-- Name: COLUMN pay_complaint_nego.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.mch_no IS '商户编号';
+
+--
+-- Name: COLUMN pay_complaint_nego.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_complaint_nego.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_complaint_nego.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_complaint_nego.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_complaint_nego.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.version IS '乐观锁版本号';
+
+--
+-- Name: COLUMN pay_complaint_nego.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_nego.deleted IS '逻辑删除标志';
+
+--
+-- Name: pay_complaint_sync_record; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_complaint_sync_record (
+    id bigint NOT NULL,
+    task_id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    channel_mch_no character varying(64) NOT NULL,
+    channel character varying(32) NOT NULL,
+    product character varying(32) NOT NULL,
+    status character varying(32) NOT NULL,
+    fetched_count integer DEFAULT 0 NOT NULL,
+    saved_count integer DEFAULT 0 NOT NULL,
+    cost_ms bigint,
+    error_msg character varying(500),
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_complaint_sync_record; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_complaint_sync_record IS '投诉同步明细';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.task_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.task_id IS '任务ID';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.mch_no IS '商户编号';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.channel_mch_no IS '渠道商户号';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.channel IS '支付通道';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.product; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.product IS '支付产品';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.status IS '同步状态';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.fetched_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.fetched_count IS '拉取条数';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.saved_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.saved_count IS '落库条数';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.cost_ms; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.cost_ms IS '耗时毫秒';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.error_msg; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.error_msg IS '错误信息';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_complaint_sync_record.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.deleted IS '逻辑删除';
+
+--
+-- Name: pay_complaint_sync_task; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_complaint_sync_task (
+    id bigint NOT NULL,
+    trigger_type character varying(32) NOT NULL,
+    operator character varying(64),
+    mch_no character varying(64),
+    channel_mch_no character varying(64),
+    channel character varying(32),
+    product character varying(32),
+    window_start timestamp(6) with time zone NOT NULL,
+    window_end timestamp(6) with time zone NOT NULL,
+    start_time timestamp(6) with time zone NOT NULL,
+    end_time timestamp(6) with time zone,
+    status character varying(32) NOT NULL,
+    total_count integer DEFAULT 0 NOT NULL,
+    success_count integer DEFAULT 0 NOT NULL,
+    fail_count integer DEFAULT 0 NOT NULL,
+    skip_count integer DEFAULT 0 NOT NULL,
+    fetched_count integer DEFAULT 0 NOT NULL,
+    saved_count integer DEFAULT 0 NOT NULL,
+    cost_ms bigint,
+    error_msg character varying(500),
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_complaint_sync_task; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_complaint_sync_task IS '投诉同步任务';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.trigger_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.trigger_type IS '触发方式';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.operator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.operator IS '操作人';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.mch_no IS '商户编号';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.channel_mch_no IS '渠道商户号';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.channel IS '支付通道';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.product; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.product IS '支付产品';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.window_start; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.window_start IS '同步窗口开始';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.window_end; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.window_end IS '同步窗口结束';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.start_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.start_time IS '开始时间';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.end_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.end_time IS '结束时间';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.status IS '同步状态';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.total_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.total_count IS '商户总数';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.success_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.success_count IS '成功数';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.fail_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.fail_count IS '失败数';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.skip_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.skip_count IS '跳过数';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.fetched_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.fetched_count IS '拉取条数';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.saved_count; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.saved_count IS '落库条数';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.cost_ms; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.cost_ms IS '耗时毫秒';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.error_msg; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.error_msg IS '错误信息';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.version IS '乐观锁版本';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.deleted IS '逻辑删除';
 
 --
 -- Name: pay_fund_flow; Type: TABLE; Schema: public; Owner: -
@@ -12157,7 +13140,9 @@ CREATE TABLE public.pay_gateway_order (
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
-    allocation boolean
+    allocation boolean,
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -12465,6 +13450,18 @@ COMMENT ON COLUMN public.pay_gateway_order.deleted IS '逻辑删除';
 --
 
 COMMENT ON COLUMN public.pay_gateway_order.allocation IS '是否分账订单';
+
+--
+-- Name: COLUMN pay_gateway_order.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_gateway_order.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_gateway_order.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_gateway_order.error_args IS '错误消息参数';
 
 --
 -- Name: pay_gateway_pay_client_env; Type: TABLE; Schema: public; Owner: -
@@ -13428,7 +14425,9 @@ CREATE TABLE public.pay_normal_order (
     deleted boolean DEFAULT false NOT NULL,
     allocation boolean DEFAULT false,
     out_terminal_no character varying(64),
-    qr_code character varying(64)
+    qr_code character varying(64),
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -13744,6 +14743,18 @@ COMMENT ON COLUMN public.pay_normal_order.out_terminal_no IS '通道侧终端号
 COMMENT ON COLUMN public.pay_normal_order.qr_code IS '码牌编码';
 
 --
+-- Name: COLUMN pay_normal_order.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_normal_order.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_normal_order.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_normal_order.error_args IS '错误消息参数';
+
+--
 -- Name: pay_platform_mobile_app; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13892,7 +14903,9 @@ CREATE TABLE public.pay_refund_order (
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
     trade_type character varying(32),
-    relation_order_no character varying(150)
+    relation_order_no character varying(150),
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -14104,6 +15117,18 @@ COMMENT ON COLUMN public.pay_refund_order.trade_type IS '原支付交易形态';
 --
 
 COMMENT ON COLUMN public.pay_refund_order.relation_order_no IS '实际上送通道的商户退款关联号';
+
+--
+-- Name: COLUMN pay_refund_order.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_refund_order.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_refund_order.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_refund_order.error_args IS '错误消息参数';
 
 --
 -- Name: pay_risk_hit; Type: TABLE; Schema: public; Owner: -
@@ -14965,7 +15990,9 @@ CREATE TABLE public.pay_transfer_order_alipay (
     pay_fund_order_id character varying(64),
     report_infos text,
     transfer_scene character varying(50),
-    app_id character varying(64)
+    app_id character varying(64),
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -15149,6 +16176,18 @@ COMMENT ON COLUMN public.pay_transfer_order_alipay.transfer_scene IS '转账场�
 COMMENT ON COLUMN public.pay_transfer_order_alipay.app_id IS '应用ID';
 
 --
+-- Name: COLUMN pay_transfer_order_alipay.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_transfer_order_alipay.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_transfer_order_alipay.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_transfer_order_alipay.error_args IS '错误消息参数';
+
+--
 -- Name: pay_transfer_order_douyin; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15180,7 +16219,9 @@ CREATE TABLE public.pay_transfer_order_douyin (
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
     report_infos text,
-    app_id character varying(64)
+    app_id character varying(64),
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -15358,6 +16399,18 @@ COMMENT ON COLUMN public.pay_transfer_order_douyin.report_infos IS '转账场景
 COMMENT ON COLUMN public.pay_transfer_order_douyin.app_id IS '应用ID';
 
 --
+-- Name: COLUMN pay_transfer_order_douyin.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_transfer_order_douyin.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_transfer_order_douyin.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_transfer_order_douyin.error_args IS '错误消息参数';
+
+--
 -- Name: pay_transfer_order_wechat; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15390,7 +16443,9 @@ CREATE TABLE public.pay_transfer_order_wechat (
     deleted boolean DEFAULT false NOT NULL,
     wx_app_id character varying(64),
     app_id character varying(64),
-    report_infos text
+    report_infos text,
+    error_key character varying(128),
+    error_args jsonb
 );
 
 --
@@ -15572,6 +16627,18 @@ COMMENT ON COLUMN public.pay_transfer_order_wechat.app_id IS '应用ID';
 --
 
 COMMENT ON COLUMN public.pay_transfer_order_wechat.report_infos IS '转账场景报备信息';
+
+--
+-- Name: COLUMN pay_transfer_order_wechat.error_key; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_transfer_order_wechat.error_key IS '错误消息key';
+
+--
+-- Name: COLUMN pay_transfer_order_wechat.error_args; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_transfer_order_wechat.error_args IS '错误消息参数';
 
 --
 -- Name: pay_transfer_trade; Type: TABLE; Schema: public; Owner: -
@@ -20973,6 +22040,20 @@ ALTER TABLE ONLY public.pay_abnormal_order
     ADD CONSTRAINT pk_pay_abnormal_order PRIMARY KEY (id);
 
 --
+-- Name: pay_alloc_auto_rule pk_pay_alloc_auto_rule; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_alloc_auto_rule
+    ADD CONSTRAINT pk_pay_alloc_auto_rule PRIMARY KEY (id);
+
+--
+-- Name: pay_alloc_auto_task pk_pay_alloc_auto_task; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_alloc_auto_task
+    ADD CONSTRAINT pk_pay_alloc_auto_task PRIMARY KEY (id);
+
+--
 -- Name: pay_alloc_detail pk_pay_alloc_detail; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20999,6 +22080,34 @@ ALTER TABLE ONLY public.pay_alloc_group_member
 
 ALTER TABLE ONLY public.pay_alloc_order
     ADD CONSTRAINT pk_pay_alloc_order PRIMARY KEY (id);
+
+--
+-- Name: pay_complaint pk_pay_complaint; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_complaint
+    ADD CONSTRAINT pk_pay_complaint PRIMARY KEY (id);
+
+--
+-- Name: pay_complaint_nego pk_pay_complaint_nego; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_complaint_nego
+    ADD CONSTRAINT pk_pay_complaint_nego PRIMARY KEY (id);
+
+--
+-- Name: pay_complaint_sync_record pk_pay_complaint_sync_record; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_complaint_sync_record
+    ADD CONSTRAINT pk_pay_complaint_sync_record PRIMARY KEY (id);
+
+--
+-- Name: pay_complaint_sync_task pk_pay_complaint_sync_task; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_complaint_sync_task
+    ADD CONSTRAINT pk_pay_complaint_sync_task PRIMARY KEY (id);
 
 --
 -- Name: easy_pay_config pk_pay_easy_pay_config; Type: CONSTRAINT; Schema: public; Owner: -
@@ -22037,7 +23146,7 @@ COMMENT ON INDEX public.idx_normal_order_app_biz IS '按应用+业务订单号�
 -- Name: idx_normal_order_consumer; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_normal_order_consumer ON public.pay_normal_order (channel, openid, pay_time DESC) WHERE deleted = false AND status = 'paid';
+CREATE INDEX idx_normal_order_consumer ON public.pay_normal_order USING btree (channel, openid, pay_time DESC) WHERE ((deleted = false) AND ((status)::text = 'paid'::text));
 
 --
 -- Name: INDEX idx_normal_order_consumer; Type: COMMENT; Schema: public; Owner: -
@@ -22226,6 +23335,18 @@ CREATE INDEX idx_pay_abnormal_order_create_time ON public.pay_abnormal_order USI
 COMMENT ON INDEX public.idx_pay_abnormal_order_create_time IS '按发现时间查询';
 
 --
+-- Name: idx_pay_alloc_auto_task_plan; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_alloc_auto_task_plan ON public.pay_alloc_auto_task USING btree (status, plan_time) WHERE (deleted = false);
+
+--
+-- Name: INDEX idx_pay_alloc_auto_task_plan; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_alloc_auto_task_plan IS '待执行任务按计划时间检索';
+
+--
 -- Name: idx_pay_alloc_detail_alloc_no; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -22380,6 +23501,78 @@ CREATE INDEX idx_pay_callback_record_product ON public.pay_callback_record USING
 --
 
 COMMENT ON INDEX public.idx_pay_callback_record_product IS '按支付产品筛选';
+
+--
+-- Name: idx_pay_complaint_mch_no; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_mch_no ON public.pay_complaint USING btree (mch_no);
+
+--
+-- Name: INDEX idx_pay_complaint_mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_mch_no IS '商户编号查询';
+
+--
+-- Name: idx_pay_complaint_nego_complaint; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_nego_complaint ON public.pay_complaint_nego USING btree (complaint_id);
+
+--
+-- Name: INDEX idx_pay_complaint_nego_complaint; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_nego_complaint IS '投诉单时间线查询';
+
+--
+-- Name: idx_pay_complaint_platform_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_platform_status ON public.pay_complaint USING btree (platform, status);
+
+--
+-- Name: INDEX idx_pay_complaint_platform_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_platform_status IS '平台状态查询';
+
+--
+-- Name: idx_pay_complaint_status_overdue; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_status_overdue ON public.pay_complaint USING btree (status, overdue);
+
+--
+-- Name: INDEX idx_pay_complaint_status_overdue; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_status_overdue IS '状态超时查询';
+
+--
+-- Name: idx_pay_complaint_sync_record_task_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_sync_record_task_id ON public.pay_complaint_sync_record USING btree (task_id);
+
+--
+-- Name: INDEX idx_pay_complaint_sync_record_task_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_sync_record_task_id IS '任务明细查询';
+
+--
+-- Name: idx_pay_complaint_trade_no; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_complaint_trade_no ON public.pay_complaint USING btree (trade_no);
+
+--
+-- Name: INDEX idx_pay_complaint_trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_complaint_trade_no IS '平台交易号查询';
 
 --
 -- Name: idx_pay_easy_pay_refund_order_out_trade_no; Type: INDEX; Schema: public; Owner: -
@@ -24170,16 +25363,28 @@ CREATE UNIQUE INDEX uk_pay_abnormal_order_trade_pending ON public.pay_abnormal_o
 COMMENT ON INDEX public.uk_pay_abnormal_order_trade_pending IS '同一交易仅一条待处理异常单';
 
 --
--- Name: uk_pay_alloc_group_default; Type: INDEX; Schema: public; Owner: -
+-- Name: uk_pay_alloc_auto_rule_app; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX uk_pay_alloc_group_default ON public.pay_alloc_group USING btree (channel_mch_no) WHERE ((deleted = false) AND (default_group = true));
+CREATE UNIQUE INDEX uk_pay_alloc_auto_rule_app ON public.pay_alloc_auto_rule USING btree (app_id, channel_mch_no) WHERE (deleted = false);
 
 --
--- Name: INDEX uk_pay_alloc_group_default; Type: COMMENT; Schema: public; Owner: -
+-- Name: INDEX uk_pay_alloc_auto_rule_app; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON INDEX public.uk_pay_alloc_group_default IS '通道商户下默认组唯一';
+COMMENT ON INDEX public.uk_pay_alloc_auto_rule_app IS '应用与通道商户组合唯一';
+
+--
+-- Name: uk_pay_alloc_auto_task_trade; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_alloc_auto_task_trade ON public.pay_alloc_auto_task USING btree (trade_no) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_alloc_auto_task_trade; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_alloc_auto_task_trade IS '交易号唯一';
 
 --
 -- Name: uk_pay_alloc_group_member; Type: INDEX; Schema: public; Owner: -
@@ -24252,6 +25457,30 @@ CREATE UNIQUE INDEX uk_pay_blacklist_type_value_app ON public.pay_blacklist USIN
 --
 
 COMMENT ON INDEX public.uk_pay_blacklist_type_value_app IS '类型+值+微信应用唯一';
+
+--
+-- Name: uk_pay_complaint_channel_platform_complaint_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_complaint_channel_platform_complaint_id ON public.pay_complaint USING btree (channel, platform, channel_complaint_id) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_complaint_channel_platform_complaint_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_complaint_channel_platform_complaint_id IS '通道平台投诉单号唯一';
+
+--
+-- Name: uk_pay_complaint_nego_channel; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_complaint_nego_channel ON public.pay_complaint_nego USING btree (complaint_id, channel_nego_id) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_complaint_nego_channel; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_complaint_nego_channel IS '投诉单协商记录唯一';
 
 --
 -- Name: uk_pay_fund_flow_pay_trade; Type: INDEX; Schema: public; Owner: -
@@ -24936,766 +26165,6 @@ CREATE UNIQUE INDEX uk_ysep_key_channel_mch ON public.ysep_key_config USING btre
 --
 
 COMMENT ON INDEX public.uk_ysep_key_channel_mch IS '通道商户号唯一';
-
---
--- Name: pay_alloc_auto_rule; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.pay_alloc_auto_rule (
-    id bigint NOT NULL,
-    mch_no character varying(64) NOT NULL,
-    app_id character varying(64) NOT NULL,
-    channel_mch_no character varying(64) NOT NULL,
-    group_id bigint NOT NULL,
-    enabled boolean DEFAULT false NOT NULL,
-    delay_seconds integer DEFAULT 1800 NOT NULL,
-    creator bigint,
-    create_time timestamp(6) with time zone,
-    last_modifier bigint,
-    last_modified_time timestamp(6) with time zone,
-    version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
-);
-
---
--- Name: TABLE pay_alloc_auto_rule; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.pay_alloc_auto_rule IS '自动分账规则';
-
---
--- Name: COLUMN pay_alloc_auto_rule.id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.id IS '主键';
-
---
--- Name: COLUMN pay_alloc_auto_rule.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.mch_no IS '商户号';
-
---
--- Name: COLUMN pay_alloc_auto_rule.app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.app_id IS '应用号';
-
---
--- Name: COLUMN pay_alloc_auto_rule.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.channel_mch_no IS '通道商户号';
-
---
--- Name: COLUMN pay_alloc_auto_rule.group_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.group_id IS '分账组ID';
-
---
--- Name: COLUMN pay_alloc_auto_rule.enabled; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.enabled IS '是否启用';
-
---
--- Name: COLUMN pay_alloc_auto_rule.delay_seconds; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.delay_seconds IS '延迟分账秒数';
-
---
--- Name: COLUMN pay_alloc_auto_rule.creator; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.creator IS '创建人';
-
---
--- Name: COLUMN pay_alloc_auto_rule.create_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.create_time IS '创建时间';
-
---
--- Name: COLUMN pay_alloc_auto_rule.last_modifier; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.last_modifier IS '最后修改人';
-
---
--- Name: COLUMN pay_alloc_auto_rule.last_modified_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.last_modified_time IS '最后修改时间';
-
---
--- Name: COLUMN pay_alloc_auto_rule.version; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.version IS '乐观锁版本';
-
---
--- Name: COLUMN pay_alloc_auto_rule.deleted; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_rule.deleted IS '逻辑删除';
-
---
--- Name: pay_alloc_auto_task; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.pay_alloc_auto_task (
-    id bigint NOT NULL,
-    mch_no character varying(64) NOT NULL,
-    trade_no character varying(128) NOT NULL,
-    channel_mch_no character varying(64),
-    rule_id bigint,
-    group_id bigint,
-    status character varying(32) NOT NULL,
-    plan_time timestamp(6) with time zone,
-    finish_time timestamp(6) with time zone,
-    exec_count integer DEFAULT 0 NOT NULL,
-    alloc_no character varying(100),
-    reason character varying(255),
-    creator bigint,
-    create_time timestamp(6) with time zone,
-    last_modifier bigint,
-    last_modified_time timestamp(6) with time zone,
-    version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
-);
-
---
--- Name: TABLE pay_alloc_auto_task; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.pay_alloc_auto_task IS '自动分账任务';
-
---
--- Name: COLUMN pay_alloc_auto_task.id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.id IS '主键';
-
---
--- Name: COLUMN pay_alloc_auto_task.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.mch_no IS '商户号';
-
---
--- Name: COLUMN pay_alloc_auto_task.trade_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.trade_no IS '交易号';
-
---
--- Name: COLUMN pay_alloc_auto_task.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.channel_mch_no IS '通道商户号';
-
---
--- Name: COLUMN pay_alloc_auto_task.rule_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.rule_id IS '规则ID';
-
---
--- Name: COLUMN pay_alloc_auto_task.group_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.group_id IS '分账组ID';
-
---
--- Name: COLUMN pay_alloc_auto_task.status; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.status IS '任务状态';
-
---
--- Name: COLUMN pay_alloc_auto_task.plan_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.plan_time IS '计划执行时间';
-
---
--- Name: COLUMN pay_alloc_auto_task.finish_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.finish_time IS '处理完成时间';
-
---
--- Name: COLUMN pay_alloc_auto_task.exec_count; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.exec_count IS '执行次数';
-
---
--- Name: COLUMN pay_alloc_auto_task.alloc_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.alloc_no IS '分账单号';
-
---
--- Name: COLUMN pay_alloc_auto_task.reason; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.reason IS '处理说明';
-
---
--- Name: COLUMN pay_alloc_auto_task.creator; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.creator IS '创建人';
-
---
--- Name: COLUMN pay_alloc_auto_task.create_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.create_time IS '创建时间';
-
---
--- Name: COLUMN pay_alloc_auto_task.last_modifier; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.last_modifier IS '最后修改人';
-
---
--- Name: COLUMN pay_alloc_auto_task.last_modified_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.last_modified_time IS '最后修改时间';
-
---
--- Name: COLUMN pay_alloc_auto_task.version; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.version IS '乐观锁版本';
-
---
--- Name: COLUMN pay_alloc_auto_task.deleted; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_alloc_auto_task.deleted IS '逻辑删除';
-
---
--- Name: pay_alloc_auto_rule pk_pay_alloc_auto_rule; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pay_alloc_auto_rule
-    ADD CONSTRAINT pk_pay_alloc_auto_rule PRIMARY KEY (id);
-
---
--- Name: pay_alloc_auto_task pk_pay_alloc_auto_task; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pay_alloc_auto_task
-    ADD CONSTRAINT pk_pay_alloc_auto_task PRIMARY KEY (id);
-
---
--- Name: idx_pay_alloc_auto_task_plan; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_alloc_auto_task_plan ON public.pay_alloc_auto_task USING btree (status, plan_time) WHERE (deleted = false);
-
---
--- Name: INDEX idx_pay_alloc_auto_task_plan; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_alloc_auto_task_plan IS '待执行任务按计划时间检索';
-
---
--- Name: uk_pay_alloc_auto_rule_app; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_pay_alloc_auto_rule_app ON public.pay_alloc_auto_rule USING btree (app_id, channel_mch_no) WHERE (deleted = false);
-
---
--- Name: INDEX uk_pay_alloc_auto_rule_app; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_pay_alloc_auto_rule_app IS '应用与通道商户组合唯一';
-
---
--- Name: uk_pay_alloc_auto_task_trade; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_pay_alloc_auto_task_trade ON public.pay_alloc_auto_task USING btree (trade_no) WHERE (deleted = false);
-
---
--- Name: INDEX uk_pay_alloc_auto_task_trade; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_pay_alloc_auto_task_trade IS '交易号唯一';
-
---
--- Name: pay_complaint; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.pay_complaint (
-    id bigint NOT NULL,
-    complaint_no character varying(32) NOT NULL,
-    channel character varying(32) NOT NULL,
-    platform character varying(32) NOT NULL,
-    product character varying(32),
-    channel_mch_no character varying(64) NOT NULL,
-    channel_complaint_id character varying(64) NOT NULL,
-    trade_no character varying(128),
-    out_trade_no character varying(150),
-    out_order_no character varying(150),
-    amount bigint,
-    complaint_type character varying(64),
-    complaint_reason character varying(255),
-    complaint_content text,
-    payer_name character varying(128),
-    payer_contact character varying(255),
-    status character varying(32) NOT NULL,
-    channel_status character varying(64),
-    deadline timestamp(6) with time zone,
-    overdue boolean DEFAULT false NOT NULL,
-    reply_count integer DEFAULT 0 NOT NULL,
-    finish_time timestamp(6) with time zone,
-    payer_image_ids text,
-    raw_json text,
-    sync_time timestamp(6) with time zone,
-    mch_no character varying(64) NOT NULL,
-    creator bigint,
-    create_time timestamp(6) with time zone DEFAULT now(),
-    last_modifier bigint,
-    last_modified_time timestamp(6) with time zone,
-    version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
-);
-
---
--- Name: TABLE pay_complaint; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.pay_complaint IS '投诉工单';
-
---
--- Name: COLUMN pay_complaint.id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.id IS '主键';
-
---
--- Name: COLUMN pay_complaint.complaint_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.complaint_no IS '投诉单号';
-
---
--- Name: COLUMN pay_complaint.channel; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.channel IS '支付通道';
-
---
--- Name: COLUMN pay_complaint.platform; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.platform IS '投诉平台';
-
---
--- Name: COLUMN pay_complaint.product; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.product IS '支付产品';
-
---
--- Name: COLUMN pay_complaint.channel_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.channel_mch_no IS '渠道商户号';
-
---
--- Name: COLUMN pay_complaint.channel_complaint_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.channel_complaint_id IS '渠道投诉单号';
-
---
--- Name: COLUMN pay_complaint.trade_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.trade_no IS '平台交易号';
-
---
--- Name: COLUMN pay_complaint.out_trade_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.out_trade_no IS '商户交易号';
-
---
--- Name: COLUMN pay_complaint.out_order_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.out_order_no IS '通道交易号';
-
---
--- Name: COLUMN pay_complaint.amount; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.amount IS '投诉金额';
-
---
--- Name: COLUMN pay_complaint.complaint_type; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.complaint_type IS '投诉类型';
-
---
--- Name: COLUMN pay_complaint.complaint_reason; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.complaint_reason IS '投诉原因';
-
---
--- Name: COLUMN pay_complaint.complaint_content; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.complaint_content IS '投诉内容';
-
---
--- Name: COLUMN pay_complaint.payer_name; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.payer_name IS '投诉人名称';
-
---
--- Name: COLUMN pay_complaint.payer_contact; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.payer_contact IS '投诉人联系方式';
-
---
--- Name: COLUMN pay_complaint.status; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.status IS '投诉状态';
-
---
--- Name: COLUMN pay_complaint.channel_status; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.channel_status IS '通道原始状态';
-
---
--- Name: COLUMN pay_complaint.deadline; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.deadline IS '处理时限';
-
---
--- Name: COLUMN pay_complaint.overdue; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.overdue IS '是否超时';
-
---
--- Name: COLUMN pay_complaint.reply_count; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.reply_count IS '回复次数';
-
---
--- Name: COLUMN pay_complaint.finish_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.finish_time IS '完结时间';
-
---
--- Name: COLUMN pay_complaint.payer_image_ids; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.payer_image_ids IS '投诉图片';
-
---
--- Name: COLUMN pay_complaint.raw_json; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.raw_json IS '原始报文';
-
---
--- Name: COLUMN pay_complaint.sync_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.sync_time IS '同步时间';
-
---
--- Name: COLUMN pay_complaint.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.mch_no IS '商户编号';
-
---
--- Name: COLUMN pay_complaint.creator; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.creator IS '创建人';
-
---
--- Name: COLUMN pay_complaint.create_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.create_time IS '创建时间';
-
---
--- Name: COLUMN pay_complaint.last_modifier; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.last_modifier IS '最后修改人';
-
---
--- Name: COLUMN pay_complaint.last_modified_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.last_modified_time IS '最后修改时间';
-
---
--- Name: COLUMN pay_complaint.version; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.version IS '乐观锁版本号';
-
---
--- Name: COLUMN pay_complaint.deleted; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.deleted IS '逻辑删除标志';
-
---
--- Name: pay_complaint_nego; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.pay_complaint_nego (
-    id bigint NOT NULL,
-    complaint_id bigint NOT NULL,
-    direction character varying(16) NOT NULL,
-    content text,
-    image_ids text,
-    source character varying(16) DEFAULT 'sync'::character varying NOT NULL,
-    channel_nego_id character varying(64),
-    operator_id bigint,
-    operator_name character varying(64),
-    nego_time timestamp(6) with time zone,
-    mch_no character varying(64),
-    creator bigint,
-    create_time timestamp(6) with time zone DEFAULT now(),
-    last_modifier bigint,
-    last_modified_time timestamp(6) with time zone,
-    version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
-);
-
---
--- Name: TABLE pay_complaint_nego; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.pay_complaint_nego IS '投诉协商记录';
-
---
--- Name: COLUMN pay_complaint_nego.id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.id IS '主键';
-
---
--- Name: COLUMN pay_complaint_nego.complaint_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.complaint_id IS '投诉单ID';
-
---
--- Name: COLUMN pay_complaint_nego.direction; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.direction IS '协商方向';
-
---
--- Name: COLUMN pay_complaint_nego.content; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.content IS '留言内容';
-
---
--- Name: COLUMN pay_complaint_nego.image_ids; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.image_ids IS '图片凭证';
-
---
--- Name: COLUMN pay_complaint_nego.source; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.source IS '记录来源';
-
---
--- Name: COLUMN pay_complaint_nego.channel_nego_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.channel_nego_id IS '渠道协商记录号';
-
---
--- Name: COLUMN pay_complaint_nego.operator_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.operator_id IS '处理人ID';
-
---
--- Name: COLUMN pay_complaint_nego.operator_name; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.operator_name IS '处理人名称';
-
---
--- Name: COLUMN pay_complaint_nego.nego_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.nego_time IS '协商时间';
-
---
--- Name: COLUMN pay_complaint_nego.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.mch_no IS '商户编号';
-
---
--- Name: COLUMN pay_complaint_nego.creator; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.creator IS '创建人';
-
---
--- Name: COLUMN pay_complaint_nego.create_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.create_time IS '创建时间';
-
---
--- Name: COLUMN pay_complaint_nego.last_modifier; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.last_modifier IS '最后修改人';
-
---
--- Name: COLUMN pay_complaint_nego.last_modified_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.last_modified_time IS '最后修改时间';
-
---
--- Name: COLUMN pay_complaint_nego.version; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.version IS '乐观锁版本号';
-
---
--- Name: COLUMN pay_complaint_nego.deleted; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_nego.deleted IS '逻辑删除标志';
-
---
--- Name: pay_complaint pk_pay_complaint; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pay_complaint
-    ADD CONSTRAINT pk_pay_complaint PRIMARY KEY (id);
-
---
--- Name: pay_complaint_nego pk_pay_complaint_nego; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pay_complaint_nego
-    ADD CONSTRAINT pk_pay_complaint_nego PRIMARY KEY (id);
-
---
--- Name: idx_pay_complaint_mch_no; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_mch_no ON public.pay_complaint USING btree (mch_no);
-
---
--- Name: INDEX idx_pay_complaint_mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_mch_no IS '商户编号查询';
-
---
--- Name: idx_pay_complaint_nego_complaint; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_nego_complaint ON public.pay_complaint_nego USING btree (complaint_id);
-
---
--- Name: INDEX idx_pay_complaint_nego_complaint; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_nego_complaint IS '投诉单时间线查询';
-
---
--- Name: idx_pay_complaint_platform_status; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_platform_status ON public.pay_complaint USING btree (platform, status);
-
---
--- Name: INDEX idx_pay_complaint_platform_status; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_platform_status IS '平台状态查询';
-
---
--- Name: idx_pay_complaint_status_overdue; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_status_overdue ON public.pay_complaint USING btree (status, overdue);
-
---
--- Name: INDEX idx_pay_complaint_status_overdue; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_status_overdue IS '状态超时查询';
-
---
--- Name: idx_pay_complaint_trade_no; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_pay_complaint_trade_no ON public.pay_complaint USING btree (trade_no);
-
---
--- Name: INDEX idx_pay_complaint_trade_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_pay_complaint_trade_no IS '平台交易号查询';
-
---
--- Name: uk_pay_complaint_channel_platform_complaint_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_pay_complaint_channel_platform_complaint_id ON public.pay_complaint USING btree (channel, platform, channel_complaint_id) WHERE (deleted = false);
-
---
--- Name: INDEX uk_pay_complaint_channel_platform_complaint_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_pay_complaint_channel_platform_complaint_id IS '通道平台投诉单号唯一';
-
---
--- Name: uk_pay_complaint_nego_channel; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_pay_complaint_nego_channel ON public.pay_complaint_nego USING btree (complaint_id, channel_nego_id) WHERE (deleted = false);
-
---
--- Name: INDEX uk_pay_complaint_nego_channel; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_pay_complaint_nego_channel IS '投诉单协商记录唯一';
 
 --
 -- PostgreSQL database dump complete

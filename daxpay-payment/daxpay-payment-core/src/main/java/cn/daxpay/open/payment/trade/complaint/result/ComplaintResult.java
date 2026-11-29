@@ -89,6 +89,10 @@ public class ComplaintResult extends MchBaseResult {
     @Schema(description = "通道原始状态")
     private String channelStatus;
 
+    /// 投诉时间
+    @Schema(description = "投诉时间")
+    private OffsetDateTime complaintTime;
+
     /// 通道处理时限
     @Schema(description = "通道处理时限")
     private OffsetDateTime deadline;

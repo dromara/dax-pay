@@ -4,12 +4,34 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncRecordManager;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncTaskManager;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncRecord;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncTask;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncTriggerEnum;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncTaskResult;
+import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
-import lombok.RequiredArgsConstructor;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.core.rest.result.PageResult;
+import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
-import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;
+import net.javacrumbs.shedlock.core.LockConfiguration;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.LockingTaskExecutor;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -17,68 +39,326 @@ import java.util.Map;
 
 /// # 投诉同步编排服务
 ///
-/// 定时轮询与运营端手动触发共用的全量同步入口: 扫描所有启用渠道商户, 仅对已注册投诉策略
-/// (且策略声明了可接入投诉平台)的通道执行同步, 经通道策略拉取近 7 天增量落库。
+/// 定时轮询与运营端手动触发共用同一套台账化编排: 每次触发先建一条 [PayComplaintSyncTask],
+/// 再按任务参数过滤启用的渠道商户逐个同步, 每个渠道商户落一条 [PayComplaintSyncRecord]。
+/// 任务创建与执行分离——手动触发只写一行任务即返回, 执行走异步线程, 锁冲突时任务置 SKIPPED
+/// 而不是静默丢弃, 运营端可按失败明细重试。
 ///
 /// 投诉时效约束为天级(支付宝 72 小时), 同步窗口固定拉近 7 天覆盖漏拉, 落库幂等不重复。
 /// 调用线程可能无 HTTP 上下文(定时/异步), 逐商户经 [PaymentContext#runAs] 装载租户身份后同步
 /// (落库读写依赖租户隔离); 单个渠道商户失败不阻断整批。
+///
+/// 并发控制: 定时与手动触发共用 `lock:complaintSync:sync` 分布式锁(Redis), 由 [LockingTaskExecutor]
+/// 显式尝试获取(不再使用 @SchedulerLock, 否则手动触发会自己和自己抢锁)。锁实现由
+/// [LockProvider] 注入后在本类内构造 executor, 不改动公共 ShedLockConfiguration。
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ComplaintSyncService {
+
+    /// 同步锁名(定时与手动触发共用)
+    private static final String LOCK_NAME = "lock:complaintSync:sync";
+
+    /// 锁最长持有时间(单轮全量同步的上限)
+    private static final Duration LOCK_AT_MOST_FOR = Duration.ofMinutes(25);
+
+    /// 锁最短持有时间(避免相邻触发抖动)
+    private static final Duration LOCK_AT_LEAST_FOR = Duration.ofSeconds(30);
 
     /// 轮询时间窗: 投诉为低频事件, 固定拉近 7 天覆盖漏推(幂等键保证不重复)
     private static final int SYNC_WINDOW_DAYS = 7;
 
+    /// error_msg 列长度上限(varchar(500))
+    private static final int ERROR_MSG_MAX_LENGTH = 500;
+
     private final ChannelMerchantManager channelMerchantManager;
     private final ComplaintService complaintService;
     private final PaymentContext paymentContext;
+    private final PayComplaintSyncTaskManager payComplaintSyncTaskManager;
+    private final PayComplaintSyncRecordManager payComplaintSyncRecordManager;
+    private final ComplaintSyncRecordTxService complaintSyncRecordTxService;
+    private final LockingTaskExecutor lockingTaskExecutor;
 
-    /// 全量同步启用投诉支持的渠道商户
-    /// 锁在本方法: 定时任务与运营端手动触发共用同一把锁, 避免并发重复拉取与落库竞争
-    @SchedulerLock(name = "lock:complaintSync:sync", lockAtMostFor = "25m", lockAtLeastFor = "30s")
+    /// 锁执行器由分布式锁提供方构造(工程内无公共 LockingTaskExecutor Bean, 在领域内自持更内聚)
+    public ComplaintSyncService(ChannelMerchantManager channelMerchantManager,
+                                ComplaintService complaintService,
+                                PaymentContext paymentContext,
+                                PayComplaintSyncTaskManager payComplaintSyncTaskManager,
+                                PayComplaintSyncRecordManager payComplaintSyncRecordManager,
+                                ComplaintSyncRecordTxService complaintSyncRecordTxService,
+                                LockProvider lockProvider) {
+        this.channelMerchantManager = channelMerchantManager;
+        this.complaintService = complaintService;
+        this.paymentContext = paymentContext;
+        this.payComplaintSyncTaskManager = payComplaintSyncTaskManager;
+        this.payComplaintSyncRecordManager = payComplaintSyncRecordManager;
+        this.complaintSyncRecordTxService = complaintSyncRecordTxService;
+        this.lockingTaskExecutor = new DefaultLockingTaskExecutor(lockProvider);
+    }
+
+    // ==================== 触发入口 ====================
+
+    /// 定时全量同步入口: 建 AUTO 任务后立即执行(锁在同一执行方法内)
     public void syncAll() {
-        List<ChannelMerchant> merchants = channelMerchantManager.findAllEnabledNotTenant();
-        if (merchants.isEmpty()) {
+        PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.AUTO, null, new ComplaintSyncParam());
+        complaintSyncRecordTxService.createTask(task);
+        execute(task.getId());
+    }
+
+    /// 运营端手动触发: 只建任务返回ID(毫秒级), 实际执行由调用方再调 [#executeAsync]
+    public Long createManualTask(ComplaintSyncParam param, String operator) {
+        ComplaintSyncParam safeParam = param == null ? new ComplaintSyncParam() : param;
+        PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.MANUAL, operator, safeParam);
+        return complaintSyncRecordTxService.createTask(task).getId();
+    }
+
+    /// 按失败明细重试: 复用明细的商户/通道/产品参数建 MANUAL 任务
+    ///
+    /// @param recordId 明细ID(不存在时抛业务异常)
+    /// @param operator 操作人
+    /// @return 新建任务ID
+    public Long createRetryTask(Long recordId, String operator) {
+        // 同步明细不存在
+        PayComplaintSyncRecord record = payComplaintSyncRecordManager.findById(recordId)
+                .orElseThrow(DataNotExistException::new);
+        ComplaintSyncParam param = new ComplaintSyncParam()
+                .setMchNo(record.getMchNo())
+                .setChannelMchNo(record.getChannelMchNo())
+                .setChannel(record.getChannel())
+                .setProduct(record.getProduct());
+        PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.MANUAL, operator, param);
+        return complaintSyncRecordTxService.createTask(task).getId();
+    }
+
+    /// 异步执行任务(供运营端手动触发; 必须由外部 Bean 调用 @Async 才生效)
+    @Async
+    public void executeAsync(Long taskId) {
+        execute(taskId);
+    }
+
+    // ==================== 任务查询 ====================
+
+    /// 任务分页(管理端)
+    public PageResult<ComplaintSyncTaskResult> page(PageParam pageParam, ComplaintSyncTaskQuery query) {
+        return MpUtil.toPageResult(payComplaintSyncTaskManager.page(pageParam, query));
+    }
+
+    /// 任务详情(管理端)
+    public ComplaintSyncTaskResult findTaskById(Long id) {
+        // 同步任务不存在
+        return payComplaintSyncTaskManager.findById(id)
+                .orElseThrow(DataNotExistException::new)
+                .toResult();
+    }
+
+    /// 任务明细列表(按执行顺序升序)
+    public List<ComplaintSyncRecordResult> listRecords(Long taskId) {
+        return payComplaintSyncRecordManager.findByTaskId(taskId).stream()
+                .map(PayComplaintSyncRecord::toResult)
+                .toList();
+    }
+
+    /// 手动触发的渠道商户下拉候选(启用渠道商户, 产品未登记无法推导通道的不返回)
+    public List<ComplaintSyncCandidateResult> listCandidates() {
+        return channelMerchantManager.findAllEnabledNotTenant().stream()
+                .filter(merchant -> ProductEnum.findByCodeOrNull(merchant.getProduct()) != null)
+                .map(merchant -> new ComplaintSyncCandidateResult()
+                        .setMchNo(merchant.getMchNo())
+                        .setChannelMchNo(merchant.getChannelMchNo())
+                        .setChannelMerchantName(merchant.getChannelMerchantName())
+                        .setChannel(resolveChannel(merchant.getProduct()))
+                        .setProduct(merchant.getProduct()))
+                .toList();
+    }
+
+    // ==================== 执行编排 ====================
+
+    /// 任务执行核心: 显式抢锁, 拿不到锁把任务置 SKIPPED 后正常返回(不抛异常)
+    public void execute(Long taskId) {
+        LockConfiguration lockConfig = new LockConfiguration(
+                Instant.now(), LOCK_NAME, LOCK_AT_MOST_FOR, LOCK_AT_LEAST_FOR);
+        try {
+            LockingTaskExecutor.TaskResult<Void> result = lockingTaskExecutor.executeWithLock(() -> {
+                // 锁执行器会吞掉回调异常(不向外抛), 必须在回调内自行兜底把任务收尾为 FAILED
+                try {
+                    doExecute(taskId);
+                } catch (Throwable e) {
+                    log.error("投诉同步任务执行异常: taskId={}, error={}", taskId, e.getMessage(), e);
+                    complaintSyncRecordTxService.finishTask(taskId, ComplaintSyncStatusEnum.FAILED.getCode(),
+                            0, 0, 0, 0, 0, 0, null, e.getMessage());
+                }
+                return null;
+            }, lockConfig);
+            if (!result.wasExecuted()) {
+                log.info("投诉同步任务未获取到锁, 置跳过: taskId={}", taskId);
+                complaintSyncRecordTxService.markSkipped(taskId, "已有同步任务执行中");
+            }
+        } catch (Throwable e) {
+            // 抢锁本身异常: 任务置 FAILED, 已落库的明细保留(每个商户写入走独立事务)
+            log.error("投诉同步任务执行异常: taskId={}, error={}", taskId, e.getMessage(), e);
+            complaintSyncRecordTxService.finishTask(taskId, ComplaintSyncStatusEnum.FAILED.getCode(),
+                    0, 0, 0, 0, 0, 0, null, e.getMessage());
+        }
+    }
+
+    /// 实际执行: 按任务参数过滤渠道商户, 逐商户经租户上下文同步并落明细, 最后汇总任务状态
+    private void doExecute(Long taskId) {
+        PayComplaintSyncTask task = payComplaintSyncTaskManager.findById(taskId).orElse(null);
+        if (task == null) {
+            log.warn("投诉同步任务不存在, 跳过执行: taskId={}", taskId);
             return;
         }
-        log.info("投诉同步扫描渠道商户 {} 个, 开始同步", merchants.size());
-        OffsetDateTime end = OffsetDateTime.now();
-        OffsetDateTime start = end.minusDays(SYNC_WINDOW_DAYS);
+        List<ChannelMerchant> merchants = filterMerchants(task);
+        int totalCount = merchants.size();
+        if (totalCount == 0) {
+            complaintSyncRecordTxService.finishTask(taskId, ComplaintSyncStatusEnum.SKIPPED.getCode(),
+                    0, 0, 0, 0, 0, 0, 0L, "无匹配通道商户");
+            return;
+        }
+        log.info("投诉同步任务开始: taskId={}, 匹配渠道商户 {} 个", taskId, totalCount);
         // 通道 → 是否具备投诉能力: 同一通道的大量渠道商户只探测一次, 避免重复扫描 Spring 容器
         Map<String, Boolean> complaintChannelCache = new HashMap<>();
-        int totalCount = 0;
+        int successCount = 0;
+        int failCount = 0;
+        int skipCount = 0;
+        int fetchedCount = 0;
+        int savedCount = 0;
         for (ChannelMerchant merchant : merchants) {
-            // 产品形态映射到通道; 产品未登记/通道无投诉策略/策略未声明投诉平台均跳过
-            ProductEnum product = ProductEnum.findByCodeOrNull(merchant.getProduct());
-            if (product == null) {
+            // 产品未登记时无法推导通道, 该商户无法同步也不落明细(明细列要求通道非空)
+            String channel = resolveChannel(merchant.getProduct());
+            if (channel == null) {
+                skipCount++;
                 continue;
             }
-            String channel = product.getChannel();
-            boolean complaintSupported = complaintChannelCache.computeIfAbsent(channel,
-                    c -> ComplaintStrategyFactory.findOptionally(c)
-                            .map(strategy -> !strategy.getPlatforms().isEmpty())
-                            .orElse(false));
-            if (!complaintSupported) {
+            if (!complaintSupported(channel, complaintChannelCache)) {
+                saveRecord(taskId, merchant, channel, ComplaintSyncRecordStatusEnum.SKIPPED, 0, 0L,
+                        "通道未接入投诉能力");
+                skipCount++;
                 continue;
             }
+            long begin = System.currentTimeMillis();
             try {
                 int count = paymentContext.runAs(() -> {
                     paymentContext.setMchNo(merchant.getMchNo());
                     return complaintService.syncComplaints(merchant.getMchNo(), merchant.getChannelMchNo(),
-                            merchant.getProduct(), channel, start, end);
+                            merchant.getProduct(), channel, task.getWindowStart(), task.getWindowEnd());
                 });
-                if (count > 0) {
-                    log.info("投诉同步渠道商户 mchNo={}, channelMchNo={}, product={}, 本轮 {} 条",
-                            merchant.getMchNo(), merchant.getChannelMchNo(), merchant.getProduct(), count);
-                }
-                totalCount += count;
+                saveRecord(taskId, merchant, channel, ComplaintSyncRecordStatusEnum.SUCCESS,
+                        count, System.currentTimeMillis() - begin, null);
+                successCount++;
+                // 现有同步方法只回传落库条数, 拉取条数按同值记录
+                fetchedCount += count;
+                savedCount += count;
             } catch (Exception e) {
-                // 单个渠道商户失败不阻断整批(凭证未配置/通道异常等)
-                log.warn("投诉同步跳过 mchNo={}, channelMchNo={}", merchant.getMchNo(), merchant.getChannelMchNo(), e);
+                // 单个渠道商户失败不阻断整批(凭证未配置/通道异常等), 失败原因落明细供重试
+                log.warn("投诉同步失败: taskId={}, mchNo={}, channelMchNo={}",
+                        taskId, merchant.getMchNo(), merchant.getChannelMchNo(), e);
+                saveRecord(taskId, merchant, channel, ComplaintSyncRecordStatusEnum.FAILED, 0,
+                        System.currentTimeMillis() - begin, errorMessage(e));
+                failCount++;
             }
         }
-        log.info("投诉同步完成, 本轮新增/更新 {} 条", totalCount);
+        ComplaintSyncStatusEnum status = resolveStatus(successCount, failCount);
+        Long costMs = Duration.between(task.getStartTime(), OffsetDateTime.now()).toMillis();
+        complaintSyncRecordTxService.finishTask(taskId, status.getCode(), totalCount, successCount, failCount,
+                skipCount, fetchedCount, savedCount, costMs,
+                status == ComplaintSyncStatusEnum.SKIPPED ? "无可同步通道商户" : null);
+        log.info("投诉同步任务完成: taskId={}, status={}, 成功 {} / 失败 {} / 跳过 {}, 落库 {} 条",
+                taskId, status.getCode(), successCount, failCount, skipCount, savedCount);
+    }
+
+    /// 按任务参数快照过滤启用的渠道商户(空字段不参与过滤, 多条件取交集)
+    private List<ChannelMerchant> filterMerchants(PayComplaintSyncTask task) {
+        return channelMerchantManager.findAllEnabledNotTenant().stream()
+                .filter(merchant -> StrUtil.isBlank(task.getMchNo()) || task.getMchNo().equals(merchant.getMchNo()))
+                .filter(merchant -> StrUtil.isBlank(task.getChannelMchNo())
+                        || task.getChannelMchNo().equals(merchant.getChannelMchNo()))
+                .filter(merchant -> StrUtil.isBlank(task.getProduct())
+                        || task.getProduct().equals(merchant.getProduct()))
+                .filter(merchant -> StrUtil.isBlank(task.getChannel())
+                        || task.getChannel().equals(resolveChannel(merchant.getProduct())))
+                .toList();
+    }
+
+    /// 产品编码推导支付通道(产品未登记返回 null)
+    private String resolveChannel(String product) {
+        ProductEnum productEnum = ProductEnum.findByCodeOrNull(product);
+        return productEnum == null ? null : productEnum.getChannel();
+    }
+
+    /// 通道是否具备投诉能力(已注册投诉策略且声明了可接入的投诉平台)
+    private boolean complaintSupported(String channel, Map<String, Boolean> cache) {
+        return cache.computeIfAbsent(channel, c -> ComplaintStrategyFactory.findOptionally(c)
+                .map(strategy -> !strategy.getPlatforms().isEmpty())
+                .orElse(false));
+    }
+
+    /// 汇总任务状态: 全部跳过为 SKIPPED, 无失败为 SUCCESS, 无成功为 FAILED, 其余 PARTIAL
+    private ComplaintSyncStatusEnum resolveStatus(int successCount, int failCount) {
+        if (successCount == 0 && failCount == 0) {
+            return ComplaintSyncStatusEnum.SKIPPED;
+        }
+        if (failCount == 0) {
+            return ComplaintSyncStatusEnum.SUCCESS;
+        }
+        if (successCount == 0) {
+            return ComplaintSyncStatusEnum.FAILED;
+        }
+        return ComplaintSyncStatusEnum.PARTIAL;
+    }
+
+    /// 落一条渠道商户明细(异常 message 原文截断到列上限)
+    private void saveRecord(Long taskId, ChannelMerchant merchant, String channel,
+                            ComplaintSyncRecordStatusEnum status, int count, long costMs, String errorMsg) {
+        PayComplaintSyncRecord record = new PayComplaintSyncRecord()
+                .setTaskId(taskId)
+                .setMchNo(merchant.getMchNo())
+                .setChannelMchNo(merchant.getChannelMchNo())
+                .setChannel(channel)
+                .setProduct(merchant.getProduct())
+                .setStatus(status.getCode())
+                .setFetchedCount(count)
+                .setSavedCount(count)
+                .setCostMs(costMs)
+                .setErrorMsg(truncate(errorMsg));
+        complaintSyncRecordTxService.saveRecord(record);
+    }
+
+    /// 构造任务实体(参数快照 + 近 7 天窗口 + RUNNING 初始态)
+    private PayComplaintSyncTask buildTask(ComplaintSyncTriggerEnum trigger, String operator,
+                                           ComplaintSyncParam param) {
+        OffsetDateTime end = OffsetDateTime.now();
+        OffsetDateTime start = end.minusDays(SYNC_WINDOW_DAYS);
+        return new PayComplaintSyncTask()
+                .setTriggerType(trigger.getCode())
+                .setOperator(StrUtil.blankToDefault(operator, null))
+                .setMchNo(StrUtil.blankToDefault(param.getMchNo(), null))
+                .setChannelMchNo(StrUtil.blankToDefault(param.getChannelMchNo(), null))
+                .setChannel(StrUtil.blankToDefault(param.getChannel(), null))
+                .setProduct(StrUtil.blankToDefault(param.getProduct(), null))
+                .setWindowStart(start)
+                .setWindowEnd(end)
+                .setStartTime(end)
+                .setStatus(ComplaintSyncStatusEnum.RUNNING.getCode())
+                .setTotalCount(0)
+                .setSuccessCount(0)
+                .setFailCount(0)
+                .setSkipCount(0)
+                .setFetchedCount(0)
+                .setSavedCount(0);
+    }
+
+    /// 异常摘要: 优先 message, 空 message 退化为异常类简单名
+    private String errorMessage(Exception e) {
+        return StrUtil.isBlank(e.getMessage()) ? e.getClass().getSimpleName() : e.getMessage();
+    }
+
+    /// 错误信息截断到列长度上限, 空白归一为 null
+    private String truncate(String errorMsg) {
+        if (StrUtil.isBlank(errorMsg)) {
+            return null;
+        }
+        return errorMsg.length() <= ERROR_MSG_MAX_LENGTH
+                ? errorMsg
+                : errorMsg.substring(0, ERROR_MSG_MAX_LENGTH);
     }
 }

@@ -87,6 +87,7 @@ public class ComplaintSyncTxService {
                 .setPayerContact(bo.getPayerContact())
                 .setStatus(bo.getStatus())
                 .setChannelStatus(bo.getChannelStatus())
+                .setComplaintTime(bo.getComplaintTime())
                 .setDeadline(bo.getDeadline())
                 .setFinishTime(bo.getFinishTime())
                 .setSyncTime(now);

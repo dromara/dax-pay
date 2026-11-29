@@ -97,6 +97,9 @@ public class PayComplaint extends MchBaseEntity implements ToResult<ComplaintRes
     /// 通道原始状态(原文保留)
     private String channelStatus;
 
+    /// 投诉时间(通道侧投诉发起时间)
+    private OffsetDateTime complaintTime;
+
     /// 通道处理时限(超时前必须响应, 无时限通道为空)
     private OffsetDateTime deadline;
 

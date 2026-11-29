@@ -29,7 +29,7 @@ public class ComplaintSyncJob {
     private final ComplaintService complaintService;
 
     /// 投诉增量轮询: 每 30 分钟(偏移 40s)
-    /// 锁在 [ComplaintSyncService#syncAll] 上, 定时与运营端手动触发共用同一把锁互斥
+    /// 分布式锁在 [ComplaintSyncService#execute] 内显式获取, 定时与运营端手动触发共用同一把锁互斥
     @Scheduled(cron = "40 */30 * * * ?")
     public void syncComplaints() {
         complaintSyncService.syncAll();

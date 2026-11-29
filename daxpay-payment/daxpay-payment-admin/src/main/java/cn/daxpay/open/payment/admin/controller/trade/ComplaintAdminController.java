@@ -3,9 +3,14 @@ package cn.daxpay.open.payment.admin.controller.trade;
 import cn.daxpay.open.payment.admin.service.trade.ComplaintAdminService;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintReplyParam;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintUploadImageParam;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncTaskResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -98,10 +103,48 @@ public class ComplaintAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "手动触发投诉同步", description = "异步执行立即返回, 稍后刷新列表查看结果")
+    @Operation(summary = "手动触发投诉同步", description = "可传商户/通道/产品过滤, 同步建任务返回任务ID后异步执行")
     @PostMapping("/sync-now")
-    public Result<Void> syncNow() {
-        complaintAdminService.syncNow();
-        return Res.ok();
+    public Result<Long> syncNow(@RequestBody(required = false) ComplaintSyncParam param) {
+        return Res.ok(complaintAdminService.syncNow(param));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉同步任务分页")
+    @GetMapping("/sync-task/page")
+    public Result<PageResult<ComplaintSyncTaskResult>> syncTaskPage(PageParam pageParam,
+                                                                  ComplaintSyncTaskQuery query) {
+        return Res.ok(complaintAdminService.syncTaskPage(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉同步任务详情")
+    @GetMapping("/sync-task/get")
+    public Result<ComplaintSyncTaskResult> syncTaskGet(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(complaintAdminService.findSyncTaskById(id));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉同步任务明细")
+    @GetMapping("/sync-record/list")
+    public Result<List<ComplaintSyncRecordResult>> syncRecordList(
+            @NotNull(message = "{validation.field.id.notNull}") Long taskId) {
+        return Res.ok(complaintAdminService.listSyncRecords(taskId));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "重试投诉同步明细", description = "按明细的商户/通道/产品新建手动任务并异步执行")
+    @PostMapping("/sync-record/retry")
+    public Result<Long> syncRecordRetry(
+            @NotNull(message = "{validation.field.id.notNull}") Long recordId) {
+        return Res.ok(complaintAdminService.retrySyncRecord(recordId));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉同步候选渠道商户")
+    @GetMapping("/sync-candidates")
+    public Result<List<ComplaintSyncCandidateResult>> syncCandidates() {
+        return Res.ok(complaintAdminService.listSyncCandidates());
     }
 }
