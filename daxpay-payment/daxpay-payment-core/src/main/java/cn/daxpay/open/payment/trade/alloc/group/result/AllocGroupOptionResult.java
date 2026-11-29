@@ -23,8 +23,4 @@ public class AllocGroupOptionResult {
     /// 分账组名称
     @Schema(description = "分账组名称")
     private String name;
-
-    /// 是否默认组
-    @Schema(description = "是否默认组")
-    private Boolean defaultGroup;
 }

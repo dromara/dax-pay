@@ -17,7 +17,8 @@ import java.util.Set;
 /// 当前为微信/支付宝/抖音三通道)。
 ///
 /// 产品维度再收一层: 服务商产品(wechat_isv/alipay_isv)仅有接收方档案与直连通道策略,
-/// 无独立分账策略, 凭证组装固定走直连模式必然失败, 故一律判定不支持(第一期显式拦截)。
+/// 无独立分账策略, 凭证组装固定走直连模式必然失败, 故发起层面判定不支持(显式拦截);
+/// 分账组/自动规则等配置维护走 [AllocCapabilityService#supportsConfig], 服务商产品已放行(2026-11-28)。
 ///
 /// 产品不支持时的处理策略为降级不阻断: 交易分账状态记为
 /// [cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum#UNSUPPORTED],
@@ -49,6 +50,21 @@ public class AllocCapabilityService {
     /// @param product 支付产品(为空视为不支持)
     public boolean supports(ProductEnum product) {
         if (Objects.isNull(product) || UNSUPPORTED_PRODUCTS.contains(product)) {
+            return false;
+        }
+        return this.supports(product.getChannel());
+    }
+
+    /// 支付产品是否支持分账配置(分账组/自动规则等维护动作)
+    ///
+    /// 配置层只按所属通道是否实现分账策略判定, 不拦截服务商产品: 服务商产品的接收方档案
+    /// (alipay_isv/wechat_isv)与组成员比例同样可维护, 组数据可先行配置。
+    /// 与 [#supports(ProductEnum)] 的差别仅在发起层面: 服务商产品暂无独立分账策略,
+    /// 发起分账仍按产品级收口拒绝(见 [AllocStartService] 的发起前校验)。
+    ///
+    /// @param product 支付产品(为空视为不支持)
+    public boolean supportsConfig(ProductEnum product) {
+        if (Objects.isNull(product)) {
             return false;
         }
         return this.supports(product.getChannel());

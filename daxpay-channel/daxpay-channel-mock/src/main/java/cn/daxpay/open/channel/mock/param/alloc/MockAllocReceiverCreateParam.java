@@ -15,9 +15,8 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class MockAllocReceiverCreateParam {
 
-    /// 商户号(运营端建档必填, 显式写入实体不依赖商户上下文装载)
+    /// 商户号(运营端建档必填; 商户端由服务层强制登录商户号覆盖, 故此处不做非空校验)
     @Schema(description = "商户号")
-    @NotBlank(message = "{validation.field.mchNo.notBlank}")
     @Size(max = 32, message = "{validation.field.mchNo.size}")
     private String mchNo;
 

@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
+import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.mq.PayArtemisConstants;
@@ -33,6 +34,7 @@ import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -272,14 +274,21 @@ public class AllocFinishService {
         if (Objects.nonNull(param.getBizOrderNo()) && !param.getBizOrderNo().isBlank()) {
             String bizOrderNo = param.getBizOrderNo();
             String mchNo = paymentContext.getMchNo();
-            // bizOrderNo 幂等唯一维度为商户(uk_normal_order_mch_biz), 定位必须带商户号
+            // bizOrderNo 幂等唯一维度为商户(uk_normal_order_mch_biz), 定位必须带商户号;
+            // 普通/网关两表都要查, 两表同时命中属二义性(与开放 API 查单口径一致)
             Optional<NormalPayOrder> normalOpt = normalPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo);
+            Optional<GatewayPayOrder> gatewayOpt = gatewayPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo);
+            if (normalOpt.isPresent() && gatewayOpt.isPresent()) {
+                // 支付: 该业务订单号存在多笔交易
+                throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR,
+                        "pay.error.lookup.bizOrderNoAmbiguous");
+            }
             if (normalOpt.isPresent()) {
                 return payTradeManager.findByContainerId(normalOpt.get().getId(), PayTradeTypeEnum.NORMAL.getCode())
                         .map(PayTrade::getTradeNo)
                         .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotFound"));
             }
-            return gatewayPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo)
+            return gatewayOpt
                     .flatMap(gateway -> payTradeManager.findByContainerId(gateway.getId(), PayTradeTypeEnum.GATEWAY.getCode()))
                     .map(PayTrade::getTradeNo)
                     .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotFound"));

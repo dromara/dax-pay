@@ -11,7 +11,6 @@ import lombok.experimental.Accessors;
 /// # 分账组
 ///
 /// 一组"接收方 + 比例"的预设, 归属通道商户(与接收方档案同维度), 供按组分账与自动分账引用。
-/// 每通道商户至多一个默认组([#defaultGroup]), 由部分唯一索引 uk_pay_alloc_group_default 兜底。
 ///
 /// [#totalRatio] 为成员比例合计(万分比), 成员增删改后由
 /// [cn.daxpay.open.payment.trade.alloc.group.service.AllocGroupService] 重算并回写。
@@ -36,7 +35,4 @@ public class AllocGroup extends MchBaseEntity {
 
     /// 成员比例合计(万分比, 0~10000)
     private Integer totalRatio = 0;
-
-    /// 是否默认组(每通道商户至多一个)
-    private Boolean defaultGroup = false;
 }

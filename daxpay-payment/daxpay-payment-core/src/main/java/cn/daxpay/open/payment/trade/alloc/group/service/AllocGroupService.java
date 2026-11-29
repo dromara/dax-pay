@@ -55,8 +55,8 @@ import java.util.stream.Collectors;
 /// 分账组与成员的整套维护(运营端/商户端共用), 以及按组分账的成员过滤与比例折算。
 ///
 /// 关键规则:
-/// - 组与成员归属同一通道商户; 产品须支持分账(服务商产品拒绝, 与发起分账同口径);
-/// - 每通道商户至多一个默认组, 第一个组自动设为默认, 设默认前先清同范围其他默认标记;
+/// - 组与成员归属同一通道商户; 配置维护按"通道是否实现分账策略"判定(服务商产品已放开, 2026-11-28),
+///   按组发起/自动分账执行仍按产品级收口(服务商产品暂无独立分账策略, 拒绝);
 /// - 成员只能引用该通道商户下"已绑定"的接收方档案, 比例 0~10000, 合计不超过 10000;
 /// - 成员快照(类型/账号/名称/应用号)建组时固化, 档案后续解绑不影响快照, 但分账时按实时绑定状态过滤;
 /// - 所有写操作后重算并回写 [AllocGroup#getTotalRatio]。
@@ -103,11 +103,10 @@ public class AllocGroupService {
 
     /// 新增分账组
     ///
-    /// 通道商户必须存在(商户端还须属于当前商户), 产品须支持分账, 组名同通道商户唯一;
-    /// 该通道商户下第一个组自动设为默认组。
+    /// 通道商户必须存在(商户端还须属于当前商户), 产品须支持分账, 组名同通道商户唯一。
     @Transactional(rollbackFor = Exception.class)
     public AllocGroupResult create(AllocGroupParam param, String mchNo) {
-        AllocGroup entity = this.doCreate(param.getChannelMchNo(), param.getName(), param.getDefaultGroup(), mchNo);
+        AllocGroup entity = this.doCreate(param.getChannelMchNo(), param.getName(), mchNo);
         AllocGroupResult result = AllocGroupConvert.CONVERT.toResult(entity);
         result.setMemberCount(0);
         return result;
@@ -121,11 +120,11 @@ public class AllocGroupService {
     /// @return 新组的主键与组编号
     @Transactional(rollbackFor = Exception.class)
     public AllocGroupCreateResult createWithMembers(AllocGroupCreateWithMembersParam param, String mchNo) {
-        AllocGroup group = this.doCreate(param.getChannelMchNo(), param.getName(), param.getDefaultGroup(), mchNo);
+        AllocGroup group = this.doCreate(param.getChannelMchNo(), param.getName(), mchNo);
         List<AllocGroupMemberItemParam> items = param.getMembers() == null ? List.of() : param.getMembers();
         if (!items.isEmpty()) {
             // 档案解析与单条添加同口径: 按组所属通道商户的支付产品定位接收方档案表
-            ProductEnum product = this.requireAllocProduct(this.requireChannelMerchant(group.getChannelMchNo()));
+            ProductEnum product = this.requireAllocConfigProduct(this.requireChannelMerchant(group.getChannelMchNo()));
             List<AllocReceiverArchiveView> archives = allocReceiverArchiveService
                     .listByChannelMchNo(group.getChannelMchNo(), product);
             this.saveMembers(group.getId(), this.validateAndBuildMembers(items, archives));
@@ -155,38 +154,12 @@ public class AllocGroupService {
         allocGroupManager.updateById(group);
     }
 
-    /// 删除分账组(默认组不可删, 需先取消默认; 级联删除全部成员)
+    /// 删除分账组(级联删除全部成员)
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id, String mchNo) {
         AllocGroup group = this.requireGroup(id, mchNo);
-        if (Boolean.TRUE.equals(group.getDefaultGroup())) {
-            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.groupDefaultExists");
-        }
         allocGroupMemberManager.deleteByGroupId(group.getId());
         allocGroupManager.deleteById(group.getId());
-    }
-
-    /// 设为默认组(先清同通道商户其他默认标记)
-    @Transactional(rollbackFor = Exception.class)
-    public void setDefault(Long id, String mchNo) {
-        AllocGroup group = this.requireGroup(id, mchNo);
-        if (Boolean.TRUE.equals(group.getDefaultGroup())) {
-            return;
-        }
-        allocGroupManager.clearDefaultExcept(group.getChannelMchNo(), group.getId());
-        group.setDefaultGroup(true);
-        allocGroupManager.updateById(group);
-    }
-
-    /// 取消默认组(允许该通道商户暂无默认组)
-    @Transactional(rollbackFor = Exception.class)
-    public void clearDefault(Long id, String mchNo) {
-        AllocGroup group = this.requireGroup(id, mchNo);
-        if (!Boolean.TRUE.equals(group.getDefaultGroup())) {
-            return;
-        }
-        group.setDefaultGroup(false);
-        allocGroupManager.updateById(group);
     }
 
     // ===== 组成员 =====
@@ -208,7 +181,7 @@ public class AllocGroupService {
         }
         AllocGroup group = this.requireGroupByNo(param.getGroupNo(), mchNo);
         ChannelMerchant channelMch = this.requireChannelMerchant(group.getChannelMchNo());
-        ProductEnum product = this.requireAllocProduct(channelMch);
+        ProductEnum product = this.requireAllocConfigProduct(channelMch);
         // 接收方必须属于同通道商户(按通道商户的档案表定位)且状态为已绑定
         List<AllocReceiverArchiveView> archives = allocReceiverArchiveService
                 .listByChannelMchNo(group.getChannelMchNo(), product);
@@ -238,7 +211,7 @@ public class AllocGroupService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "validation.field.id.notNull");
         }
         AllocGroup group = this.requireGroup(param.getId(), mchNo);
-        ProductEnum product = this.requireAllocProduct(this.requireChannelMerchant(group.getChannelMchNo()));
+        ProductEnum product = this.requireAllocConfigProduct(this.requireChannelMerchant(group.getChannelMchNo()));
         List<AllocReceiverArchiveView> archives = allocReceiverArchiveService
                 .listByChannelMchNo(group.getChannelMchNo(), product);
         List<AllocGroupMemberItemParam> items = param.getMembers() == null ? List.of() : param.getMembers();
@@ -352,9 +325,8 @@ public class AllocGroupService {
 
     /// 建组公共实现(创建与带成员创建共用, 校验与落库口径不变)
     ///
-    /// 通道商户必须存在(商户端还须属于当前商户), 产品须支持分账, 组名同通道商户唯一;
-    /// 该通道商户下第一个组自动设为默认组。
-    private AllocGroup doCreate(String channelMchNo, String name, Boolean defaultGroup, String mchNo) {
+    /// 通道商户必须存在(商户端还须属于当前商户), 产品须支持分账, 组名同通道商户唯一。
+    private AllocGroup doCreate(String channelMchNo, String name, String mchNo) {
         if (StrUtil.isBlank(channelMchNo)) {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "validation.field.channelMchNo.notBlank");
@@ -364,26 +336,18 @@ public class AllocGroupService {
         if (mchNo != null && !Objects.equals(channelMch.getMchNo(), mchNo)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.groupChannelMchMismatch");
         }
-        this.requireAllocProduct(channelMch);
+        this.requireAllocConfigProduct(channelMch);
         if (allocGroupManager.existsByName(channelMchNo, name, null)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.groupNameDuplicate");
         }
-        boolean firstGroup = allocGroupManager.countByChannelMchNo(channelMchNo) == 0;
         AllocGroup entity = new AllocGroup()
                 .setChannelMchNo(channelMchNo)
                 .setGroupNo(TradeNoGenerateUtil.allocGroup())
                 .setName(name)
-                .setTotalRatio(0)
-                .setDefaultGroup(false);
+                .setTotalRatio(0);
         // 运营端不装载商户上下文, insert 必须显式 mchNo(禁止链式, 父类 setter 返回父类型)
         entity.setMchNo(channelMch.getMchNo());
         allocGroupManager.save(entity);
-        // 第一个组自动设为默认; 显式要求默认同样先清同范围默认标记(与部分唯一索引一致)
-        if (firstGroup || Boolean.TRUE.equals(defaultGroup)) {
-            this.setDefault(entity.getId(), null);
-            // 响应回显默认标记(实体为插入前快照, 未包含后续 setDefault 变更)
-            entity.setDefaultGroup(true);
-        }
         return entity;
     }
 
@@ -551,7 +515,18 @@ public class AllocGroupService {
                         "pay.route.error.channelMchNotExist", channelMchNo));
     }
 
-    /// 取通道商户支付产品并校验支持分账(服务商产品与未实现分账策略的通道拒绝)
+    /// 取通道商户支付产品并校验支持分账「配置」(组/成员维护: 服务商产品可配置)
+    private ProductEnum requireAllocConfigProduct(ChannelMerchant channelMch) {
+        ProductEnum product = ProductEnum.findByCodeOrNull(channelMch.getProduct());
+        // 产品编码为空/未知, 或所属通道未实现分账策略, 均按不支持处理;
+        // 服务商产品(wechat_isv/alipay_isv)在此放行, 接收方档案与组成员比例可先配置
+        if (product == null || !allocCapabilityService.supportsConfig(product)) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.channelNotSupport");
+        }
+        return product;
+    }
+
+    /// 取通道商户支付产品并校验支持分账「发起」(执行链路: 服务商产品暂无独立分账策略, 拒绝)
     private ProductEnum requireAllocProduct(ChannelMerchant channelMch) {
         ProductEnum product = ProductEnum.findByCodeOrNull(channelMch.getProduct());
         // 产品编码为空/未知, 或所属通道未实现分账策略, 均按不支持分账处理

@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.trade.alloc.bo.AllocResultBo;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocOrderManager;
 import cn.daxpay.open.payment.trade.alloc.entity.AllocOrder;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderStatusEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
@@ -70,6 +71,19 @@ public class AllocCallbackService {
                 log.info("分账回调幂等: 分账单 {} 非处理中, 跳过", allocOrder.getAllocNo());
                 // 回传处理状态: 非处理中不流转, 幂等忽略(供外层落回调记录)
                 data.setCallbackStatus(CallbackStatusEnum.IGNORE).setCallbackError("error.payment.callback.allocNotProcessingIgnore");
+                return;
+            }
+            // 完结单无接收方明细: 按回调携带的整体状态推进(与同步路径对齐)
+            if (Objects.equals(latest.getAllocType(), AllocOrderTypeEnum.FINISH.getCode())) {
+                if (Objects.equals(data.getTradeStatus(), CallbackStatusEnum.SUCCESS.getCode())) {
+                    assistService.success(latest, null);
+                } else if (Objects.equals(data.getTradeStatus(), CallbackStatusEnum.CLOSE.getCode())) {
+                    assistService.fail(latest, null, data.getTradeErrorMsg());
+                    data.setCallbackStatus(CallbackStatusEnum.FAIL);
+                } else {
+                    // 其他状态(处理中/未知): 保持 processing, 等下次同步或兜底任务
+                    data.setCallbackStatus(CallbackStatusEnum.IGNORE);
+                }
                 return;
             }
             // 按逐明细结果聚合状态

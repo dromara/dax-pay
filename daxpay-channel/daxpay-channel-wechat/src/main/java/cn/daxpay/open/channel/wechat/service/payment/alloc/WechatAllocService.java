@@ -206,10 +206,13 @@ public class WechatAllocService {
                 .setFinishState(mapFinishState(resp.getState()));
     }
 
-    /// 映射微信解冻单整体状态到平台完结状态(FINISHED → success / 其他 → pending)
+    /// 映射微信解冻单整体状态到平台完结状态(FINISHED → success / CLOSED → fail / 其他 → pending)
     private String mapFinishState(String state) {
         if (Objects.equals(state, "FINISHED")) {
             return AllocDetailResultEnum.SUCCESS.getCode();
+        }
+        if (Objects.equals(state, "CLOSED")) {
+            return AllocDetailResultEnum.FAIL.getCode();
         }
         return AllocDetailResultEnum.PENDING.getCode();
     }

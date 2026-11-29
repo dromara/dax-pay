@@ -271,6 +271,13 @@ public class WechatDirectAllocReceiverService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "error.channel.wechat.allocReceiverMchNameRequired");
         }
+        // 个人 openid 在分账发起时强制姓名, 注册时同步要求, 避免生成绑定成功但无法分账的档案
+        if (Objects.equals(receiverType, AllocReceiverTypeEnum.PERSONAL_OPENID.getCode())
+                && StrUtil.isBlank(receiverName)) {
+            // 微信: 个人openid类型接收方必须填写姓名
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "error.channel.wechat.allocPersonalNameRequired");
+        }
         // 关系类型合法 + CUSTOM 需自定义关系名
         AllocRelationTypeEnum.findByCode(relationType);
         if (Objects.equals(relationType, AllocRelationTypeEnum.CUSTOM.getCode())

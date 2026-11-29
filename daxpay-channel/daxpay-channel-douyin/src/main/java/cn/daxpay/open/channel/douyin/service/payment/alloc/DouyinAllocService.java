@@ -67,10 +67,18 @@ public class DouyinAllocService {
         req.setReceiverInfoDtos(receiverInfos);
 
         DaxResult<DouyinAllocResp> result = douyinChannelClient.alloc(req);
+        // 结果未知判定须先于"明确拒绝"(同完结): 分账可能已在抖音侧受理
+        this.assertResultDetermined(result.getCode(), result.getMsg());
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.douyin.allocFailed", result.getMsg());
         }
         DouyinAllocResp resp = result.getData();
+        if (Objects.isNull(resp)) {
+            // 子应用 code=0 但响应体缺失: 是否受理不可判定, 按结果未知处理防重复分账
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
+                    new RuntimeException("抖音分账响应体为空"));
+        }
+        this.assertNotSystemError(resp.getErrorCode(), resp.getErrorMsg());
         if (StrUtil.isNotBlank(resp.getErrorCode())) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.douyin.allocFailed",
                     StrUtil.blankToDefault(resp.getErrorMsg(), resp.getErrorCode()));
@@ -159,10 +167,13 @@ public class DouyinAllocService {
                 .setFinishState(mapFinishState(resp.getStatus()));
     }
 
-    /// 映射抖音完结单整体状态(SUCCESS/FINISHED → success / 其他 → pending)
+    /// 映射抖音完结单整体状态(SUCCESS/FINISHED → success / FAIL/CLOSED → fail / 其他 → pending)
     private String mapFinishState(String state) {
         if (Objects.equals(state, "SUCCESS") || Objects.equals(state, "FINISHED")) {
             return AllocDetailResultEnum.SUCCESS.getCode();
+        }
+        if (Objects.equals(state, "FAIL") || Objects.equals(state, "CLOSED")) {
+            return AllocDetailResultEnum.FAIL.getCode();
         }
         return AllocDetailResultEnum.PENDING.getCode();
     }

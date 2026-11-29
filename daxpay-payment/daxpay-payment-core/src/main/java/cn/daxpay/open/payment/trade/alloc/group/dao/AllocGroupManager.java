@@ -31,14 +31,6 @@ public class AllocGroupManager extends BaseManager<AllocGroupMapper, AllocGroup>
                 .oneOpt();
     }
 
-    /// 查询通道商户下的默认组
-    public Optional<AllocGroup> findDefaultByChannelMchNo(String channelMchNo) {
-        return lambdaQuery()
-                .eq(AllocGroup::getChannelMchNo, channelMchNo)
-                .eq(AllocGroup::getDefaultGroup, true)
-                .oneOpt();
-    }
-
     /// 通道商户下组名是否已存在(排除指定主键, 修改重名校验用)
     public boolean existsByName(String channelMchNo, String name, Long excludeId) {
         return lambdaQuery()
@@ -46,13 +38,6 @@ public class AllocGroupManager extends BaseManager<AllocGroupMapper, AllocGroup>
                 .eq(AllocGroup::getName, name)
                 .ne(excludeId != null, AllocGroup::getId, excludeId)
                 .exists();
-    }
-
-    /// 统计通道商户下的分账组数(判首个组自动设默认)
-    public long countByChannelMchNo(String channelMchNo) {
-        return lambdaQuery()
-                .eq(AllocGroup::getChannelMchNo, channelMchNo)
-                .count();
     }
 
     /// 分页查询(keyword 对组名称/组编号 OR LIKE)
@@ -66,12 +51,11 @@ public class AllocGroupManager extends BaseManager<AllocGroupMapper, AllocGroup>
             wrapper.and(w -> w.like(AllocGroup::getName, keyword)
                     .or().like(AllocGroup::getGroupNo, keyword));
         }
-        wrapper.orderByDesc(AllocGroup::getDefaultGroup);
         wrapper.orderByDesc(AllocGroup::getId);
         return this.page(mpPage, wrapper);
     }
 
-    /// 下拉选项查询(通道商户下, 默认组在前; 上限 50 条防超大商户)
+    /// 下拉选项查询(通道商户下, 上限 50 条防超大商户)
     public List<AllocGroup> searchOptions(String channelMchNo, String mchNo, String keyword) {
         return listLimit(50, q -> {
             q.eq(AllocGroup::getChannelMchNo, channelMchNo);
@@ -80,19 +64,8 @@ public class AllocGroupManager extends BaseManager<AllocGroupMapper, AllocGroup>
                 q.and(w -> w.like(AllocGroup::getName, keyword)
                         .or().like(AllocGroup::getGroupNo, keyword));
             }
-            q.orderByDesc(AllocGroup::getDefaultGroup);
             q.orderByDesc(AllocGroup::getId);
         });
-    }
-
-    /// 清除通道商户下除指定组外的默认标记(设默认前先行, 与部分唯一索引 uk_pay_alloc_group_default 一致)
-    public boolean clearDefaultExcept(String channelMchNo, Long exceptId) {
-        return lambdaUpdate()
-                .set(AllocGroup::getDefaultGroup, false)
-                .eq(AllocGroup::getChannelMchNo, channelMchNo)
-                .eq(AllocGroup::getDefaultGroup, true)
-                .ne(exceptId != null, AllocGroup::getId, exceptId)
-                .update();
     }
 
     /// 回写成员比例合计(成员增删改后调用)

@@ -15,6 +15,7 @@ import cn.daxpay.open.payment.trade.notice.service.TradeNoticeBridge;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.strategy.alloc.AllocStrategyContext;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -140,8 +141,19 @@ public class AllocAssistService {
     ///
     /// 多次分账语义下失败回退不再简单置 none: 若该订单已存在成功分账(allocatedAmount>0)回退 allocated,
     /// 仍有其他在途单保持 processing, 全部归零才回退 none。
+    ///
+    /// 仅传原始文案(如通道返回的明细失败原因), 无结构化 key/args。
     @Transactional(rollbackFor = Exception.class)
     public boolean fail(AllocOrder allocOrder, List<AllocResultBo.DetailResult> detailResults, String errorMsg) {
+        return this.fail(allocOrder, detailResults, new BizErrorMessageUtil.BizErrorDetail(errorMsg, null, null));
+    }
+
+    /// 分账失败(全部明细失败, 结构化错误明细)
+    ///
+    /// error_msg 落固定中文文案, error_key/error_args 供查询时按请求语言重译。
+    @Transactional(rollbackFor = Exception.class)
+    public boolean fail(AllocOrder allocOrder, List<AllocResultBo.DetailResult> detailResults,
+                        BizErrorMessageUtil.BizErrorDetail detail) {
         if (!Objects.equals(allocOrder.getStatus(), AllocOrderStatusEnum.PROCESSING.getCode())) {
             log.warn("分账失败忽略: allocNo={} 状态为 {} 非 processing", allocOrder.getAllocNo(), allocOrder.getStatus());
             return false;
@@ -151,7 +163,9 @@ public class AllocAssistService {
         }
         allocOrder.setStatus(AllocOrderStatusEnum.FAIL.getCode());
         allocOrder.setFinishTime(OffsetDateTime.now());
-        allocOrder.setErrorMsg(errorMsg);
+        allocOrder.setErrorMsg(Objects.isNull(detail) ? null : detail.message());
+        allocOrder.setErrorKey(Objects.isNull(detail) ? null : detail.errorKey());
+        allocOrder.setErrorArgs(Objects.isNull(detail) ? null : detail.errorArgsJson());
         boolean updated = allocOrderManager.casUpdateStatus(allocOrder, Set.of(AllocOrderStatusEnum.PROCESSING.getCode()));
         if (!updated) {
             log.warn("分账失败CAS竞争失败: allocNo={}", allocOrder.getAllocNo());

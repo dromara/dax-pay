@@ -20,6 +20,7 @@ import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
 import cn.daxpay.open.payment.trade.alloc.runtime.bo.AllocatableContainer;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocAssistService;
+import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocCapabilityService;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocFinishService;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocStartService;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
@@ -33,6 +34,7 @@ import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
@@ -93,6 +95,7 @@ public class AllocAutoService {
     private final AllocStartService allocStartService;
     private final AllocFinishService allocFinishService;
     private final AllocAssistService allocAssistService;
+    private final AllocCapabilityService allocCapabilityService;
     private final AllocAutoProducer allocAutoProducer;
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager normalPayOrderManager;
@@ -217,6 +220,13 @@ public class AllocAutoService {
         AllocatableContainer container = this.resolveContainer(trade);
         if (container == null) {
             this.skipped(task, this.msg("pay.error.alloc.orderNotFound"));
+            return;
+        }
+        // 产品维度不支持发起分账(服务商产品暂无独立分账策略): 直接跳过, 不发起也不完结解冻。
+        // 规则配置层已放开服务商产品(supportsConfig), 在此按发起口径收口, 避免误走直连策略完结。
+        ProductEnum product = ProductEnum.findByCodeOrNull(container.getProduct());
+        if (product == null || !allocCapabilityService.supports(product)) {
+            this.skipped(task, this.msg("pay.error.alloc.unsupported"));
             return;
         }
         // f. 分账组已删除: 先完结解冻再跳过

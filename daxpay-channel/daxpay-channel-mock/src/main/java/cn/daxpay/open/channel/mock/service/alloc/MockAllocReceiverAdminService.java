@@ -16,6 +16,7 @@ import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
+import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -155,7 +156,7 @@ public class MockAllocReceiverAdminService {
 
     /// 重新绑定(fail/unbound 状态)
     public void bind(MockAllocReceiverBindParam param) {
-        MockAllocReceiver entity = this.loadAndCheck(param.getId());
+        MockAllocReceiver entity = this.loadAndCheck(param.getId(), null);
         if (Objects.equals(entity.getStatus(), AllocReceiverStatusEnum.BOUND.getCode())) {
             // 已绑定的接收方无需重复绑定
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
@@ -166,7 +167,7 @@ public class MockAllocReceiverAdminService {
 
     /// 解绑(bound 状态), 成功后保留记录置 unbound
     public void unbind(Long id) {
-        MockAllocReceiver entity = this.loadAndCheck(id);
+        MockAllocReceiver entity = this.loadAndCheck(id, null);
         if (!Objects.equals(entity.getStatus(), AllocReceiverStatusEnum.BOUND.getCode())) {
             // 仅已绑定的接收方可解绑
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
@@ -191,7 +192,7 @@ public class MockAllocReceiverAdminService {
 
     /// 删除(仅 fail/unbound, bound 必须先解绑)
     public void delete(Long id) {
-        MockAllocReceiver entity = this.loadAndCheck(id);
+        MockAllocReceiver entity = this.loadAndCheck(id, null);
         if (Objects.equals(entity.getStatus(), AllocReceiverStatusEnum.BOUND.getCode())) {
             // 已绑定的接收方不可删除, 请先解绑
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
@@ -202,7 +203,7 @@ public class MockAllocReceiverAdminService {
 
     /// 修改别名(纯本地字段, 不触发通道调用, 任意绑定状态均可改; 留空即清空)
     public void updateAlias(Long id, String alias) {
-        MockAllocReceiver entity = this.loadAndCheck(id);
+        MockAllocReceiver entity = this.loadAndCheck(id, null);
         entity.setAlias(StrUtil.trimToNull(alias));
         allocReceiverManager.updateById(entity);
     }
@@ -228,11 +229,16 @@ public class MockAllocReceiverAdminService {
         allocReceiverManager.updateById(entity);
     }
 
-    /// 加载记录
-    private MockAllocReceiver loadAndCheck(Long id) {
-        return allocReceiverManager.findById(id)
+    /// 加载记录(mchNo 非空时校验归属, 商户端强制按登录商户隔离)
+    private MockAllocReceiver loadAndCheck(Long id, String mchNo) {
+        MockAllocReceiver entity = allocReceiverManager.findById(id)
                 .orElseThrow(() -> new BizInfoException(CommonErrorCode.DATA_NOT_EXIST,
                         "error.common.dataNotExist", id));
+        if (StrUtil.isNotBlank(mchNo) && !Objects.equals(entity.getMchNo(), mchNo)) {
+            // 不属于当前商户: 按不存在处理, 不泄露记录存在性
+            throw new BizInfoException(CommonErrorCode.DATA_NOT_EXIST, "error.common.dataNotExist", id);
+        }
+        return entity;
     }
 
     /// 模拟通道接收方参数约束校验
@@ -251,5 +257,52 @@ public class MockAllocReceiverAdminService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "error.channel.mock.allocReceiverNameRequired");
         }
+    }
+
+    // ===== 商户端: 商户号强制取登录态, 记录归属前置校验 =====
+
+    /// 分页查询(商户端: 强制登录商户号, 忽略入参中的 mchNo)
+    public PageResult<MockAllocReceiverResult> page(PageParam pageParam, MockAllocReceiverQuery query, String mchNo) {
+        query.setMchNo(this.requireMchNo(mchNo));
+        return this.page(pageParam, query);
+    }
+
+    /// 新增并绑定(商户端: 商户号强制取登录态, 忽略入参)
+    public void create(MockAllocReceiverCreateParam param, String mchNo) {
+        param.setMchNo(this.requireMchNo(mchNo));
+        this.create(param);
+    }
+
+    /// 重新绑定(商户端: 先校验记录归属)
+    public void bind(MockAllocReceiverBindParam param, String mchNo) {
+        this.loadAndCheck(param.getId(), this.requireMchNo(mchNo));
+        this.bind(param);
+    }
+
+    /// 解绑(商户端: 先校验记录归属)
+    public void unbind(Long id, String mchNo) {
+        this.loadAndCheck(id, this.requireMchNo(mchNo));
+        this.unbind(id);
+    }
+
+    /// 删除(商户端: 先校验记录归属)
+    public void delete(Long id, String mchNo) {
+        this.loadAndCheck(id, this.requireMchNo(mchNo));
+        this.delete(id);
+    }
+
+    /// 修改别名(商户端: 先校验记录归属)
+    public void updateAlias(Long id, String alias, String mchNo) {
+        this.loadAndCheck(id, this.requireMchNo(mchNo));
+        this.updateAlias(id, alias);
+    }
+
+    /// 商户号必填校验(商户端上下文缺失视为会话异常)
+    private String requireMchNo(String mchNo) {
+        if (StrUtil.isBlank(mchNo)) {
+            // 商户上下文缺失
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.assist.mchContextMissing");
+        }
+        return mchNo;
     }
 }

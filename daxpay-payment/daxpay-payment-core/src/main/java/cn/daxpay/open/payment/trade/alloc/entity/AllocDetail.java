@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.trade.alloc.entity;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocDetailResultEnum;
 import cn.daxpay.open.platform.common.mybatisplus.base.MpBaseEntity;
 import cn.daxpay.open.platform.common.mybatisplus.handler.encrypt.DataEncryptTypeHandler;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -62,6 +63,14 @@ public class AllocDetail extends MpBaseEntity {
     /// 错误信息
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String errorMsg;
+
+    /// 错误消息 key(i18n)
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String errorKey;
+
+    /// 错误消息参数(JSON 数组文本)
+    @TableField(typeHandler = JsonbStringTypeHandler.class, updateStrategy = FieldStrategy.ALWAYS)
+    private String errorArgs;
 
     /// 明细完成时间
     private OffsetDateTime finishTime;

@@ -8,7 +8,7 @@ import lombok.experimental.Accessors;
 
 /// # 分账组保存参数
 ///
-/// 新增: [#channelMchNo] + [#name] 必填, [#defaultGroup] 可选(该通道商户下第一个组自动设为默认);
+/// 新增: [#channelMchNo] + [#name] 必填;
 /// 修改: [#id] + [#name] 必填, [#channelMchNo] 不可变更(组归属通道商户建组后锁定)。
 @Data
 @Accessors(chain = true)
@@ -29,8 +29,4 @@ public class AllocGroupParam {
     @Size(max = 64, message = "{validation.field.groupName.size}")
     @Schema(description = "分账组名称")
     private String name;
-
-    /// 是否设为默认组(新增可选, 该通道商户下第一个组自动设为默认)
-    @Schema(description = "是否默认组")
-    private Boolean defaultGroup;
 }

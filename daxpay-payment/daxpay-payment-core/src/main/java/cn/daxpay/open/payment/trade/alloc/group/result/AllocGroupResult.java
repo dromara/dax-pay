@@ -32,10 +32,6 @@ public class AllocGroupResult extends BaseResult {
     @Schema(description = "通道商户号")
     private String channelMchNo;
 
-    /// 是否默认组
-    @Schema(description = "是否默认组")
-    private Boolean defaultGroup;
-
     /// 成员数
     @Schema(description = "成员数")
     private Integer memberCount;

@@ -44,7 +44,8 @@ public class AllocAdminService {
     /// 分账订单分页
     public PageResult<AllocOrderResult> page(PageParam pageParam, AllocOrderQuery query) {
         Page<AllocOrder> page = allocOrderManager.page(pageParam, query);
-        PageResult<AllocOrderResult> pageResult = toPageResult(page, AllocOrderConvert.CONVERT::toResult);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        PageResult<AllocOrderResult> pageResult = toPageResult(page, AllocOrderConvert.CONVERT::toResultWithErrorMsg);
         transService.translate(pageResult);
         return pageResult;
     }
@@ -53,9 +54,10 @@ public class AllocAdminService {
     public AllocOrderResult findById(Long id) {
         AllocOrder entity = allocOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.alloc.allocNotFound"));
-        AllocOrderResult result = AllocOrderConvert.CONVERT.toResult(entity);
-        // 明细列表单独装配
-        result.setDetails(AllocOrderConvert.CONVERT.toDetailResults(
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        AllocOrderResult result = AllocOrderConvert.CONVERT.toResultWithErrorMsg(entity);
+        // 明细列表单独装配(明细错误消息同样按请求语言重译)
+        result.setDetails(AllocOrderConvert.CONVERT.toDetailResultsWithErrorMsg(
                 allocDetailManager.findAllByAllocNo(entity.getAllocNo())));
         transService.translate(result);
         return result;
@@ -63,7 +65,8 @@ public class AllocAdminService {
 
     /// 分账明细列表
     public List<AllocDetailResult> details(String allocNo) {
-        return AllocOrderConvert.CONVERT.toDetailResults(
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        return AllocOrderConvert.CONVERT.toDetailResultsWithErrorMsg(
                 allocDetailManager.findAllByAllocNo(allocNo));
     }
 

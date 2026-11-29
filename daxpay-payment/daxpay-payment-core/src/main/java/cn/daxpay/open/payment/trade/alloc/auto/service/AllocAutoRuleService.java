@@ -233,11 +233,13 @@ public class AllocAutoRuleService {
                         "pay.route.error.channelMchNotExist", channelMchNo));
     }
 
-    /// 取通道商户支付产品并校验支持分账(服务商产品与未实现分账策略的通道拒绝)
+    /// 取通道商户支付产品并校验支持分账「配置」(规则维护: 服务商产品可配置, 与分账组同口径;
+    /// 执行时仍由分账组解析与发起链路按产品级收口拦截)
     private ProductEnum requireAllocProduct(ChannelMerchant channelMch) {
         ProductEnum product = ProductEnum.findByCodeOrNull(channelMch.getProduct());
-        // 产品编码为空/未知, 或所属通道未实现分账策略, 均按不支持分账处理
-        if (product == null || !allocCapabilityService.supports(product)) {
+        // 产品编码为空/未知, 或所属通道未实现分账策略, 均按不支持分账处理;
+        // 服务商产品(wechat_isv/alipay_isv)在此放行, 规则可先配置
+        if (product == null || !allocCapabilityService.supportsConfig(product)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.channelNotSupport");
         }
         return product;

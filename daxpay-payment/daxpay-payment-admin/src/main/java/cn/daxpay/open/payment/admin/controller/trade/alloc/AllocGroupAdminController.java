@@ -35,7 +35,7 @@ import java.util.List;
 
 /// # 分账组(管理)
 ///
-/// 面向运营后台的分账组与成员维护: 组 CRUD、默认组、成员比例、下拉选项。
+/// 面向运营后台的分账组与成员维护: 组 CRUD、成员比例、下拉选项。
 /// 运营端不装载商户上下文, 组归属由通道商户反推(可跨商户查询), 授权沿用分账订单菜单码。
 @PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
@@ -63,7 +63,7 @@ public class AllocGroupAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "新增分账组(该通道商户第一个组自动设为默认)")
+    @Operation(summary = "新增分账组")
     @PostMapping("/create")
     public Result<AllocGroupResult> create(@Valid @RequestBody AllocGroupParam param) {
         return Res.ok(allocGroupService.create(param, null));
@@ -86,26 +86,10 @@ public class AllocGroupAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "删除分账组(默认组需先取消默认, 级联删除成员)")
+    @Operation(summary = "删除分账组(级联删除成员)")
     @PostMapping("/delete")
     public Result<Void> delete(@Valid @RequestBody AllocGroupIdParam param) {
         allocGroupService.delete(param.getId(), null);
-        return Res.ok();
-    }
-
-    @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "设为默认组")
-    @PostMapping("/set-default")
-    public Result<Void> setDefault(@Valid @RequestBody AllocGroupIdParam param) {
-        allocGroupService.setDefault(param.getId(), null);
-        return Res.ok();
-    }
-
-    @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "取消默认组")
-    @PostMapping("/clear-default")
-    public Result<Void> clearDefault(@Valid @RequestBody AllocGroupIdParam param) {
-        allocGroupService.clearDefault(param.getId(), null);
         return Res.ok();
     }
 

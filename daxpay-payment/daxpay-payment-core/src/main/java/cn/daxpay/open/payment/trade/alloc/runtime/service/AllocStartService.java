@@ -38,6 +38,7 @@ import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizException;
@@ -299,14 +300,21 @@ public class AllocStartService {
             // bizOrderNo 幂等唯一维度为商户(uk_normal_order_mch_biz), 定位必须带商户号:
             // 运营端忽略租户, 缺商户条件会跨商户同单号串单
             String mchNo = paymentContext.getMchNo();
-            // bizOrderNo → 容器 → trade: 先查普通支付容器, 再查网关容器
+            // bizOrderNo → 容器 → trade: 普通/网关两表都要查, 两表同时命中属二义性,
+            // 与开放 API 查单口径一致, 禁止静默按普通单处理
             Optional<NormalPayOrder> normalOpt = normalPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo);
+            Optional<GatewayPayOrder> gatewayOpt = gatewayPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo);
+            if (normalOpt.isPresent() && gatewayOpt.isPresent()) {
+                // 支付: 该业务订单号存在多笔交易
+                throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR,
+                        "pay.error.lookup.bizOrderNoAmbiguous");
+            }
             if (normalOpt.isPresent()) {
                 return payTradeManager.findByContainerId(normalOpt.get().getId(), PayTradeTypeEnum.NORMAL.getCode())
                         .map(PayTrade::getTradeNo)
                         .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotFound"));
             }
-            return gatewayPayOrderManager.findByBizOrderNoAndMch(bizOrderNo, mchNo)
+            return gatewayOpt
                     .flatMap(gateway -> payTradeManager.findByContainerId(gateway.getId(), PayTradeTypeEnum.GATEWAY.getCode()))
                     .map(PayTrade::getTradeNo)
                     .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotFound"));

@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.alloc.dao;
 
 import cn.daxpay.open.payment.trade.alloc.entity.AllocDetail;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -51,6 +52,10 @@ public class AllocDetailManager extends BaseManager<AllocDetailMapper, AllocDeta
                 .set(AllocDetail::getOutDetailId, detail.getOutDetailId())
                 .set(AllocDetail::getErrorCode, detail.getErrorCode())
                 .set(AllocDetail::getErrorMsg, detail.getErrorMsg())
+                .set(AllocDetail::getErrorKey, detail.getErrorKey())
+                // jsonb 列须显式指定类型处理器, 否则 varchar 参数会被 PG 拒绝
+                .set(AllocDetail::getErrorArgs, detail.getErrorArgs(),
+                        "typeHandler=" + JsonbStringTypeHandler.class.getName())
                 .set(AllocDetail::getFinishTime, detail.getFinishTime())
                 .update();
     }

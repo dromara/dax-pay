@@ -6,6 +6,7 @@ import cn.daxpay.open.payment.trade.alloc.entity.AllocOrder;
 import cn.daxpay.open.payment.unipay.param.trade.alloc.AllocOrderQueryParam;
 import cn.daxpay.open.payment.unipay.result.trade.alloc.AllocOrderResult;
 import cn.daxpay.open.payment.unipay.trade.convert.UnipayAllocOrderConvert;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
@@ -44,6 +45,8 @@ public class AllocOrderQueryService {
                     .orElseThrow(() -> new DataNotExistException("pay.error.alloc.allocNotFound"));
         }
         AllocOrderResult result = UnipayAllocOrderConvert.CONVERT.toResult(order);
+        // 错误消息读时按请求语言重译(开放接口商户可见字段, 只改内容不改字段)
+        result.setErrorMsg(BizErrorMessageUtil.render(order.getErrorKey(), order.getErrorArgs(), result.getErrorMsg()));
         // 明细列表单独装配
         result.setDetails(UnipayAllocOrderConvert.CONVERT.toDetailResults(
                 allocDetailManager.findAllByAllocNo(order.getAllocNo())));
