@@ -32,6 +32,10 @@ public class ComplaintSyncTaskResult extends BaseResult {
     @Schema(description = "渠道商户号")
     private String channelMchNo;
 
+    /// 渠道商户名称(展示补全, 商户已删除时为空)
+    @Schema(description = "渠道商户名称")
+    private String channelMerchantName;
+
     /// 支付通道
     @Schema(description = "支付通道")
     private String channel;

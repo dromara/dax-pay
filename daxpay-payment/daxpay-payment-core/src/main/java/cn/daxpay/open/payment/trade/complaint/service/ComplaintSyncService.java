@@ -36,6 +36,7 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /// # 投诉同步编排服务
 ///
@@ -61,8 +62,11 @@ public class ComplaintSyncService {
     /// 锁最长持有时间(单轮全量同步的上限)
     private static final Duration LOCK_AT_MOST_FOR = Duration.ofMinutes(25);
 
-    /// 锁最短持有时间(避免相邻触发抖动)
-    private static final Duration LOCK_AT_LEAST_FOR = Duration.ofSeconds(30);
+    /// 锁最短持有时间: 0 表示任务结束立即释放
+    ///
+    /// 定时轮询间隔 30 分钟, 不存在相邻触发抖动; 若保留最小持有时间, 手动触发在上一次任务
+    /// 结束后 30 秒内重试会被误判为"已有同步任务执行中"而跳过, 运营端表现为点了没反应。
+    private static final Duration LOCK_AT_LEAST_FOR = Duration.ZERO;
 
     /// 轮询时间窗: 投诉为低频事件, 固定拉近 7 天覆盖漏推(幂等键保证不重复)
     private static final int SYNC_WINDOW_DAYS = 7;
@@ -139,28 +143,72 @@ public class ComplaintSyncService {
 
     /// 任务分页(管理端)
     public PageResult<ComplaintSyncTaskResult> page(PageParam pageParam, ComplaintSyncTaskQuery query) {
-        return MpUtil.toPageResult(payComplaintSyncTaskManager.page(pageParam, query));
+        PageResult<ComplaintSyncTaskResult> pageResult =
+                MpUtil.toPageResult(payComplaintSyncTaskManager.page(pageParam, query));
+        this.fillTaskMerchantNames(pageResult.getRecords());
+        return pageResult;
     }
 
     /// 任务详情(管理端)
     public ComplaintSyncTaskResult findTaskById(Long id) {
         // 同步任务不存在
-        return payComplaintSyncTaskManager.findById(id)
+        ComplaintSyncTaskResult result = payComplaintSyncTaskManager.findById(id)
                 .orElseThrow(DataNotExistException::new)
                 .toResult();
+        this.fillTaskMerchantNames(List.of(result));
+        return result;
     }
 
     /// 任务明细列表(按执行顺序升序)
     public List<ComplaintSyncRecordResult> listRecords(Long taskId) {
-        return payComplaintSyncRecordManager.findByTaskId(taskId).stream()
+        List<ComplaintSyncRecordResult> results = payComplaintSyncRecordManager.findByTaskId(taskId).stream()
                 .map(PayComplaintSyncRecord::toResult)
                 .toList();
+        this.fillRecordMerchantNames(results);
+        return results;
     }
 
-    /// 手动触发的渠道商户下拉候选(启用渠道商户, 产品未登记无法推导通道的不返回)
+    /// 回填任务台账的通道商户名称(批量查询, 已删除商户保持为空由前端回退号码)
+    private void fillTaskMerchantNames(List<ComplaintSyncTaskResult> results) {
+        Map<String, String> nameMap = this.queryMerchantNames(results.stream()
+                .map(ComplaintSyncTaskResult::getChannelMchNo)
+                .toList());
+        results.forEach(result -> result.setChannelMerchantName(nameMap.get(result.getChannelMchNo())));
+    }
+
+    /// 回填明细台账的通道商户名称(同上)
+    private void fillRecordMerchantNames(List<ComplaintSyncRecordResult> results) {
+        Map<String, String> nameMap = this.queryMerchantNames(results.stream()
+                .map(ComplaintSyncRecordResult::getChannelMchNo)
+                .toList());
+        results.forEach(result -> result.setChannelMerchantName(nameMap.get(result.getChannelMchNo())));
+    }
+
+    /// 通道商户号 → 名称(跨租户批量查询, 空白号码与已删除商户不入映射)
+    private Map<String, String> queryMerchantNames(List<String> channelMchNos) {
+        List<String> validNos = channelMchNos.stream()
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .toList();
+        if (validNos.isEmpty()) {
+            return Map.of();
+        }
+        return channelMerchantManager.findByChannelMchNoInNotTenant(validNos).stream()
+                .filter(merchant -> StrUtil.isNotBlank(merchant.getChannelMerchantName()))
+                .collect(Collectors.toMap(ChannelMerchant::getChannelMchNo,
+                        ChannelMerchant::getChannelMerchantName, (a, b) -> a));
+    }
+
+    /// 手动触发的渠道商户下拉候选(启用渠道商户, 产品未登记无法推导通道或通道未接入投诉能力的不返回)
     public List<ComplaintSyncCandidateResult> listCandidates() {
+        // 通道 → 是否具备投诉能力缓存(同通道大量通道商户只探测一次)
+        Map<String, Boolean> complaintChannelCache = new HashMap<>();
         return channelMerchantManager.findAllEnabledNotTenant().stream()
                 .filter(merchant -> ProductEnum.findByCodeOrNull(merchant.getProduct()) != null)
+                .filter(merchant -> {
+                    String channel = resolveChannel(merchant.getProduct());
+                    return channel != null && complaintSupported(channel, complaintChannelCache);
+                })
                 .map(merchant -> new ComplaintSyncCandidateResult()
                         .setMchNo(merchant.getMchNo())
                         .setChannelMchNo(merchant.getChannelMchNo())
@@ -230,8 +278,7 @@ public class ComplaintSyncService {
                 continue;
             }
             if (!complaintSupported(channel, complaintChannelCache)) {
-                saveRecord(taskId, merchant, channel, ComplaintSyncRecordStatusEnum.SKIPPED, 0, 0L,
-                        "通道未接入投诉能力");
+                // 通道未接入投诉能力: 只计入跳过数不落明细, 避免每轮为大量通道商户写无信息量的台账
                 skipCount++;
                 continue;
             }

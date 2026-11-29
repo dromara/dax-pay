@@ -258,7 +258,7 @@ class ComplaintSyncServiceTest {
     }
 
     @Test
-    @DisplayName("通道未接入投诉能力: 落跳过明细, 任务整体置跳过")
+    @DisplayName("通道未接入投诉能力: 只计入跳过数不落明细, 任务整体置跳过")
     void execute_skipsMerchantWithoutComplaintCapability() {
         String channel = ProductEnum.UNION_PAY.getChannel();
         when(channelStrategy.getPlatforms()).thenReturn(Set.of());
@@ -271,9 +271,8 @@ class ComplaintSyncServiceTest {
 
         complaintSyncService.execute(TASK_ID);
 
-        ArgumentCaptor<PayComplaintSyncRecord> recordCaptor = ArgumentCaptor.forClass(PayComplaintSyncRecord.class);
-        verify(complaintSyncRecordTxService).saveRecord(recordCaptor.capture());
-        assertEquals(ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), recordCaptor.getValue().getStatus());
+        // 不支持投诉的通道只计入跳过数, 不再落无信息量的 SKIPPED 明细
+        verify(complaintSyncRecordTxService, never()).saveRecord(any(PayComplaintSyncRecord.class));
         verifyNoInteractions(complaintService);
         verify(complaintSyncRecordTxService).finishTask(eq(TASK_ID),
                 eq(ComplaintSyncStatusEnum.SKIPPED.getCode()), eq(1), eq(0), eq(0), eq(1), eq(0), eq(0),

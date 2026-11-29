@@ -9,6 +9,7 @@ import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantQuery;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -88,6 +90,20 @@ public class ChannelMerchantManager extends BaseManager<ChannelMerchantMapper, C
     @IgnoreTenant
     public Optional<ChannelMerchant> findByChannelMchNoNotTenant(String channelMchNo) {
         return findByChannelMchNo(channelMchNo);
+    }
+
+    /// 批量按通道商户号查询(跨租户, 台账展示补名称用)
+    ///
+    /// 投诉同步任务/明细台账只有 channelMchNo 快照, 展示时需要补商户名称;
+    /// 运营端无商户上下文且台账含历史商户, 故忽略租户隔离按号码批量查询, 已删除/不存在的不返回。
+    @IgnoreTenant
+    public List<ChannelMerchant> findByChannelMchNoInNotTenant(Collection<String> channelMchNos) {
+        if (CollUtil.isEmpty(channelMchNos)) {
+            return List.of();
+        }
+        return this.lambdaQuery()
+                .in(ChannelMerchant::getChannelMchNo, channelMchNos)
+                .list();
     }
 
     /// 通道商户号 → 产品编码；不存在返回 null（配置单条候选/反推用，仅单次路径）
