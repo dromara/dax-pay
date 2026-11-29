@@ -94,6 +94,18 @@ public class WechatIsvConfigAssembler {
         return this.buildCallbackConfig(mchNo, channelMchNo);
     }
 
+    /// 服务商级投诉回调凭证组装(不绑定特约商户)
+    ///
+    /// 服务商投诉通知地址是服务商维度(一个服务商一个地址, 收全部子商户推送),
+    /// 验签解密与按 complaint_id 查详情都不需要 sub_mchid; 因此只装载服务商密钥。
+    ///
+    /// @return 微信 SDK 凭证(服务商模式, subMchId/subAppId 留空)
+    public WechatSdkCredential buildIsvComplaintCallbackConfig() {
+        // 服务商密钥(全局唯一, 含 sp_mchid 与证书; 缺失或关键字段为空时 fail-fast)
+        WechatIsvKeyConfig keyConfig = wechatIsvKeyConfigService.getByProductForPay(ProductEnum.WECHAT_ISV.getCode());
+        return this.assemble(null, null, keyConfig, null);
+    }
+
     /// 分账接收方绑定专用凭证组装(不经 capability, 显式指定 sp/sub 应用)
     ///
     /// 接收方绑定无支付能力维度, 微信 V3 服务商 receivers/add 要求 sp_appid(必填)
@@ -143,8 +155,10 @@ public class WechatIsvConfigAssembler {
         // 服务商身份(sp_mchid / sp_appid)
         credential.setWxMchId(keyConfig.getWxMchId());
         credential.setWxAppId(spAppId);
-        // 特约商户身份(sub_mchid / sub_appid)
-        credential.setSubMchId(channelMerchant.getSubMchId());
+        // 特约商户身份(sub_mchid / sub_appid), 服务商级回调场景不绑定特约商户
+        if (Objects.nonNull(channelMerchant)) {
+            credential.setSubMchId(channelMerchant.getSubMchId());
+        }
         credential.setSubAppId(subAppId);
         // 服务商密钥与证书
         credential.setApiKeyV3(keyConfig.getApiKeyV3());

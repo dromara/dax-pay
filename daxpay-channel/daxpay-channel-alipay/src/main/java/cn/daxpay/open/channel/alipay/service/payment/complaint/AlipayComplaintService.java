@@ -2,6 +2,7 @@ package cn.daxpay.open.channel.alipay.service.payment.complaint;
 
 import cn.daxpay.open.channel.alipay.client.AlipayChannelClient;
 import cn.daxpay.open.channel.alipay.client.credential.AlipaySdkCredential;
+import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintDetailReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintFinishReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintListReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintReplyReq;
@@ -63,6 +64,27 @@ public class AlipayComplaintService {
             }
         }
         return list;
+    }
+
+    /// 单笔回查投诉详情并转为领域同步 BO
+    ///
+    /// @param credential  通道调用凭证
+    /// @param complaintId 投诉工单ID(支付宝投诉主键)
+    /// @return 标准化投诉单, 通道侧已不存在(子应用返回空数据)时返回 null
+    public ComplaintSyncBo detail(AlipaySdkCredential credential, String complaintId) {
+        AlipayComplaintDetailReq req = new AlipayComplaintDetailReq();
+        req.setComplaintId(complaintId);
+        req.setCredential(credential);
+
+        DaxResult<AlipayComplaintItemResp> result = alipayChannelClient.complaintDetail(req);
+        if (result.getCode() != 0) {
+            log.error("支付宝通道投诉单笔查询失败: complaintId={}, msg={}", complaintId, result.getMsg());
+            throw new IllegalStateException(result.getMsg());
+        }
+        if (result.getData() == null) {
+            return null;
+        }
+        return this.toSyncBo(result.getData());
     }
 
     /// 留言回复(图片凭证先经 [#uploadImage] 取得 fileUrl/fileKey 对)

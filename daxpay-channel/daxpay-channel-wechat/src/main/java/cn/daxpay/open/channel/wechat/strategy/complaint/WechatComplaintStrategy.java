@@ -10,6 +10,7 @@ import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
 import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
 import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
+import cn.daxpay.open.payment.strategy.complaint.SingleComplaintContext;
 import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
@@ -32,7 +33,8 @@ import java.util.Set;
 /// 单 Bean 单通道, 禁止按直连/服务商拆成两个策略 Bean(工厂按通道索引, 同通道只能有一个)。
 ///
 /// ## 能力说明
-/// 微信商户投诉 v2 支持全能力(同步/回复/完结/凭证上传/图片代理下载);
+/// 微信商户投诉 v2 支持全能力(单笔回查/同步/回复/完结/凭证上传/图片代理下载);
+/// 单笔回查按 complaint_id 查询详情接口(URL 仅含投诉单号, 服务商模式无需被诉商户号);
 /// 用户投诉图片为临时 URL(有时效), 查看时经代理实时拉取, 过期需重新同步刷新 URL。
 @Slf4j
 @Service
@@ -59,8 +61,15 @@ public class WechatComplaintStrategy extends AbsComplaintStrategy {
         if (platform != ComplaintPlatformEnum.WECHAT) {
             return Set.of();
         }
-        return EnumSet.of(ComplaintAbility.SYNC, ComplaintAbility.REPLY, ComplaintAbility.FINISH,
-                ComplaintAbility.UPLOAD, ComplaintAbility.IMAGE);
+        return EnumSet.of(ComplaintAbility.SYNC_ONE, ComplaintAbility.SYNC, ComplaintAbility.REPLY,
+                ComplaintAbility.FINISH, ComplaintAbility.UPLOAD, ComplaintAbility.IMAGE);
+    }
+
+    @Override
+    public ComplaintSyncBo doSyncOne(SingleComplaintContext context) {
+        WechatSdkCredential credential = this.assembleCredential(
+                context.getMchNo(), context.getChannelMchNo(), context.getProduct());
+        return wechatComplaintService.detail(credential, context.getChannelComplaintId());
     }
 
     @Override

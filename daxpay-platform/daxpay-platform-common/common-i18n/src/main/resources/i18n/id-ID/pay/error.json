@@ -181,7 +181,10 @@
   "complaint": {
     "notFound": "Keluhan tidak ditemukan",
     "alreadyFinished": "Keluhan sudah diselesaikan",
-    "uploadImageInvalid": "Parameter bukti keluhan tidak valid"
+    "uploadImageInvalid": "Parameter bukti keluhan tidak valid",
+    "notifyRegisterFail": "Gagal mendaftarkan callback keluhan: {0}",
+    "callbackDisabled": "Fitur callback keluhan tidak aktif",
+    "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS"
   },
   "fundFlow": {
     "notFound": "Arus dana tidak ditemukan"

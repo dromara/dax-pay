@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
@@ -79,6 +80,9 @@ class ComplaintServiceTest {
     private PayComplaintNegoManager payComplaintNegoManager;
 
     @Mock
+    private PayComplaintNotifyRecordManager payComplaintNotifyRecordManager;
+
+    @Mock
     private ComplaintSyncTxService complaintSyncTxService;
 
     @Mock
@@ -98,7 +102,7 @@ class ComplaintServiceTest {
         strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
         securityUtilMock = mockStatic(SecurityUtil.class);
         complaintService = new ComplaintService(payComplaintManager, payComplaintNegoManager,
-                complaintSyncTxService, transService);
+                payComplaintNotifyRecordManager, complaintSyncTxService, transService);
     }
 
     @AfterEach

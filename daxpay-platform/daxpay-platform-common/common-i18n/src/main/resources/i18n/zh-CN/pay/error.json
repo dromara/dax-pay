@@ -187,7 +187,10 @@
   "complaint": {
     "notFound": "投诉单不存在",
     "alreadyFinished": "投诉单已处理完成",
-    "uploadImageInvalid": "投诉凭证参数无效"
+    "uploadImageInvalid": "投诉凭证参数无效",
+    "notifyRegisterFail": "投诉回调注册失败: {0}",
+    "callbackDisabled": "投诉回调功能未开启",
+    "notifyUrlInvalid": "平台后端地址未配置或不是 HTTPS"
   },
   "fundFlow": {
     "notFound": "资金流水不存在"

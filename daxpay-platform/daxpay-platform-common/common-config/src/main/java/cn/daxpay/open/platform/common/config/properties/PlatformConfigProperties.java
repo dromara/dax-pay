@@ -36,6 +36,9 @@ public class PlatformConfigProperties {
     /// 交易订单定时同步任务全局开关(关闭后交易状态纠正定时任务不生效, 默认开启)
     private boolean tradeSyncEnabled = true;
 
+    /// 投诉通知回调全局开关(关闭后不注册回调地址、不处理回调事件, 默认关闭)
+    private boolean complaintCallbackEnabled = false;
+
     /// # 平台公私钥配置
     ///
     @Slf4j

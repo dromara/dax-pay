@@ -38,6 +38,17 @@ public class WechatIsvChannelMerchantManager extends BaseManager<WechatIsvChanne
         return findByChannelMchNo(channelMchNo);
     }
 
+    /// 根据特约商户号查询绑定(服务商级投诉回调路由, 忽略租户)
+    ///
+    /// 服务商投诉通知收全部子商户推送, 回调解密后只能拿到被诉商户号(sub_mchid),
+    /// 需跨商户反查对应通道商户号, 故忽略租户隔离。
+    @IgnoreTenant
+    public Optional<WechatIsvChannelMerchant> findBySubMchIdNotTenant(String subMchId) {
+        return lambdaQuery()
+                .eq(WechatIsvChannelMerchant::getSubMchId, subMchId)
+                .oneOpt();
+    }
+
     /// 根据通道商户号集合批量查询绑定(只读, 配置完整性检查用)
     public List<WechatIsvChannelMerchant> listByChannelMchNos(Collection<String> channelMchNos) {
         return lambdaQuery()

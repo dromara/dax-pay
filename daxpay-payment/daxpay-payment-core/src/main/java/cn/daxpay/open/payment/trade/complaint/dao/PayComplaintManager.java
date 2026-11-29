@@ -47,6 +47,18 @@ public class PayComplaintManager extends BaseManager<PayComplaintMapper, PayComp
         return this.page(mpPage, wrapper);
     }
 
+    /// 未完结投诉(单笔刷新候选): 待处理/处理中, 按创建顺序升序, 限制单轮条数
+    ///
+    /// 定时任务无 HTTP 上下文, 跨租户扫描需忽略租户隔离
+    @IgnoreTenant
+    public List<PayComplaint> findUnfinished(int limit) {
+        return lambdaQuery()
+                .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
+                .orderByAsc(PayComplaint::getId)
+                .last("LIMIT " + limit)
+                .list();
+    }
+
     /// 超时扫描: 处理时限已过且未完结未标超时的投诉置 overdue(逐条返回供告警日志)
     ///
     /// 定时任务无 HTTP 上下文, 跨租户扫描与置标需忽略租户隔离

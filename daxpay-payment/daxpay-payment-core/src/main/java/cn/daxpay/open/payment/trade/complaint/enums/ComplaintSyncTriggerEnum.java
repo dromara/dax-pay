@@ -10,7 +10,8 @@ import java.util.Arrays;
 /// # 投诉同步触发方式
 ///
 /// pay_complaint_sync_task.trigger_type 的取值集合, 区分任务来源:
-/// AUTO 由定时任务发起, MANUAL 由运营端手动触发或按失败明细重试发起。
+/// AUTO 由定时任务发起, MANUAL 由运营端手动触发或按失败明细重试发起,
+/// CALLBACK 由通道投诉通知回调触发(按商户维度定向同步)。
 @Getter
 @RequiredArgsConstructor
 public enum ComplaintSyncTriggerEnum implements I18nSupport {
@@ -19,6 +20,8 @@ public enum ComplaintSyncTriggerEnum implements I18nSupport {
     AUTO("auto"),
     /// 运营端手动触发(可带参数, 也可按失败明细重试)
     MANUAL("manual"),
+    /// 通道投诉回调触发(定向同步单个渠道商户)
+    CALLBACK("callback"),
     ;
 
     /// 编码

@@ -6,6 +6,7 @@ import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintUploadImageParam;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
@@ -43,6 +44,11 @@ public class ComplaintAdminService {
     /// 详情
     public ComplaintResult findById(Long id) {
         return complaintService.findById(id);
+    }
+
+    /// 投诉回调记录
+    public List<ComplaintNotifyRecordResult> notifyRecordList(Long complaintId) {
+        return complaintService.notifyRecordList(complaintId);
     }
 
     /// 协商时间线

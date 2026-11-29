@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintUploadImageParam;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
@@ -69,6 +70,14 @@ public class ComplaintAdminController {
     public Result<List<ComplaintNegoResult>> negotiationList(
             @NotNull(message = "{validation.field.id.notNull}") Long complaintId) {
         return Res.ok(complaintAdminService.negotiationList(complaintId));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉回调记录")
+    @GetMapping("/notify-record/list")
+    public Result<List<ComplaintNotifyRecordResult>> notifyRecordList(
+            @NotNull(message = "{validation.field.id.notNull}") Long complaintId) {
+        return Res.ok(complaintAdminService.notifyRecordList(complaintId));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

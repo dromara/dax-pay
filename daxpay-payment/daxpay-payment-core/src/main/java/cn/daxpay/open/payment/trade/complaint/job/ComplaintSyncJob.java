@@ -41,4 +41,13 @@ public class ComplaintSyncJob {
     public void scanOverdue() {
         complaintService.scanAndMarkOverdue();
     }
+
+    /// 未完结单刷新: 每小时(偏移 20s), 按单笔详情回查待处理/处理中的投诉, 补齐列表时间窗盲区
+    ///
+    /// 与回调互为兜底: 回调负责时效, 本任务负责"回调漏收/历史老单"的最终一致。
+    @Scheduled(cron = "20 15 * * * ?")
+    @SchedulerLock(name = "lock:complaintSync:refresh", lockAtMostFor = "10m")
+    public void refreshUnfinished() {
+        complaintSyncService.refreshUnfinished();
+    }
 }

@@ -10,6 +10,7 @@ import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
 import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
+import cn.daxpay.open.payment.strategy.complaint.SingleComplaintContext;
 import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
@@ -33,7 +34,7 @@ import java.util.Set;
 /// 单 Bean 单通道, 禁止按直连/服务商拆成两个策略 Bean(工厂按通道索引, 同通道只能有一个)。
 ///
 /// ## 能力说明
-/// 支付宝消费者投诉支持 同步/回复/完结/凭证上传; 用户投诉图片为公网 URL 无需代理下载, 不声明 IMAGE 能力。
+/// 支付宝消费者投诉支持 同步/单笔回查/回复/完结/凭证上传; 用户投诉图片为公网 URL 无需代理下载, 不声明 IMAGE 能力。
 /// 图片凭证编码: 上传返回 `fileUrl|fileKey`(微信为 mediaId), 回复时由本策略拆分还原为图片项。
 @Slf4j
 @Service
@@ -64,7 +65,7 @@ public class AlipayComplaintStrategy extends AbsComplaintStrategy {
         if (platform != ComplaintPlatformEnum.ALIPAY) {
             return Set.of();
         }
-        return EnumSet.of(ComplaintAbility.SYNC, ComplaintAbility.REPLY,
+        return EnumSet.of(ComplaintAbility.SYNC, ComplaintAbility.SYNC_ONE, ComplaintAbility.REPLY,
                 ComplaintAbility.FINISH, ComplaintAbility.UPLOAD);
     }
 
@@ -73,6 +74,14 @@ public class AlipayComplaintStrategy extends AbsComplaintStrategy {
         AlipaySdkCredential credential = this.assembleCredential(
                 context.getMchNo(), context.getChannelMchNo(), context.getProduct());
         return alipayComplaintService.syncList(credential, context.getStartTime(), context.getEndTime());
+    }
+
+    @Override
+    public ComplaintSyncBo doSyncOne(SingleComplaintContext context) {
+        AlipaySdkCredential credential = this.assembleCredential(
+                context.getMchNo(), context.getChannelMchNo(), context.getProduct());
+        // 支付宝 RiskGO 无协商历史, 单笔回查结果直接作为同步结果落库
+        return alipayComplaintService.detail(credential, context.getChannelComplaintId());
     }
 
     @Override

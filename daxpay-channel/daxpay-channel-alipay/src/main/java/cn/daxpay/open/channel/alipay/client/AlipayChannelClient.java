@@ -3,6 +3,7 @@ package cn.daxpay.open.channel.alipay.client;
 import cn.daxpay.open.channel.alipay.client.req.AlipayAppAuthTokenReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayCallbackParseReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayCloseReq;
+import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintDetailReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintFinishReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintListReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayComplaintReplyReq;
@@ -18,6 +19,7 @@ import cn.daxpay.open.channel.alipay.client.resp.AlipayAppAuthTokenResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayCallbackParseResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayTransferCallbackParseResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayCloseResp;
+import cn.daxpay.open.channel.alipay.client.resp.AlipayComplaintItemResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayComplaintListResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayComplaintUploadImageResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayPayResp;
@@ -104,6 +106,10 @@ public interface AlipayChannelClient {
     /// 投诉列表查询(alipay.security.risk.complaint.info.batchquery, 时间窗内分页聚合)
     @PostExchange("/channel/alipay/complaint/list")
     DaxResult<AlipayComplaintListResp> complaintList(@RequestBody AlipayComplaintListReq req);
+
+    /// 投诉单笔查询(alipay.security.risk.complaint.info.query, 按投诉工单ID回查)
+    @PostExchange("/channel/alipay/complaint/detail")
+    DaxResult<AlipayComplaintItemResp> complaintDetail(@RequestBody AlipayComplaintDetailReq req);
 
     /// 投诉留言回复(alipay.security.risk.complaint.reply.send)
     @PostExchange("/channel/alipay/complaint/reply")

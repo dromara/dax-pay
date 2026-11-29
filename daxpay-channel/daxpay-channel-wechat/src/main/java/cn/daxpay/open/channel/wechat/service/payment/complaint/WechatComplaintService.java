@@ -2,6 +2,7 @@ package cn.daxpay.open.channel.wechat.service.payment.complaint;
 
 import cn.daxpay.open.channel.wechat.client.WechatChannelClient;
 import cn.daxpay.open.channel.wechat.client.credential.WechatSdkCredential;
+import cn.daxpay.open.channel.wechat.client.req.WechatComplaintDetailReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintDownloadImageReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintFinishReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintListReq;
@@ -64,6 +65,27 @@ public class WechatComplaintService {
             }
         }
         return list;
+    }
+
+    /// 按通道投诉单号回查单笔投诉(含协商历史)并转为领域同步 BO
+    ///
+    /// @param credential    通道调用凭证
+    /// @param complaintId   投诉单号(complaint_id)
+    /// @return 标准化投诉单, 子应用未返回数据时为 null
+    public ComplaintSyncBo detail(WechatSdkCredential credential, String complaintId) {
+        WechatComplaintDetailReq req = new WechatComplaintDetailReq();
+        req.setCredential(credential);
+        req.setComplaintId(complaintId);
+
+        DaxResult<WechatComplaintItemResp> result = wechatChannelClient.complaintDetail(req);
+        if (result.getCode() != 0) {
+            log.error("微信通道投诉详情查询失败: complaintId={}, msg={}", complaintId, result.getMsg());
+            throw new IllegalStateException(result.getMsg());
+        }
+        if (result.getData() == null) {
+            return null;
+        }
+        return this.toSyncBo(result.getData());
     }
 
     /// 留言回复(图片凭证先经 [#uploadImage] 取得 mediaId)

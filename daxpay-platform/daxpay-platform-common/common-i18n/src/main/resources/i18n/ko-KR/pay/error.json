@@ -187,7 +187,10 @@
   "complaint": {
     "notFound": "민원을 찾을 수 없습니다",
     "alreadyFinished": "민원이 이미 처리되었습니다",
-    "uploadImageInvalid": "민원 증빙 매개변수가 유효하지 않습니다"
+    "uploadImageInvalid": "민원 증빙 매개변수가 유효하지 않습니다",
+    "notifyRegisterFail": "민원 콜백 등록에 실패했습니다: {0}",
+    "callbackDisabled": "민원 콜백 기능이 비활성화되어 있습니다",
+    "notifyUrlInvalid": "백엔드 주소가 설정되지 않았거나 HTTPS가 아닙니다"
   },
   "fundFlow": {
     "notFound": "자금 흐름이 존재하지 않습니다"

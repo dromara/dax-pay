@@ -49,6 +49,17 @@ public abstract class AbsComplaintStrategy {
     /// @return 标准化投诉单列表(含协商记录增量)
     public abstract List<ComplaintSyncBo> doSyncList(ComplaintSyncContext context);
 
+    /// 按通道投诉单号回查单笔投诉并返回标准化结果(写入型能力, 不修改本地数据)
+    ///
+    /// 供投诉回调与未完结单刷新使用; 通道不支持时抛不支持异常, 调用方按能力集跳过。
+    ///
+    /// @param context 单笔同步上下文(渠道商户 + 通道投诉单号)
+    /// @return 标准化投诉单(含协商记录增量), 通道侧已不存在时返回 null
+    public ComplaintSyncBo doSyncOne(SingleComplaintContext context) {
+        // 该通道暂不支持单笔投诉回查
+        throw new UnsupportedAbilityException("pay.error.unsupportedAbility");
+    }
+
     /// 回复留言(先经 [#doUploadImage] 取得凭证 ID 再提交)
     ///
     /// @param context 回复上下文

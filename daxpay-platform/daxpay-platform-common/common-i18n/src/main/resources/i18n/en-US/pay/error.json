@@ -187,7 +187,10 @@
   "complaint": {
     "notFound": "Complaint not found",
     "alreadyFinished": "Complaint already resolved",
-    "uploadImageInvalid": "Invalid complaint evidence parameters"
+    "uploadImageInvalid": "Invalid complaint evidence parameters",
+    "notifyRegisterFail": "Failed to register complaint callback: {0}",
+    "callbackDisabled": "Complaint callback is disabled",
+    "notifyUrlInvalid": "Backend base URL is not configured or is not HTTPS"
   },
   "fundFlow": {
     "notFound": "Fund flow not found"

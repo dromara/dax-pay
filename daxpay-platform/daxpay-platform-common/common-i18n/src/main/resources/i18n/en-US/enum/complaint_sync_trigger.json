@@ -1,0 +1,5 @@
+{
+  "auto": "Scheduled",
+  "manual": "Manual",
+  "callback": "Callback"
+}

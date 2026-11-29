@@ -181,7 +181,10 @@
   "complaint": {
     "notFound": "Không tìm thấy khiếu nại",
     "alreadyFinished": "Khiếu nại đã được xử lý",
-    "uploadImageInvalid": "Tham số chứng từ khiếu nại không hợp lệ"
+    "uploadImageInvalid": "Tham số chứng từ khiếu nại không hợp lệ",
+    "notifyRegisterFail": "Đăng ký callback khiếu nại thất bại: {0}",
+    "callbackDisabled": "Tính năng callback khiếu nại chưa được bật",
+    "notifyUrlInvalid": "Địa chỉ backend chưa được cấu hình hoặc không phải HTTPS"
   },
   "fundFlow": {
     "notFound": "Dòng tiền không tồn tại"

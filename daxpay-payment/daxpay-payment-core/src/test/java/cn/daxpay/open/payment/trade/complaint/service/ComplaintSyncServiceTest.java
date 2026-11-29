@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncRecordManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncTaskManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncRecord;
@@ -91,6 +92,9 @@ class ComplaintSyncServiceTest {
     private ComplaintSyncRecordTxService complaintSyncRecordTxService;
 
     @Mock
+    private PayComplaintManager payComplaintManager;
+
+    @Mock
     private LockProvider lockProvider;
 
     @Mock
@@ -106,8 +110,9 @@ class ComplaintSyncServiceTest {
     @BeforeEach
     void setUp() {
         strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
-        complaintSyncService = new ComplaintSyncService(channelMerchantManager, complaintService, paymentContext,
-                payComplaintSyncTaskManager, payComplaintSyncRecordManager, complaintSyncRecordTxService, lockProvider);
+        complaintSyncService = new ComplaintSyncService(channelMerchantManager, complaintService, payComplaintManager,
+                paymentContext, payComplaintSyncTaskManager, payComplaintSyncRecordManager,
+                complaintSyncRecordTxService, lockProvider);
     }
 
     @AfterEach

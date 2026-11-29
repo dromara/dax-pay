@@ -3,11 +3,16 @@ package cn.daxpay.open.payment.trade.complaint.service;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
+import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncRecordManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncTaskManager;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncRecord;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncTask;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncTriggerEnum;
@@ -74,8 +79,12 @@ public class ComplaintSyncService {
     /// error_msg 列长度上限(varchar(500))
     private static final int ERROR_MSG_MAX_LENGTH = 500;
 
+    /// 未完结单单轮刷新上限(投诉为低频事件, 单批足够覆盖; 超出部分下一轮继续)
+    private static final int REFRESH_BATCH_SIZE = 100;
+
     private final ChannelMerchantManager channelMerchantManager;
     private final ComplaintService complaintService;
+    private final PayComplaintManager payComplaintManager;
     private final PaymentContext paymentContext;
     private final PayComplaintSyncTaskManager payComplaintSyncTaskManager;
     private final PayComplaintSyncRecordManager payComplaintSyncRecordManager;
@@ -85,6 +94,7 @@ public class ComplaintSyncService {
     /// 锁执行器由分布式锁提供方构造(工程内无公共 LockingTaskExecutor Bean, 在领域内自持更内聚)
     public ComplaintSyncService(ChannelMerchantManager channelMerchantManager,
                                 ComplaintService complaintService,
+                                PayComplaintManager payComplaintManager,
                                 PaymentContext paymentContext,
                                 PayComplaintSyncTaskManager payComplaintSyncTaskManager,
                                 PayComplaintSyncRecordManager payComplaintSyncRecordManager,
@@ -92,6 +102,7 @@ public class ComplaintSyncService {
                                 LockProvider lockProvider) {
         this.channelMerchantManager = channelMerchantManager;
         this.complaintService = complaintService;
+        this.payComplaintManager = payComplaintManager;
         this.paymentContext = paymentContext;
         this.payComplaintSyncTaskManager = payComplaintSyncTaskManager;
         this.payComplaintSyncRecordManager = payComplaintSyncRecordManager;
@@ -108,10 +119,66 @@ public class ComplaintSyncService {
         execute(task.getId());
     }
 
+    // ==================== 未完结单刷新 ====================
+
+    /// 未完结单定向刷新: 对待处理/处理中的投诉按通道投诉单号回查单笔并落库
+    ///
+    /// 列表轮询按投诉时间过滤, 超过时间窗的历史投诉状态变更拉不到; 本方法按单笔详情回查补齐,
+    /// 与投诉回调互为兜底。通道未实现 [ComplaintAbility#SYNC_ONE] 时跳过, 单条失败不影响其余。
+    public void refreshUnfinished() {
+        List<PayComplaint> complaints = payComplaintManager.findUnfinished(REFRESH_BATCH_SIZE);
+        if (complaints.isEmpty()) {
+            return;
+        }
+        log.info("未完结投诉刷新开始: 候选 {} 条", complaints.size());
+        // 通道 → 是否具备单笔回查能力(同通道只探测一次)
+        Map<String, Boolean> abilityCache = new HashMap<>();
+        int success = 0;
+        int skip = 0;
+        int fail = 0;
+        for (PayComplaint complaint : complaints) {
+            String channel = complaint.getChannel();
+            ComplaintPlatformEnum platform = ComplaintPlatformEnum.findByCodeOrNull(complaint.getPlatform());
+            boolean supported = platform != null && abilityCache.computeIfAbsent(channel,
+                    c -> ComplaintStrategyFactory.findOptionally(c)
+                            .map(strategy -> strategy.hasAbility(platform, ComplaintAbility.SYNC_ONE))
+                            .orElse(false));
+            if (!supported) {
+                skip++;
+                continue;
+            }
+            try {
+                paymentContext.runAs(() -> {
+                    paymentContext.setMchNo(complaint.getMchNo());
+                    complaintService.syncOne(complaint.getMchNo(), complaint.getChannelMchNo(),
+                            complaint.getProduct(), channel, complaint.getPlatform(),
+                            complaint.getChannelComplaintId());
+                    return null;
+                });
+                success++;
+            } catch (Exception e) {
+                fail++;
+                log.warn("未完结投诉刷新失败: complaintNo={}, channel={}, channelComplaintId={}",
+                        complaint.getComplaintNo(), channel, complaint.getChannelComplaintId(), e);
+            }
+        }
+        log.info("未完结投诉刷新完成: 成功 {} / 失败 {} / 跳过 {}", success, fail, skip);
+    }
+
     /// 运营端手动触发: 只建任务返回ID(毫秒级), 实际执行由调用方再调 [#executeAsync]
     public Long createManualTask(ComplaintSyncParam param, String operator) {
         ComplaintSyncParam safeParam = param == null ? new ComplaintSyncParam() : param;
         PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.MANUAL, operator, safeParam);
+        return complaintSyncRecordTxService.createTask(task).getId();
+    }
+
+    /// 投诉回调触发: 只建任务返回ID, 实际执行由调用方再调 [#executeAsync]
+    ///
+    /// 回调是"薄通知"(仅投诉单号+动作类型), 这里按商户/渠道商户定向触发一次窗口同步,
+    /// 数据仍由通道查询接口拉取并幂等落库。
+    public Long createCallbackTask(ComplaintSyncParam param, String operator) {
+        ComplaintSyncParam safeParam = param == null ? new ComplaintSyncParam() : param;
+        PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.CALLBACK, operator, safeParam);
         return complaintSyncRecordTxService.createTask(task).getId();
     }
 
@@ -223,7 +290,7 @@ public class ComplaintSyncService {
     /// 任务执行核心: 显式抢锁, 拿不到锁把任务置 SKIPPED 后正常返回(不抛异常)
     public void execute(Long taskId) {
         LockConfiguration lockConfig = new LockConfiguration(
-                Instant.now(), LOCK_NAME, LOCK_AT_MOST_FOR, LOCK_AT_LEAST_FOR);
+                Instant.now(), this.resolveLockName(taskId), LOCK_AT_MOST_FOR, LOCK_AT_LEAST_FOR);
         try {
             LockingTaskExecutor.TaskResult<Void> result = lockingTaskExecutor.executeWithLock(() -> {
                 // 锁执行器会吞掉回调异常(不向外抛), 必须在回调内自行兜底把任务收尾为 FAILED
@@ -246,6 +313,26 @@ public class ComplaintSyncService {
             complaintSyncRecordTxService.finishTask(taskId, ComplaintSyncStatusEnum.FAILED.getCode(),
                     0, 0, 0, 0, 0, 0, null, e.getMessage());
         }
+    }
+
+    /// 解析锁名: 回调任务按商户+渠道商户独立加锁(可与全量轮询并行), 其余共用全局锁
+    ///
+    /// 回调追求时效, 若复用全局锁会在 30 分钟轮询执行期间被置 SKIPPED, 等于丢掉本次通知;
+    /// 单商户定向同步与全量同步并发写同一投诉单时, 幂等键与单条异常隔离保证收敛。
+    private String resolveLockName(Long taskId) {
+        try {
+            PayComplaintSyncTask task = payComplaintSyncTaskManager.findById(taskId).orElse(null);
+            if (task != null
+                    && ComplaintSyncTriggerEnum.CALLBACK.getCode().equals(task.getTriggerType())
+                    && StrUtil.isNotBlank(task.getMchNo())
+                    && StrUtil.isNotBlank(task.getChannelMchNo())) {
+                return LOCK_NAME + ":" + task.getMchNo() + ":" + task.getChannelMchNo();
+            }
+        } catch (Exception e) {
+            // 任务读取失败时退回全局锁, 由 doExecute 的统一异常分支把任务收尾为 FAILED
+            log.warn("投诉同步任务读取失败, 使用全局锁: taskId={}", taskId, e);
+        }
+        return LOCK_NAME;
     }
 
     /// 实际执行: 按任务参数过滤渠道商户, 逐商户经租户上下文同步并落明细, 最后汇总任务状态

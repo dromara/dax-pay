@@ -181,7 +181,10 @@
   "complaint": {
     "notFound": "Aduan tidak ditemui",
     "alreadyFinished": "Aduan telah diselesaikan",
-    "uploadImageInvalid": "Parameter bukti aduan tidak sah"
+    "uploadImageInvalid": "Parameter bukti aduan tidak sah",
+    "notifyRegisterFail": "Gagal mendaftar callback aduan: {0}",
+    "callbackDisabled": "Fungsi callback aduan tidak diaktifkan",
+    "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS"
   },
   "fundFlow": {
     "notFound": "Aliran dana tidak ditemukan"

@@ -7,17 +7,20 @@ import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
 import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
 import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
+import cn.daxpay.open.payment.strategy.complaint.SingleComplaintContext;
 import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.convert.ComplaintConvert;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNego;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
@@ -59,6 +62,7 @@ public class ComplaintService {
 
     private final PayComplaintManager payComplaintManager;
     private final PayComplaintNegoManager payComplaintNegoManager;
+    private final PayComplaintNotifyRecordManager payComplaintNotifyRecordManager;
     private final ComplaintSyncTxService complaintSyncTxService;
     private final TransService transService;
 
@@ -88,6 +92,27 @@ public class ComplaintService {
     public PayComplaint findByIdEntity(Long id) {
         return payComplaintManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.complaint.notFound"));
+    }
+
+    /// 投诉回调记录(按投诉单反查, 最近 50 条)
+    ///
+    /// 回调台账与投诉单解耦: 同一投诉单可能收到多条通知(创建/状态变更), 按接收顺序倒序返回。
+    public List<ComplaintNotifyRecordResult> notifyRecordList(Long complaintId) {
+        PayComplaint complaint = payComplaintManager.findById(complaintId)
+                .orElseThrow(DataNotExistException::new);
+        return payComplaintNotifyRecordManager
+                .findByComplaint(complaint.getChannel(), complaint.getChannelComplaintId(), 50)
+                .stream()
+                .map(record -> new ComplaintNotifyRecordResult()
+                        .setId(record.getId())
+                        .setNotifyId(record.getNotifyId())
+                        .setEventType(record.getEventType())
+                        .setActionType(record.getActionType())
+                        .setStatus(record.getStatus())
+                        .setTaskId(record.getTaskId())
+                        .setErrorMsg(record.getErrorMsg())
+                        .setCreateTime(record.getCreateTime()))
+                .toList();
     }
 
     /// 协商时间线(按协商时间升序)
@@ -240,5 +265,46 @@ public class ComplaintService {
             }
         }
         return count;
+    }
+
+    /// 同步单笔投诉(投诉回调与未完结单刷新共用)
+    ///
+    /// 通道回查在事务外, 落库委托 [ComplaintSyncTxService#saveOrUpdateSync] 独立短事务;
+    /// 通道未实现单笔能力时短路返回 false, 批量刷新场景不视为失败。
+    ///
+    /// @param mchNo             商户号
+    /// @param channelMchNo      渠道商户号
+    /// @param product           支付产品
+    /// @param channel           支付通道
+    /// @param platformCode      投诉平台编码
+    /// @param channelComplaintId 通道投诉单号
+    /// @return 是否完成落库(通道侧已不存在或通道不支持时返回 false)
+    public boolean syncOne(String mchNo, String channelMchNo, String product, String channel,
+                           String platformCode, String channelComplaintId) {
+        ComplaintPlatformEnum platform = ComplaintPlatformEnum.findByCodeOrNull(platformCode);
+        if (platform == null) {
+            // 通用: 未知类型: {0}
+            throw new BizInfoException(CommonCode.FAIL_CODE, "error.common.enumUnknown", platformCode);
+        }
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(channel);
+        if (!strategy.hasAbility(platform, ComplaintAbility.SYNC_ONE)) {
+            log.debug("通道未实现单笔投诉回查: channel={}, platform={}", channel, platformCode);
+            return false;
+        }
+        ComplaintSyncBo bo = strategy.doSyncOne(new SingleComplaintContext()
+                .setMchNo(mchNo)
+                .setChannelMchNo(channelMchNo)
+                .setProduct(product)
+                .setPlatform(platform.getCode())
+                .setChannelComplaintId(channelComplaintId));
+        if (bo == null) {
+            return false;
+        }
+        // 策略未回填平台时按上下文兜底, 保证幂等键完整
+        if (StrUtil.isBlank(bo.getPlatform())) {
+            bo.setPlatform(platform.getCode());
+        }
+        complaintSyncTxService.saveOrUpdateSync(mchNo, channel, channelMchNo, product, bo);
+        return true;
     }
 }

@@ -187,7 +187,10 @@
   "complaint": {
     "notFound": "苦情が見つかりません",
     "alreadyFinished": "苦情はすでに処理済みです",
-    "uploadImageInvalid": "苦情証憑パラメータが無効です"
+    "uploadImageInvalid": "苦情証憑パラメータが無効です",
+    "notifyRegisterFail": "苦情コールバックの登録に失敗しました: {0}",
+    "callbackDisabled": "苦情コールバック機能が無効です",
+    "notifyUrlInvalid": "バックエンド URL が未設定または HTTPS ではありません"
   },
   "fundFlow": {
     "notFound": "資金フローが存在しません"

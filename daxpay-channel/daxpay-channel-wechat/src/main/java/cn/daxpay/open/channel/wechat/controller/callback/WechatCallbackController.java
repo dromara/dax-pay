@@ -1,6 +1,8 @@
 package cn.daxpay.open.channel.wechat.controller.callback;
 
 import cn.daxpay.open.channel.wechat.code.WechatCode;
+import cn.daxpay.open.channel.wechat.service.callback.ComplaintCallbackHandleResult;
+import cn.daxpay.open.channel.wechat.service.callback.WechatComplaintCallbackService;
 import cn.daxpay.open.channel.wechat.service.callback.WechatPayCallbackService;
 import cn.daxpay.open.channel.wechat.service.callback.WechatRefundCallbackService;
 import cn.daxpay.open.channel.wechat.service.callback.WechatTransferCallbackService;
@@ -39,6 +41,7 @@ public class WechatCallbackController {
     private final WechatPayCallbackService wechatPayCallbackService;
     private final WechatRefundCallbackService wechatRefundCallbackService;
     private final WechatTransferCallbackService wechatTransferCallbackService;
+    private final WechatComplaintCallbackService wechatComplaintCallbackService;
 
     /// 微信支付回调(直连)
     @Operation(summary = "微信支付回调")
@@ -88,6 +91,26 @@ public class WechatCallbackController {
                                                  HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
         return this.answer(() -> wechatTransferCallbackService.transferHandle(mchNo, channelMchNo, request));
+    }
+
+    /// 微信投诉通知回调(直连)
+    ///
+    /// 投诉回调是"薄通知", 受理后只建任务异步拉取; 验签/解密失败应答 400 触发微信重试,
+    /// 重复通知与全局开关关闭场景应答 200 结束投递。
+    @Operation(summary = "微信投诉通知回调")
+    @PostMapping("/complaint")
+    public ResponseEntity<String> complaintNotify(@PathVariable("mchNo") String mchNo,
+                                                  @PathVariable("channelMchNo") String channelMchNo,
+                                                  HttpServletRequest request) {
+        merchantContextLoader.bindMchNoForCallback(mchNo);
+        ComplaintCallbackHandleResult result =
+                wechatComplaintCallbackService.complaintHandle(mchNo, channelMchNo, request);
+        if (result.isSuccess()) {
+            return ResponseEntity.ok(WechatCode.NOTIFY_SUCCESS);
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(WechatCode.NOTIFY_FAIL);
     }
 
     /// 回调应答包装: 抢锁失败应答 HTTP 500 触发微信重发, 其余分支原样 200

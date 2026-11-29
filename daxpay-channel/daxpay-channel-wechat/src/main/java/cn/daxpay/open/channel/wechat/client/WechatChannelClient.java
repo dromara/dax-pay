@@ -2,9 +2,12 @@ package cn.daxpay.open.channel.wechat.client;
 
 import cn.daxpay.open.channel.wechat.client.req.WechatCallbackParseReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatCloseReq;
+import cn.daxpay.open.channel.wechat.client.req.WechatComplaintDetailReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintDownloadImageReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintFinishReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintListReq;
+import cn.daxpay.open.channel.wechat.client.req.WechatComplaintNotifyUrlQueryReq;
+import cn.daxpay.open.channel.wechat.client.req.WechatComplaintNotifyUrlReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintReplyReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintUploadImageReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatPayReq;
@@ -15,10 +18,13 @@ import cn.daxpay.open.channel.wechat.client.req.WechatTransferReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatAllocReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatAllocReceiverReq;
 import cn.daxpay.open.channel.wechat.client.resp.WechatCallbackParseResp;
+import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintCallbackParseResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatTransferCallbackParseResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatCloseResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintImageResp;
+import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintItemResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintListResp;
+import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintNotifyUrlResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatPayResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatRefundResp;
 import cn.daxpay.open.channel.wechat.client.resp.WechatRefundSyncResp;
@@ -129,11 +135,19 @@ public interface WechatChannelClient {
     @PostExchange("/channel/wechat/callback/parse-transfer")
     DaxResult<WechatTransferCallbackParseResp> parseTransferCallback(@RequestBody WechatCallbackParseReq req);
 
+    /// 投诉回调验签解析(转发到子应用验签)
+    @PostExchange("/channel/wechat/callback/parse-complaint")
+    DaxResult<WechatComplaintCallbackParseResp> parseComplaintCallback(@RequestBody WechatCallbackParseReq req);
+
     // ===== 消费者投诉(商户投诉 v2), 对应子应用 /channel/wechat/complaint/* 端点 =====
 
     /// 投诉列表查询(时间窗内分页聚合, 含协商历史)
     @PostExchange("/channel/wechat/complaint/list")
     DaxResult<WechatComplaintListResp> complaintList(@RequestBody WechatComplaintListReq req);
+
+    /// 投诉单详情查询(按通道投诉单号回查单笔, 含协商历史)
+    @PostExchange("/channel/wechat/complaint/detail")
+    DaxResult<WechatComplaintItemResp> complaintDetail(@RequestBody WechatComplaintDetailReq req);
 
     /// 投诉留言回复(V3 complaint response)
     @PostExchange("/channel/wechat/complaint/reply")
@@ -150,4 +164,16 @@ public interface WechatChannelClient {
     /// 用户投诉图片代理下载(临时 mediaUrl)
     @PostExchange("/channel/wechat/complaint/download-image")
     DaxResult<WechatComplaintImageResp> complaintDownloadImage(@RequestBody WechatComplaintDownloadImageReq req);
+
+    /// 投诉通知地址注册(微信 V3 complaints-v2 notify-url)
+    @PostExchange("/channel/wechat/complaint/notify-url/add")
+    DaxResult<WechatComplaintNotifyUrlResp> complaintNotifyUrlAdd(@RequestBody WechatComplaintNotifyUrlReq req);
+
+    /// 投诉通知地址查询
+    @PostExchange("/channel/wechat/complaint/notify-url/get")
+    DaxResult<WechatComplaintNotifyUrlResp> complaintNotifyUrlGet(@RequestBody WechatComplaintNotifyUrlQueryReq req);
+
+    /// 投诉通知地址删除
+    @PostExchange("/channel/wechat/complaint/notify-url/delete")
+    DaxResult<Void> complaintNotifyUrlDelete(@RequestBody WechatComplaintNotifyUrlQueryReq req);
 }
