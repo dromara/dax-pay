@@ -68,7 +68,7 @@ public class NormalPayOrderQueryService {
     private NormalPayOrderResult fromGateway(PayTradeLookupService.ContainerRef ref) {
         GatewayPayOrder order = ref.gateway();
         GatewayOrderResult gateway = gatewayOrderQueryService.toResult(order);
-        return new NormalPayOrderResult()
+        NormalPayOrderResult result = new NormalPayOrderResult()
                 .setOrderNo(gateway.getOrderNo())
                 .setBizOrderNo(gateway.getBizOrderNo())
                 .setTradeNo(gateway.getTradeNo())
@@ -99,5 +99,15 @@ public class NormalPayOrderQueryService {
                 .setContainerStatus(gateway.getStatus())
                 .setStatus(UnipayPayStatusMapper.resolve(
                         gateway.getFundStatus(), PayTradeTypeEnum.GATEWAY.getCode(), gateway.getStatus()));
+        // 可退余额/实收金额与普通单同口径: 直接取资金交易, 网关路径此前漏设导致恒为空
+        PayTrade trade = ref.trade();
+        if (Objects.nonNull(trade)) {
+            result.setRefundableBalance(trade.getRefundableBalance());
+            // 实收金额仅在支付成功后有值(入账金额), 未支付不返回 0 以免误读
+            if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
+                result.setRealAmount(trade.getPostedAmount());
+            }
+        }
+        return result;
     }
 }

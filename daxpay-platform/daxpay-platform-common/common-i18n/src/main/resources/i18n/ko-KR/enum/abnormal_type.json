@@ -1,4 +1,6 @@
 {
+  "amount_mismatch": "금액 불일치",
+  "success_conflict": "성공 후 상태 충돌",
   "close_paid": "종결 후 입금",
   "fail_paid": "실패 후 입금",
   "cancel_paid": "취소 후 입금"

@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.unipay.trade.service;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
 import cn.daxpay.open.payment.unipay.param.trade.refund.RefundOrderQueryParam;
@@ -50,6 +51,9 @@ public class RefundOrderQueryService {
             order = refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), param.getMchNo())
                     .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
         }
-        return UnipayRefundOrderConvert.CONVERT.toResult(order);
+        RefundOrderResult result = UnipayRefundOrderConvert.CONVERT.toResult(order);
+        // 错误消息读时按请求语言重译(开放接口商户可见字段, 只改内容不改字段)
+        result.setErrorMsg(BizErrorMessageUtil.render(order.getErrorKey(), order.getErrorArgs(), result.getErrorMsg()));
+        return result;
     }
 }

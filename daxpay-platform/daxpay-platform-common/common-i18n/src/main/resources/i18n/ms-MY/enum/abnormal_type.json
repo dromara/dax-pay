@@ -1,4 +1,6 @@
 {
+  "amount_mismatch": "Jumlah tidak sepadan",
+  "success_conflict": "Konflik status selepas berjaya",
   "close_paid": "Terima bayaran selepas pesanan ditutup",
   "fail_paid": "Terima bayaran selepas gagal",
   "cancel_paid": "Terima bayaran selepas batal"

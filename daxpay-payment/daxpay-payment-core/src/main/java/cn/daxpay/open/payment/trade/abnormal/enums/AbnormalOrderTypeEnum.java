@@ -9,7 +9,10 @@ import java.util.Objects;
 
 /// # 异常订单类型
 ///
-/// 终态订单收到通道收款证据时的异常归类, 与发现时资金状态一一对应
+/// 通道证据与本地状态矛盾的归类:
+/// - 终态收款: 本地已终态(close/fail/cancel), 通道侧实际已付款
+/// - 金额不一致: 通道金额与订单金额不等(非终态或成功单)
+/// - 成功后反向: 本地已成功, 通道反馈失败/关闭
 /// 字典: abnormal_type
 @Getter
 @RequiredArgsConstructor
@@ -21,6 +24,10 @@ public enum AbnormalOrderTypeEnum implements I18nSupport {
     FAIL_PAID("fail_paid"),
     /// 撤销后收款(终态 cancel, 通道实际已付款)
     CANCEL_PAID("cancel_paid"),
+    /// 金额不一致(通道金额与订单金额不等, 不自动翻转订单状态)
+    AMOUNT_MISMATCH("amount_mismatch"),
+    /// 成功后反向证据(本地已成功, 通道反馈失败/关闭, 仅留痕待核实)
+    SUCCESS_CONFLICT("success_conflict"),
     ;
 
     /// 编码

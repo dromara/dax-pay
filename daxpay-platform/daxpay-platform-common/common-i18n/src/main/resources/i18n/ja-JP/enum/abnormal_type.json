@@ -1,4 +1,6 @@
 {
+  "amount_mismatch": "金額不一致",
+  "success_conflict": "成功後の状態矛盾",
   "close_paid": "クローズ後に入金",
   "fail_paid": "失敗後に入金",
   "cancel_paid": "取消後に入金"

@@ -30,14 +30,16 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class TradeSyncService {
 
-    /// 需要同步的支付资金态: 处理中(回调丢失纠正) + 已失败(FAIL→SUCCESS 纠正) + 已关闭(CLOSE→SUCCESS 纠正)
+    /// 需要同步的支付资金态: 处理中(回调丢失纠正) + 已失败 + 已关闭 + 已撤销(终态收款证据纠正)
     /// - PROCESSING: 回调丢失/超时关单失败后, 查通道真实状态纠正
     /// - FAIL: 通道瞬时失败后实际已付款的纠正(配合 ChannelResultUnknownException 后新 FAIL 单大幅减少)
     /// - CLOSE: 超时关单后通道实际已付款的场景, 触发 CLOSE→SUCCESS 纠正
+    /// - CANCEL: 撤销后通道实际已付款的纠正(与 CLOSE 同窗口按 close_time 扫描, 不可遗漏)
     private static final Set<String> SYNC_PAY_STATUSES = Set.of(
             PayFundStatusEnum.PROCESSING.getCode(),
             PayFundStatusEnum.FAIL.getCode(),
-            PayFundStatusEnum.CLOSE.getCode());
+            PayFundStatusEnum.CLOSE.getCode(),
+            PayFundStatusEnum.CANCEL.getCode());
 
     private final PayTradeManager payTradeManager;
     private final RefundOrderManager refundOrderManager;
@@ -47,9 +49,9 @@ public class TradeSyncService {
 
     /// 定时同步支付订单(幂等)
     ///
-    /// 仅处理 PROCESSING / FAIL / CLOSE 状态:
+    /// 仅处理 PROCESSING / FAIL / CLOSE / CANCEL 状态:
     /// - PROCESSING: 回调丢失/超时关单失败后, 查通道真实状态纠正
-    /// - FAIL/CLOSE: 通道实际已付款的收款证据不再自动翻转(2026-08-29 决策), 落异常订单人工处置
+    /// - FAIL/CLOSE/CANCEL: 通道实际已付款的收款证据不再自动翻转(2026-08-29 决策), 落异常订单人工处置
     public void syncPayTrade(String tradeNo) {
         // 引导读: 跨租户定位订单
         PayTrade boot = payTradeManager.findByTradeNoNotTenant(tradeNo).orElse(null);

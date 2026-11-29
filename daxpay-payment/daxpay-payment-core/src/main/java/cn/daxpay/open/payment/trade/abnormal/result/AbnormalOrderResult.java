@@ -35,6 +35,9 @@ public class AbnormalOrderResult extends MchBaseResult {
     @Schema(description = "交易金额(分)")
     private Long amount;
 
+    @Schema(description = "通道侧金额(分, 金额不一致场景必填)")
+    private Long channelAmount;
+
     @Schema(description = "币种")
     private String currency;
 

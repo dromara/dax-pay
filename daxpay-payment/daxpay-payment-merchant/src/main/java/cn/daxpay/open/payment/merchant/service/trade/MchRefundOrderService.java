@@ -44,7 +44,8 @@ public class MchRefundOrderService {
         forceMchNo(query);
         Page<RefundOrder> page = refundOrderManager.page(pageParam, query);
         var records = page.getRecords().stream()
-                .map(RefundOrderConvert.CONVERT::toResult)
+                // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+                .map(RefundOrderConvert.CONVERT::toResultWithErrorMsg)
                 .toList();
         return new PageResult<RefundOrderResult>()
                 .setRecords(records)
@@ -57,19 +58,22 @@ public class MchRefundOrderService {
     public RefundOrderResult findById(Long id) {
         RefundOrder entity = refundOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
-        return RefundOrderConvert.CONVERT.toResult(entity);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        return RefundOrderConvert.CONVERT.toResultWithErrorMsg(entity);
     }
 
     /// 发起退款
     public RefundOrderResult refund(RefundParam param) {
         RefundOrder refundOrder = refundService.refund(param);
-        return RefundOrderConvert.CONVERT.toResult(refundOrder);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        return RefundOrderConvert.CONVERT.toResultWithErrorMsg(refundOrder);
     }
 
     /// 同步退款状态(传入退款单ID)
     public RefundOrderResult sync(Long id) {
         RefundOrder refundOrder = refundSyncService.syncById(id);
-        return RefundOrderConvert.CONVERT.toResult(refundOrder);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        return RefundOrderConvert.CONVERT.toResultWithErrorMsg(refundOrder);
     }
 
     /// 手动关闭异常退款单
@@ -110,7 +114,8 @@ public class MchRefundOrderService {
                 null, null, "商户手动关闭异常退款单");
         RefundOrder updated = refundOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
-        return RefundOrderConvert.CONVERT.toResult(updated);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        return RefundOrderConvert.CONVERT.toResultWithErrorMsg(updated);
     }
 
     /// 解析并强制写入当前商户号

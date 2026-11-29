@@ -11,9 +11,11 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.order.param.PayTradeQuery;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -76,6 +78,29 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
                 .eq(PayTrade::getContainerId, containerId)
                 .eq(PayTrade::getTradeType, tradeType)
                 .oneOpt();
+    }
+
+    /// 按容器ID批量查询(列表异常标识用, 走 idx_pay_trade_container)
+    public List<PayTrade> findByContainerIds(Collection<Long> containerIds, String tradeType) {
+        if (CollUtil.isEmpty(containerIds)) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(PayTrade::getContainerId, containerIds)
+                .eq(PayTrade::getTradeType, tradeType)
+                .list();
+    }
+
+    /// 按容器ID批量查询(忽略租户, 运营端跨商户列表专用)
+    @IgnoreTenant
+    public List<PayTrade> findByContainerIdsNotTenant(Collection<Long> containerIds, String tradeType) {
+        if (CollUtil.isEmpty(containerIds)) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(PayTrade::getContainerId, containerIds)
+                .eq(PayTrade::getTradeType, tradeType)
+                .list();
     }
 
     /// 根据容器ID + 交易形态 + 商户号查询(开放 API 单号解析用, 显式归属条件)

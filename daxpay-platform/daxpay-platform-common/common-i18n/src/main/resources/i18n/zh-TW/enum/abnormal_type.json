@@ -1,4 +1,6 @@
 {
+  "amount_mismatch": "金額不一致",
+  "success_conflict": "成功後狀態衝突",
   "close_paid": "關單後收款",
   "fail_paid": "失敗後收款",
   "cancel_paid": "撤銷後收款"

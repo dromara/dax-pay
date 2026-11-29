@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.order.entity;
 
 import cn.daxpay.open.payment.common.entity.MchBaseEntity;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
+import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -25,7 +26,7 @@ import java.time.OffsetDateTime;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-@TableName("pay_refund_order")
+@TableName(value = "pay_refund_order", autoResultMap = true)
 public class RefundOrder extends MchBaseEntity {
 
     // ===== 身份 =====
@@ -90,6 +91,14 @@ public class RefundOrder extends MchBaseEntity {
     /// 错误信息
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String errorMsg;
+
+    /// 错误消息 key(i18n)
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
+    private String errorKey;
+
+    /// 错误消息参数(JSON 数组文本)
+    @TableField(typeHandler = JsonbStringTypeHandler.class, updateStrategy = FieldStrategy.ALWAYS)
+    private String errorArgs;
 
     // ===== 通道凭证快照（继承原支付，禁止二次路由）=====
 

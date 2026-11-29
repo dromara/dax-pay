@@ -8,10 +8,13 @@ import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /// # 异常订单管理器
@@ -42,5 +45,28 @@ public class AbnormalOrderManager extends BaseManager<AbnormalOrderMapper, Abnor
                 .eq(AbnormalOrder::getTradeNo, tradeNo)
                 .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode())
                 .oneOpt();
+    }
+
+    /// 批量查交易的待处理异常单(列表标识用; 同一交易至多一条)
+    public List<AbnormalOrder> findPendingByTradeNos(Collection<String> tradeNos) {
+        if (CollUtil.isEmpty(tradeNos)) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(AbnormalOrder::getTradeNo, tradeNos)
+                .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode())
+                .list();
+    }
+
+    /// 批量查交易的待处理异常单(忽略租户, 运营端跨商户列表专用)
+    @IgnoreTenant
+    public List<AbnormalOrder> findPendingByTradeNosNotTenant(Collection<String> tradeNos) {
+        if (CollUtil.isEmpty(tradeNos)) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(AbnormalOrder::getTradeNo, tradeNos)
+                .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode())
+                .list();
     }
 }

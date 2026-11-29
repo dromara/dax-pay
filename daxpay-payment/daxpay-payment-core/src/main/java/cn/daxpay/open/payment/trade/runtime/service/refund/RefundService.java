@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
+import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
@@ -233,6 +234,12 @@ public class RefundService {
 
     /// 按 tradeType 从原支付容器加载退款建单快照(继承通道/产品, 不二次路由)
     private RefundOrderSnapshot loadContainerSnapshot(PayTrade trade) {
+        // 预授权/代扣/合单等预留形态尚无容器表: 禁止按普通容器兜底(会按 containerId 误读)
+        if (!Objects.equals(trade.getTradeType(), PayTradeTypeEnum.GATEWAY.getCode())
+                && !Objects.equals(trade.getTradeType(), PayTradeTypeEnum.NORMAL.getCode())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.containerTypeUnsupported", trade.getTradeType());
+        }
         if (Objects.equals(trade.getTradeType(), PayTradeTypeEnum.GATEWAY.getCode())) {
             GatewayPayOrder order = gatewayPayOrderManager.findById(trade.getContainerId())
                     .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.notExists"));

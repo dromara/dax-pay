@@ -44,7 +44,8 @@ public class RefundOrderAdminService {
     public PageResult<RefundOrderResult> page(PageParam pageParam, RefundOrderQuery query) {
         Page<RefundOrder> page = refundOrderManager.page(pageParam, query);
         var records = page.getRecords().stream()
-                .map(RefundOrderConvert.CONVERT::toResult)
+                // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+                .map(RefundOrderConvert.CONVERT::toResultWithErrorMsg)
                 .toList();
         PageResult<RefundOrderResult> pageResult = new PageResult<RefundOrderResult>()
                 .setRecords(records)
@@ -60,7 +61,8 @@ public class RefundOrderAdminService {
     public RefundOrderResult findById(Long id) {
         RefundOrder entity = refundOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
-        RefundOrderResult result = RefundOrderConvert.CONVERT.toResult(entity);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        RefundOrderResult result = RefundOrderConvert.CONVERT.toResultWithErrorMsg(entity);
         // 翻译商户名称
         transService.translate(result);
         return result;
@@ -72,7 +74,8 @@ public class RefundOrderAdminService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "validation.field.mchNo.notBlank");
         }
         RefundOrder refundOrder = refundService.refund(param);
-        RefundOrderResult result = RefundOrderConvert.CONVERT.toResult(refundOrder);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        RefundOrderResult result = RefundOrderConvert.CONVERT.toResultWithErrorMsg(refundOrder);
         // 翻译商户名称
         transService.translate(result);
         return result;
@@ -81,7 +84,8 @@ public class RefundOrderAdminService {
     /// 同步退款状态(传入退款单ID)
     public RefundOrderResult sync(Long id) {
         RefundOrder refundOrder = refundSyncService.syncById(id);
-        RefundOrderResult result = RefundOrderConvert.CONVERT.toResult(refundOrder);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        RefundOrderResult result = RefundOrderConvert.CONVERT.toResultWithErrorMsg(refundOrder);
         // 翻译商户名称
         transService.translate(result);
         return result;
@@ -124,7 +128,8 @@ public class RefundOrderAdminService {
                 null, null, "运营手动关闭异常退款单");
         RefundOrder updated = refundOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
-        RefundOrderResult result = RefundOrderConvert.CONVERT.toResult(updated);
+        // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
+        RefundOrderResult result = RefundOrderConvert.CONVERT.toResultWithErrorMsg(updated);
         // 翻译商户名称
         transService.translate(result);
         return result;

@@ -162,6 +162,19 @@ public class NormalPayOrderResult extends BaseResult {
     @Schema(description = "资金状态")
     private String fundStatus;
 
+    /// 是否存在待处理异常订单(列表/详情均填充)
+    @Schema(description = "是否存在待处理异常订单")
+    private Boolean abnormalFlag;
+
+    /// 待处理异常订单类型
+    /// @see cn.daxpay.open.payment.trade.abnormal.enums.AbnormalOrderTypeEnum
+    @Schema(description = "待处理异常订单类型")
+    private String abnormalType;
+
+    /// 待处理异常订单ID
+    @Schema(description = "待处理异常订单ID")
+    private Long abnormalId;
+
     /// 可退金额(最小货币单位)
     @Schema(description = "可退金额(分)")
     private Long refundableBalance;

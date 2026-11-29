@@ -102,6 +102,19 @@ public class PayTradeResult extends BaseResult {
     @Schema(description = "资金状态")
     private String status;
 
+    /// 是否存在待处理异常订单
+    @Schema(description = "是否存在待处理异常订单")
+    private Boolean abnormalFlag;
+
+    /// 待处理异常订单类型
+    /// @see cn.daxpay.open.payment.trade.abnormal.enums.AbnormalOrderTypeEnum
+    @Schema(description = "待处理异常订单类型")
+    private String abnormalType;
+
+    /// 待处理异常订单ID
+    @Schema(description = "待处理异常订单ID")
+    private Long abnormalId;
+
     /// 过期时间
     @Schema(description = "过期时间")
     private OffsetDateTime expiredTime;

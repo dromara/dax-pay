@@ -2,6 +2,8 @@ package cn.daxpay.open.payment.merchant.service.trade;
 
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
+import cn.daxpay.open.payment.trade.abnormal.entity.AbnormalOrder;
+import cn.daxpay.open.payment.trade.abnormal.service.AbnormalOrderService;
 import cn.daxpay.open.payment.trade.order.convert.NormalPayOrderConvert;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
@@ -18,6 +20,8 @@ import cn.daxpay.open.platform.core.rest.result.PageResult;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /// # 普通支付业务单(商户端)
@@ -31,6 +35,7 @@ public class MchNormalPayOrderService {
     private final NormalPayOrderManager normalPayOrderManager;
     private final PaySyncService paySyncService;
     private final TradeOrderDetailAssembler tradeOrderDetailAssembler;
+    private final AbnormalOrderService abnormalOrderService;
 
     /// 分页查询(强制当前商户)
     public PageResult<NormalPayOrderResult> page(PageParam pageParam, NormalPayOrderQuery query) {
@@ -39,11 +44,32 @@ public class MchNormalPayOrderService {
         var records = page.getRecords().stream()
                 .map(NormalPayOrderConvert.CONVERT::toResult)
                 .toList();
+        this.fillAbnormal(records);
         return new PageResult<NormalPayOrderResult>()
                 .setRecords(records)
                 .setTotal(page.getTotal())
                 .setSize(page.getSize())
                 .setCurrent(page.getCurrent());
+    }
+
+    /// 回填待处理异常单标识(商户端按租户过滤)
+    private void fillAbnormal(List<NormalPayOrderResult> records) {
+        if (records.isEmpty()) {
+            return;
+        }
+        Map<Long, AbnormalOrder> pending = abnormalOrderService.findPendingByContainerIds(
+                records.stream().map(NormalPayOrderResult::getId).toList(),
+                PayTradeTypeEnum.NORMAL.getCode(), false);
+        records.forEach(result -> {
+            AbnormalOrder abnormal = pending.get(result.getId());
+            if (Objects.nonNull(abnormal)) {
+                result.setAbnormalFlag(true)
+                        .setAbnormalType(abnormal.getAbnormalType())
+                        .setAbnormalId(abnormal.getId());
+            } else {
+                result.setAbnormalFlag(false);
+            }
+        });
     }
 
     /// 详情查询(联表资金凭证补充交易字段)

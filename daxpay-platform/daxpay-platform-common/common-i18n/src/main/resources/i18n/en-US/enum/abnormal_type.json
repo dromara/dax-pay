@@ -1,4 +1,6 @@
 {
+  "amount_mismatch": "Amount mismatch",
+  "success_conflict": "Status conflict after success",
   "close_paid": "Received after close",
   "fail_paid": "Received after fail",
   "cancel_paid": "Received after cancel"

@@ -1,4 +1,6 @@
 {
+  "amount_mismatch": "Số tiền không khớp",
+  "success_conflict": "Xung đột trạng thái sau khi thành công",
   "close_paid": "Nhận tiền sau khi đóng đơn",
   "fail_paid": "Nhận tiền sau khi thất bại",
   "cancel_paid": "Nhận tiền sau khi hủy"

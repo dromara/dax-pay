@@ -48,6 +48,9 @@ public class AbnormalOrder extends MchBaseEntity implements ToResult<AbnormalOrd
     /// 交易金额(最小货币单位)
     private Long amount;
 
+    /// 通道侧金额(最小货币单位, 金额不一致场景必填; 通道未上送时为空)
+    private Long channelAmount;
+
     /// 币种
     private String currency;
 

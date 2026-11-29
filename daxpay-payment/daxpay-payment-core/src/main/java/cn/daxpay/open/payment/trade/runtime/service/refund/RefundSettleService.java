@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.notice.service.TradeNoticeBridge;
 import cn.daxpay.open.payment.trade.flow.service.FundFlowService;
 import cn.daxpay.open.payment.trade.runtime.service.plugin.PayPluginAssistService;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
@@ -109,7 +110,10 @@ public class RefundSettleService {
             refundOrder.setFinishTime(OffsetDateTime.now(ZoneOffset.UTC));
         }
         refundOrder.setStatus(RefundOrderStatusEnum.SUCCESS.getCode());
+        // 成功终态同时清空结构化错误, 避免读时残留旧 error_key 覆盖已清空的 error_msg
         refundOrder.setErrorMsg(null);
+        refundOrder.setErrorKey(null);
+        refundOrder.setErrorArgs(null);
         // CAS: 仅 PROGRESS 可转 SUCCESS（锁内防御性兜底，与支付侧对称）
         boolean updated = refundOrderManager.casUpdateStatus(
                 refundOrder, Set.of(RefundOrderStatusEnum.PROGRESS.getCode()));
@@ -129,35 +133,76 @@ public class RefundSettleService {
     }
 
     /// 退款失败结算(自行加锁)。progress→fail 时回滚预占。
+    ///
+    /// 仅传原始文案(如通道回调/同步原文), 无结构化 key/args。
     public boolean settleFail(Long refundOrderId, OffsetDateTime finishTime,
                               String outRefundNo, String relationOrderNo, String errorMsg) {
         return settleFailOrClose(refundOrderId, false, finishTime, outRefundNo, relationOrderNo, errorMsg);
     }
 
+    /// 退款失败结算(结构化错误明细)
+    public boolean settleFail(Long refundOrderId, OffsetDateTime finishTime,
+                              String outRefundNo, String relationOrderNo,
+                              BizErrorMessageUtil.BizErrorDetail detail) {
+        return settleFailOrClose(refundOrderId, false, finishTime, outRefundNo, relationOrderNo, detail);
+    }
+
     /// 退款关闭结算(自行加锁)。progress→close 时回滚预占。
+    ///
+    /// 仅传原始文案, 无结构化 key/args。
     public boolean settleClose(Long refundOrderId, OffsetDateTime finishTime,
                                String outRefundNo, String relationOrderNo, String errorMsg) {
         return settleFailOrClose(refundOrderId, true, finishTime, outRefundNo, relationOrderNo, errorMsg);
     }
 
+    /// 退款关闭结算(结构化错误明细)
+    public boolean settleClose(Long refundOrderId, OffsetDateTime finishTime,
+                               String outRefundNo, String relationOrderNo,
+                               BizErrorMessageUtil.BizErrorDetail detail) {
+        return settleFailOrClose(refundOrderId, true, finishTime, outRefundNo, relationOrderNo, detail);
+    }
+
     /// 失败/关闭结算(自行加锁)
+    ///
+    /// 仅传原始文案, 无结构化 key/args。
     public boolean settleFailOrClose(Long refundOrderId, boolean close,
                                      OffsetDateTime finishTime, String outRefundNo,
                                      String relationOrderNo, String errorMsg) {
+        return this.settleFailOrClose(refundOrderId, close, finishTime, outRefundNo, relationOrderNo,
+                new BizErrorMessageUtil.BizErrorDetail(errorMsg, null, null));
+    }
+
+    /// 失败/关闭结算(自行加锁, 结构化错误明细)
+    public boolean settleFailOrClose(Long refundOrderId, boolean close,
+                                     OffsetDateTime finishTime, String outRefundNo,
+                                     String relationOrderNo, BizErrorMessageUtil.BizErrorDetail detail) {
         RefundOrder boot = refundOrderManager.findById(refundOrderId)
                 .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.orderNotFound"));
         return lockExecutor.execute(
                 TradeLockKeys.refundTrade(boot.getTradeNo()),
-                () -> self.settleFailOrCloseUnderLock(refundOrderId, close, finishTime, outRefundNo, relationOrderNo, errorMsg),
+                () -> self.settleFailOrCloseUnderLock(refundOrderId, close, finishTime, outRefundNo, relationOrderNo, detail),
                 () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.processing")
         );
     }
 
     /// 调用方已持有锁: progress→fail/close 并回滚预占。
+    ///
+    /// 仅传原始文案, 无结构化 key/args。
     @Transactional(rollbackFor = Exception.class)
     public boolean settleFailOrCloseUnderLock(Long refundOrderId, boolean close,
                                               OffsetDateTime finishTime, String outRefundNo,
                                               String relationOrderNo, String errorMsg) {
+        return this.settleFailOrCloseUnderLock(refundOrderId, close, finishTime, outRefundNo, relationOrderNo,
+                new BizErrorMessageUtil.BizErrorDetail(errorMsg, null, null));
+    }
+
+    /// 调用方已持有锁: progress→fail/close 并回滚预占(结构化错误明细)
+    ///
+    /// error_msg 落固定中文文案(按 500 截断), error_key/error_args 供查询时按请求语言重译。
+    @Transactional(rollbackFor = Exception.class)
+    public boolean settleFailOrCloseUnderLock(Long refundOrderId, boolean close,
+                                              OffsetDateTime finishTime, String outRefundNo,
+                                              String relationOrderNo, BizErrorMessageUtil.BizErrorDetail detail) {
         RefundOrder refundOrder = refundOrderManager.findById(refundOrderId)
                 .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.orderNotFound"));
         String oldStatus = refundOrder.getStatus();
@@ -180,8 +225,10 @@ public class RefundSettleService {
         // 定时同步再次进入将重复回滚余额造成超发
         applyChannelRefs(refundOrder, finishTime, outRefundNo, relationOrderNo);
         refundOrder.setStatus(target);
-        if (Objects.nonNull(errorMsg)) {
-            refundOrder.setErrorMsg(StrUtil.maxLength(errorMsg, 500));
+        if (Objects.nonNull(detail) && Objects.nonNull(detail.message())) {
+            refundOrder.setErrorMsg(StrUtil.maxLength(detail.message(), 500));
+            refundOrder.setErrorKey(detail.errorKey());
+            refundOrder.setErrorArgs(detail.errorArgsJson());
         }
         // CAS: 仅 PROGRESS 可转 FAIL/CLOSE（锁内防御性兜底）
         boolean updated = refundOrderManager.casUpdateStatus(
@@ -209,9 +256,20 @@ public class RefundSettleService {
     }
 
     /// 非终态回写(如 PROGRESS 补 outRefundNo / relationOrderNo)。不触碰可退余额。
+    ///
+    /// 仅传原始文案, 无结构化 key/args。
     @Transactional(rollbackFor = Exception.class)
     public void applyProgressResult(RefundOrder refundOrder, OffsetDateTime finishTime,
                                     String outRefundNo, String relationOrderNo, String errorMsg) {
+        this.applyProgressResult(refundOrder, finishTime, outRefundNo, relationOrderNo,
+                new BizErrorMessageUtil.BizErrorDetail(errorMsg, null, null));
+    }
+
+    /// 非终态回写(结构化错误明细)。不触碰可退余额。
+    @Transactional(rollbackFor = Exception.class)
+    public void applyProgressResult(RefundOrder refundOrder, OffsetDateTime finishTime,
+                                    String outRefundNo, String relationOrderNo,
+                                    BizErrorMessageUtil.BizErrorDetail detail) {
         // 仅非终态可更新
         String status = refundOrder.getStatus();
         if (Objects.equals(status, RefundOrderStatusEnum.SUCCESS.getCode())
@@ -221,10 +279,14 @@ public class RefundSettleService {
         }
         applyChannelRefs(refundOrder, finishTime, outRefundNo, relationOrderNo);
         refundOrder.setStatus(RefundOrderStatusEnum.PROGRESS.getCode());
-        if (Objects.nonNull(errorMsg)) {
-            refundOrder.setErrorMsg(StrUtil.maxLength(errorMsg, 500));
+        if (Objects.nonNull(detail) && Objects.nonNull(detail.message())) {
+            refundOrder.setErrorMsg(StrUtil.maxLength(detail.message(), 500));
+            refundOrder.setErrorKey(detail.errorKey());
+            refundOrder.setErrorArgs(detail.errorArgsJson());
         } else {
             refundOrder.setErrorMsg(null);
+            refundOrder.setErrorKey(null);
+            refundOrder.setErrorArgs(null);
         }
         // CAS: 仅非终态(PROGRESS)可回写（防御性兜底）
         refundOrderManager.casUpdateStatus(

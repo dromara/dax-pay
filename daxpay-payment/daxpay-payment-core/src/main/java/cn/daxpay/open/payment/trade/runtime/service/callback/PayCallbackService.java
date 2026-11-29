@@ -148,15 +148,20 @@ public class PayCallbackService {
             return;
         }
         // 终态(FAIL/CLOSE/CANCEL)收到成功回调: 通道已收款但本地已终态, 转异常订单人工处置
-        abnormalOrderService.recordFromCallback(trade, callbackData);
+        abnormalOrderService.recordTerminalFromCallback(trade, callbackData);
         callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
                 .setCallbackError("error.payment.callback.payTerminalSuccess", status);
         log.warn("支付回调: 交易 {} 状态为 {}，通道回调成功，已转异常订单", trade.getTradeNo(), status);
     }
 
     /// 支付失败: 仅 PROCESSING 可关失败; 与同步路径一致走 payFail(资金态 FAIL)
+    ///
+    /// 已成功单收到失败/关闭回调时只落 success_conflict 异常留痕, 不翻转成功状态。
     private void fail(PayTrade trade, CallbackData callbackData) {
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {
+            if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
+                abnormalOrderService.recordSuccessConflictFromCallback(trade, callbackData);
+            }
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
                     .setCallbackError("error.payment.callback.payNotPayingIgnore");
             return;
@@ -171,7 +176,12 @@ public class PayCallbackService {
                 && !Objects.equals(callbackAmount, trade.getAmount());
     }
 
-    /// 回调金额不一致: 不置成功; 支付中订单转失败并落异常订单人工核实
+    /// 回调金额不一致: 不置成功; 按本地状态分别留痕, 由运营核实后人工处置
+    ///
+    /// - PROCESSING: 转失败(不确认)并落 amount_mismatch;
+    /// - SUCCESS: 已成功不可逆, 落 amount_mismatch 待核实, 不翻转;
+    /// - FAIL/CLOSE/CANCEL: 落对应的终态收款异常(通道金额与订单金额同时留存);
+    /// - INIT: 无支付动作, 仅记录回调异常, 不落台账。
     private void handleAmountMismatch(PayTrade trade, CallbackData callbackData) {
         log.error("支付回调金额不一致: tradeNo={}, orderAmount={}, callbackAmount={}",
                 trade.getTradeNo(), trade.getAmount(), callbackData.getAmount());
@@ -180,11 +190,24 @@ public class PayCallbackService {
                         trade.getAmount(), callbackData.getAmount());
         // 固定中文文案沿用上面生成的同一份, 保证回调记录/资金处理/异常台账三处留痕一致
         String msg = callbackData.getCallbackErrorMsg();
-        // 支付中订单: 转失败并落异常订单(FAIL_PAID), 由运营核实通道后人工确认或忽略;
-        // INIT 订单无支付动作, 不翻转, 仅记录回调异常
-        if (Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())) {
+        String status = trade.getStatus();
+        if (Objects.equals(status, PayFundStatusEnum.PROCESSING.getCode())) {
             payUniHandleService.payFail(trade, msg);
-            abnormalOrderService.recordFromCallback(trade, callbackData);
+            abnormalOrderService.recordAmountMismatchFromCallback(trade, callbackData,
+                    PayFundStatusEnum.PROCESSING.getCode());
+        } else if (Objects.equals(status, PayFundStatusEnum.SUCCESS.getCode())) {
+            // 已成功单不翻转, 仅落金额不一致台账待核实
+            abnormalOrderService.recordAmountMismatchFromCallback(trade, callbackData,
+                    PayFundStatusEnum.SUCCESS.getCode());
+        } else if (this.isTerminalAbnormal(status)) {
+            abnormalOrderService.recordTerminalFromCallback(trade, callbackData);
         }
+    }
+
+    /// 终态异常集合(FAIL/CLOSE/CANCEL): 这些终态收到通道收款证据时转异常订单
+    private boolean isTerminalAbnormal(String status) {
+        return Objects.equals(status, PayFundStatusEnum.FAIL.getCode())
+                || Objects.equals(status, PayFundStatusEnum.CLOSE.getCode())
+                || Objects.equals(status, PayFundStatusEnum.CANCEL.getCode());
     }
 }
