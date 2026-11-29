@@ -499,6 +499,7 @@
     },
     "storeNo": {
       "size": "Số cửa hàng không thể vượt quá 64 ký tự",
+      "size32": "Số cửa hàng không được vượt quá 32 ký tự",
       "terminalSize": "Số cửa hàng không thể vượt quá 32 ký tự",
       "notBlank": "Số cửa hàng không được để trống"
     },

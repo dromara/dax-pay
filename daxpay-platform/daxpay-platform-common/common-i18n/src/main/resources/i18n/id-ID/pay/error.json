@@ -109,7 +109,6 @@
     "groupMemberDuplicate": "Anggota grup pembagian duplikat",
     "groupNoReceiverAvailable": "Tidak ada penerima yang tersedia di grup pembagian",
     "groupReceiverNotBound": "Penerima grup pembagian belum terikat",
-    "groupDefaultExists": "Grup pembagian default tidak dapat dihapus, harap hapus default terlebih dahulu",
     "groupChannelMchMismatch": "Grup pembagian bukan milik merchant channel ini",
     "groupNotBelong": "Grup pembagian bukan milik merchant saat ini",
     "receiverCountExceed": "Penerima pembagian dalam satu kali tidak boleh melebihi {0}",
@@ -175,15 +174,16 @@
   "channelResultUnknown": "Hasil saluran tidak diketahui, sedang mengonfirmasi status akhir",
   "channelUnavailable": "Layanan saluran tidak tersedia, coba lagi nanti",
   "abnormal": {
+    "remarkRequired": "Catatan penanganan wajib diisi saat mengonfirmasi pesanan abnormal dengan jumlah yang tidak cocok",
     "notFound": "Pesanan abnormal tidak ditemukan",
     "alreadyHandled": "Pesanan abnormal telah ditangani, tidak dapat diulang"
   },
-  "fundFlow": {
   "complaint": {
     "notFound": "Keluhan tidak ditemukan",
     "alreadyFinished": "Keluhan sudah diselesaikan",
     "uploadImageInvalid": "Parameter bukti keluhan tidak valid"
   },
+  "fundFlow": {
     "notFound": "Arus dana tidak ditemukan"
   },
   "result": {

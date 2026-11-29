@@ -9,5 +9,6 @@
   "eventMchEnabled": "Thương nhân đã kích hoạt",
   "eventMchDisabled": "Thương nhân đã vô hiệu hóa",
   "eventTradeNoticeExhausted": "Hết số lần thử lại thông báo bất đồng bộ",
-  "eventVirtualDeviceReactivated": "Thiết bị ảo được kích hoạt lại"
+  "eventVirtualDeviceReactivated": "Thiết bị ảo được kích hoạt lại",
+  "eventAbnormalOrderCreated": "Đơn hàng bất thường chờ xác minh"
 }

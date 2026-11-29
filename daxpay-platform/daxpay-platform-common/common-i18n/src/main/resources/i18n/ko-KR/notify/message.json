@@ -9,5 +9,6 @@
   "eventMchEnabled": "가맹점 활성화됨",
   "eventMchDisabled": "가맹점 비활성화됨",
   "eventTradeNoticeExhausted": "비동기 알림 재시도 소진",
-  "eventVirtualDeviceReactivated": "가상 디바이스가 다시 활성화됨"
+  "eventVirtualDeviceReactivated": "가상 디바이스가 다시 활성화됨",
+  "eventAbnormalOrderCreated": "비정상 주문 확인 대기"
 }

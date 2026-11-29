@@ -9,5 +9,6 @@
   "eventMchEnabled": "Merchant Enabled",
   "eventMchDisabled": "Merchant Disabled",
   "eventTradeNoticeExhausted": "Async Notice Retries Exhausted",
-  "eventVirtualDeviceReactivated": "Virtual Device Reactivated"
+  "eventVirtualDeviceReactivated": "Virtual Device Reactivated",
+  "eventAbnormalOrderCreated": "Abnormal Order Pending Review"
 }

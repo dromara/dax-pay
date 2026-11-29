@@ -499,6 +499,7 @@
     },
     "storeNo": {
       "size": "Nomor toko tidak boleh melebihi 64 karakter",
+      "size32": "Nomor toko tidak boleh melebihi 32 karakter",
       "terminalSize": "Nomor toko tidak boleh melebihi 32 karakter",
       "notBlank": "Nomor toko tidak boleh kosong"
     },

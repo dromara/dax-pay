@@ -9,5 +9,6 @@
   "eventMchEnabled": "商户已启用",
   "eventMchDisabled": "商户已停用",
   "eventTradeNoticeExhausted": "异步通知重试耗尽",
-  "eventVirtualDeviceReactivated": "虚拟设备被重新激活"
+  "eventVirtualDeviceReactivated": "虚拟设备被重新激活",
+  "eventAbnormalOrderCreated": "异常订单待核实"
 }

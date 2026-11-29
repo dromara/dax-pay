@@ -499,6 +499,7 @@
     },
     "storeNo": {
       "size": "Nombor kedai tidak boleh melebihi 64 aksara",
+      "size32": "Nombor kedai tidak boleh melebihi 32 aksara",
       "terminalSize": "Nombor kedai tidak boleh melebihi 32 aksara",
       "notBlank": "Nombor kedai tidak boleh kosong"
     },

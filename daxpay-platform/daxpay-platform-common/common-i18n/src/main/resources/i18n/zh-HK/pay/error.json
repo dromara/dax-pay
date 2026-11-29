@@ -115,7 +115,6 @@
     "groupMemberDuplicate": "分帳組成員不可重複",
     "groupNoReceiverAvailable": "分帳組無可用收款方",
     "groupReceiverNotBound": "分帳組收款方未綁定",
-    "groupDefaultExists": "預設分帳組不可刪除，請先取消預設",
     "groupChannelMchMismatch": "分帳組不屬於該通道商戶",
     "groupNotBelong": "分帳組不屬於目前商戶",
     "receiverCountExceed": "單次分帳收款方不能超過 {0} 個",
@@ -181,15 +180,16 @@
   "channelResultUnknown": "通道處理結果未知，正在確認最終狀態",
   "channelUnavailable": "通道服務不可用，請稍後重試",
   "abnormal": {
+    "remarkRequired": "金額不一致的異常訂單確認時必須填寫處置備註",
     "notFound": "異常訂單不存在",
     "alreadyHandled": "異常訂單已處置，不可重複操作"
   },
-  "fundFlow": {
   "complaint": {
     "notFound": "投訴單不存在",
     "alreadyFinished": "投訴單已處理完成",
     "uploadImageInvalid": "投訴憑證參數無效"
   },
+  "fundFlow": {
     "notFound": "資金流水不存在"
   },
   "result": {

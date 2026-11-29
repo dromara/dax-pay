@@ -115,7 +115,6 @@
     "groupMemberDuplicate": "分帳グループメンバーが重複しています",
     "groupNoReceiverAvailable": "分帳グループに利用可能な受取人がありません",
     "groupReceiverNotBound": "分帳グループの受取人がバインドされていません",
-    "groupDefaultExists": "デフォルトの分帳グループは削除できません。先にデフォルトを解除してください",
     "groupChannelMchMismatch": "分帳グループはこのチャネル加盟店に属していません",
     "groupNotBelong": "分帳グループは現在の加盟店に属していません",
     "receiverCountExceed": "1 回の分帳の受取人は {0} 件を超えられません",
@@ -181,15 +180,16 @@
   "channelResultUnknown": "チャネル処理結果が不明です。最終状態を確認中です",
   "channelUnavailable": "チャネルサービスは利用できません。後でもう一度お試しください",
   "abnormal": {
+    "remarkRequired": "金額が一致しない異常注文を確認するには処理メモの入力が必要です",
     "notFound": "異常注文が存在しません",
     "alreadyHandled": "異常注文は処理済みのため再操作できません"
   },
-  "fundFlow": {
   "complaint": {
     "notFound": "苦情が見つかりません",
     "alreadyFinished": "苦情はすでに処理済みです",
     "uploadImageInvalid": "苦情証憑パラメータが無効です"
   },
+  "fundFlow": {
     "notFound": "資金フローが存在しません"
   },
   "result": {

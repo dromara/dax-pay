@@ -115,7 +115,6 @@
     "groupMemberDuplicate": "分账组成员不可重复",
     "groupNoReceiverAvailable": "分账组无可用接收方",
     "groupReceiverNotBound": "分账组接收方未绑定",
-    "groupDefaultExists": "默认分账组不可删除，请先取消默认",
     "groupChannelMchMismatch": "分账组不属于该通道商户",
     "groupNotBelong": "分账组不属于当前商户",
     "receiverCountExceed": "单次分账接收方不能超过 {0} 个",
@@ -181,15 +180,16 @@
   "channelResultUnknown": "通道处理结果未知，正在确认最终状态",
   "channelUnavailable": "通道服务不可用，请稍后重试",
   "abnormal": {
+    "remarkRequired": "金额不一致的异常订单确认时必须填写处置备注",
     "notFound": "异常订单不存在",
     "alreadyHandled": "异常订单已处置，不可重复操作"
   },
-  "fundFlow": {
   "complaint": {
     "notFound": "投诉单不存在",
     "alreadyFinished": "投诉单已处理完成",
     "uploadImageInvalid": "投诉凭证参数无效"
   },
+  "fundFlow": {
     "notFound": "资金流水不存在"
   },
   "result": {

@@ -9,5 +9,6 @@
   "eventMchEnabled": "商戶已啟用",
   "eventMchDisabled": "商戶已停用",
   "eventTradeNoticeExhausted": "非同步通知重試耗盡",
-  "eventVirtualDeviceReactivated": "虛擬設備被重新啟用"
+  "eventVirtualDeviceReactivated": "虛擬設備被重新啟用",
+  "eventAbnormalOrderCreated": "異常訂單待核實"
 }

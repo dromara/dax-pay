@@ -9,5 +9,6 @@
   "eventMchEnabled": "Pedagang Diaktifkan",
   "eventMchDisabled": "Pedagang Dinonaktifkan",
   "eventTradeNoticeExhausted": "Percobaan Ulang Pemberitahuan Asinkron Habis",
-  "eventVirtualDeviceReactivated": "Perangkat Virtual Diaktivasi Ulang"
+  "eventVirtualDeviceReactivated": "Perangkat Virtual Diaktivasi Ulang",
+  "eventAbnormalOrderCreated": "Pesanan Abnormal Menunggu Verifikasi"
 }

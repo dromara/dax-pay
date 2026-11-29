@@ -115,7 +115,6 @@
     "groupMemberDuplicate": "Duplicate allocation group member",
     "groupNoReceiverAvailable": "No available receivers in the allocation group",
     "groupReceiverNotBound": "Allocation group receiver is not bound",
-    "groupDefaultExists": "The default allocation group cannot be deleted, please clear default first",
     "groupChannelMchMismatch": "The allocation group does not belong to this channel merchant",
     "groupNotBelong": "The allocation group does not belong to the current merchant",
     "receiverCountExceed": "A single allocation cannot exceed {0} receivers",
@@ -181,15 +180,16 @@
   "channelResultUnknown": "Channel result unknown, confirming final status",
   "channelUnavailable": "Channel service unavailable, please try again later",
   "abnormal": {
+    "remarkRequired": "A handling remark is required when confirming an abnormal order with a mismatched amount",
     "notFound": "Abnormal order not found",
     "alreadyHandled": "Abnormal order already handled"
   },
-  "fundFlow": {
   "complaint": {
     "notFound": "Complaint not found",
     "alreadyFinished": "Complaint already resolved",
     "uploadImageInvalid": "Invalid complaint evidence parameters"
   },
+  "fundFlow": {
     "notFound": "Fund flow not found"
   },
   "result": {
