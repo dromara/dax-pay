@@ -27,6 +27,10 @@ public class ChannelMerchantQuery {
     @Schema(description = "所属商户")
     private String mchNo;
 
+    /// 所属支付产品(产品配置页按产品筛选通道商户)
+    @Schema(description = "所属支付产品")
+    private String product;
+
     /// 是否沙箱环境商户
     @Schema(description = "是否沙箱环境商户")
     private Boolean sandbox;

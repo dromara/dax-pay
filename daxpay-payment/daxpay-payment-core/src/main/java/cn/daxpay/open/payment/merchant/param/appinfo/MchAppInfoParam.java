@@ -42,7 +42,10 @@ public class MchAppInfoParam {
     private boolean defaultApp;
 
     /// 码牌扫码付默认分账
+    ///
+    /// 可空: 为 null 表示本次不修改该字段(Web 应用编辑已移除该开关, 旧客户端仍可传)。
+    /// 更新走 Convert 的 null 忽略策略, null 不会覆盖库中原值; 新增时 null 落库为 false。
     @Schema(description = "码牌扫码付默认分账")
-    private boolean allocation;
+    private Boolean allocation;
 }
 

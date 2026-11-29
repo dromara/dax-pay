@@ -122,6 +122,22 @@ public class MchAppInfoService {
         }
     }
 
+    /// 更新应用码牌默认分账开关
+    ///
+    /// 按应用号定位后只 set allocation 单字段(lambdaUpdate 定向更新),
+    /// 不走整实体 updateById, 避免覆盖同应用其它字段的并发修改。
+    @Transactional(rollbackFor = Exception.class)
+    public void updateAllocation(String appId, Boolean allocation) {
+        MchAppInfo mchApp = mchAppInfoManager.findByAppId(appId)
+                // 商户: 商户应用不存在
+                .orElseThrow(() -> new DataNotExistException("error.payment.merchant.mchAppNotFound"));
+        this.checkApp(mchApp);
+        mchAppInfoManager.lambdaUpdate()
+                .eq(MchAppInfo::getId, mchApp.getId())
+                .set(MchAppInfo::isAllocation, allocation)
+                .update();
+    }
+
     /// 设为默认
     @Transactional(rollbackFor = Exception.class)
     public void setDefault(Long id) {

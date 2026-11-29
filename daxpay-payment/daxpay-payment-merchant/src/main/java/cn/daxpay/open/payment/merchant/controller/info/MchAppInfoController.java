@@ -7,6 +7,7 @@ import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.daxpay.open.platform.core.validation.ValidationGroup;
+import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoAllocationParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
 import cn.daxpay.open.payment.merchant.result.appinfo.MchAppInfoResult;
@@ -45,6 +46,14 @@ public class MchAppInfoController {
     @PostMapping("/update")
     public Result<Void> update(@RequestBody @Validated(ValidationGroup.edit.class) MchAppInfoParam param){
         mchAppInfoService.update(param);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "更新应用码牌默认分账")
+    @PostMapping("/update-allocation")
+    public Result<Void> updateAllocation(@RequestBody @Validated MchAppInfoAllocationParam param){
+        mchAppInfoService.updateAllocation(param.getAppId(), param.getAllocation());
         return Res.ok();
     }
 
