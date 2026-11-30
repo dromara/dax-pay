@@ -297,6 +297,48 @@ public class ComplaintService {
         return count;
     }
 
+    /// 单笔同步刷新(两端详情页手动触发)
+    ///
+    /// 按投诉单回查通道单笔并幂等落库, 覆盖列表时间窗与未完结刷新都覆盖不到的场景:
+    /// 7 天窗口外的老投诉、已完结单的状态变更、微信临时图片过期后的资源重取。
+    /// 复用 DETAIL 接口的冷却与分钟限流; 通道调用在事务外, 落库经
+    /// [ComplaintSyncTxService#saveOrUpdateSync] 独立短事务。
+    ///
+    /// @param id 投诉单ID
+    /// @return 刷新后的投诉单详情(含能力集)
+    public ComplaintResult syncOneById(Long id) {
+        PayComplaint complaint = findByIdEntity(id);
+        AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(complaint.getChannel());
+        ComplaintPlatformEnum platform = requirePlatform(complaint);
+        if (!strategy.hasAbility(platform, ComplaintAbility.SYNC_ONE)) {
+            // 不支持的能力: {0}
+            throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
+        }
+        String channelMchNo = complaint.getChannelMchNo();
+        // 详情接口冷却中直接拒绝, 与同步台账的冷却口径一致
+        if (complaintSyncGuard.cooldownRemainingSeconds(
+                ComplaintApiScopeEnum.DETAIL, channelMchNo).isPresent()) {
+            throw new ComplaintRateLimitException(ComplaintApiScopeEnum.DETAIL);
+        }
+        if (!complaintSyncGuard.tryAcquire(ComplaintApiScopeEnum.DETAIL, channelMchNo)) {
+            throw new ComplaintRateLimitException(ComplaintApiScopeEnum.DETAIL);
+        }
+        boolean saved;
+        try {
+            saved = this.syncOne(complaint.getMchNo(), channelMchNo, complaint.getProduct(),
+                    complaint.getChannel(), platform.getCode(), complaint.getChannelComplaintId());
+        } catch (ComplaintRateLimitException e) {
+            complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.DETAIL, channelMchNo);
+            throw e;
+        }
+        complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.DETAIL, channelMchNo);
+        if (!saved) {
+            // 通道侧投诉单不存在或已删除
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.channelSideNotFound");
+        }
+        return this.findById(id);
+    }
+
     /// 同步单笔投诉(投诉回调与未完结单刷新共用)
     ///
     /// 通道回查在事务外, 落库委托 [ComplaintSyncTxService#saveOrUpdateSync] 独立短事务;

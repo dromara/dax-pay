@@ -181,6 +181,7 @@
   "complaint": {
     "channelRateLimited": "API saluran dihadkan, sila cuba lagi kemudian",
     "notFound": "Aduan tidak ditemui",
+    "channelSideNotFound": "Aduan tidak wujud atau telah dipadam di pihak saluran",
     "alreadyFinished": "Aduan telah diselesaikan",
     "uploadImageInvalid": "Parameter bukti aduan tidak sah",
     "notifyRegisterFail": "Gagal mendaftar callback aduan: {0}",

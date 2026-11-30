@@ -71,6 +71,12 @@ public class MchComplaintService {
         return complaintService.downloadImage(complaintId, mediaId);
     }
 
+    /// 单笔同步刷新(详情页手动触发): 归属断言后回查通道并返回刷新后的详情
+    public ComplaintResult syncOne(Long id) {
+        requireOwnedComplaint(id);
+        return complaintService.syncOneById(id);
+    }
+
     /// 加载并断言归属当前商户(防御性双保险, 跨租户按不存在拒绝)
     private PayComplaint requireOwnedComplaint(Long id) {
         PayComplaint complaint = complaintService.findByIdEntity(id);

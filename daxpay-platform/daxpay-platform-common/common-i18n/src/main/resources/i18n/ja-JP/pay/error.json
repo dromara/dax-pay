@@ -187,6 +187,7 @@
   "complaint": {
     "channelRateLimited": "チャネルAPIのレート制限に達しました。しばらくしてから再試行してください",
     "notFound": "苦情が見つかりません",
+    "channelSideNotFound": "チャネル側にクレームが存在しないか、削除されています",
     "alreadyFinished": "苦情はすでに処理済みです",
     "uploadImageInvalid": "苦情証憑パラメータが無効です",
     "notifyRegisterFail": "苦情コールバックの登録に失敗しました: {0}",

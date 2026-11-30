@@ -31,7 +31,7 @@ import java.util.List;
 /// # 投诉工单(商户端)
 ///
 /// 本商户投诉单查询与自助处理(回复/完结/凭证图片上传与代理下载);
-/// 通道投诉同步为全局定时任务(运营端可手动触发), 商户端不提供同步入口。
+/// 批量投诉同步为全局定时任务(运营端可手动触发), 商户端仅提供详情页单笔同步刷新。
 @PermCode(menuCode = PermCodes.Trade.Complaint.MENU)
 @Validated
 @Tag(name = "投诉工单(商户端)")
@@ -79,6 +79,14 @@ public class MchComplaintController {
     public Result<Void> finish(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         mchComplaintService.finish(id);
         return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "单笔同步刷新", description = "按投诉单回查通道并落库, 同步执行, 返回刷新后的详情")
+    @PostMapping("/sync-one")
+    public Result<ComplaintResult> syncOne(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(mchComplaintService.syncOne(id));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

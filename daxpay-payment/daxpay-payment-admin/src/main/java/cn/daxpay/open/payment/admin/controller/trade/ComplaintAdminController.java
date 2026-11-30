@@ -118,6 +118,14 @@ public class ComplaintAdminController {
         return Res.ok(complaintAdminService.syncNow(param));
     }
 
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "单笔同步刷新", description = "按投诉单回查通道并落库, 同步执行, 返回刷新后的详情")
+    @PostMapping("/sync-one")
+    public Result<ComplaintResult> syncOne(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(complaintAdminService.syncOne(id));
+    }
+
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "投诉同步任务分页")
     @GetMapping("/sync-task/page")

@@ -7,14 +7,18 @@ import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
 import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
 import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
+import cn.daxpay.open.payment.strategy.complaint.SingleComplaintContext;
 import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.entity.UserDetail;
@@ -34,6 +38,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -343,6 +348,101 @@ class ComplaintServiceTest {
 
         assertEquals(1, count, "单条落库失败时仅统计成功条目");
         verify(complaintSyncTxService, times(2)).saveOrUpdateSync(any(), any(), any(), any(), any());
+    }
+
+    // ==================== 单笔同步刷新 ====================
+
+    @Test
+    @DisplayName("单笔刷新: 通道未声明 SYNC_ONE 能力时抛不支持异常, 不触达通道")
+    void syncOneById_throwsWhenSyncOneAbilityNotDeclared() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.SYNC_ONE)).thenReturn(false);
+
+        UnsupportedAbilityException exception = assertThrows(UnsupportedAbilityException.class,
+                () -> complaintService.syncOneById(COMPLAINT_ID));
+
+        assertEquals("pay.error.unsupportedAbilityWithDetail", exception.resolveMessageKey(), "能力校验失败须抛不支持异常");
+        verify(channelStrategy, never()).doSyncOne(any());
+        verifyNoInteractions(complaintSyncTxService);
+    }
+
+    @Test
+    @DisplayName("单笔刷新: 详情接口冷却中直接拒绝, 不触达通道")
+    void syncOneById_throwsWhenDetailCooldownActive() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.SYNC_ONE)).thenReturn(true);
+        when(complaintSyncGuard.cooldownRemainingSeconds(
+                ComplaintApiScopeEnum.DETAIL, "WECHAT001")).thenReturn(Optional.of(30L));
+
+        ComplaintRateLimitException exception = assertThrows(ComplaintRateLimitException.class,
+                () -> complaintService.syncOneById(COMPLAINT_ID));
+
+        assertEquals(ComplaintApiScopeEnum.DETAIL, exception.getScope(), "冷却拒绝须归属详情接口范围");
+        verify(channelStrategy, never()).doSyncOne(any());
+    }
+
+    @Test
+    @DisplayName("单笔刷新: 详情接口分钟限流超限时拒绝, 不触达通道")
+    void syncOneById_throwsWhenDetailMinuteLimitExceeded() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.SYNC_ONE)).thenReturn(true);
+        when(complaintSyncGuard.tryAcquire(ComplaintApiScopeEnum.DETAIL, "WECHAT001")).thenReturn(false);
+
+        ComplaintRateLimitException exception = assertThrows(ComplaintRateLimitException.class,
+                () -> complaintService.syncOneById(COMPLAINT_ID));
+
+        assertEquals(ComplaintApiScopeEnum.DETAIL, exception.getScope(), "分钟限流拒绝须归属详情接口范围");
+        verify(channelStrategy, never()).doSyncOne(any());
+    }
+
+    @Test
+    @DisplayName("单笔刷新: 通道侧投诉单不存在时抛明确业务异常")
+    void syncOneById_throwsWhenChannelSideComplaintNotFound() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.SYNC_ONE)).thenReturn(true);
+        when(channelStrategy.doSyncOne(any(SingleComplaintContext.class))).thenReturn(null);
+
+        BizInfoException exception = assertThrows(BizInfoException.class,
+                () -> complaintService.syncOneById(COMPLAINT_ID));
+
+        assertEquals("pay.error.complaint.channelSideNotFound", exception.resolveMessageKey(),
+                "通道侧已不存在须给出明确提示");
+        verify(complaintSyncTxService, never()).saveOrUpdateSync(any(), any(), any(), any(), any());
+        // 通道调用本身成功(仅无此单), 限流计数正常复位
+        verify(complaintSyncGuard).resetRateLimit(ComplaintApiScopeEnum.DETAIL, "WECHAT001");
+    }
+
+    @Test
+    @DisplayName("单笔刷新: 回查成功落库并返回刷新后的详情")
+    void syncOneById_persistsAndReturnsRefreshedDetail() {
+        PayComplaint complaint = complaint(ComplaintStatusEnum.PENDING.getCode());
+        complaint.setChannelComplaintId("WX-COMPLAINT-1");
+        givenComplaint(complaint);
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.SYNC_ONE)).thenReturn(true);
+        when(channelStrategy.getAbilities(ComplaintPlatformEnum.WECHAT))
+                .thenReturn(EnumSet.of(ComplaintAbility.SYNC_ONE, ComplaintAbility.REPLY));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(CHANNEL))
+                .thenReturn(Optional.of(channelStrategy));
+        ComplaintSyncBo bo = new ComplaintSyncBo().setChannelComplaintId("WX-COMPLAINT-1");
+        ArgumentCaptor<SingleComplaintContext> contextCaptor = ArgumentCaptor.forClass(SingleComplaintContext.class);
+        when(channelStrategy.doSyncOne(contextCaptor.capture())).thenReturn(bo);
+
+        ComplaintResult result = complaintService.syncOneById(COMPLAINT_ID);
+
+        assertEquals(COMPLAINT_ID, result.getId(), "须返回刷新后的投诉单详情");
+        assertEquals(List.of(ComplaintAbility.SYNC_ONE.name(), ComplaintAbility.REPLY.name()),
+                result.getAbilities(), "详情须携带能力集供前端渲染");
+        assertEquals("M0001", contextCaptor.getValue().getMchNo(), "回查上下文须携带商户号");
+        assertEquals("WECHAT001", contextCaptor.getValue().getChannelMchNo(), "回查上下文须携带通道商户号");
+        assertEquals("WX-COMPLAINT-1", contextCaptor.getValue().getChannelComplaintId(), "回查上下文须携带通道投诉单号");
+        verify(complaintSyncTxService).saveOrUpdateSync("M0001", CHANNEL, "WECHAT001",
+                ProductEnum.WECHAT_PAY.getCode(), bo);
+        verify(complaintSyncGuard).resetRateLimit(ComplaintApiScopeEnum.DETAIL, "WECHAT001");
     }
 
     // ==================== 测试夹具 ====================

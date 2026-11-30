@@ -83,6 +83,11 @@ public class ComplaintAdminService {
         return taskId;
     }
 
+    /// 单笔同步刷新(详情页手动触发): 同步回查通道并返回刷新后的详情
+    public ComplaintResult syncOne(Long id) {
+        return complaintService.syncOneById(id);
+    }
+
     /// 同步任务分页
     public PageResult<ComplaintSyncTaskResult> syncTaskPage(PageParam pageParam, ComplaintSyncTaskQuery query) {
         return complaintSyncService.page(pageParam, query);

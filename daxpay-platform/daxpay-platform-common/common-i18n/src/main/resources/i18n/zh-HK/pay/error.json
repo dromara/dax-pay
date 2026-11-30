@@ -187,6 +187,7 @@
   "complaint": {
     "channelRateLimited": "通道介面限流，請稍後重試",
     "notFound": "投訴單不存在",
+    "channelSideNotFound": "通道側投訴單不存在或已刪除",
     "alreadyFinished": "投訴單已處理完成",
     "uploadImageInvalid": "投訴憑證參數無效",
     "notifyRegisterFail": "投訴回調註冊失敗: {0}",

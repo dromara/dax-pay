@@ -181,6 +181,7 @@
   "complaint": {
     "channelRateLimited": "API kênh bị giới hạn, vui lòng thử lại sau",
     "notFound": "Không tìm thấy khiếu nại",
+    "channelSideNotFound": "Khiếu nại không tồn tại hoặc đã bị xóa ở phía kênh",
     "alreadyFinished": "Khiếu nại đã được xử lý",
     "uploadImageInvalid": "Tham số chứng từ khiếu nại không hợp lệ",
     "notifyRegisterFail": "Đăng ký callback khiếu nại thất bại: {0}",

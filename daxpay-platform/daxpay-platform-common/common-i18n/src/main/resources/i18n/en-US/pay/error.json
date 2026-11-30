@@ -187,6 +187,7 @@
   "complaint": {
     "channelRateLimited": "Channel API rate limited, please try again later",
     "notFound": "Complaint not found",
+    "channelSideNotFound": "The complaint does not exist or has been deleted on the channel side",
     "alreadyFinished": "Complaint already resolved",
     "uploadImageInvalid": "Invalid complaint evidence parameters",
     "notifyRegisterFail": "Failed to register complaint callback: {0}",

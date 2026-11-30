@@ -181,6 +181,7 @@
   "complaint": {
     "channelRateLimited": "API saluran dibatasi, silakan coba lagi nanti",
     "notFound": "Keluhan tidak ditemukan",
+    "channelSideNotFound": "Keluhan tidak ada atau telah dihapus di sisi saluran",
     "alreadyFinished": "Keluhan sudah diselesaikan",
     "uploadImageInvalid": "Parameter bukti keluhan tidak valid",
     "notifyRegisterFail": "Gagal mendaftarkan callback keluhan: {0}",
