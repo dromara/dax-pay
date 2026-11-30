@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.app.admin.controller.trade;
 
 import cn.daxpay.open.payment.app.admin.service.trade.AppAdminRefundOrderService;
 import cn.daxpay.open.payment.trade.order.param.RefundOrderQuery;
+import cn.daxpay.open.payment.trade.order.result.RefundOrderDetailResult;
 import cn.daxpay.open.payment.trade.order.result.RefundOrderResult;
 import cn.daxpay.open.payment.trade.runtime.param.RefundParam;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -48,6 +49,14 @@ public class AppAdminRefundOrderController {
     public Result<RefundOrderResult> findById(
             @NotNull(message = "{validation.field.id.notNull}") Long id) {
         return Res.ok(refundOrderService.findById(id));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "退款订单聚合详情")
+    @GetMapping("/detail")
+    public Result<RefundOrderDetailResult> detail(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(refundOrderService.detail(id));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

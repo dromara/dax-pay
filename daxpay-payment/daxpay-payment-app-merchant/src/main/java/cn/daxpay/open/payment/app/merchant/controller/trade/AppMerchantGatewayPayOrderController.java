@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.app.merchant.controller.trade;
 import cn.daxpay.open.payment.app.merchant.service.trade.AppMerchantGatewayPayOrderService;
 import cn.daxpay.open.payment.trade.order.param.GatewayPayOrderQuery;
 import cn.daxpay.open.payment.trade.order.result.GatewayPayOrderResult;
+import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
@@ -46,6 +47,14 @@ public class AppMerchantGatewayPayOrderController {
     public Result<GatewayPayOrderResult> findById(
             @NotNull(message = "{validation.field.id.notNull}") Long id) {
         return Res.ok(gatewayPayOrderService.findById(id));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "网关支付订单聚合详情")
+    @GetMapping("/detail")
+    public Result<PayOrderDetailResult> detail(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(gatewayPayOrderService.detail(id));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

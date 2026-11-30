@@ -1,7 +1,9 @@
 package cn.daxpay.open.payment.app.merchant.service.trade;
 
 import cn.daxpay.open.payment.merchant.service.trade.MchRefundOrderService;
+import cn.daxpay.open.payment.merchant.service.trade.detail.MchTradeDetailService;
 import cn.daxpay.open.payment.trade.order.param.RefundOrderQuery;
+import cn.daxpay.open.payment.trade.order.result.RefundOrderDetailResult;
 import cn.daxpay.open.payment.trade.order.result.RefundOrderResult;
 import cn.daxpay.open.payment.trade.runtime.param.RefundParam;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
@@ -18,6 +20,8 @@ public class AppMerchantRefundOrderService {
 
     private final MchRefundOrderService mchRefundOrderService;
 
+    private final MchTradeDetailService mchTradeDetailService;
+
     /// 分页查询
     public PageResult<RefundOrderResult> page(PageParam pageParam, RefundOrderQuery query) {
         return mchRefundOrderService.page(pageParam, query);
@@ -26,6 +30,11 @@ public class AppMerchantRefundOrderService {
     /// 详情查询
     public RefundOrderResult findById(Long id) {
         return mchRefundOrderService.findById(id);
+    }
+
+    /// 聚合详情
+    public RefundOrderDetailResult detail(Long id) {
+        return mchTradeDetailService.refundDetail(id);
     }
 
     /// 发起退款

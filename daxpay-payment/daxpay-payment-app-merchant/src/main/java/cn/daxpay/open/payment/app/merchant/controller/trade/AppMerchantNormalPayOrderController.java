@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.app.merchant.controller.trade;
 import cn.daxpay.open.payment.app.merchant.service.trade.AppMerchantNormalPayOrderService;
 import cn.daxpay.open.payment.trade.order.param.NormalPayOrderQuery;
 import cn.daxpay.open.payment.trade.order.result.NormalPayOrderResult;
+import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
@@ -46,6 +47,14 @@ public class AppMerchantNormalPayOrderController {
     public Result<NormalPayOrderResult> findById(
             @NotNull(message = "{validation.field.id.notNull}") Long id) {
         return Res.ok(normalPayOrderService.findById(id));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "普通支付订单聚合详情")
+    @GetMapping("/detail")
+    public Result<PayOrderDetailResult> detail(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(normalPayOrderService.detail(id));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
