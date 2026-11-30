@@ -1,5 +1,6 @@
 {
   "auto": "Tác vụ định kỳ",
+  "auto_deep": "Đồng bộ sâu",
   "manual": "Thủ công",
   "callback": "Callback"
 }

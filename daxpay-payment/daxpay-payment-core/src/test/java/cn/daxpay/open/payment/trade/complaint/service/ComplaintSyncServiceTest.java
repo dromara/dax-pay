@@ -4,8 +4,10 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyConfigManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncRecordManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncTaskManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncRecord;
@@ -15,6 +17,7 @@ import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnu
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncTriggerEnum;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
+import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import net.javacrumbs.shedlock.core.LockConfiguration;
@@ -41,11 +44,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -92,6 +97,15 @@ class ComplaintSyncServiceTest {
     private ComplaintSyncRecordTxService complaintSyncRecordTxService;
 
     @Mock
+    private ComplaintSyncGuard complaintSyncGuard;
+
+    @Mock
+    private PayComplaintNotifyConfigManager notifyConfigManager;
+
+    @Mock
+    private PlatformConfigProperties platformConfigProperties;
+
+    @Mock
     private PayComplaintManager payComplaintManager;
 
     @Mock
@@ -112,7 +126,17 @@ class ComplaintSyncServiceTest {
         strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
         complaintSyncService = new ComplaintSyncService(channelMerchantManager, complaintService, payComplaintManager,
                 paymentContext, payComplaintSyncTaskManager, payComplaintSyncRecordManager,
-                complaintSyncRecordTxService, lockProvider);
+                complaintSyncRecordTxService, complaintSyncGuard, notifyConfigManager,
+                platformConfigProperties, lockProvider);
+        // 限流防护默认放行, 具体用例需要时再覆盖
+        lenient().when(complaintSyncGuard.isDue(anyString())).thenReturn(true);
+        lenient().when(complaintSyncGuard.cooldownRemainingSeconds(any(), anyString()))
+                .thenReturn(Optional.empty());
+        lenient().when(complaintSyncGuard.tryAcquire(any(), anyString())).thenReturn(true);
+        lenient().when(notifyConfigManager.findAllEnabled(anyString(), anyString())).thenReturn(List.of());
+        lenient().when(platformConfigProperties.getComplaintPollInterval()).thenReturn(Duration.ofMinutes(30));
+        lenient().when(platformConfigProperties.getComplaintCallbackFallbackInterval())
+                .thenReturn(Duration.ofHours(6));
     }
 
     @AfterEach
@@ -164,14 +188,14 @@ class ComplaintSyncServiceTest {
                 merchant(MCH_NO, product, CHANNEL_MCH_NO),
                 merchant("M0002", product, "WECHAT002")));
         mockRunAsExecutesSupplier();
-        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any())).thenReturn(2);
+        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any(), anyBoolean())).thenReturn(2);
 
         complaintSyncService.execute(TASK_ID);
 
         ArgumentCaptor<OffsetDateTime> startCaptor = ArgumentCaptor.forClass(OffsetDateTime.class);
         ArgumentCaptor<OffsetDateTime> endCaptor = ArgumentCaptor.forClass(OffsetDateTime.class);
         verify(complaintService, times(2)).syncComplaints(any(), any(), any(), any(),
-                startCaptor.capture(), endCaptor.capture());
+                startCaptor.capture(), endCaptor.capture(), eq(false));
         assertEquals(Duration.ofDays(7), Duration.between(startCaptor.getValue(), endCaptor.getValue()),
                 "同步窗口必须恰好 7 天");
 
@@ -189,6 +213,63 @@ class ComplaintSyncServiceTest {
     }
 
     @Test
+    @DisplayName("回调单笔任务: 走 SYNC_ONE 单笔回查, 不再按窗口拉取")
+    void execute_callbackUsesSyncOne() {
+        mockSingleComplaintSync("CMP-1001");
+        when(complaintService.syncOne(any(), any(), any(), any(), any(), any())).thenReturn(true);
+
+        complaintSyncService.execute(TASK_ID);
+
+        verify(complaintService, never()).syncComplaints(any(), any(), any(), any(), any(), any(), anyBoolean());
+        verify(complaintService).syncOne(eq(MCH_NO), eq(CHANNEL_MCH_NO),
+                eq(ProductEnum.WECHAT_PAY.getCode()), eq(ProductEnum.WECHAT_PAY.getChannel()),
+                eq(ComplaintPlatformEnum.WECHAT.getCode()), eq("CMP-1001"));
+        ArgumentCaptor<PayComplaintSyncRecord> recordCaptor = ArgumentCaptor.forClass(PayComplaintSyncRecord.class);
+        verify(complaintSyncRecordTxService).saveRecord(recordCaptor.capture());
+        assertEquals(ComplaintSyncRecordStatusEnum.SUCCESS.getCode(), recordCaptor.getValue().getStatus());
+        assertEquals(1, recordCaptor.getValue().getSavedCount());
+        verify(complaintSyncRecordTxService).finishTask(eq(TASK_ID),
+                eq(ComplaintSyncStatusEnum.SUCCESS.getCode()), eq(1), eq(1), eq(0), eq(0), eq(1), eq(1),
+                anyLong(), isNull());
+    }
+
+    @Test
+    @DisplayName("回调单笔任务: 通道侧投诉单不存在时记跳过")
+    void execute_callbackSkipsWhenComplaintMissing() {
+        mockSingleComplaintSync("CMP-404");
+        when(complaintService.syncOne(any(), any(), any(), any(), any(), any())).thenReturn(false);
+
+        complaintSyncService.execute(TASK_ID);
+
+        ArgumentCaptor<PayComplaintSyncRecord> recordCaptor = ArgumentCaptor.forClass(PayComplaintSyncRecord.class);
+        verify(complaintSyncRecordTxService).saveRecord(recordCaptor.capture());
+        assertEquals(ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), recordCaptor.getValue().getStatus());
+        assertEquals(0, recordCaptor.getValue().getSavedCount());
+        assertEquals("通道侧投诉单不存在", recordCaptor.getValue().getErrorMsg());
+        verify(complaintSyncRecordTxService).finishTask(eq(TASK_ID),
+                eq(ComplaintSyncStatusEnum.SKIPPED.getCode()), eq(1), eq(0), eq(0), eq(1), eq(0), eq(0),
+                anyLong(), eq("单笔投诉同步未落库"));
+    }
+
+    @Test
+    @DisplayName("回调单笔任务: 单笔回查异常落失败明细")
+    void execute_callbackFailedWhenSyncOneThrows() {
+        mockSingleComplaintSync("CMP-500");
+        when(complaintService.syncOne(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("凭证未配置"));
+
+        complaintSyncService.execute(TASK_ID);
+
+        ArgumentCaptor<PayComplaintSyncRecord> recordCaptor = ArgumentCaptor.forClass(PayComplaintSyncRecord.class);
+        verify(complaintSyncRecordTxService).saveRecord(recordCaptor.capture());
+        assertEquals(ComplaintSyncRecordStatusEnum.FAILED.getCode(), recordCaptor.getValue().getStatus());
+        assertEquals("凭证未配置", recordCaptor.getValue().getErrorMsg());
+        verify(complaintSyncRecordTxService).finishTask(eq(TASK_ID),
+                eq(ComplaintSyncStatusEnum.FAILED.getCode()), eq(1), eq(0), eq(1), eq(0), eq(0), eq(0),
+                anyLong(), isNull());
+    }
+
+    @Test
     @DisplayName("部分失败: 任务置部分成功, 失败商户落失败明细并保留异常信息")
     void execute_partialWhenSingleMerchantFails() {
         String channel = ProductEnum.WECHAT_PAY.getChannel();
@@ -202,7 +283,7 @@ class ComplaintSyncServiceTest {
                 merchant(MCH_NO, product, CHANNEL_MCH_NO),
                 merchant("M0002", product, "WECHAT002")));
         mockRunAsExecutesSupplier();
-        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any()))
+        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any(), anyBoolean()))
                 .thenAnswer(invocation -> {
                     if (CHANNEL_MCH_NO.equals(invocation.getArgument(1))) {
                         throw new IllegalStateException("模拟通道异常");
@@ -239,7 +320,7 @@ class ComplaintSyncServiceTest {
         when(channelMerchantManager.findAllEnabledNotTenant())
                 .thenReturn(List.of(merchant(MCH_NO, product, CHANNEL_MCH_NO)));
         mockRunAsExecutesSupplier();
-        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any()))
+        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any(), anyBoolean()))
                 .thenThrow(new IllegalStateException("凭证未配置"));
 
         complaintSyncService.execute(TASK_ID);
@@ -313,13 +394,99 @@ class ComplaintSyncServiceTest {
         assertEquals(7, Duration.between(task.getWindowStart(), task.getWindowEnd()).toDays());
     }
 
-    /// 按明细重试: 复用明细参数建 MANUAL 任务; 明细不存在抛业务异常
+    /// 投诉回调: 建 CALLBACK 任务并快照通道投诉单号
+    @Test
+    @DisplayName("投诉回调: 建 CALLBACK 任务并快照通道投诉单号")
+    void createCallbackTask_snapshotsComplaintId() {
+        ArgumentCaptor<PayComplaintSyncTask> taskCaptor = ArgumentCaptor.forClass(PayComplaintSyncTask.class);
+        when(complaintSyncRecordTxService.createTask(taskCaptor.capture())).thenAnswer(invocation -> {
+            PayComplaintSyncTask task = invocation.getArgument(0);
+            task.setId(TASK_ID);
+            return task;
+        });
+
+        Long taskId = complaintSyncService.createCallbackTask(
+                new ComplaintSyncParam().setMchNo(MCH_NO).setChannelMchNo(CHANNEL_MCH_NO)
+                        .setChannel(ProductEnum.WECHAT_PAY.getChannel()),
+                "wechat-callback", "CMP-1001");
+
+        assertEquals(TASK_ID, taskId);
+        PayComplaintSyncTask task = taskCaptor.getValue();
+        assertEquals(ComplaintSyncTriggerEnum.CALLBACK.getCode(), task.getTriggerType());
+        assertEquals("wechat-callback", task.getOperator());
+        assertEquals("CMP-1001", task.getChannelComplaintId());
+        // 单笔回查不依赖窗口, 窗口字段仅作兜底与台账展示
+        assertEquals(7, Duration.between(task.getWindowStart(), task.getWindowEnd()).toDays());
+    }
+
+    /// 定时深度补拉: 建 AUTO_DEEP 任务, 窗口覆盖 30 个自然日(29 天差值, 避开微信 30 天跨度边界)
+    @Test
+    @DisplayName("定时深度补拉: 建 AUTO_DEEP 任务, 窗口为 29 天差值")
+    void deepSyncAll_buildsDeepWindowTask() {
+        ArgumentCaptor<PayComplaintSyncTask> taskCaptor = ArgumentCaptor.forClass(PayComplaintSyncTask.class);
+        when(complaintSyncRecordTxService.createTask(taskCaptor.capture())).thenAnswer(invocation -> {
+            PayComplaintSyncTask task = invocation.getArgument(0);
+            task.setId(TASK_ID);
+            return task;
+        });
+        when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.empty());
+
+        complaintSyncService.deepSyncAll();
+
+        PayComplaintSyncTask task = taskCaptor.getValue();
+        assertEquals(ComplaintSyncTriggerEnum.AUTO_DEEP.getCode(), task.getTriggerType());
+        assertEquals(ComplaintSyncStatusEnum.RUNNING.getCode(), task.getStatus());
+        assertEquals(29, Duration.between(task.getWindowStart(), task.getWindowEnd()).toDays(),
+                "深度补拉窗口须为 29 天差值(覆盖 30 个自然日)");
+        verify(complaintSyncRecordTxService).markSkipped(eq(TASK_ID), anyString());
+    }
+
+    /// 按明细重试: 明细不存在抛业务异常
     @Test
     @DisplayName("按明细重试: 明细不存在抛业务异常")
     void createRetryTask_throwsWhenRecordMissing() {
         when(payComplaintSyncRecordManager.findById(9L)).thenReturn(Optional.empty());
 
         assertThrows(DataNotExistException.class, () -> complaintSyncService.createRetryTask(9L, "bootx"));
+    }
+
+    /// 按明细重试: 沿用原任务窗口, 深度补拉失败重试不退化为 7 天
+    @Test
+    @DisplayName("按明细重试: 沿用原任务窗口")
+    void createRetryTask_preservesOriginWindow() {
+        long originTaskId = 99L;
+        PayComplaintSyncRecord record = new PayComplaintSyncRecord()
+                .setTaskId(originTaskId)
+                .setMchNo(MCH_NO)
+                .setChannelMchNo(CHANNEL_MCH_NO)
+                .setChannel(ProductEnum.WECHAT_PAY.getChannel())
+                .setProduct(ProductEnum.WECHAT_PAY.getCode());
+        when(payComplaintSyncRecordManager.findById(9L)).thenReturn(Optional.of(record));
+
+        OffsetDateTime originEnd = OffsetDateTime.now();
+        OffsetDateTime originStart = originEnd.minusDays(29);
+        PayComplaintSyncTask origin = new PayComplaintSyncTask()
+                .setWindowStart(originStart)
+                .setWindowEnd(originEnd)
+                .setChannelComplaintId("CMP-1001");
+        origin.setId(originTaskId);
+        when(payComplaintSyncTaskManager.findById(originTaskId)).thenReturn(Optional.of(origin));
+
+        ArgumentCaptor<PayComplaintSyncTask> taskCaptor = ArgumentCaptor.forClass(PayComplaintSyncTask.class);
+        when(complaintSyncRecordTxService.createTask(taskCaptor.capture())).thenAnswer(invocation -> {
+            PayComplaintSyncTask task = invocation.getArgument(0);
+            task.setId(TASK_ID);
+            return task;
+        });
+
+        Long taskId = complaintSyncService.createRetryTask(9L, "bootx");
+
+        assertEquals(TASK_ID, taskId);
+        PayComplaintSyncTask task = taskCaptor.getValue();
+        assertEquals(ComplaintSyncTriggerEnum.MANUAL.getCode(), task.getTriggerType());
+        assertEquals(originStart, task.getWindowStart(), "重试须沿用原任务窗口起点");
+        assertEquals(originEnd, task.getWindowEnd(), "重试须沿用原任务窗口终点");
+        assertEquals("CMP-1001", task.getChannelComplaintId(), "回调单笔任务重试须保留投诉单号");
     }
 
     /// 让 mock 的 [LockProvider] 返回可用锁, 走真实 DefaultLockingTaskExecutor 执行任务
@@ -340,9 +507,31 @@ class ComplaintSyncServiceTest {
     @SuppressWarnings("unchecked")
     private void mockRunAsExecutesSupplier() {
         when(paymentContext.runAs(any(Supplier.class))).thenAnswer(invocation -> {
-            Supplier<Integer> supplier = invocation.getArgument(0);
+            // 窗口同步返回 Integer, 单笔回查返回 Boolean, 统一按通配 Supplier 执行避免类型擦除后的强转
+            Supplier<?> supplier = invocation.getArgument(0);
             return supplier.get();
         });
+    }
+
+    /// 构造回调单笔任务(带通道投诉单号)
+    private PayComplaintSyncTask callbackTask(String channelComplaintId) {
+        PayComplaintSyncTask task = task();
+        task.setTriggerType(ComplaintSyncTriggerEnum.CALLBACK.getCode());
+        task.setChannelComplaintId(channelComplaintId);
+        return task;
+    }
+
+    /// 回调单笔任务公共 stub: 微信单平台具备 SYNC_ONE, 任务带通道投诉单号, 仅一个渠道商户
+    private void mockSingleComplaintSync(String channelComplaintId) {
+        when(channelStrategy.getPlatforms()).thenReturn(Set.of(ComplaintPlatformEnum.WECHAT));
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.SYNC_ONE)).thenReturn(true);
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(ProductEnum.WECHAT_PAY.getChannel()))
+                .thenReturn(Optional.of(channelStrategy));
+        mockLockAcquired();
+        when(payComplaintSyncTaskManager.findById(TASK_ID)).thenReturn(Optional.of(callbackTask(channelComplaintId)));
+        when(channelMerchantManager.findAllEnabledNotTenant()).thenReturn(List.of(
+                merchant(MCH_NO, ProductEnum.WECHAT_PAY.getCode(), CHANNEL_MCH_NO)));
+        mockRunAsExecutesSupplier();
     }
 
     /// 构造 RUNNING 态任务(近 7 天窗口)

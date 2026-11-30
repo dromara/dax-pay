@@ -1,5 +1,6 @@
 {
   "auto": "Tugas terjadwal",
+  "auto_deep": "Sinkronisasi mendalam",
   "manual": "Manual",
   "callback": "Callback"
 }

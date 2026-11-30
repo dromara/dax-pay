@@ -1,5 +1,6 @@
 {
   "auto": "정기 작업",
+  "auto_deep": "심층 동기화",
   "manual": "수동 실행",
   "callback": "콜백"
 }

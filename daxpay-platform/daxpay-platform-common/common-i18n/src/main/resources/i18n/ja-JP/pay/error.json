@@ -185,6 +185,7 @@
     "alreadyHandled": "異常注文は処理済みのため再操作できません"
   },
   "complaint": {
+    "channelRateLimited": "チャネルAPIのレート制限に達しました。しばらくしてから再試行してください",
     "notFound": "苦情が見つかりません",
     "alreadyFinished": "苦情はすでに処理済みです",
     "uploadImageInvalid": "苦情証憑パラメータが無効です",

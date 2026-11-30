@@ -56,9 +56,6 @@ public class WechatIsvComplaintCallbackService {
     /// 通知号去重键前缀
     private static final String DEDUPE_KEY_PREFIX = "complaint:callback:wechat:isv:";
 
-    /// 去重窗口
-    private static final Duration DEDUPE_TTL = Duration.ofMinutes(30);
-
     /// error_msg 列长度上限
     private static final int ERROR_MSG_MAX_LENGTH = 500;
 
@@ -111,7 +108,8 @@ public class WechatIsvComplaintCallbackService {
             // 4. 通知号去重
             if (StrUtil.isNotBlank(parseResp.getNotifyId())) {
                 Boolean first = stringRedisTemplate.opsForValue()
-                        .setIfAbsent(DEDUPE_KEY_PREFIX + parseResp.getNotifyId(), "1", DEDUPE_TTL);
+                        .setIfAbsent(DEDUPE_KEY_PREFIX + parseResp.getNotifyId(), "1",
+                                platformConfigProperties.getComplaintCallbackDedupeTtl());
                 if (Boolean.FALSE.equals(first)) {
                     this.saveRecord(PLATFORM_MCH_NO, null, body, parseResp,
                             ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), null, "duplicate notify");
@@ -126,6 +124,8 @@ public class WechatIsvComplaintCallbackService {
             ComplaintSyncParam param = new ComplaintSyncParam().setChannel(CHANNEL);
             String recordMchNo = PLATFORM_MCH_NO;
             String recordChannelMchNo = null;
+            // 匹配到子商户时带投诉单号走单笔回查; 反查不到时留空, 走窗口全量兜底
+            String singleComplaintId = null;
             if (binding.isPresent()) {
                 WechatIsvChannelMerchant merchant = binding.get();
                 recordMchNo = merchant.getMchNo();
@@ -133,13 +133,14 @@ public class WechatIsvComplaintCallbackService {
                 param.setMchNo(recordMchNo)
                         .setChannelMchNo(recordChannelMchNo)
                         .setProduct(merchant.getProduct());
+                singleComplaintId = parseResp.getComplaintId();
             } else {
                 // 反查不到: 退化为服务商全量同步(所有子商户), 事件不丢
                 log.warn("服务商投诉回调未匹配到特约商户, 退化为全量同步: complaintId={}, subMchId={}",
                         parseResp.getComplaintId(), subMchId);
                 param.setProduct(ISV_PRODUCT);
             }
-            Long taskId = complaintSyncService.createCallbackTask(param, CALLBACK_OPERATOR);
+            Long taskId = complaintSyncService.createCallbackTask(param, CALLBACK_OPERATOR, singleComplaintId);
             complaintSyncService.executeAsync(taskId);
             this.saveRecord(recordMchNo, recordChannelMchNo, body, parseResp,
                     ComplaintSyncRecordStatusEnum.SUCCESS.getCode(), taskId, null);

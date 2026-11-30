@@ -179,6 +179,7 @@
     "alreadyHandled": "Đơn hàng bất thường đã được xử lý, không thể thao tác lặp lại"
   },
   "complaint": {
+    "channelRateLimited": "API kênh bị giới hạn, vui lòng thử lại sau",
     "notFound": "Không tìm thấy khiếu nại",
     "alreadyFinished": "Khiếu nại đã được xử lý",
     "uploadImageInvalid": "Tham số chứng từ khiếu nại không hợp lệ",

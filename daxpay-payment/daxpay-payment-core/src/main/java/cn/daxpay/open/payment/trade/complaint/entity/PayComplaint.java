@@ -59,6 +59,9 @@ public class PayComplaint extends MchBaseEntity implements ToResult<ComplaintRes
     /// 关联本地支付交易号(反查回填, 可空)
     private String tradeNo;
 
+    /// 关联应用编号(按反查交易回填, 可空; 多应用共享通道商户时用于归属展示)
+    private String appId;
+
     /// 投诉关联的商户侧交易号(平台上送通道的订单号)
     private String outTradeNo;
 

@@ -44,6 +44,10 @@ public class ComplaintSyncTaskResult extends BaseResult {
     @Schema(description = "支付产品")
     private String product;
 
+    /// 通道投诉单号(回调任务单笔回查目标)
+    @Schema(description = "通道投诉单号")
+    private String channelComplaintId;
+
     /// 同步窗口开始
     @Schema(description = "同步窗口开始")
     private OffsetDateTime windowStart;

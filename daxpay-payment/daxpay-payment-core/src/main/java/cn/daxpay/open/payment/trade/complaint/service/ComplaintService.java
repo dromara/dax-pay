@@ -16,8 +16,10 @@ import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNego;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
@@ -64,6 +66,7 @@ public class ComplaintService {
     private final PayComplaintNegoManager payComplaintNegoManager;
     private final PayComplaintNotifyRecordManager payComplaintNotifyRecordManager;
     private final ComplaintSyncTxService complaintSyncTxService;
+    private final ComplaintSyncGuard complaintSyncGuard;
     private final TransService transService;
 
     // ==================== 查询 ====================
@@ -152,10 +155,17 @@ public class ComplaintService {
             throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
         }
         // 先调通道(事务外), 成功后再落本地
-        strategy.doReply(new ReplyContext()
-                .setComplaint(complaint)
-                .setContent(content)
-                .setImageIds(imageTokens));
+        this.checkFeedbackRateLimit(complaint.getChannelMchNo());
+        try {
+            strategy.doReply(new ReplyContext()
+                    .setComplaint(complaint)
+                    .setContent(content)
+                    .setImageIds(imageTokens));
+        } catch (ComplaintRateLimitException e) {
+            complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
+            throw e;
+        }
+        complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
         UserDetail user = SecurityUtil.getCurrentUser().orElse(null);
         complaintSyncTxService.saveReply(complaint.getId(), content, imageTokens,
                 user == null ? null : user.getId(), user == null ? null : user.getName());
@@ -176,8 +186,26 @@ public class ComplaintService {
             throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
         }
         // 先调通道(事务外), 成功后再落本地
-        strategy.doFinish(new FinishContext().setComplaint(complaint));
+        this.checkFeedbackRateLimit(complaint.getChannelMchNo());
+        try {
+            strategy.doFinish(new FinishContext().setComplaint(complaint));
+        } catch (ComplaintRateLimitException e) {
+            complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
+            throw e;
+        }
+        complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
         complaintSyncTxService.markFinished(complaint.getId());
+    }
+
+    /// 反馈动作限流防护: 冷却中或分钟超限直接以友好文案拒绝, 不调用通道
+    private void checkFeedbackRateLimit(String channelMchNo) {
+        if (complaintSyncGuard.cooldownRemainingSeconds(
+                ComplaintApiScopeEnum.FEEDBACK, channelMchNo).isPresent()) {
+            throw new ComplaintRateLimitException(ComplaintApiScopeEnum.FEEDBACK);
+        }
+        if (!complaintSyncGuard.tryAcquire(ComplaintApiScopeEnum.FEEDBACK, channelMchNo)) {
+            throw new ComplaintRateLimitException(ComplaintApiScopeEnum.FEEDBACK);
+        }
     }
 
     /// 上传处理凭证图片(返回通道侧凭证 ID, 回复时引用)
@@ -245,14 +273,15 @@ public class ComplaintService {
     ///
     /// @return 本次新增/更新的投诉单数量
     public int syncComplaints(String mchNo, String channelMchNo, String product, String channel,
-                              OffsetDateTime start, OffsetDateTime end) {
+                              OffsetDateTime start, OffsetDateTime end, boolean withNegos) {
         AbsComplaintStrategy strategy = ComplaintStrategyFactory.create(channel);
         ComplaintSyncContext syncContext = new ComplaintSyncContext()
                 .setMchNo(mchNo)
                 .setChannelMchNo(channelMchNo)
                 .setProduct(product)
                 .setStartTime(start)
-                .setEndTime(end);
+                .setEndTime(end)
+                .setWithNegos(withNegos);
         List<ComplaintSyncBo> list = strategy.doSyncList(syncContext);
         int count = 0;
         for (ComplaintSyncBo bo : list) {

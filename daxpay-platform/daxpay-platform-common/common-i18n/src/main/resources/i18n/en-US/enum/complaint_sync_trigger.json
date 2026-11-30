@@ -1,5 +1,6 @@
 {
   "auto": "Scheduled",
+  "auto_deep": "Deep sync",
   "manual": "Manual",
   "callback": "Callback"
 }

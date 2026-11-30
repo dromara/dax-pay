@@ -46,6 +46,9 @@ public class PayComplaintSyncTask extends MpBaseEntity implements ToResult<Compl
     /// 支付产品(参数快照, 空表示不按产品过滤)
     private String product;
 
+    /// 通道投诉单号(回调任务单笔回查目标; 空表示按窗口同步)
+    private String channelComplaintId;
+
     /// 同步窗口开始
     private OffsetDateTime windowStart;
 

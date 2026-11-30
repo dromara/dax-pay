@@ -185,6 +185,7 @@
     "alreadyHandled": "異常訂單已處置，不可重複操作"
   },
   "complaint": {
+    "channelRateLimited": "通道介面限流，請稍後重試",
     "notFound": "投訴單不存在",
     "alreadyFinished": "投訴單已處理完成",
     "uploadImageInvalid": "投訴憑證參數無效",

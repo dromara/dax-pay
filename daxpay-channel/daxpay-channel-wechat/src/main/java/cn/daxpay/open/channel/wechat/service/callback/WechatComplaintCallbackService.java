@@ -44,9 +44,6 @@ public class WechatComplaintCallbackService {
     /// 通知号去重键前缀
     private static final String DEDUPE_KEY_PREFIX = "complaint:callback:wechat:";
 
-    /// 去重窗口(覆盖微信 2 小时重试的高频段)
-    private static final Duration DEDUPE_TTL = Duration.ofMinutes(30);
-
     /// error_msg 列长度上限
     private static final int ERROR_MSG_MAX_LENGTH = 500;
 
@@ -99,19 +96,21 @@ public class WechatComplaintCallbackService {
             // 4. 通知号去重(微信失败重试 2 小时内同一通知号会重复投递)
             if (StrUtil.isNotBlank(parseResp.getNotifyId())) {
                 Boolean first = stringRedisTemplate.opsForValue()
-                        .setIfAbsent(DEDUPE_KEY_PREFIX + parseResp.getNotifyId(), "1", DEDUPE_TTL);
+                        .setIfAbsent(DEDUPE_KEY_PREFIX + parseResp.getNotifyId(), "1",
+                                platformConfigProperties.getComplaintCallbackDedupeTtl());
                 if (Boolean.FALSE.equals(first)) {
                     this.saveRecord(mchNo, channelMchNo, body, parseResp,
                             ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), null, "duplicate notify");
                     return ComplaintCallbackHandleResult.ok();
                 }
             }
-            // 5. 建回调任务并异步执行: 5 秒应答窗口内不拉取通道数据
+            // 5. 建回调任务并异步执行: 5 秒应答窗口内不拉取通道数据; 带投诉单号走单笔回查
             ComplaintSyncParam param = new ComplaintSyncParam()
                     .setMchNo(mchNo)
                     .setChannelMchNo(channelMchNo)
                     .setChannel(CHANNEL);
-            Long taskId = complaintSyncService.createCallbackTask(param, CALLBACK_OPERATOR);
+            Long taskId = complaintSyncService.createCallbackTask(
+                    param, CALLBACK_OPERATOR, parseResp.getComplaintId());
             complaintSyncService.executeAsync(taskId);
             this.saveRecord(mchNo, channelMchNo, body, parseResp,
                     ComplaintSyncRecordStatusEnum.SUCCESS.getCode(), taskId, null);

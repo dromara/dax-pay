@@ -1,5 +1,6 @@
 {
   "auto": "定期タスク",
+  "auto_deep": "深度同期",
   "manual": "手動実行",
   "callback": "コールバック"
 }

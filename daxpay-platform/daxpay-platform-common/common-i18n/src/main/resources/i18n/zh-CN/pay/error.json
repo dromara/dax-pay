@@ -185,6 +185,7 @@
     "alreadyHandled": "异常订单已处置，不可重复操作"
   },
   "complaint": {
+    "channelRateLimited": "通道接口限流，请稍后重试",
     "notFound": "投诉单不存在",
     "alreadyFinished": "投诉单已处理完成",
     "uploadImageInvalid": "投诉凭证参数无效",

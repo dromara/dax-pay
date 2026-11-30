@@ -144,8 +144,28 @@ daxpay:
       trade-sync-enabled: ${TRADE_SYNC_ENABLED:true}
       # 投诉定时同步开关(生产环境开启; installer 表单可管理)
       complaint-sync-enabled: ${COMPLAINT_SYNC_ENABLED:true}
+      # 投诉深度补拉 cron(每日 03:20:20 拉近 30 个自然日; 与 30 分钟常规轮询共用锁)
+      complaint-sync-deep-cron: "${COMPLAINT_SYNC_DEEP_CRON:20 20 3 * * ?}"
       # 投诉通知回调开关(生产默认关闭, 需公网 HTTPS 后按商户开启)
       complaint-callback-enabled: ${COMPLAINT_CALLBACK_ENABLED:false}
+      # 投诉同步 cron(增量 tick; 实际商户频率由 Redis due 键按是否开启回调分档)
+      complaint-sync-cron: "${COMPLAINT_SYNC_CRON:40 */30 * * * ?}"
+      # 未完结投诉刷新 cron(详情回查, 与回调互为兜底)
+      complaint-refresh-cron: "${COMPLAINT_REFRESH_CRON:20 15 * * * ?}"
+      # 投诉列表轮询间隔(未开启回调的渠道商户)
+      complaint-poll-interval: ${COMPLAINT_POLL_INTERVAL:30m}
+      # 投诉列表兜底间隔(已开启回调的渠道商户)
+      complaint-callback-fallback-interval: ${COMPLAINT_CALLBACK_FALLBACK_INTERVAL:6h}
+      # 投诉接口每商户每分钟本地上限(列表/详情/反馈, 官方限额内取保守值)
+      complaint-list-rate-limit-per-minute: ${COMPLAINT_LIST_RATE_LIMIT_PER_MINUTE:20}
+      complaint-detail-rate-limit-per-minute: ${COMPLAINT_DETAIL_RATE_LIMIT_PER_MINUTE:200}
+      complaint-feedback-rate-limit-per-minute: ${COMPLAINT_FEEDBACK_RATE_LIMIT_PER_MINUTE:60}
+      # 限流冷却基数/上限/抖动(连续 429 按 2 的幂次递增)
+      complaint-rate-limit-cooldown-base: ${COMPLAINT_RATE_LIMIT_COOLDOWN_BASE:15m}
+      complaint-rate-limit-cooldown-max: ${COMPLAINT_RATE_LIMIT_COOLDOWN_MAX:6h}
+      complaint-rate-limit-cooldown-jitter: ${COMPLAINT_RATE_LIMIT_COOLDOWN_JITTER:0.1}
+      # 投诉回调去重窗口(覆盖微信 2 小时重试)
+      complaint-callback-dedupe-ttl: ${COMPLAINT_CALLBACK_DEDUPE_TTL:3h}
       # RSA 密钥(通过环境变量注入; 经 .env 注入时值必须是单行——env 文件按行解析, 多行 PEM 会被截断, 面板侧已归一为单行 Base64)
       key-config:
         private-key: ${RSA_PRIVATE_KEY}

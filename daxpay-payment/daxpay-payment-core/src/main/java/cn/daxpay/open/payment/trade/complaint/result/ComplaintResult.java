@@ -1,10 +1,13 @@
 package cn.daxpay.open.payment.trade.complaint.result;
 
 import cn.daxpay.open.payment.common.result.MchBaseResult;
+import cn.daxpay.open.payment.merchant.entity.appinfo.MchAppInfo;
+import cn.daxpay.open.platform.core.annotation.Trans;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import lombok.experimental.FieldNameConstants;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -13,6 +16,7 @@ import java.util.List;
 ///
 @EqualsAndHashCode(callSuper = true)
 @Data
+@FieldNameConstants
 @Accessors(chain = true)
 @Schema(title = "投诉单")
 public class ComplaintResult extends MchBaseResult {
@@ -44,6 +48,15 @@ public class ComplaintResult extends MchBaseResult {
     /// 关联本地支付交易号
     @Schema(description = "关联本地支付交易号")
     private String tradeNo;
+
+    /// 关联应用编号(按反查交易回填, 可空)
+    @Schema(description = "关联应用编号")
+    private String appId;
+
+    /// 应用名称(由 appId 翻译)
+    @Trans(entity = MchAppInfo.class, source = ComplaintResult.Fields.appId, result = MchAppInfo.Fields.appName)
+    @Schema(description = "应用名称")
+    private String appName;
 
     /// 商户侧交易号
     @Schema(description = "商户侧交易号(平台上送通道的订单号)")

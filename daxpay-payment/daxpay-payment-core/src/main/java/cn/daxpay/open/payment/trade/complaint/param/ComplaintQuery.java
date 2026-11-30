@@ -42,6 +42,16 @@ public class ComplaintQuery {
     @Schema(description = "本地支付交易号")
     private String tradeNo;
 
+    /// 本地支付交易号(精确匹配, 订单详情关联查询用; 列表页模糊查询仍用 tradeNo)
+    @QueryParam(type = QueryParam.CompareTypeEnum.EQ, fieldName = "trade_no")
+    @Schema(description = "本地支付交易号(精确匹配)")
+    private String tradeNoEq;
+
+    /// 应用编号
+    @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
+    @Schema(description = "应用编号")
+    private String appId;
+
     /// 商户号
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
     @Schema(description = "商户编号")

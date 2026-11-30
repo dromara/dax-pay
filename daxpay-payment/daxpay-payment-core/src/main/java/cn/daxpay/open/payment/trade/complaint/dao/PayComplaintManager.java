@@ -47,15 +47,17 @@ public class PayComplaintManager extends BaseManager<PayComplaintMapper, PayComp
         return this.page(mpPage, wrapper);
     }
 
-    /// 未完结投诉(单笔刷新候选): 待处理/处理中, 按创建顺序升序, 限制单轮条数
+    /// 未完结投诉(单笔刷新候选): 待处理/处理中, 按最近同步时间升序轮转(最久未刷新优先), 限制单轮条数
     ///
-    /// 定时任务无 HTTP 上下文, 跨租户扫描需忽略租户隔离
+    /// 按 id 升序会让长期未完结的老单永久占用单轮名额, 超过上限后新单永远轮不到刷新;
+    /// 改为按 [PayComplaint#getSyncTime] 升序, 刷新后该单的 sync_time 更新到队尾, 保证轮转公平。
+    /// 定时任务无 HTTP 上下文, 跨租户扫描需忽略租户隔离。
     @IgnoreTenant
     public List<PayComplaint> findUnfinished(int limit) {
         return lambdaQuery()
                 .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
-                .orderByAsc(PayComplaint::getId)
-                .last("LIMIT " + limit)
+                .orderByAsc(PayComplaint::getSyncTime)
+                .last("NULLS FIRST LIMIT " + limit)
                 .list();
     }
 

@@ -1,5 +1,6 @@
 {
   "auto": "定時任務",
+  "auto_deep": "深度同步",
   "manual": "手動觸發",
   "callback": "回調觸發"
 }

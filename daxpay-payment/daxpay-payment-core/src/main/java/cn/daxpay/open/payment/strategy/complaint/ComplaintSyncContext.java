@@ -27,4 +27,7 @@ public class ComplaintSyncContext {
 
     /// 同步时间窗终点(带时区偏移, 含)
     private OffsetDateTime endTime;
+
+    /// 是否逐单拉取协商历史(定时轮询传 false 降低调用量, 手动同步默认 true)
+    private boolean withNegos = true;
 }

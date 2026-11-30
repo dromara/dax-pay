@@ -185,6 +185,7 @@
     "alreadyHandled": "Abnormal order already handled"
   },
   "complaint": {
+    "channelRateLimited": "Channel API rate limited, please try again later",
     "notFound": "Complaint not found",
     "alreadyFinished": "Complaint already resolved",
     "uploadImageInvalid": "Invalid complaint evidence parameters",

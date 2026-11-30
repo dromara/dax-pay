@@ -127,8 +127,28 @@ daxpay:
       trade-sync-enabled: true
       # 投诉定时同步开关(dev 环境开启)
       complaint-sync-enabled: true
+      # 投诉深度补拉 cron(每日 03:20:20 拉近 30 个自然日; 与 30 分钟常规轮询共用锁)
+      complaint-sync-deep-cron: "20 20 3 * * ?"
       # 投诉通知回调开关(dev 默认关闭; 无公网 HTTPS 时即使开启也无法注册回调地址)
       complaint-callback-enabled: false
+      # 投诉同步 cron(增量 tick; 实际商户频率由 Redis due 键按是否开启回调分档)
+      complaint-sync-cron: "40 */30 * * * ?"
+      # 未完结投诉刷新 cron(详情回查, 与回调互为兜底)
+      complaint-refresh-cron: "20 15 * * * ?"
+      # 投诉列表轮询间隔(未开启回调的渠道商户)
+      complaint-poll-interval: 30m
+      # 投诉列表兜底间隔(已开启回调的渠道商户)
+      complaint-callback-fallback-interval: 6h
+      # 投诉接口每商户每分钟本地上限(列表/详情/反馈, 官方限额内取保守值)
+      complaint-list-rate-limit-per-minute: 20
+      complaint-detail-rate-limit-per-minute: 200
+      complaint-feedback-rate-limit-per-minute: 60
+      # 限流冷却基数/上限/抖动(连续 429 按 2 的幂次递增)
+      complaint-rate-limit-cooldown-base: 15m
+      complaint-rate-limit-cooldown-max: 6h
+      complaint-rate-limit-cooldown-jitter: 0.1
+      # 投诉回调去重窗口(覆盖微信 2 小时重试)
+      complaint-callback-dedupe-ttl: 3h
       # 平台公私钥(证书)配置, 用于接口请求/回调的 RSA 签名与验签
       key-config:
             # 私钥配置

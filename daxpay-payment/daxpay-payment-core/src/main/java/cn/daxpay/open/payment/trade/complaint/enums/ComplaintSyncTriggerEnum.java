@@ -10,7 +10,8 @@ import java.util.Arrays;
 /// # 投诉同步触发方式
 ///
 /// pay_complaint_sync_task.trigger_type 的取值集合, 区分任务来源:
-/// AUTO 由定时任务发起, MANUAL 由运营端手动触发或按失败明细重试发起,
+/// AUTO 由定时任务发起(每 30 分钟近 7 天轮询), AUTO_DEEP 由定时任务发起(每日一次近 30 天深度补拉),
+/// MANUAL 由运营端手动触发或按失败明细重试发起,
 /// CALLBACK 由通道投诉通知回调触发(按商户维度定向同步)。
 @Getter
 @RequiredArgsConstructor
@@ -18,6 +19,8 @@ public enum ComplaintSyncTriggerEnum implements I18nSupport {
 
     /// 定时任务(每 30 分钟全量轮询)
     AUTO("auto"),
+    /// 定时深度补拉(每日一次, 覆盖近 30 个自然日)
+    AUTO_DEEP("auto_deep"),
     /// 运营端手动触发(可带参数, 也可按失败明细重试)
     MANUAL("manual"),
     /// 通道投诉回调触发(定向同步单个渠道商户)

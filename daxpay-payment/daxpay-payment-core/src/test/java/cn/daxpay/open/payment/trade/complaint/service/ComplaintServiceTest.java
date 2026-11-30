@@ -42,9 +42,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -86,6 +88,9 @@ class ComplaintServiceTest {
     private ComplaintSyncTxService complaintSyncTxService;
 
     @Mock
+    private ComplaintSyncGuard complaintSyncGuard;
+
+    @Mock
     private TransService transService;
 
     @Mock
@@ -102,7 +107,11 @@ class ComplaintServiceTest {
         strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
         securityUtilMock = mockStatic(SecurityUtil.class);
         complaintService = new ComplaintService(payComplaintManager, payComplaintNegoManager,
-                payComplaintNotifyRecordManager, complaintSyncTxService, transService);
+                payComplaintNotifyRecordManager, complaintSyncTxService, complaintSyncGuard, transService);
+        // 反馈限流防护默认放行, 具体用例需要时再覆盖
+        lenient().when(complaintSyncGuard.cooldownRemainingSeconds(any(), anyString()))
+                .thenReturn(Optional.empty());
+        lenient().when(complaintSyncGuard.tryAcquire(any(), anyString())).thenReturn(true);
     }
 
     @AfterEach
@@ -330,7 +339,7 @@ class ComplaintServiceTest {
                 .when(complaintSyncTxService).saveOrUpdateSync(any(), any(), any(), any(), eq(first));
 
         int count = complaintService.syncComplaints("M0001", "WECHAT001", ProductEnum.WECHAT_PAY.getCode(),
-                CHANNEL, OffsetDateTime.now().minusDays(7), OffsetDateTime.now());
+                CHANNEL, OffsetDateTime.now().minusDays(7), OffsetDateTime.now(), true);
 
         assertEquals(1, count, "单条落库失败时仅统计成功条目");
         verify(complaintSyncTxService, times(2)).saveOrUpdateSync(any(), any(), any(), any(), any());

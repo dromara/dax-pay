@@ -15,7 +15,9 @@ import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintNegoItemResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintNegoSyncBo;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WechatComplaintService {
 
+    /// 子应用限流错误码(与 channel-one 的 ChannelErrorCode#RATE_LIMITED 跨应用约定一致)
+    private static final int CHANNEL_RATE_LIMITED = 10010;
+
     private final WechatChannelClient wechatChannelClient;
 
     /// 拉取投诉列表(时间窗内分页聚合, 含协商历史)并转为领域同步 BO
@@ -45,15 +50,19 @@ public class WechatComplaintService {
     /// @param credential 通道调用凭证
     /// @param startTime  时间窗起点(带时区偏移)
     /// @param endTime    时间窗终点(带时区偏移)
+    /// @param withNegos  是否逐单拉取协商历史(定时轮询传 false 降低调用量)
     /// @return 标准化投诉单列表(空列表表示窗口内无投诉)
     public List<ComplaintSyncBo> syncList(WechatSdkCredential credential,
-                                          OffsetDateTime startTime, OffsetDateTime endTime) {
+                                          OffsetDateTime startTime, OffsetDateTime endTime,
+                                          boolean withNegos) {
         WechatComplaintListReq req = new WechatComplaintListReq();
         req.setStartTime(startTime);
         req.setEndTime(endTime);
+        req.setWithNegos(withNegos);
         req.setCredential(credential);
 
         DaxResult<WechatComplaintListResp> result = wechatChannelClient.complaintList(req);
+        this.throwIfRateLimited(result, ComplaintApiScopeEnum.LIST);
         if (result.getCode() != 0) {
             log.error("微信通道投诉列表查询失败: msg={}", result.getMsg());
             throw new IllegalStateException(result.getMsg());
@@ -78,6 +87,7 @@ public class WechatComplaintService {
         req.setComplaintId(complaintId);
 
         DaxResult<WechatComplaintItemResp> result = wechatChannelClient.complaintDetail(req);
+        this.throwIfRateLimited(result, ComplaintApiScopeEnum.DETAIL);
         if (result.getCode() != 0) {
             log.error("微信通道投诉详情查询失败: complaintId={}, msg={}", complaintId, result.getMsg());
             throw new IllegalStateException(result.getMsg());
@@ -103,6 +113,7 @@ public class WechatComplaintService {
         req.setCredential(credential);
 
         DaxResult<Void> result = wechatChannelClient.complaintReply(req);
+        this.throwIfRateLimited(result, ComplaintApiScopeEnum.FEEDBACK);
         if (result.getCode() != 0) {
             log.error("微信通道投诉回复失败: complaintId={}, msg={}", complaintId, result.getMsg());
             throw new IllegalStateException(result.getMsg());
@@ -119,6 +130,7 @@ public class WechatComplaintService {
         req.setCredential(credential);
 
         DaxResult<Void> result = wechatChannelClient.complaintFinish(req);
+        this.throwIfRateLimited(result, ComplaintApiScopeEnum.FEEDBACK);
         if (result.getCode() != 0) {
             log.error("微信通道投诉完结失败: complaintId={}, msg={}", complaintId, result.getMsg());
             throw new IllegalStateException(result.getMsg());
@@ -138,6 +150,7 @@ public class WechatComplaintService {
         req.setCredential(credential);
 
         DaxResult<WechatComplaintImageResp> result = wechatChannelClient.complaintUploadImage(req);
+        this.throwIfRateLimited(result, ComplaintApiScopeEnum.DETAIL);
         if (result.getCode() != 0 || result.getData() == null) {
             log.error("微信通道投诉图片上传失败: msg={}", result.getMsg());
             throw new IllegalStateException(StrUtil.blankToDefault(result.getMsg(), "微信投诉图片上传失败"));
@@ -156,11 +169,21 @@ public class WechatComplaintService {
         req.setCredential(credential);
 
         DaxResult<WechatComplaintImageResp> result = wechatChannelClient.complaintDownloadImage(req);
+        this.throwIfRateLimited(result, ComplaintApiScopeEnum.DETAIL);
         if (result.getCode() != 0 || result.getData() == null) {
             log.error("微信通道投诉图片下载失败: msg={}", result.getMsg());
             throw new IllegalStateException(StrUtil.blankToDefault(result.getMsg(), "微信投诉图片下载失败"));
         }
         return Base64.getDecoder().decode(result.getData().getFileBase64());
+    }
+
+    /// 子应用返回限流错误码时抛 [ComplaintRateLimitException]
+    ///
+    /// 同步编排据此按接口范围写 Redis 冷却并做指数退避; 运营端动作直接返回友好提示。
+    private void throwIfRateLimited(DaxResult<?> result, ComplaintApiScopeEnum scope) {
+        if (result != null && result.getCode() == CHANNEL_RATE_LIMITED) {
+            throw new ComplaintRateLimitException(scope);
+        }
     }
 
     /// 子应用条目 → 领域同步 BO(含协商历史增量)

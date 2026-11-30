@@ -10,7 +10,8 @@ import java.util.Arrays;
 /// # 投诉同步明细状态
 ///
 /// pay_complaint_sync_record.status 的取值集合, 表达单个渠道商户在一轮同步中的结果:
-/// SUCCESS 拉取落库成功, FAILED 通道调用或落库异常, SKIPPED 通道未接入投诉能力。
+/// SUCCESS 拉取落库成功, FAILED 通道调用或落库异常,
+/// SKIPPED 跳过(通道未接入投诉能力/通道限流冷却中/本地分钟限流/未到同步时间)。
 @Getter
 @RequiredArgsConstructor
 public enum ComplaintSyncRecordStatusEnum implements I18nSupport {
@@ -19,7 +20,7 @@ public enum ComplaintSyncRecordStatusEnum implements I18nSupport {
     SUCCESS("success"),
     /// 失败(通道调用/落库异常)
     FAILED("failed"),
-    /// 跳过(通道未接入投诉能力)
+    /// 跳过(通道未接入投诉能力/限流冷却等)
     SKIPPED("skipped"),
     ;
 

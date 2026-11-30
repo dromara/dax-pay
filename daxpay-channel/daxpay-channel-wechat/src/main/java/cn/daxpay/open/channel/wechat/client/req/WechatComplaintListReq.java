@@ -17,6 +17,9 @@ public class WechatComplaintListReq {
     /// 同步时间窗终点(带时区偏移, 含)
     private OffsetDateTime endTime;
 
+    /// 是否逐单拉取协商历史(与子应用字段对齐; 定时轮询传 false 降低调用量)
+    private Boolean withNegos = true;
+
     /// 通道调用凭证
     private WechatSdkCredential credential;
 }

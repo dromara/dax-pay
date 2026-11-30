@@ -76,7 +76,8 @@ public class WechatComplaintStrategy extends AbsComplaintStrategy {
     public List<ComplaintSyncBo> doSyncList(ComplaintSyncContext context) {
         WechatSdkCredential credential = this.assembleCredential(
                 context.getMchNo(), context.getChannelMchNo(), context.getProduct());
-        return wechatComplaintService.syncList(credential, context.getStartTime(), context.getEndTime());
+        return wechatComplaintService.syncList(credential, context.getStartTime(), context.getEndTime(),
+                context.isWithNegos());
     }
 
     @Override

@@ -102,10 +102,15 @@ public class ComplaintSyncTxService {
             complaint.setPayerImageIds(JSONUtil.toJsonStr(bo.getImageUrls()));
         }
 
-        // 订单反查: 优先通道交易号, 其次商户侧交易号(上送通道的关系号), 反查失败不影响投诉单落库
-        if (StrUtil.isBlank(complaint.getTradeNo())) {
+        // 订单反查: 优先通道交易号, 其次商户侧交易号(上送通道的关系号), 反查失败不影响投诉单落库;
+        // 交易号或应用号缺任一都重查一次, 便于历史数据补齐应用归属
+        if (StrUtil.isBlank(complaint.getTradeNo()) || StrUtil.isBlank(complaint.getAppId())) {
             try {
-                lookupTrade(complaint).ifPresent(trade -> complaint.setTradeNo(trade.getTradeNo()));
+                lookupTrade(complaint).ifPresent(trade -> {
+                    complaint.setTradeNo(trade.getTradeNo());
+                    // 应用归属快照: 多应用共享同一通道商户时, 用于按应用展示/筛选
+                    complaint.setAppId(trade.getAppId());
+                });
             } catch (Exception e) {
                 log.warn("投诉单反查订单失败, 跳过关联: complaintNo={}, outTradeNo={}, outOrderNo={}",
                         complaint.getComplaintNo(), complaint.getOutTradeNo(), complaint.getOutOrderNo(), e);

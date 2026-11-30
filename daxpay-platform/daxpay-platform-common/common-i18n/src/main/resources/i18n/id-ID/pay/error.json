@@ -179,6 +179,7 @@
     "alreadyHandled": "Pesanan abnormal telah ditangani, tidak dapat diulang"
   },
   "complaint": {
+    "channelRateLimited": "API saluran dibatasi, silakan coba lagi nanti",
     "notFound": "Keluhan tidak ditemukan",
     "alreadyFinished": "Keluhan sudah diselesaikan",
     "uploadImageInvalid": "Parameter bukti keluhan tidak valid",
