@@ -1,7 +1,10 @@
 package cn.daxpay.open.payment.app.merchant.controller.trade;
 
 import cn.daxpay.open.payment.app.merchant.service.trade.AppMerchantAllocService;
+import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
+import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
+import cn.daxpay.open.payment.trade.alloc.result.AllocCreateResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocDetailResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -12,12 +15,14 @@ import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,7 +31,7 @@ import java.util.List;
 /// # 分账订单(商户移动端)
 ///
 /// 商户移动端分账订单镜像, 对应商户版 [cn.daxpay.open.payment.merchant.controller.trade.MchAllocController]。
-/// 仅查询与同步, 不做发起分账。业务编排委托 [AppMerchantAllocService]。
+/// 查询、发起分账、分账完结与同步, 商户号由登录上下文决定。业务编排委托 [AppMerchantAllocService]。
 @PermCode(menuCode = PermCodes.Trade.Alloc.MENU)
 @Validated
 @Tag(name = "分账订单(商户移动端)")
@@ -58,6 +63,20 @@ public class AppMerchantAllocController {
     public Result<List<AllocDetailResult>> details(
             @NotBlank(message = "{validation.field.allocNo.notBlank}") String allocNo) {
         return Res.ok(allocService.details(allocNo));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "发起分账")
+    @PostMapping("/create")
+    public Result<AllocCreateResult> create(@Valid @RequestBody AllocParam param) {
+        return Res.ok(allocService.create(param));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "发起分账完结(多次分账收尾, 解冻剩余资金)")
+    @PostMapping("/finish")
+    public Result<AllocCreateResult> finish(@Valid @RequestBody AllocFinishParam param) {
+        return Res.ok(allocService.finish(param));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

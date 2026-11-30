@@ -5,6 +5,7 @@ import cn.daxpay.open.channel.douyin.param.direct.DouyinDirectAllocReceiverCreat
 import cn.daxpay.open.channel.douyin.param.direct.DouyinDirectAllocReceiverQuery;
 import cn.daxpay.open.channel.douyin.result.direct.DouyinDirectAllocReceiverResult;
 import cn.daxpay.open.channel.douyin.service.direct.DouyinDirectAllocReceiverService;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -13,6 +14,7 @@ import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +23,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /// # 抖音直连分账接收方管理(小程序管理端镜像)
 ///
@@ -91,5 +96,15 @@ public class AppAdminDouyinDirectAllocReceiverController {
                                     @Size(max = 50, message = "{validation.field.alias.size}") String alias) {
         douyinDirectAllocReceiverService.updateAlias(id, alias);
         return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "分账接收方下拉选项")
+    @GetMapping("/options")
+    public Result<List<AllocReceiverArchiveView>> options(
+            @RequestParam(required = false) String mchNo,
+            @RequestParam @NotBlank(message = "{validation.field.channelMchNo.notBlank}") String channelMchNo,
+            @RequestParam(required = false) String keyword) {
+        return Res.ok(douyinDirectAllocReceiverService.options(mchNo, channelMchNo, keyword));
     }
 }

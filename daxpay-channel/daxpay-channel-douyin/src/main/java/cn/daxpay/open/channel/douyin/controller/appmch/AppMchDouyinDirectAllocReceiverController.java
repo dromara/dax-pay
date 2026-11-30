@@ -8,6 +8,7 @@ import cn.daxpay.open.channel.douyin.param.direct.DouyinDirectAllocReceiverQuery
 import cn.daxpay.open.channel.douyin.result.direct.DouyinDirectAllocReceiverResult;
 import cn.daxpay.open.channel.douyin.service.direct.DouyinDirectAllocReceiverService;
 import cn.daxpay.open.payment.common.context.PaymentContext;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
@@ -19,6 +20,7 @@ import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -27,8 +29,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Objects;
 
 /// # 抖音直连分账接收方管理（商户移动端）
@@ -134,5 +138,15 @@ public class AppMchDouyinDirectAllocReceiverController {
         this.loadOwned(id);
         allocReceiverService.updateAlias(id, alias);
         return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "分账接收方下拉选项")
+    @GetMapping("/options")
+    public Result<List<AllocReceiverArchiveView>> options(
+            @RequestParam @NotBlank(message = "{validation.field.channelMchNo.notBlank}") String channelMchNo,
+            @RequestParam(required = false) String keyword) {
+        // 商户号强制取自上下文，服务内校验通道商户归属当前商户
+        return Res.ok(allocReceiverService.options(requireMchNo(), channelMchNo, keyword));
     }
 }
