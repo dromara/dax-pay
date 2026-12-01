@@ -89,8 +89,15 @@ public class ComplaintSyncTxService {
                 .setChannelStatus(bo.getChannelStatus())
                 .setComplaintTime(bo.getComplaintTime())
                 .setDeadline(bo.getDeadline())
-                .setFinishTime(bo.getFinishTime())
                 .setSyncTime(now);
+        // 完结时间: 通道返回才覆盖, 避免本次未返回把本地已有值抹掉
+        if (bo.getFinishTime() != null) {
+            complaint.setFinishTime(bo.getFinishTime());
+        }
+        // 通道不提供完结时间(如微信), 首次同步到完结时以同步时间补记, 避免详情页出现"已完结 · -"
+        if (ComplaintStatusEnum.FINISHED.getCode().equals(bo.getStatus()) && complaint.getFinishTime() == null) {
+            complaint.setFinishTime(now);
+        }
         // 以下字段仅非空时覆盖, 避免通道本次未返回把本地已有信息抹掉
         if (bo.getReplyCount() != null) {
             complaint.setReplyCount(bo.getReplyCount());
@@ -100,6 +107,12 @@ public class ComplaintSyncTxService {
         }
         if (bo.getImageUrls() != null && !bo.getImageUrls().isEmpty()) {
             complaint.setPayerImageIds(JSONUtil.toJsonStr(bo.getImageUrls()));
+        }
+        if (StrUtil.isNotBlank(bo.getUpgradeContent())) {
+            complaint.setUpgradeContent(bo.getUpgradeContent());
+        }
+        if (StrUtil.isNotBlank(bo.getComplainUrl())) {
+            complaint.setComplainUrl(bo.getComplainUrl());
         }
 
         // 订单反查: 优先通道交易号, 其次商户侧交易号(上送通道的关系号), 反查失败不影响投诉单落库;
@@ -122,15 +135,55 @@ public class ComplaintSyncTxService {
         // 协商记录增量落库(按 channelNegoId 幂等)
         if (bo.getNegos() != null) {
             for (ComplaintNegoSyncBo negoBo : bo.getNegos()) {
-                if (payComplaintNegoManager.existsByChannelNegoId(complaint.getId(), negoBo.getChannelNegoId())) {
-                    continue;
-                }
                 // 图片凭证: 凭证 ID 与图片 URL 二选一按通道填充, 合并去重后落 JSON
                 List<String> negoImages = new ArrayList<>(negoBo.getImageIds());
                 if (negoBo.getImageUrls() != null) {
                     negoBo.getImageUrls().stream()
                             .filter(url -> !negoImages.contains(url))
                             .forEach(negoImages::add);
+                }
+                PayComplaintNego existed = payComplaintNegoManager
+                        .findByChannelNegoId(complaint.getId(), negoBo.getChannelNegoId());
+                if (existed == null) {
+                    // 本地回复与通道回查的同一留言合并: 绑定 channelNegoId 并续用同步图片资源,
+                    // 避免时间线出现两条重复气泡(本地记录只有上传 media_id, 不可再下载)
+                    PayComplaintNego local = payComplaintNegoManager
+                            .findLocalReplyCandidate(complaint.getId(), negoBo.getContent(), negoBo.getNegoTime());
+                    if (local != null) {
+                        payComplaintNegoManager.lambdaUpdate()
+                                .eq(PayComplaintNego::getId, local.getId())
+                                .set(PayComplaintNego::getChannelNegoId, negoBo.getChannelNegoId())
+                                .set(!negoImages.isEmpty(), PayComplaintNego::getImageIds,
+                                        negoImages.isEmpty() ? null : JSONUtil.toJsonStr(negoImages))
+                                .update();
+                        continue;
+                    }
+                }
+                if (existed != null) {
+                    // 历史重复数据自愈: 同步行与本地回复是同一留言时, 由本地行承接图片并删除重复行
+                    if (ComplaintNegoDirectionEnum.MERCHANT.getCode().equals(negoBo.getDirection())
+                            && "sync".equals(existed.getSource())) {
+                        PayComplaintNego local = payComplaintNegoManager
+                                .findLocalReplyCandidate(complaint.getId(), negoBo.getContent(), negoBo.getNegoTime());
+                        if (local != null) {
+                            String mergedImages = negoImages.isEmpty() ? existed.getImageIds()
+                                    : JSONUtil.toJsonStr(negoImages);
+                            // 先逻辑删除同步行(唯一索引仅约束 deleted=false), 再回填本地行, 避免通道记录ID唯一冲突
+                            payComplaintNegoManager.deleteById(existed.getId());
+                            payComplaintNegoManager.lambdaUpdate()
+                                    .eq(PayComplaintNego::getId, local.getId())
+                                    .set(PayComplaintNego::getChannelNegoId, negoBo.getChannelNegoId())
+                                    .set(mergedImages != null, PayComplaintNego::getImageIds, mergedImages)
+                                    .update();
+                            continue;
+                        }
+                    }
+                    // 微信协商图片为带时效的临时 URL, 每次回查都会换新; 不刷新则过期后再也拉不回来
+                    if (!negoImages.isEmpty()) {
+                        existed.setImageIds(JSONUtil.toJsonStr(negoImages));
+                        payComplaintNegoManager.updateById(existed);
+                    }
+                    continue;
                 }
                 PayComplaintNego nego = new PayComplaintNego()
                         .setComplaintId(complaint.getId())

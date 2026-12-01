@@ -169,7 +169,9 @@ public class AlipayComplaintService {
                 .setComplaintTime(item.getComplaintTime())
                 .setDeadline(item.getDeadline())
                 .setFinishTime(item.getFinishTime())
-                .setRawJson(JSONUtil.toJsonStr(item));
+                .setRawJson(JSONUtil.toJsonStr(item))
+                .setUpgradeContent(item.getUpgradeContent())
+                .setComplainUrl(item.getComplainUrl());
         // 商家侧处理图片 URL(子应用回传 processImgUrls, 此前遗漏映射导致图片丢失)
         if (item.getProcessImgUrls() != null) {
             bo.setImageUrls(item.getProcessImgUrls());

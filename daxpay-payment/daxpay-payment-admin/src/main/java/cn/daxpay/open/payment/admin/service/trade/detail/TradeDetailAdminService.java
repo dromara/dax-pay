@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.admin.service.trade.detail;
 
 import cn.daxpay.open.payment.admin.service.trade.AbnormalOrderAdminService;
 import cn.daxpay.open.payment.admin.service.trade.AllocAdminService;
+import cn.daxpay.open.payment.admin.service.trade.ComplaintAdminService;
 import cn.daxpay.open.payment.admin.service.trade.FundFlowAdminService;
 import cn.daxpay.open.payment.admin.service.trade.GatewayPayOrderAdminService;
 import cn.daxpay.open.payment.admin.service.trade.MchNoticeAdminService;
@@ -13,6 +14,7 @@ import cn.daxpay.open.payment.trade.abnormal.param.AbnormalOrderQuery;
 import cn.daxpay.open.payment.trade.abnormal.result.AbnormalOrderResult;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.flow.param.FundFlowQuery;
 import cn.daxpay.open.payment.trade.flow.result.FundFlowResult;
@@ -52,7 +54,7 @@ import java.util.Set;
 
 /// # 交易详情聚合服务(运营端)
 ///
-/// 支付/退款详情独立路由页的聚合装配: 主单 + 资金交易 + 退款/分账/资金流水/通道回调/商户通知/异常单。
+/// 支付/退款详情独立路由页的聚合装配: 主单 + 资金交易 + 退款/分账/资金流水/通道回调/商户通知/异常单/投诉工单。
 /// 组装全部复用本模块既有服务(转换/商户名称翻译随服务一并完成), 不落 core 避免端模块依赖倒挂。
 ///
 /// 分节权限: 完整权限码 = `menuCode:view`(拼接规则见 [cn.daxpay.open.platform.core.util.PermCodeUtil]),
@@ -87,6 +89,9 @@ public class TradeDetailAdminService {
     /// 分节标识: 异常单
     private static final String SECTION_ABNORMAL = "abnormal";
 
+    /// 分节标识: 投诉
+    private static final String SECTION_COMPLAINT = "complaint";
+
     /// 分节 → 所需完整权限码(menuCode:view)
     private static final Map<String, String> SECTION_PERMISSION_CODES = Map.of(
             SECTION_TRADE, PermCodes.Trade.Fund.MENU + ":" + PermCodes.Action.VIEW,
@@ -95,7 +100,8 @@ public class TradeDetailAdminService {
             SECTION_FUND_FLOW, PermCodes.Trade.FundFlow.MENU + ":" + PermCodes.Action.VIEW,
             SECTION_CALLBACK, PermCodes.Trade.CallbackRecord.MENU + ":" + PermCodes.Action.VIEW,
             SECTION_NOTICE, PermCodes.Trade.Notice.MENU + ":" + PermCodes.Action.VIEW,
-            SECTION_ABNORMAL, PermCodes.Trade.AbnormalOrder.MENU + ":" + PermCodes.Action.VIEW);
+            SECTION_ABNORMAL, PermCodes.Trade.AbnormalOrder.MENU + ":" + PermCodes.Action.VIEW,
+            SECTION_COMPLAINT, PermCodes.Trade.Complaint.MENU + ":" + PermCodes.Action.VIEW);
 
     private final NormalPayOrderAdminService normalPayOrderAdminService;
     private final GatewayPayOrderAdminService gatewayPayOrderAdminService;
@@ -106,6 +112,7 @@ public class TradeDetailAdminService {
     private final PayCallbackRecordAdminService payCallbackRecordAdminService;
     private final MchNoticeAdminService mchNoticeAdminService;
     private final AbnormalOrderAdminService abnormalOrderAdminService;
+    private final ComplaintAdminService complaintAdminService;
 
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager normalPayOrderManager;
@@ -247,6 +254,16 @@ public class TradeDetailAdminService {
             if (tradeNo != null) {
                 detail.setAbnormalOrders(abnormalOrderAdminService.page(this.sectionPage(),
                         new AbnormalOrderQuery().setTradeNo(tradeNo)).getRecords());
+            }
+        }
+
+        // 投诉工单(同步时按交易号反查回填 tradeNo, 详情按精确匹配关联)
+        boolean complaintPermitted = this.permitted(permittedCodes, SECTION_COMPLAINT);
+        if (complaintPermitted) {
+            permittedSections.add(SECTION_COMPLAINT);
+            if (tradeNo != null) {
+                detail.setComplaints(complaintAdminService.page(this.sectionPage(),
+                        new ComplaintQuery().setTradeNoEq(tradeNo)).getRecords());
             }
         }
 

@@ -39,6 +39,12 @@ public class ComplaintSyncBo {
     /// 投诉内容全文(可空)
     private String complaintContent;
 
+    /// 顾客升级/补充内容(可空)
+    private String upgradeContent;
+
+    /// 通道投诉详情链接(可空)
+    private String complainUrl;
+
     /// 投诉人名称(可空)
     private String payerName;
 

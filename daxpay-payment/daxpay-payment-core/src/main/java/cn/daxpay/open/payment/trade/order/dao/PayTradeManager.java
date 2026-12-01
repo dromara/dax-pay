@@ -44,6 +44,14 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
         return findByField(PayTrade::getTradeNo, tradeNo);
     }
 
+    /// 按交易号集合批量查询(投诉单回填关联交易金额用, 租户语义同 [PayTradeManager#findByTradeNo])
+    public List<PayTrade> findByTradeNos(Collection<String> tradeNos) {
+        if (CollUtil.isEmpty(tradeNos)) {
+            return List.of();
+        }
+        return lambdaQuery().in(PayTrade::getTradeNo, tradeNos).list();
+    }
+
     /// 根据通道订单号查询（按商户号自动租户隔离）
     public Optional<PayTrade> findByOutOrderNo(String outOrderNo) {
         return lambdaQuery()

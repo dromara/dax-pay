@@ -79,6 +79,10 @@ public class ComplaintResult extends MchBaseResult {
     @Schema(description = "投诉涉及金额(分)")
     private Long amount;
 
+    /// 关联交易金额(分, 按 tradeNo 反查支付单回填)
+    @Schema(description = "关联交易金额(分)")
+    private Long tradeAmount;
+
     /// 投诉类型
     @Schema(description = "投诉类型")
     private String complaintType;
@@ -102,6 +106,14 @@ public class ComplaintResult extends MchBaseResult {
     /// 用户投诉图片资源列表(JSON 数组字符串)
     @Schema(description = "用户投诉图片资源列表(JSON 数组字符串)")
     private String payerImageIds;
+
+    /// 顾客升级/补充内容
+    @Schema(description = "顾客升级/补充内容")
+    private String upgradeContent;
+
+    /// 通道投诉详情链接
+    @Schema(description = "通道投诉详情链接")
+    private String complainUrl;
 
     /// 统一状态
     @Schema(description = "统一状态")

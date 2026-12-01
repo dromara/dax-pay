@@ -65,4 +65,10 @@ public class AlipayComplaintItemResp {
 
     /// 商家最近处理留言(process_message, 可空)
     private String processMessage;
+
+    /// 顾客升级/补充内容(upgrade_content, 可空)
+    private String upgradeContent;
+
+    /// 投诉详情链接(complain_url, 单笔查询返回, 可空)
+    private String complainUrl;
 }

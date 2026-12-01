@@ -12127,7 +12127,9 @@ CREATE TABLE public.pay_complaint (
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
     complaint_time timestamp(6) with time zone,
-    app_id character varying(64)
+    app_id character varying(64),
+    upgrade_content text,
+    complain_url character varying(512)
 );
 
 --
@@ -12339,6 +12341,18 @@ COMMENT ON COLUMN public.pay_complaint.complaint_time IS '投诉时间';
 --
 
 COMMENT ON COLUMN public.pay_complaint.app_id IS '应用编号';
+
+--
+-- Name: COLUMN pay_complaint.upgrade_content; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.upgrade_content IS '顾客升级内容';
+
+--
+-- Name: COLUMN pay_complaint.complain_url; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.complain_url IS '通道投诉详情链接';
 
 --
 -- Name: pay_complaint_nego; Type: TABLE; Schema: public; Owner: -

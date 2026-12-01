@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.order.result;
 
 import cn.daxpay.open.payment.trade.abnormal.result.AbnormalOrderResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.payment.trade.flow.result.FundFlowResult;
 import cn.daxpay.open.payment.trade.notice.result.MchNoticeTaskResult;
 import cn.daxpay.open.payment.trade.record.result.PayCallbackRecordResult;
@@ -14,7 +15,7 @@ import java.util.List;
 /// # 支付订单聚合详情
 ///
 /// 交易订单详情(独立路由页)的聚合出参: 主单(普通/网关二选一) + 资金交易 + 退款/分账/资金流水/
-/// 通道回调/商户通知/异常单各分节, 供详情页一次性渲染。
+/// 通道回调/商户通知/异常单/投诉工单各分节, 供详情页一次性渲染。
 ///
 /// 分节权限: 各关联分节按当前登录用户的权限码过滤, 未通过的分节返回空列表且不写入
 /// [PayOrderDetailResult#getPermittedSections], 前端据此隐藏对应区块。
@@ -63,8 +64,12 @@ public class PayOrderDetailResult {
     @Schema(description = "异常订单列表")
     private List<AbnormalOrderResult> abnormalOrders = List.of();
 
+    /// 投诉工单列表(按权限过滤, 最多50条, 创建时间倒序)
+    @Schema(description = "投诉工单列表")
+    private List<ComplaintResult> complaints = List.of();
+
     /// 当前用户有权查看的分节标识集合
-    /// 取值: trade/refund/alloc/fundFlow/callback/notice/abnormal
+    /// 取值: trade/refund/alloc/fundFlow/callback/notice/abnormal/complaint
     @Schema(description = "有权查看的分节标识集合")
     private List<String> permittedSections = List.of();
 }

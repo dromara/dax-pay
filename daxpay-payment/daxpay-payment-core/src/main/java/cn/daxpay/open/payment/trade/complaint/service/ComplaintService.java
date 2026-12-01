@@ -24,6 +24,8 @@ import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
+import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
@@ -44,6 +46,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /// # 投诉领域服务(统一门面)
 ///
@@ -65,6 +68,7 @@ public class ComplaintService {
     private final PayComplaintManager payComplaintManager;
     private final PayComplaintNegoManager payComplaintNegoManager;
     private final PayComplaintNotifyRecordManager payComplaintNotifyRecordManager;
+    private final PayTradeManager payTradeManager;
     private final ComplaintSyncTxService complaintSyncTxService;
     private final ComplaintSyncGuard complaintSyncGuard;
     private final TransService transService;
@@ -79,6 +83,7 @@ public class ComplaintService {
         for (ComplaintResult result : pageResult.getRecords()) {
             fillAbilities(result, strategyCache);
         }
+        fillTradeAmount(pageResult.getRecords());
         transService.translate(pageResult);
         return pageResult;
     }
@@ -87,6 +92,7 @@ public class ComplaintService {
     public ComplaintResult findById(Long id) {
         ComplaintResult result = findByIdEntity(id).toResult();
         fillAbilities(result, new HashMap<>());
+        fillTradeAmount(List.of(result));
         transService.translate(result);
         return result;
     }
@@ -135,6 +141,26 @@ public class ComplaintService {
         strategyCache.computeIfAbsent(result.getChannel(), ComplaintStrategyFactory::findOptionally)
                 .ifPresent(strategy -> result.setAbilities(
                         strategy.getAbilities(platform).stream().map(Enum::name).toList()));
+    }
+
+    /// 回填关联交易金额: 投诉涉及金额多为通道申请退款金额(其他类型投诉为空), 关联交易金额恒可从支付单取得
+    private void fillTradeAmount(List<ComplaintResult> results) {
+        List<String> tradeNos = results.stream()
+                .map(ComplaintResult::getTradeNo)
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .toList();
+        if (tradeNos.isEmpty()) {
+            return;
+        }
+        Map<String, Long> amountMap = payTradeManager.findByTradeNos(tradeNos).stream()
+                .filter(trade -> trade.getAmount() != null)
+                .collect(Collectors.toMap(PayTrade::getTradeNo, PayTrade::getAmount, (a, b) -> a));
+        results.forEach(result -> {
+            if (StrUtil.isNotBlank(result.getTradeNo())) {
+                result.setTradeAmount(amountMap.get(result.getTradeNo()));
+            }
+        });
     }
 
     // ==================== 处理动作 ====================

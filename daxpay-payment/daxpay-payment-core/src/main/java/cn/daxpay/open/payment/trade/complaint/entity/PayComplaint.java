@@ -91,6 +91,12 @@ public class PayComplaint extends MchBaseEntity implements ToResult<ComplaintRes
     /// 用户投诉图片资源列表(JSON 数组字符串, 微信临时URL/支付宝公网URL, 查看时经代理拉取)
     private String payerImageIds;
 
+    /// 顾客升级/补充内容(通道返回原文)
+    private String upgradeContent;
+
+    /// 通道投诉详情链接(跳转通道后台查看完整对话)
+    private String complainUrl;
+
     // ===== 状态 =====
 
     /// 统一状态
