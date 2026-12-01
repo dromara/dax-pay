@@ -3,6 +3,7 @@ package cn.daxpay.open.channel.alipay.controller.appadmin;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvAppAuthTokenUpdateParam;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvAuthParam;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvChannelMerchantCreateParam;
+import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvMiniAppIdUpdateParam;
 import cn.daxpay.open.channel.alipay.result.isv.AlipayIsvAuthUrlResult;
 import cn.daxpay.open.channel.alipay.result.isv.AlipayIsvChannelMerchantResult;
 import cn.daxpay.open.channel.alipay.service.isv.AlipayIsvAuthService;
@@ -58,6 +59,14 @@ public class AppAdminAlipayIsvChannelMerchantController {
     @PostMapping("/update-app-auth-token")
     public Result<Void> updateAppAuthToken(@RequestBody @Validated AlipayIsvAppAuthTokenUpdateParam param) {
         alipayIsvChannelMerchantService.updateAppAuthToken(param);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "更新子商户小程序应用ID")
+    @PostMapping("/update-mini-app-id")
+    public Result<Void> updateMiniAppId(@RequestBody @Validated AlipayIsvMiniAppIdUpdateParam param) {
+        alipayIsvChannelMerchantService.updateMiniAppId(param);
         return Res.ok();
     }
 

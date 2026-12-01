@@ -4,6 +4,8 @@ import cn.daxpay.open.payment.app.admin.service.merchant.appinfo.AppAdminMchAppI
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
 import cn.daxpay.open.payment.merchant.result.appinfo.MchAppInfoResult;
+import cn.daxpay.open.payment.merchant.result.appinfo.MchAppOptionResult;
+import cn.daxpay.open.payment.merchant.service.appinfo.MchAppInfoService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -29,6 +31,9 @@ public class AppAdminMchAppInfoController {
 
     private final AppAdminMchAppInfoService mchAppInfoService;
 
+    // Web 端同款核心服务, options 镜像端点直接复用; 运营端 mchNo 走入参(可空=跨商户)
+    private final MchAppInfoService coreMchAppInfoService;
+
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "新增商户应用")
     @PostMapping("/add")
@@ -50,6 +55,17 @@ public class AppAdminMchAppInfoController {
     @GetMapping("/page")
     public Result<PageResult<MchAppInfoResult>> page(PageParam pageParam, MchAppInfoQuery query) {
         return Res.ok(mchAppInfoService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "商户应用下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<MchAppOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String mchNo,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(coreMchAppInfoService.options(keyword, mchNo, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

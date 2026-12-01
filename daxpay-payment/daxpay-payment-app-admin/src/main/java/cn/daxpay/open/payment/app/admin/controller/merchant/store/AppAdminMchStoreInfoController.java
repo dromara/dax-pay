@@ -4,6 +4,7 @@ import cn.daxpay.open.payment.app.admin.service.merchant.store.AppAdminMchStoreI
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoParam;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoQuery;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreInfoResult;
+import cn.daxpay.open.payment.merchant.result.store.MchStoreOptionResult;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreOverviewResult;
 import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -58,6 +59,17 @@ public class AppAdminMchStoreInfoController {
     @GetMapping("/page")
     public Result<PageResult<MchStoreInfoResult>> page(PageParam pageParam, MchStoreInfoQuery query) {
         return Res.ok(mchStoreInfoService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "门店下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<MchStoreOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String mchNo,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(coreMchStoreInfoService.options(keyword, mchNo, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

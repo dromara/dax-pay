@@ -6,6 +6,7 @@ import cn.daxpay.open.payment.device.terminal.param.TerminalBindStoreParam;
 import cn.daxpay.open.payment.device.terminal.param.TerminalDeviceQuery;
 import cn.daxpay.open.payment.device.terminal.result.ChannelTerminalResult;
 import cn.daxpay.open.payment.device.terminal.result.TerminalDeviceResult;
+import cn.daxpay.open.payment.device.terminal.result.TerminalOptionResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -47,6 +49,20 @@ public class AppAdminTerminalDeviceController {
     @GetMapping("/page")
     public Result<PageResult<TerminalDeviceResult>> page(PageParam pageParam, TerminalDeviceQuery query) {
         return Res.ok(terminalDeviceAdminService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "小程序管理端-商户终端下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<TerminalOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String mchNo,
+            @RequestParam(required = false) String storeNo,
+            @RequestParam(required = false) Boolean storeUnassigned,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(terminalDeviceAdminService.options(
+                keyword, mchNo, storeNo, storeUnassigned, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

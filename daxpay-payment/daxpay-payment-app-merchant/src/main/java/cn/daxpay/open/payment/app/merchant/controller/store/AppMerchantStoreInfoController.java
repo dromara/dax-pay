@@ -1,10 +1,13 @@
 package cn.daxpay.open.payment.app.merchant.controller.store;
 
 import cn.daxpay.open.payment.app.merchant.service.store.AppMerchantStoreInfoService;
+import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoParam;
 import cn.daxpay.open.payment.merchant.param.store.MchStoreInfoQuery;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreInfoResult;
+import cn.daxpay.open.payment.merchant.result.store.MchStoreOptionResult;
 import cn.daxpay.open.payment.merchant.result.store.MchStoreOverviewResult;
+import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -41,11 +45,27 @@ public class AppMerchantStoreInfoController {
 
     private final AppMerchantStoreInfoService storeInfoService;
 
+    // Web 商户端同款核心服务, options 镜像端点直接复用; 商户号强制取登录上下文, 防越权
+    private final MchStoreInfoService coreMchStoreInfoService;
+
+    private final PaymentContext paymentContext;
+
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "门店分页")
     @GetMapping("/page")
     public Result<PageResult<MchStoreInfoResult>> page(PageParam pageParam, MchStoreInfoQuery query) {
         return Res.ok(storeInfoService.page(pageParam, query));
+    }
+
+    /// 统一门店选择器数据源(商户上下文强制): 关键字/状态过滤 + limit
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "门店下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<MchStoreOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(coreMchStoreInfoService.options(keyword, paymentContext.getMchNo(), includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)
