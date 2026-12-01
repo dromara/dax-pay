@@ -320,7 +320,13 @@ public class ComplaintSyncService {
         Map<String, String> nameMap = this.queryMerchantNames(results.stream()
                 .map(ComplaintSyncTaskResult::getChannelMchNo)
                 .toList());
-        results.forEach(result -> result.setChannelMerchantName(nameMap.get(result.getChannelMchNo())));
+        results.forEach(result -> {
+            // 全量同步任务未指定通道商户, 号码为空时直接跳过(空映射不接受 null key)
+            if (StrUtil.isBlank(result.getChannelMchNo())) {
+                return;
+            }
+            result.setChannelMerchantName(nameMap.get(result.getChannelMchNo()));
+        });
     }
 
     /// 回填明细台账的通道商户名称(同上)
@@ -328,7 +334,12 @@ public class ComplaintSyncService {
         Map<String, String> nameMap = this.queryMerchantNames(results.stream()
                 .map(ComplaintSyncRecordResult::getChannelMchNo)
                 .toList());
-        results.forEach(result -> result.setChannelMerchantName(nameMap.get(result.getChannelMchNo())));
+        results.forEach(result -> {
+            if (StrUtil.isBlank(result.getChannelMchNo())) {
+                return;
+            }
+            result.setChannelMerchantName(nameMap.get(result.getChannelMchNo()));
+        });
     }
 
     /// 通道商户号 → 名称(跨租户批量查询, 空白号码与已删除商户不入映射)
