@@ -4,6 +4,7 @@ import cn.daxpay.open.platform.common.spring.util.WebServletUtil;
 import cn.daxpay.open.platform.capability.auth.exception.RouterCheckException;
 import cn.daxpay.open.platform.capability.auth.service.AccessPolicy;
 import cn.daxpay.open.platform.capability.auth.service.RouterCheck;
+import cn.daxpay.open.platform.capability.auth.util.IgnoreAuthUtil;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.dev33.satoken.fun.SaFunction;
 import cn.dev33.satoken.router.SaRouter;
@@ -21,8 +22,9 @@ import java.util.List;
 /// 规则: **任一 [RouterCheck] 通过就放行; 全都不通过再拒绝**。
 /// - 启动时按 sortNo 升序收集全部 RouterCheck 实现。
 /// - 请求进入时:
-///   1. 已登录用户先依次执行 [AccessPolicy](如密码过期强制改密), 不通过即抛异常阻断;
-///   2. 再遍历 RouterCheck, 任意一个返回 true 即调用 SaRouter.stop() 放行。
+///   1. 公开端点([IgnoreAuth] 且 login=false, 如登录/登出/登录页配置)跳过访问策略, 不受残留凭证影响;
+///   2. 其他已登录用户依次执行 [AccessPolicy](如身份域一致性/密码过期强制改密), 不通过即抛异常阻断;
+///   3. 再遍历 RouterCheck, 任意一个返回 true 即调用 SaRouter.stop() 放行。
 /// - 全部未命中:
 ///   - 未登录 → SecurityUtil.getUserId() 抛 NotLoginException
 ///   - 已登录 → 记 WARN 并抛 RouterCheckException(403 无权限)
@@ -54,16 +56,22 @@ public class SaRouteHandler implements InitializingBean {
         return () -> {
             // 非控制器处理器(静态资源/未映射路径由 ResourceHttpRequestHandler 兜底)不参与注解鉴权,
             // 否则任何不存在的路径都会被判成"已登录无权限"(403), 掩盖真实的 404
-            if (!(handler instanceof HandlerMethod)) {
+            if (!(handler instanceof HandlerMethod handlerMethod)) {
                 return;
             }
             String path = WebServletUtil.getPath();
-            // 已登录用户: 先执行访问策略(如密码过期强制改密), 不通过则抛异常阻断
-            SecurityUtil.getCurrentUser().ifPresent(user -> {
-                for (AccessPolicy policy : accessPolicies) {
-                    policy.check(WebServletUtil.getRequest(), user);
-                }
-            });
+            // 公开端点(免鉴权且不要求登录)不执行访问策略:
+            // 登录页/登录/登出等匿名端点不能被请求里残留的其他身份域凭证阻断
+            // (同一 host 下不同端口写入的 Accesstoken Cookie 对匿名端点同样可见,
+            //  被识别为"已登录"后与端点声明的身份域冲突会抛 10401, 导致登录链路自锁)
+            if (!IgnoreAuthUtil.isPublicEndpoint(handlerMethod)) {
+                // 已登录用户: 执行访问策略(如身份域一致性/密码过期强制改密), 不通过则抛异常阻断
+                SecurityUtil.getCurrentUser().ifPresent(user -> {
+                    for (AccessPolicy policy : accessPolicies) {
+                        policy.check(WebServletUtil.getRequest(), user);
+                    }
+                });
+            }
             // 遍历所有 RouterCheck，命中即放行（按 sortNo 顺序执行）
             for (RouterCheck routerCheck : routerChecks) {
                 if (routerCheck.check(handler)) {

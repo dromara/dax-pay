@@ -2,6 +2,7 @@ package cn.daxpay.open.platform.capability.auth.service.impl;
 
 import cn.daxpay.open.platform.core.annotation.IgnoreAuth;
 import cn.daxpay.open.platform.capability.auth.service.RouterCheck;
+import cn.daxpay.open.platform.capability.auth.util.IgnoreAuthUtil;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -21,20 +22,8 @@ public class IgnoreAnnotationRouterCheck implements RouterCheck {
     @Override
     public boolean check(Object handler) {
         if (handler instanceof HandlerMethod handlerMethod) {
-            // controller上是否加了跳过鉴权注解
-            IgnoreAuth ignoreAuth = handlerMethod.getBeanType().getAnnotation(IgnoreAuth.class);
-            if (Objects.isNull(ignoreAuth)) {
-                // 方法上上是否加了跳过鉴权注解
-                ignoreAuth = handlerMethod.getMethodAnnotation(IgnoreAuth.class);
-            }
-            else {
-                // controller和方法上都加了跳过鉴权注解,以方法上为准
-                IgnoreAuth annotation = handlerMethod.getMethodAnnotation(IgnoreAuth.class);
-                if (Objects.nonNull(annotation)) {
-                    ignoreAuth = annotation;
-                }
-            }
-            return this.ignoreAuth(ignoreAuth);
+            // 免鉴权注解解析统一由 IgnoreAuthUtil 提供(方法优先, 其次类)
+            return this.ignoreAuth(IgnoreAuthUtil.findIgnoreAuth(handlerMethod));
         }
         return false;
     }
