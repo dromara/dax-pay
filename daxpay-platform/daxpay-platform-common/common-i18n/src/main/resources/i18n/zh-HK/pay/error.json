@@ -192,7 +192,9 @@
     "uploadImageInvalid": "投訴憑證參數無效",
     "notifyRegisterFail": "投訴回調註冊失敗: {0}",
     "callbackDisabled": "投訴回調功能未開啟",
-    "notifyUrlInvalid": "平台後端位址未設定或不是 HTTPS"
+    "notifyUrlInvalid": "平台後端位址未設定或不是 HTTPS",
+    "syncTargetNotFound": "通道商戶不存在或未啟用，無法同步",
+    "channelNotSupported": "該通道未接入投訴能力，無法同步"
   },
   "fundFlow": {
     "notFound": "資金流水不存在"

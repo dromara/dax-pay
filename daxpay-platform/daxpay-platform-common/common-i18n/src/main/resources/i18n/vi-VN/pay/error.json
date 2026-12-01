@@ -186,7 +186,9 @@
     "uploadImageInvalid": "Tham số chứng từ khiếu nại không hợp lệ",
     "notifyRegisterFail": "Đăng ký callback khiếu nại thất bại: {0}",
     "callbackDisabled": "Tính năng callback khiếu nại chưa được bật",
-    "notifyUrlInvalid": "Địa chỉ backend chưa được cấu hình hoặc không phải HTTPS"
+    "notifyUrlInvalid": "Địa chỉ backend chưa được cấu hình hoặc không phải HTTPS",
+    "syncTargetNotFound": "Không tìm thấy hoặc chưa bật merchant kênh, không thể đồng bộ",
+    "channelNotSupported": "Kênh này chưa hỗ trợ khiếu nại, không thể đồng bộ"
   },
   "fundFlow": {
     "notFound": "Dòng tiền không tồn tại"

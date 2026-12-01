@@ -192,7 +192,9 @@
     "uploadImageInvalid": "민원 증빙 매개변수가 유효하지 않습니다",
     "notifyRegisterFail": "민원 콜백 등록에 실패했습니다: {0}",
     "callbackDisabled": "민원 콜백 기능이 비활성화되어 있습니다",
-    "notifyUrlInvalid": "백엔드 주소가 설정되지 않았거나 HTTPS가 아닙니다"
+    "notifyUrlInvalid": "백엔드 주소가 설정되지 않았거나 HTTPS가 아닙니다",
+    "syncTargetNotFound": "채널 가맹점이 존재하지 않거나 비활성 상태여서 동기화할 수 없습니다",
+    "channelNotSupported": "이 채널은 민원 기능을 지원하지 않아 동기화할 수 없습니다"
   },
   "fundFlow": {
     "notFound": "자금 흐름이 존재하지 않습니다"

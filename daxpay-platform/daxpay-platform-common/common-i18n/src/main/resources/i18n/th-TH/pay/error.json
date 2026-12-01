@@ -186,7 +186,9 @@
     "uploadImageInvalid": "พารามิเตอร์หลักฐานข้อร้องเรียนไม่ถูกต้อง",
     "notifyRegisterFail": "ลงทะเบียน callback ข้อร้องเรียนไม่สำเร็จ: {0}",
     "callbackDisabled": "ฟีเจอร์ callback ข้อร้องเรียนยังไม่เปิดใช้งาน",
-    "notifyUrlInvalid": "ที่อยู่ backend ยังไม่ได้กำหนดค่าหรือไม่ใช่ HTTPS"
+    "notifyUrlInvalid": "ที่อยู่ backend ยังไม่ได้กำหนดค่าหรือไม่ใช่ HTTPS",
+    "syncTargetNotFound": "ไม่พบหรือปิดใช้งาน merchant ช่องทาง จึงไม่สามารถซิงค์ได้",
+    "channelNotSupported": "ช่องทางนี้ยังไม่รองรับการร้องเรียน จึงไม่สามารถซิงค์ได้"
   },
   "fundFlow": {
     "notFound": "ไม่พบกระแสเงิน"

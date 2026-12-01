@@ -27,7 +27,9 @@ import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncTaskResult;
 import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
+import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
@@ -231,6 +233,7 @@ public class ComplaintSyncService {
     /// 运营端手动触发: 只建任务返回ID(毫秒级), 实际执行由调用方再调 [#executeAsync]
     public Long createManualTask(ComplaintSyncParam param, String operator) {
         ComplaintSyncParam safeParam = param == null ? new ComplaintSyncParam() : param;
+        this.validateSyncTarget(safeParam);
         PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.MANUAL, operator, safeParam);
         return complaintSyncRecordTxService.createTask(task).getId();
     }
@@ -284,6 +287,37 @@ public class ComplaintSyncService {
     @Async
     public void executeAsync(Long taskId) {
         execute(taskId);
+    }
+
+    /// 手动同步目标校验: 指定单通道商户时, 目标须存在且通道已接入投诉能力
+    ///
+    /// 只校验手动指定单通道商户的场景(运营端/小程序端共用 [#createManualTask] 入口):
+    /// 目标不存在/未启用或通道未接入投诉能力时直接抛业务异常, 不建任务也不占同步锁,
+    /// 避免落一条无明细的 SKIPPED 任务。定时轮询、投诉回调与失败重试不走这里。
+    private void validateSyncTarget(ComplaintSyncParam param) {
+        String channelMchNo = StrUtil.trimToNull(param.getChannelMchNo());
+        if (channelMchNo == null) {
+            return;
+        }
+        String mchNo = StrUtil.trimToNull(param.getMchNo());
+        List<ChannelMerchant> targets = channelMerchantManager.findAllEnabledNotTenant().stream()
+                .filter(merchant -> channelMchNo.equals(merchant.getChannelMchNo()))
+                .filter(merchant -> mchNo == null || mchNo.equals(merchant.getMchNo()))
+                .toList();
+        if (targets.isEmpty()) {
+            // 通道商户不存在或未启用
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.syncTargetNotFound");
+        }
+        // 通道 → 是否具备投诉能力缓存(同通道只探测一次)
+        Map<String, Boolean> complaintChannelCache = new HashMap<>();
+        boolean supported = targets.stream().anyMatch(merchant -> {
+            String channel = resolveChannel(merchant.getProduct());
+            return channel != null && complaintSupported(channel, complaintChannelCache);
+        });
+        if (!supported) {
+            // 该通道未接入投诉能力
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.channelNotSupported");
+        }
     }
 
     // ==================== 任务查询 ====================

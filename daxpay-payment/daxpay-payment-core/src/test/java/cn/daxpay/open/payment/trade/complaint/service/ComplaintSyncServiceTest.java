@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncTriggerEnum;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
 import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
@@ -375,6 +376,12 @@ class ComplaintSyncServiceTest {
             task.setId(TASK_ID);
             return task;
         });
+        // 目标校验前置: 启用渠道商户且微信具备投诉能力
+        when(channelStrategy.getPlatforms()).thenReturn(Set.of(ComplaintPlatformEnum.WECHAT));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(ProductEnum.WECHAT_PAY.getChannel()))
+                .thenReturn(Optional.of(channelStrategy));
+        when(channelMerchantManager.findAllEnabledNotTenant())
+                .thenReturn(List.of(merchant(MCH_NO, ProductEnum.WECHAT_PAY.getCode(), CHANNEL_MCH_NO)));
 
         Long taskId = complaintSyncService.createManualTask(
                 new ComplaintSyncParam()
@@ -392,6 +399,53 @@ class ComplaintSyncServiceTest {
         assertEquals(ProductEnum.WECHAT_PAY.getCode(), task.getProduct());
         assertEquals(ComplaintSyncStatusEnum.RUNNING.getCode(), task.getStatus());
         assertEquals(7, Duration.between(task.getWindowStart(), task.getWindowEnd()).toDays());
+    }
+
+    /// 手动指定通道商户: 目标不存在或未启用时抛业务异常, 不建任务也不占同步锁
+    @Test
+    @DisplayName("手动指定通道商户: 目标不存在或未启用时抛业务异常, 不建任务")
+    void createManualTask_throwsWhenTargetNotFound() {
+        when(channelMerchantManager.findAllEnabledNotTenant()).thenReturn(List.of());
+
+        BizInfoException exception = assertThrows(BizInfoException.class, () -> complaintSyncService.createManualTask(
+                new ComplaintSyncParam().setMchNo(MCH_NO).setChannelMchNo(CHANNEL_MCH_NO), "bootx"));
+
+        assertEquals("pay.error.complaint.syncTargetNotFound", exception.resolveMessageKey());
+        verify(complaintSyncRecordTxService, never()).createTask(any());
+    }
+
+    /// 手动指定通道商户: 通道未接入投诉能力(模拟通道无投诉策略)时抛业务异常, 不建任务
+    @Test
+    @DisplayName("手动指定通道商户: 通道未接入投诉能力时抛业务异常, 不建任务")
+    void createManualTask_throwsWhenChannelNotSupported() {
+        when(channelMerchantManager.findAllEnabledNotTenant())
+                .thenReturn(List.of(merchant(MCH_NO, ProductEnum.MOCK_PAY.getCode(), CHANNEL_MCH_NO)));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(ProductEnum.MOCK_PAY.getChannel()))
+                .thenReturn(Optional.empty());
+
+        BizInfoException exception = assertThrows(BizInfoException.class, () -> complaintSyncService.createManualTask(
+                new ComplaintSyncParam().setMchNo(MCH_NO).setChannelMchNo(CHANNEL_MCH_NO), "bootx"));
+
+        assertEquals("pay.error.complaint.channelNotSupported", exception.resolveMessageKey());
+        verify(complaintSyncRecordTxService, never()).createTask(any());
+    }
+
+    /// 手动指定通道商户: 微信直连且具备投诉能力时校验通过, 正常建任务
+    @Test
+    @DisplayName("手动指定通道商户: 微信直连且具备投诉能力时正常建任务")
+    void createManualTask_createsTaskWhenTargetSupported() {
+        when(channelStrategy.getPlatforms()).thenReturn(Set.of(ComplaintPlatformEnum.WECHAT));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(ProductEnum.WECHAT_PAY.getChannel()))
+                .thenReturn(Optional.of(channelStrategy));
+        when(channelMerchantManager.findAllEnabledNotTenant())
+                .thenReturn(List.of(merchant(MCH_NO, ProductEnum.WECHAT_PAY.getCode(), CHANNEL_MCH_NO)));
+        mockCreateTaskReturnsId();
+
+        Long taskId = complaintSyncService.createManualTask(
+                new ComplaintSyncParam().setMchNo(MCH_NO).setChannelMchNo(CHANNEL_MCH_NO), "bootx");
+
+        assertEquals(TASK_ID, taskId);
+        verify(complaintSyncRecordTxService, times(1)).createTask(any());
     }
 
     /// 投诉回调: 建 CALLBACK 任务并快照通道投诉单号

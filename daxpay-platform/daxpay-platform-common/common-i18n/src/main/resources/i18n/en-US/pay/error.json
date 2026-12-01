@@ -192,7 +192,9 @@
     "uploadImageInvalid": "Invalid complaint evidence parameters",
     "notifyRegisterFail": "Failed to register complaint callback: {0}",
     "callbackDisabled": "Complaint callback is disabled",
-    "notifyUrlInvalid": "Backend base URL is not configured or is not HTTPS"
+    "notifyUrlInvalid": "Backend base URL is not configured or is not HTTPS",
+    "syncTargetNotFound": "The channel merchant does not exist or is disabled, sync is unavailable",
+    "channelNotSupported": "This channel does not support complaints, sync is unavailable"
   },
   "fundFlow": {
     "notFound": "Fund flow not found"

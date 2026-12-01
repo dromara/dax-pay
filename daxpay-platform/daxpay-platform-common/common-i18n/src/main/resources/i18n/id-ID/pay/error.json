@@ -186,7 +186,9 @@
     "uploadImageInvalid": "Parameter bukti keluhan tidak valid",
     "notifyRegisterFail": "Gagal mendaftarkan callback keluhan: {0}",
     "callbackDisabled": "Fitur callback keluhan tidak aktif",
-    "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS"
+    "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS",
+    "syncTargetNotFound": "Merchant kanal tidak ditemukan atau tidak aktif, sinkronisasi tidak tersedia",
+    "channelNotSupported": "Saluran ini belum mendukung keluhan, sinkronisasi tidak tersedia"
   },
   "fundFlow": {
     "notFound": "Arus dana tidak ditemukan"

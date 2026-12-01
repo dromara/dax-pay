@@ -186,7 +186,9 @@
     "uploadImageInvalid": "Parameter bukti aduan tidak sah",
     "notifyRegisterFail": "Gagal mendaftar callback aduan: {0}",
     "callbackDisabled": "Fungsi callback aduan tidak diaktifkan",
-    "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS"
+    "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS",
+    "syncTargetNotFound": "Merchant saluran tidak wujud atau tidak diaktifkan, penyegerakan tidak tersedia",
+    "channelNotSupported": "Saluran ini belum menyokong aduan, penyegerakan tidak tersedia"
   },
   "fundFlow": {
     "notFound": "Aliran dana tidak ditemukan"

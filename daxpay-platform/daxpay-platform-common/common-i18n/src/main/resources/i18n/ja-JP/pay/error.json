@@ -192,7 +192,9 @@
     "uploadImageInvalid": "苦情証憑パラメータが無効です",
     "notifyRegisterFail": "苦情コールバックの登録に失敗しました: {0}",
     "callbackDisabled": "苦情コールバック機能が無効です",
-    "notifyUrlInvalid": "バックエンド URL が未設定または HTTPS ではありません"
+    "notifyUrlInvalid": "バックエンド URL が未設定または HTTPS ではありません",
+    "syncTargetNotFound": "チャネル加盟店が存在しないか無効のため、同期できません",
+    "channelNotSupported": "このチャネルは苦情対応に未対応のため、同期できません"
   },
   "fundFlow": {
     "notFound": "資金フローが存在しません"

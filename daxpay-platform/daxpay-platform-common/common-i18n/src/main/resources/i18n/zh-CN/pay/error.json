@@ -192,7 +192,9 @@
     "uploadImageInvalid": "投诉凭证参数无效",
     "notifyRegisterFail": "投诉回调注册失败: {0}",
     "callbackDisabled": "投诉回调功能未开启",
-    "notifyUrlInvalid": "平台后端地址未配置或不是 HTTPS"
+    "notifyUrlInvalid": "平台后端地址未配置或不是 HTTPS",
+    "syncTargetNotFound": "通道商户不存在或未启用，无法同步",
+    "channelNotSupported": "该通道未接入投诉能力，无法同步"
   },
   "fundFlow": {
     "notFound": "资金流水不存在"
