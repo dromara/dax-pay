@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.app.admin.controller.merchant.channel;
 import cn.daxpay.open.payment.app.admin.service.merchant.channel.AppAdminChannelMerchantService;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantEditParam;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantQuery;
+import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantOptionResult;
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantReferenceResult;
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantReferenceService;
@@ -65,6 +66,17 @@ public class AppAdminChannelMerchantController {
     public Result<List<ChannelMerchantResult>> findAllByMchNo(
             @NotBlank(message = "{validation.field.mchNo.notBlank}") String mchNo) {
         return Res.ok(channelMerchantService.findAllByMchNo(mchNo));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "通道商户下拉选项(远程搜索)")
+    @GetMapping("/options")
+    public Result<PageResult<ChannelMerchantOptionResult>> options(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String mchNo,
+            @RequestParam(required = false, defaultValue = "false") boolean includeDisabled,
+            @RequestParam(required = false, defaultValue = "20") Integer limit) {
+        return Res.ok(channelMerchantService.options(keyword, mchNo, includeDisabled, limit));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

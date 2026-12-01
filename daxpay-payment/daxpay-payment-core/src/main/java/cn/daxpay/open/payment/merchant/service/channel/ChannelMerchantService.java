@@ -22,6 +22,7 @@ import cn.daxpay.open.payment.merchant.entity.gateway.GatewayCashierItem;
 import cn.daxpay.open.payment.merchant.entity.gateway.GatewayPayClientEnv;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantEditParam;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantQuery;
+import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantOptionResult;
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.route.dao.basic.PayRouteBasicConfigManager;
 import cn.daxpay.open.payment.route.dao.scene.PayRouteSceneConfigManager;
@@ -31,6 +32,9 @@ import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.merchant.ChannelMerchantCleanupStrategy;
 import cn.daxpay.open.payment.strategy.product.AbsProductStrategy;
 import cn.daxpay.open.payment.trade.alloc.group.service.AllocGroupCleanupService;
+import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -77,6 +81,40 @@ public class ChannelMerchantService {
         // 翻译商户名称(mchNo -> mchName, 走系统 @Trans 机制)
         transService.translate(pageResult);
         return pageResult;
+    }
+
+    /// 通道商户下拉选项(远程搜索)
+    ///
+    /// 只返回识别字段, 不做环境/配置完整性填充(下拉高频调用, 避免逐行策略解析);
+    /// 关键字匹配通道商户名称/通道商户号; 运营端无商户上下文, 显式按 mchNo 过滤。
+    public PageResult<ChannelMerchantOptionResult> options(String keyword, String mchNo,
+                                                           boolean includeDisabled, Integer limit) {
+        int size = limit == null ? 20 : Math.min(Math.max(limit, 1), 50);
+        String kw = StrUtil.trimToNull(keyword);
+        LambdaQueryWrapper<ChannelMerchant> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(StrUtil.isNotBlank(mchNo), ChannelMerchant::getMchNo, mchNo)
+                .eq(!includeDisabled, ChannelMerchant::getEnable, true);
+        if (kw != null) {
+            wrapper.and(w -> w.like(ChannelMerchant::getChannelMerchantName, kw)
+                    .or().like(ChannelMerchant::getChannelMchNo, kw));
+        }
+        wrapper.orderByDesc(ChannelMerchant::getCreateTime)
+                .orderByDesc(ChannelMerchant::getId);
+        Page<ChannelMerchant> page = new Page<>(1, size);
+        page.setSearchCount(true);
+        channelMerchantManager.page(page, wrapper);
+        List<ChannelMerchantOptionResult> records = page.getRecords().stream()
+                .map(item -> new ChannelMerchantOptionResult()
+                        .setChannelMchNo(item.getChannelMchNo())
+                        .setChannelMerchantName(item.getChannelMerchantName())
+                        .setProduct(item.getProduct())
+                        .setEnable(item.getEnable()))
+                .collect(Collectors.toList());
+        return new PageResult<ChannelMerchantOptionResult>()
+                .setRecords(records)
+                .setTotal(page.getTotal())
+                .setSize(size)
+                .setCurrent(1);
     }
 
     /// 查询详情

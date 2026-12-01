@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.app.admin.service.merchant.channel;
 
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantEditParam;
 import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantQuery;
+import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantOptionResult;
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
 import cn.daxpay.open.payment.masterdata.result.channel.PayChannelResult;
@@ -35,6 +36,12 @@ public class AppAdminChannelMerchantService {
     /// 按商户号查全部
     public List<ChannelMerchantResult> findAllByMchNo(String mchNo) {
         return channelMerchantService.findAllByMchNo(mchNo);
+    }
+
+    /// 下拉选项(远程搜索)
+    public PageResult<ChannelMerchantOptionResult> options(String keyword, String mchNo,
+                                                           boolean includeDisabled, Integer limit) {
+        return channelMerchantService.options(keyword, mchNo, includeDisabled, limit);
     }
 
     /// 更新启用状态
