@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-11-29T14:08:36.323Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-01T12:06:03.326Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -12909,7 +12909,6 @@ CREATE TABLE public.pay_complaint_sync_task (
     channel_mch_no character varying(64),
     channel character varying(32),
     product character varying(32),
-    channel_complaint_id character varying(64),
     window_start timestamp(6) with time zone NOT NULL,
     window_end timestamp(6) with time zone NOT NULL,
     start_time timestamp(6) with time zone NOT NULL,
@@ -12928,7 +12927,8 @@ CREATE TABLE public.pay_complaint_sync_task (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    channel_complaint_id character varying(64)
 );
 
 --
@@ -12972,12 +12972,6 @@ COMMENT ON COLUMN public.pay_complaint_sync_task.channel IS '支付通道';
 --
 
 COMMENT ON COLUMN public.pay_complaint_sync_task.product IS '支付产品';
-
---
--- Name: COLUMN pay_complaint_sync_task.channel_complaint_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint_sync_task.channel_complaint_id IS '通道投诉单号';
 
 --
 -- Name: COLUMN pay_complaint_sync_task.window_start; Type: COMMENT; Schema: public; Owner: -
@@ -13092,6 +13086,12 @@ COMMENT ON COLUMN public.pay_complaint_sync_task.version IS '乐观锁版本';
 --
 
 COMMENT ON COLUMN public.pay_complaint_sync_task.deleted IS '逻辑删除';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.channel_complaint_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.channel_complaint_id IS '通道投诉单号';
 
 --
 -- Name: pay_fund_flow; Type: TABLE; Schema: public; Owner: -
@@ -24652,30 +24652,6 @@ CREATE UNIQUE INDEX uk_alipay_direct_alloc_receiver ON public.alipay_direct_allo
 COMMENT ON INDEX public.uk_alipay_direct_alloc_receiver IS '同一通道商户下同类型同账号接收方唯一';
 
 --
--- Name: uk_alipay_direct_mch_uid; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_alipay_direct_mch_uid ON public.alipay_direct_channel_merchant USING btree (mch_no, alipay_user_id) WHERE (deleted = false);
-
---
--- Name: INDEX uk_alipay_direct_mch_uid; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_alipay_direct_mch_uid IS '同商户同支付宝账号唯一';
-
---
--- Name: uk_alipay_isv_mch_uid; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_alipay_isv_mch_uid ON public.alipay_isv_channel_merchant USING btree (mch_no, alipay_user_id) WHERE (deleted = false);
-
---
--- Name: INDEX uk_alipay_isv_mch_uid; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_alipay_isv_mch_uid IS '同商户同支付宝账号唯一';
-
---
 -- Name: uk_alipay_direct_app_cap; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -24712,6 +24688,18 @@ CREATE UNIQUE INDEX uk_alipay_direct_app_mch_channel_appid ON public.alipay_dire
 COMMENT ON INDEX public.uk_alipay_direct_app_mch_channel_appid IS '同一通道商户下支付宝应用ID唯一';
 
 --
+-- Name: uk_alipay_direct_mch_uid; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_alipay_direct_mch_uid ON public.alipay_direct_channel_merchant USING btree (mch_no, alipay_user_id) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_alipay_direct_mch_uid; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_alipay_direct_mch_uid IS '同商户同支付宝账号唯一';
+
+--
 -- Name: uk_alipay_isv_alloc_receiver; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -24734,6 +24722,18 @@ CREATE UNIQUE INDEX uk_alipay_isv_app_appid ON public.alipay_isv_app USING btree
 --
 
 COMMENT ON INDEX public.uk_alipay_isv_app_appid IS '支付宝服务商应用ID全局唯一';
+
+--
+-- Name: uk_alipay_isv_mch_uid; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_alipay_isv_mch_uid ON public.alipay_isv_channel_merchant USING btree (mch_no, alipay_user_id) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_alipay_isv_mch_uid; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_alipay_isv_mch_uid IS '同商户同支付宝账号唯一';
 
 --
 -- Name: uk_alipay_transfer_config_mch; Type: INDEX; Schema: public; Owner: -
@@ -26446,18 +26446,6 @@ CREATE UNIQUE INDEX uk_wechat_direct_mch_wxid ON public.wechat_direct_channel_me
 COMMENT ON INDEX public.uk_wechat_direct_mch_wxid IS '同商户同微信商户号唯一';
 
 --
--- Name: uk_wechat_isv_mch_subid; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX uk_wechat_isv_mch_subid ON public.wechat_isv_channel_merchant USING btree (mch_no, sub_mch_id) WHERE (deleted = false);
-
---
--- Name: INDEX uk_wechat_isv_mch_subid; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.uk_wechat_isv_mch_subid IS '同商户同子商户号唯一';
-
---
 -- Name: uk_wechat_isv_alloc_receiver; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26468,6 +26456,18 @@ CREATE UNIQUE INDEX uk_wechat_isv_alloc_receiver ON public.wechat_isv_alloc_rece
 --
 
 COMMENT ON INDEX public.uk_wechat_isv_alloc_receiver IS '同一通道商户下同类型同账号接收方唯一';
+
+--
+-- Name: uk_wechat_isv_mch_subid; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_wechat_isv_mch_subid ON public.wechat_isv_channel_merchant USING btree (mch_no, sub_mch_id) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_wechat_isv_mch_subid; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_wechat_isv_mch_subid IS '同商户同子商户号唯一';
 
 --
 -- Name: uk_wechat_transfer_config; Type: INDEX; Schema: public; Owner: -
