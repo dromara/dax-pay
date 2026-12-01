@@ -11,7 +11,6 @@ import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyConfigManage
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNotifyConfig;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
-import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
@@ -45,7 +44,6 @@ public class WechatComplaintNotifyConfigService {
     /// 注册失败原因列长度上限
     private static final int ERROR_MSG_MAX_LENGTH = 500;
 
-    private final PlatformConfigProperties platformConfigProperties;
     private final PlatformUrlConfigService platformUrlConfigService;
     private final PayComplaintNotifyConfigManager notifyConfigManager;
     private final WechatDirectChannelMerchantService directChannelMerchantService;
@@ -62,7 +60,6 @@ public class WechatComplaintNotifyConfigService {
                 .setMchNo(merchant.getMchNo())
                 .setChannelMchNo(channelMchNo)
                 .setProduct(merchant.getProduct())
-                .setGlobalEnabled(platformConfigProperties.isComplaintCallbackEnabled())
                 .setEnabled(Objects.nonNull(config) && Boolean.TRUE.equals(config.getEnabled()))
                 .setNotifyUrl(Objects.isNull(config) ? null : config.getNotifyUrl())
                 .setRegisterStatus(Objects.isNull(config) ? null : config.getRegisterStatus())
@@ -81,10 +78,6 @@ public class WechatComplaintNotifyConfigService {
 
     /// 切换开关: 开启时注册回调地址, 关闭时注销
     public void toggle(WechatComplaintNotifyToggleParam param) {
-        if (!platformConfigProperties.isComplaintCallbackEnabled()) {
-            // 投诉回调功能未开启
-            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.callbackDisabled");
-        }
         WechatDirectChannelMerchantResult merchant =
                 directChannelMerchantService.findByChannelMchNo(param.getChannelMchNo());
         if (Boolean.TRUE.equals(param.getEnabled())) {

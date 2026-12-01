@@ -23,9 +23,6 @@ public class WechatComplaintNotifyConfigResult {
     @Schema(description = "支付产品")
     private String product;
 
-    @Schema(description = "全局回调开关是否开启")
-    private Boolean globalEnabled;
-
     @Schema(description = "平台侧是否启用")
     private Boolean enabled;
 

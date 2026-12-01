@@ -11,6 +11,7 @@ import cn.daxpay.open.channel.wechat.dao.isv.WechatIsvChannelMerchantManager;
 import cn.daxpay.open.channel.wechat.entity.isv.WechatIsvChannelMerchant;
 import cn.daxpay.open.channel.wechat.service.isv.WechatIsvConfigAssembler;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyConfigManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNotifyRecord;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
@@ -70,6 +71,7 @@ public class WechatIsvComplaintCallbackService {
     private final WechatChannelClient wechatChannelClient;
     private final WechatIsvChannelMerchantManager isvChannelMerchantManager;
     private final ComplaintSyncService complaintSyncService;
+    private final PayComplaintNotifyConfigManager notifyConfigManager;
     private final PayComplaintNotifyRecordManager notifyRecordManager;
     private final StringRedisTemplate stringRedisTemplate;
 
@@ -99,10 +101,15 @@ public class WechatIsvComplaintCallbackService {
                         ComplaintSyncRecordStatusEnum.FAILED.getCode(), null, failMsg);
                 return ComplaintCallbackHandleResult.fail(failMsg);
             }
-            // 3. 全局开关关闭时只记录不处理
-            if (!platformConfigProperties.isComplaintCallbackEnabled()) {
+            // 3. 服务商级开关关闭或配置缺失时只记录不处理; 微信侧可能仍保留旧注册地址,
+            //    以本地配置为准, 不依赖通道注销是否成功
+            boolean isvEnabled = notifyConfigManager
+                    .findIsv(PLATFORM_MCH_NO, CHANNEL, PLATFORM, ISV_PRODUCT)
+                    .map(config -> Boolean.TRUE.equals(config.getEnabled()))
+                    .orElse(false);
+            if (!isvEnabled) {
                 this.saveRecord(PLATFORM_MCH_NO, null, body, parseResp,
-                        ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), null, "callback disabled");
+                        ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), null, "isv callback disabled");
                 return ComplaintCallbackHandleResult.ok();
             }
             // 4. 通知号去重

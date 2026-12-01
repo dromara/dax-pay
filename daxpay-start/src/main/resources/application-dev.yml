@@ -129,8 +129,6 @@ daxpay:
       complaint-sync-enabled: true
       # 投诉深度补拉 cron(每日 03:20:20 拉近 30 个自然日; 与 30 分钟常规轮询共用锁)
       complaint-sync-deep-cron: "20 20 3 * * ?"
-      # 投诉通知回调开关(dev 默认关闭; 无公网 HTTPS 时即使开启也无法注册回调地址)
-      complaint-callback-enabled: false
       # 投诉同步 cron(增量 tick; 实际商户频率由 Redis due 键按是否开启回调分档)
       complaint-sync-cron: "40 */30 * * * ?"
       # 未完结投诉刷新 cron(详情回查, 与回调互为兜底)

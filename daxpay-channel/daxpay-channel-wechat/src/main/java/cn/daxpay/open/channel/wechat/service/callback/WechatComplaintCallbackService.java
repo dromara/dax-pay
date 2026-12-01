@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.wechat.client.resp.WechatComplaintCallbackParseRes
 import cn.daxpay.open.channel.wechat.code.WechatCode;
 import cn.daxpay.open.channel.wechat.service.direct.WechatDirectConfigAssembler;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyConfigManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNotifyRecord;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
@@ -57,6 +58,7 @@ public class WechatComplaintCallbackService {
     private final WechatDirectConfigAssembler directConfigAssembler;
     private final WechatChannelClient wechatChannelClient;
     private final ComplaintSyncService complaintSyncService;
+    private final PayComplaintNotifyConfigManager notifyConfigManager;
     private final PayComplaintNotifyRecordManager notifyRecordManager;
     private final StringRedisTemplate stringRedisTemplate;
 
@@ -87,10 +89,15 @@ public class WechatComplaintCallbackService {
                         ComplaintSyncRecordStatusEnum.FAILED.getCode(), null, failMsg);
                 return ComplaintCallbackHandleResult.fail(failMsg);
             }
-            // 3. 全局开关关闭时只记录不处理(正常应答, 避免微信持续重试)
-            if (!platformConfigProperties.isComplaintCallbackEnabled()) {
+            // 3. 商户级开关关闭或配置缺失时只记录不处理(正常应答, 避免微信持续重试);
+            //    微信侧可能仍保留旧注册地址, 以本地配置为准, 不依赖通道注销是否成功
+            boolean merchantEnabled = notifyConfigManager
+                    .findDirect(mchNo, CHANNEL, PLATFORM, channelMchNo)
+                    .map(config -> Boolean.TRUE.equals(config.getEnabled()))
+                    .orElse(false);
+            if (!merchantEnabled) {
                 this.saveRecord(mchNo, channelMchNo, body, parseResp,
-                        ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), null, "callback disabled");
+                        ComplaintSyncRecordStatusEnum.SKIPPED.getCode(), null, "merchant callback disabled");
                 return ComplaintCallbackHandleResult.ok();
             }
             // 4. 通知号去重(微信失败重试 2 小时内同一通知号会重复投递)

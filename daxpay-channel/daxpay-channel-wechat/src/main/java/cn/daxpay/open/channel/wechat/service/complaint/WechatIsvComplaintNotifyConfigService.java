@@ -8,7 +8,6 @@ import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyConfigManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNotifyConfig;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
-import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -45,7 +44,6 @@ public class WechatIsvComplaintNotifyConfigService {
     /// 注册失败原因列长度上限
     private static final int ERROR_MSG_MAX_LENGTH = 500;
 
-    private final PlatformConfigProperties platformConfigProperties;
     private final PlatformUrlConfigService platformUrlConfigService;
     private final PayComplaintNotifyConfigManager notifyConfigManager;
     private final WechatIsvConfigAssembler isvConfigAssembler;
@@ -60,7 +58,6 @@ public class WechatIsvComplaintNotifyConfigService {
         WechatComplaintNotifyConfigResult result = new WechatComplaintNotifyConfigResult()
                 .setMchNo(PLATFORM_MCH_NO)
                 .setProduct(ProductEnum.WECHAT_ISV.getCode())
-                .setGlobalEnabled(platformConfigProperties.isComplaintCallbackEnabled())
                 .setEnabled(Objects.nonNull(config) && Boolean.TRUE.equals(config.getEnabled()))
                 .setNotifyUrl(Objects.isNull(config) ? null : config.getNotifyUrl())
                 .setRegisterStatus(Objects.isNull(config) ? null : config.getRegisterStatus())
@@ -78,10 +75,6 @@ public class WechatIsvComplaintNotifyConfigService {
 
     /// 切换服务商级开关
     public void toggle(WechatIsvComplaintNotifyToggleParam param) {
-        if (!platformConfigProperties.isComplaintCallbackEnabled()) {
-            // 投诉回调功能未开启
-            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.callbackDisabled");
-        }
         if (Boolean.TRUE.equals(param.getEnabled())) {
             this.enable();
         } else {
