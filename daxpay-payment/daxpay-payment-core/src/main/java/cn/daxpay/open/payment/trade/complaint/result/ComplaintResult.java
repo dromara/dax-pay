@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.complaint.result;
 
 import cn.daxpay.open.payment.common.result.MchBaseResult;
 import cn.daxpay.open.payment.merchant.entity.appinfo.MchAppInfo;
+import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.platform.core.annotation.Trans;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -40,6 +41,14 @@ public class ComplaintResult extends MchBaseResult {
     /// 渠道商户号
     @Schema(description = "渠道商户号")
     private String channelMchNo;
+
+    /// 通道商户名称(由 channelMchNo 翻译)
+    @Trans(
+            entity = ChannelMerchant.class,
+            source = ComplaintResult.Fields.channelMchNo,
+            result = ChannelMerchant.Fields.channelMerchantName)
+    @Schema(description = "通道商户名称")
+    private String channelMchName;
 
     /// 渠道投诉工单ID
     @Schema(description = "渠道投诉工单ID")
