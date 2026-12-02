@@ -481,8 +481,8 @@ export function buildChannels(gen, ctx) {
 
 // ---------- [4.4] 终端设备域 ----------
 
-/** 虚拟设备演示密钥（形态值，与 MCH_SECRET_KEY 同风格的固定演示串） */
-const VD_SECRET = 'DemoBroadcastSecret0000000000000001'
+/** 虚拟设备演示密钥（形态值，与 MCH_SECRET_KEY 同风格的固定演示串；须恰好 32 字符，否则试播/试打时 AES-256 加密器按密钥长度非法拒绝） */
+const VD_SECRET = 'DemoBroadcastSecret0000000000000'
 
 /**
  * 终端设备域 5 表：商户终端 / 通道终端台账 / 终端绑定 / 虚拟设备（收款播报）/ 应用播报打印配置。
