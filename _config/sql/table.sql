@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-01T12:06:03.326Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-02T10:10:19.613Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -18109,7 +18109,7 @@ CREATE TABLE public.starter_platform_file_record (
     original_filename character varying(255),
     path character varying(255),
     ext character varying(16),
-    content_type character varying(64),
+    content_type character varying(255),
     access_type character varying(16),
     biz_type character varying(32),
     status character varying(16),
