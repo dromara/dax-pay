@@ -84,4 +84,9 @@ public class TradeLockKeys {
     public String transferTrade(Long tradeId) {
         return "payment:transfer-trade:" + tradeId;
     }
+
+    /// 商户出站通知发送: 按通知任务 id(防定时兜底/MQ 消费/手动重发并发重复投递)
+    public String noticeTask(Long taskId) {
+        return "payment:notice:task:" + taskId;
+    }
 }

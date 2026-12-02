@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.notice.service;
 
 import cn.daxpay.open.payment.common.context.PaymentContext;
+import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeRecordManager;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeTaskManager;
@@ -10,6 +11,7 @@ import cn.daxpay.open.payment.trade.notice.payload.NoticeEnvelope;
 import cn.daxpay.open.payment.trade.notice.payload.NoticePayloadBuilder;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeSendResult;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeTransportSender;
+import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeSendTypeEnum;
 import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
 import cn.daxpay.open.platform.notify.param.message.NotifyMessageSendParam;
@@ -38,6 +40,7 @@ public class NoticeSendEngine {
     private final NoticeTaskScheduleService scheduleService;
     private final PaymentContext paymentContext;
     private final NotifyMessageFacade notifyMessageFacade;
+    private final LockExecutor lockExecutor;
     private final Map<String, NoticePayloadBuilder> payloadBuilderMap;
     private final Map<String, NoticeTransportSender> transportSenderMap;
 
@@ -47,6 +50,7 @@ public class NoticeSendEngine {
                             NoticeTaskScheduleService scheduleService,
                             PaymentContext paymentContext,
                             NotifyMessageFacade notifyMessageFacade,
+                            LockExecutor lockExecutor,
                             List<NoticePayloadBuilder> payloadBuilders,
                             List<NoticeTransportSender> transportSenders) {
         this.taskManager = taskManager;
@@ -55,6 +59,7 @@ public class NoticeSendEngine {
         this.scheduleService = scheduleService;
         this.paymentContext = paymentContext;
         this.notifyMessageFacade = notifyMessageFacade;
+        this.lockExecutor = lockExecutor;
         this.payloadBuilderMap = payloadBuilders.stream()
                 .collect(Collectors.toMap(NoticePayloadBuilder::format, Function.identity(), (a, b) -> {
                     log.warn("NoticePayloadBuilder format 冲突, 保留前者: {}", a.format());
@@ -93,8 +98,24 @@ public class NoticeSendEngine {
         send(taskId, false);
     }
 
-    /// 执行发送
+    /// 执行发送(按 taskId 加分布式锁, 防 MQ 消费/定时兜底/手动重发并发投递同一任务)
     public void send(Long taskId, boolean autoSend) {
+        if (Objects.isNull(taskId)) {
+            return;
+        }
+        // 锁内含出站 HTTP 投递, 使用 LONG_EXPIRE; 抢锁失败直接跳过
+        boolean acquired = lockExecutor.tryRun(
+                TradeLockKeys.noticeTask(taskId),
+                TradeLockKeys.LONG_EXPIRE,
+                TradeLockKeys.SHORT_WAIT,
+                () -> this.doSend(taskId, autoSend));
+        if (!acquired) {
+            log.info("出站通知任务正在发送中, 跳过重复执行: taskId={}, autoSend={}", taskId, autoSend);
+        }
+    }
+
+    /// 锁内执行发送主体
+    private void doSend(Long taskId, boolean autoSend) {
         MchNoticeTask task = taskManager.findById(taskId).orElse(null);
         if (Objects.isNull(task)) {
             log.warn("出站通知任务不存在: taskId={}", taskId);
@@ -198,17 +219,22 @@ public class NoticeSendEngine {
                 task.setDelayCount(next);
                 int delaySeconds = retryPolicy.nextDelaySeconds(next);
                 task.setNextTime(sendTime.plusSeconds(delaySeconds));
-                taskManager.updateById(task);
+                int updated = taskManager.updateById(task);
                 recordManager.save(record);
-                scheduleService.scheduleRetry(task, delaySeconds);
+                // 确认乐观锁更新命中后再投递延时重试, 防并发修改场景下重复排期
+                if (updated > 0) {
+                    scheduleService.scheduleRetry(task, delaySeconds);
+                } else {
+                    log.warn("出站通知任务乐观锁更新未命中, 跳过延时重试投递: taskId={}, delayCount={}", task.getId(), next);
+                }
                 return;
             }
             // 自动重投达到上限, 本轮落库后任务转终态
             exhausted = true;
         }
-        taskManager.updateById(task);
+        int updated = taskManager.updateById(task);
         recordManager.save(record);
-        if (exhausted) {
+        if (exhausted && updated > 0) {
             this.notifyExhausted(task);
         }
     }

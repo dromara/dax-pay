@@ -37,6 +37,19 @@ public class AllocOrderManager extends BaseManager<AllocOrderMapper, AllocOrder>
                 .oneOpt();
     }
 
+    /// 按原支付交易号与商户分账单号基础前缀查询历史自动分账/完结单(含 -R{n} 重试单)
+    ///
+    /// 用于自动分账与自动完结的失败重试判定: 仅存在非 fail 单据时幂等跳过, 历史仅 fail 允许新单号重试。
+    public List<AllocOrder> findAllByTradeNoAndBizPrefix(String tradeNo, String mchNo, String baseBizAllocNo) {
+        return lambdaQuery()
+                .eq(AllocOrder::getTradeNo, tradeNo)
+                .eq(AllocOrder::getMchNo, mchNo)
+                .and(w -> w.eq(AllocOrder::getBizAllocNo, baseBizAllocNo)
+                        .or().likeRight(AllocOrder::getBizAllocNo, baseBizAllocNo + "-R"))
+                .orderByAsc(AllocOrder::getCreateTime)
+                .list();
+    }
+
     /// 根据平台分账单号查询(忽略租户, 定时任务引导读用)
     @IgnoreTenant
     public Optional<AllocOrder> findByAllocNoNotTenant(String allocNo) {
@@ -119,6 +132,17 @@ public class AllocOrderManager extends BaseManager<AllocOrderMapper, AllocOrder>
                 // jsonb 列须显式指定类型处理器, 否则 varchar 参数会被 PG 拒绝
                 .set(AllocOrder::getErrorArgs, allocOrder.getErrorArgs(),
                         "typeHandler=" + JsonbStringTypeHandler.class.getName())
+                .setSql("version = version + 1")
+                .update();
+    }
+
+    /// 处理中窄字段条件更新: 仅当状态仍为 processing 时回写通道分账号, 不触碰其他字段
+    public boolean casUpdateOutAllocNo(Long id, String outAllocNo) {
+        return lambdaUpdate()
+                .eq(AllocOrder::getId, id)
+                .eq(AllocOrder::getStatus, AllocOrderStatusEnum.PROCESSING.getCode())
+                .set(AllocOrder::getOutAllocNo, outAllocNo)
+                .setSql("version = version + 1")
                 .update();
     }
 }

@@ -100,13 +100,18 @@ public class NormalPayAssistService {
         this.registerTimeoutClose(trade.getTradeNo(), normalOrder.getBizOrderNo(), expiredTime);
     }
 
-    /// 自动分账打标: 容器未声明分账时, 命中"应用 + 通道商户"的启用自动分账规则即视为分账订单
+    /// 自动分账打标: 未声明分账(null)时, 命中"应用 + 通道商户"的启用自动分账规则即视为分账订单
+    ///
+    /// 三态语义:
+    /// - `null`(未声明): 命中启用规则时回填 `allocation=true`
+    /// - `false`(显式退出): 尊重调用方显式声明, 不被自动分账规则覆盖
+    /// - `true`(显式开启): 已明确开启分账, 无需重复判定
     ///
     /// 仅回填 [NormalPayParam] 的 `allocation` 分账意图, 后续按产品能力初始化分账状态(none/unsupported)
     /// 与出站参数降级均由既有逻辑处理; 金额、风控、路由等其它流程不受影响。
     /// 规则查询属增强能力, 任何异常一律吞掉并按普通订单继续, 不阻断支付。
     private void tagAutoAllocIfNeeded(NormalPayParam payParam) {
-        if (Boolean.TRUE.equals(payParam.getAllocation())) {
+        if (Objects.nonNull(payParam.getAllocation())) {
             return;
         }
         String appId = payParam.getAppId();

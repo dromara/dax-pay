@@ -224,6 +224,7 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
                 .set(PayTrade::getRefundableBalance, trade.getRefundableBalance())
                 .set(PayTrade::getRelationOrderNo, trade.getRelationOrderNo())
                 .set(PayTrade::getProvider, trade.getProvider())
+                .setSql("version = version + 1")
                 .update();
     }
 }

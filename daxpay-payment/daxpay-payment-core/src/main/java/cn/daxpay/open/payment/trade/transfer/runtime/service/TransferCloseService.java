@@ -38,7 +38,9 @@ public class TransferCloseService {
     public void close(String channel, Long id) {
         TransferTrade trade = assistService.findTradeByContainer(channel, id)
                 .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.notFound"));
-        lockExecutor.run(TradeLockKeys.transferTrade(trade.getId()), () -> {
+        // 锁内含通道 HTTP 关闭调用, 使用长租期避免通道响应慢导致锁提前过期
+        lockExecutor.run(TradeLockKeys.transferTrade(trade.getId()),
+                TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT, () -> {
             // 锁内二次读: 仅处理中可关闭
             TransferTrade latestTrade = transferTradeManager.findById(trade.getId()).orElse(null);
             if (Objects.isNull(latestTrade)

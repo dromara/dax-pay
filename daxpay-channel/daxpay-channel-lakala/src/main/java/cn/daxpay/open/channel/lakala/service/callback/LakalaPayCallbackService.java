@@ -4,7 +4,9 @@ import cn.daxpay.open.channel.lakala.client.LakalaChannelClient;
 import cn.daxpay.open.channel.lakala.client.credential.LakalaSdkCredential;
 import cn.daxpay.open.channel.lakala.client.req.LakalaCallbackParseReq;
 import cn.daxpay.open.channel.lakala.client.resp.LakalaCallbackParseResp;
+import cn.daxpay.open.channel.lakala.dao.isv.LakalaIsvChannelMerchantManager;
 import cn.daxpay.open.channel.lakala.dao.isv.LakalaIsvKeyConfigManager;
+import cn.daxpay.open.channel.lakala.entity.isv.LakalaIsvChannelMerchant;
 import cn.daxpay.open.channel.lakala.entity.isv.LakalaIsvKeyConfig;
 import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
@@ -40,6 +42,7 @@ public class LakalaPayCallbackService {
     private static final String NOTIFY_FAIL = "fail";
 
     private final LakalaChannelClient lakalaChannelClient;
+    private final LakalaIsvChannelMerchantManager lakalaIsvChannelMerchantManager;
     private final LakalaIsvKeyConfigManager lakalaIsvKeyConfigManager;
     private final PayCallbackService payCallbackService;
     private final PayCallbackRecordService payCallbackRecordService;
@@ -53,8 +56,20 @@ public class LakalaPayCallbackService {
         notify.put("body", body);
         notify.put("headers", headerMap);
 
-        // 2. 获取全局服务商公钥(只读查询)
-        LakalaIsvKeyConfig keyConfig = lakalaIsvKeyConfigManager.findByProduct(ProductEnum.LAKALA_PAY.getCode())
+        // 2. 按通道商户固化的 sandbox 标志获取对应环境服务商公钥(双环境密钥并存防 TooManyResultsException)
+        LakalaIsvChannelMerchant channelMerchant = lakalaIsvChannelMerchantManager.findByChannelMchNo(channelMchNo)
+                .orElse(null);
+        if (Objects.isNull(channelMerchant)) {
+            log.error("拉卡拉支付回调: 通道商户不存在, 无法确定密钥环境, channelMchNo={}", channelMchNo);
+            CallbackData failData = new CallbackData();
+            failData.setCallbackData(notify);
+            failData.setCallbackStatus(CallbackStatusEnum.FAIL);
+            failData.setCallbackErrorMsg("拉卡拉支付回调: 通道商户不存在");
+            payCallbackRecordService.savePay(channelMchNo, failData);
+            return NOTIFY_FAIL;
+        }
+        LakalaIsvKeyConfig keyConfig = lakalaIsvKeyConfigManager
+                .findByProductAndSandbox(ProductEnum.LAKALA_PAY.getCode(), channelMerchant.isSandbox())
                 .orElse(null);
         if (Objects.isNull(keyConfig) || Objects.isNull(keyConfig.getPublicKey())) {
             log.error("拉卡拉支付回调: 服务商密钥未配置, 无法验签");

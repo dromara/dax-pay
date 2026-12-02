@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.transfer.runtime.service;
 
+import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.strategy.transfer.AbsTransferStrategy;
 import cn.daxpay.open.payment.strategy.transfer.TransferStrategyContext;
@@ -15,6 +16,7 @@ import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeTypeEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ public class TransferSyncService {
     private final TransferTradeManager transferTradeManager;
     private final PaySyncRecordManager paySyncRecordManager;
     private final LockExecutor lockExecutor;
+    private final PaymentContext paymentContext;
 
     /// 管理端手动同步（按通道+转账单ID）
     public void sync(String channel, Long id) {
@@ -46,18 +49,31 @@ public class TransferSyncService {
     }
 
     /// 按平台转账单号同步（延迟消息/定时任务入口, 无 HTTP 上下文）
+    ///
+    /// MQ 消费线程与定时任务线程无商户登录上下文, 须显式装载租户身份, 否则锁内 [syncWithLock]
+    /// 的 MyBatis 查询会被租户拦截器 fail-closed 抛 mchContextMissing。
     public void autoSync(String transferNo) {
         TransferTrade trade = transferTradeManager.findByTradeNoNotTenant(transferNo).orElse(null);
         if (Objects.isNull(trade)) {
             log.warn("转账同步: 凭证不存在, tradeNo={}", transferNo);
             return;
         }
-        this.syncWithLock(trade.getContainerChannel(), trade);
+        if (StrUtil.isBlank(trade.getMchNo())) {
+            log.warn("转账同步: 凭证缺少商户号, 无法装载租户上下文, tradeNo={}", transferNo);
+            return;
+        }
+        // 装载租户身份后执行同步(syncWithLock 自带 Redis 锁 + 独立事务)
+        paymentContext.runAs(() -> {
+            paymentContext.setMchNo(trade.getMchNo());
+            this.syncWithLock(trade.getContainerChannel(), trade);
+        });
     }
 
     /// 锁内同步编排（无事务, 状态变更由 Assist 各方法独立事务提交）
     private void syncWithLock(String channel, TransferTrade trade) {
-        lockExecutor.run(TradeLockKeys.transferTrade(trade.getId()), () -> {
+        // 锁内含通道 HTTP 查单, 使用长租期避免通道响应慢导致锁提前过期
+        lockExecutor.run(TradeLockKeys.transferTrade(trade.getId()),
+                TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT, () -> {
             // 锁内二次读: PROCESSING 正常同步; FAIL 放行走 FAIL→SUCCESS 纠正(Assist CAS 支持,
             // 查证结果非成功时各 Assist 方法自身守卫幂等退出); 其余终态跳过
             TransferTrade latestTrade = transferTradeManager.findById(trade.getId()).orElse(null);
@@ -102,10 +118,12 @@ public class TransferSyncService {
     private void saveSyncRecord(String channel, TransferTrade trade, TransferResultBo result,
                                 boolean adjust, String errorMsg) {
         PaySyncRecord record = new PaySyncRecord()
+                .setAppId(trade.getAppId())
                 .setTradeNo(trade.getTradeNo())
                 .setBizTradeNo(trade.getBizTransferNo())
                 .setOutTradeNo(trade.getOutTransferNo())
-                .setOutTradeStatus(Objects.isNull(result) ? null : result.getStatus().getCode())
+                .setOutTradeStatus(Objects.isNull(result) || Objects.isNull(result.getStatus())
+                        ? null : result.getStatus().getCode())
                 .setTradeType(TradeTypeEnum.TRANSFER.getCode())
                 .setChannel(channel)
                 .setSyncInfo(null)

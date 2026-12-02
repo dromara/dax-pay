@@ -184,8 +184,8 @@ public class CodePayAssistService {
                 : resolved.capability());
         payParam.setOpenId(param.getOpenId());
         payParam.setClientIp(WebServletUtil.getClientIp());
-        // 应用默认分账开关: 透传分账标识(产品不支持分账时由下单链路降级普通收款, 不阻断支付)
-        payParam.setAllocation(mchApp.isAllocation());
+        // 应用默认分账开关: 开启时显式传 true; 未开启时传 null(未声明)允许命中自动分账规则, 避免被视为显式退出分账
+        payParam.setAllocation(mchApp.isAllocation() ? Boolean.TRUE : null);
         // 门店: 码牌显式 storeNo 优先; 空则由下单侧 resolve 默认门店, 仍注入 terminal 便于统一路径
         // 此处只传码牌上的显式值(可空), NormalPayAssistService 再 resolveStoreNo
         TerminalInfo terminal = new TerminalInfo();

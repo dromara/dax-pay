@@ -119,6 +119,7 @@ public class RefundOrderManager extends BaseManager<RefundOrderMapper, RefundOrd
                 // jsonb 列须显式指定类型处理器, 否则 varchar 参数会被 PG 拒绝
                 .set(RefundOrder::getErrorArgs, refundOrder.getErrorArgs(),
                         "typeHandler=" + JsonbStringTypeHandler.class.getName())
+                .setSql("version = version + 1")
                 .update();
     }
 }

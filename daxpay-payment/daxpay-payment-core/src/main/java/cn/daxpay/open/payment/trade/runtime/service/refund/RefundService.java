@@ -96,16 +96,7 @@ public class RefundService {
         if (StrUtil.isNotBlank(param.getBizRefundNo())) {
             RefundOrder exist = refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), mchNo).orElse(null);
             if (Objects.nonNull(exist)) {
-                // 幂等命中参数校验: 同号重入须是同一笔退款, 否则视为退款号复用
-                this.checkIdempotentRefundRequest(exist, param, mchNo);
-                if (Objects.equals(exist.getStatus(), RefundOrderStatusEnum.PROGRESS.getCode())) {
-                    log.info("退款幂等命中: bizRefundNo={} 已有处理中退款单 {}",
-                            param.getBizRefundNo(), exist.getRefundNo());
-                    return exist;
-                }
-                // 退款: 该商户退款号已存在, 请勿重复退款
-                throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
-                        "pay.error.refund.duplicate");
+                return this.handleExistingRefundOrder(exist, param, mchNo);
             }
         }
 
@@ -143,10 +134,11 @@ public class RefundService {
                                     lockedTrade, param.getAmount(), snapshot, param);
                         } catch (DuplicateKeyException e) {
                             // DB 唯一约束兜底: 并发情况下锁外查重未命中, 子事务已回滚本次预占,
-                            // 返回已存在的处理中退款单(幂等)
-                            log.info("退款单唯一约束冲突, 返回已存在单: bizRefundNo={}", param.getBizRefundNo());
-                            return refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), mchNo)
+                            // 复用完整幂等参数校验与终态拦截(防同号不同参数或已终态单据被直接放行)
+                            log.info("退款单唯一约束冲突, 按幂等规则校验已存在单: bizRefundNo={}", param.getBizRefundNo());
+                            RefundOrder exist = refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), mchNo)
                                     .orElseThrow(() -> e);
+                            return this.handleExistingRefundOrder(exist, param, mchNo);
                         }
 
                         // 调用通道退款策略(事务外，避免长事务持有数据库连接)
@@ -190,6 +182,22 @@ public class RefundService {
             // 退款: 退款处理失败
             throw new OperationFailException(CommonCode.FAIL_CODE, "pay.error.operateFailed");
         }
+    }
+
+    /// 已有退款单幂等处理: 参数一致性校验 + 仅处理中单据幂等返回, 终态单据拒绝重复退款
+    ///
+    /// 锁外查重与锁内 [DuplicateKeyException] 兜底共用, 确保并发撞车路径与常规幂等路径口径一致。
+    private RefundOrder handleExistingRefundOrder(RefundOrder exist, RefundParam param, String mchNo) {
+        // 幂等命中参数校验: 同号重入须是同一笔退款, 否则视为退款号复用
+        this.checkIdempotentRefundRequest(exist, param, mchNo);
+        if (Objects.equals(exist.getStatus(), RefundOrderStatusEnum.PROGRESS.getCode())) {
+            log.info("退款幂等命中: bizRefundNo={} 已有处理中退款单 {}",
+                    param.getBizRefundNo(), exist.getRefundNo());
+            return exist;
+        }
+        // 退款: 该商户退款号已存在, 请勿重复退款
+        throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
+                "pay.error.refund.duplicate");
     }
 
     /// 退款幂等命中参数校验: 同号重入须与首次退款的金额、原支付单一致

@@ -21,6 +21,8 @@ import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -83,6 +85,10 @@ public class TransferStartService {
                     .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.notFound"));
             // 仅 FAIL 允许复用原单重试
             if (Objects.equals(existTrade.getStatus(), PayFundStatusEnum.FAIL.getCode())) {
+                TransferStrategyContext existContext = assistService.loadContext(channel, containerId)
+                        .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.notFound"));
+                // 校验关键资金要素与原单一致, 防止同 bizTransferNo 变更金额/通道商户/收款人后误复用原单
+                this.validateRetryParamConsistency(channel, param, existContext);
                 // 重置原单为处理中后重新发起
                 self.resetOrder(channel, existTrade);
                 TransferStrategyContext context = assistService.loadContext(channel, containerId)
@@ -100,6 +106,31 @@ public class TransferStartService {
         TransferStrategyContext context = self.createOrder(channel, param);
         this.transfer(channel, context);
         return context.getTransferNo();
+    }
+
+    /// 校验 FAIL 状态原单重试的参数一致性
+    ///
+    /// 复用原单重试时核心资金要素(金额、通道商户、收款人类型/账号/姓名)必须与首次建单一致,
+    /// 不一致说明商户复用了同 bizTransferNo 发起另一笔转账, 拒绝重试以防错打款。
+    private void validateRetryParamConsistency(String channel, TransferParam param, TransferStrategyContext exist) {
+        boolean amountMatch = Objects.equals(param.getAmount(), exist.getAmount());
+        boolean channelMchMatch = Objects.equals(param.getChannelMchNo(), exist.getChannelMchNo());
+        boolean payeeMatch;
+        if (Objects.equals(channel, "wechat")) {
+            payeeMatch = Objects.equals(param.getPayeeAccount(), exist.getPayeeOpenid())
+                    && Objects.equals(StrUtil.nullToEmpty(param.getPayeeName()), StrUtil.nullToEmpty(exist.getUserName()));
+        } else {
+            payeeMatch = Objects.equals(param.getPayeeType(), exist.getPayeeType())
+                    && Objects.equals(param.getPayeeAccount(), exist.getPayeeAccount())
+                    && Objects.equals(StrUtil.nullToEmpty(param.getPayeeName()), StrUtil.nullToEmpty(exist.getPayeeName()));
+        }
+        if (!amountMatch || !channelMchMatch || !payeeMatch) {
+            log.warn("转账重试参数不一致拒绝复用原单: channel={}, bizTransferNo={}, existAmount={}, reqAmount={}, existChannelMch={}, reqChannelMch={}",
+                    channel, param.getBizTransferNo(), exist.getAmount(), param.getAmount(),
+                    exist.getChannelMchNo(), param.getChannelMchNo());
+            // 该商户转账号已存在，请勿重复转账
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR, "pay.error.transfer.noDuplicate");
+        }
     }
 
     /// 建单（事务内: 通道参数校验 + 容器/凭证双写）
@@ -135,19 +166,28 @@ public class TransferStartService {
                         context.getTransferScene(), context.getWxAppId());
                 this.registerDelaySync(trade.getTradeNo());
             }
+        } catch (ChannelResultUnknownException e) {
+            // 通道结果未知(网络超时/响应中断/传输协议违规/系统繁忙等): 通道可能已受理, 保留 PROCESSING 由延迟同步纠正。
+            // 必须先于 BizException 分支识别(继承链 PayFailureException → BizException),
+            // 误置 FAIL 会允许同号重试导致重复打款; 原样透传保留结果未知语义与错误码。
+            log.warn("转账发起结果未知, 保持处理中交由同步纠正: tradeNo={}, channel={}",
+                    trade.getTradeNo(), channel, e);
+            this.registerDelaySync(trade.getTradeNo());
+            throw e;
         } catch (Exception e) {
-            // 发起异常: 置 FAIL 并记录错误, 然后向上抛出, 避免接口返回"假成功"误导调用方
             log.error("转账发起失败: tradeNo={}, channel={}", trade.getTradeNo(), channel, e);
-            // BizException.getMessage() 返回 messageKey(未解析), 需按固定中文解析为本地化文案再落库,
-            // 避免订单 errorMsg 存 key 字符串; 同时结构化留存 key/args, 查询时按请求语言重译
-            BizErrorMessageUtil.BizErrorDetail detail = BizErrorMessageUtil.resolveDetail(e);
-            assistService.fail(channel, trade, detail);
-            // BizException 直接透传, 保留通道原始 messageKey(由 RestExceptionHandler 按请求 locale 解析),
-            // 避免外层"转账发起失败"与通道前缀叠加成双重前缀; 非 BizException(如网络异常)无 messageKey, 兜底包装
             if (e instanceof BizException biz) {
+                // 通道明确拒绝(参数/收款人等业务异常): 置 FAIL 并记录错误明细, 然后直接透传,
+                // 保留通道原始 messageKey(由 RestExceptionHandler 按请求 locale 解析),
+                // 避免外层"转账发起失败"与通道前缀叠加成双重前缀
+                BizErrorMessageUtil.BizErrorDetail detail = BizErrorMessageUtil.resolveDetail(e);
+                assistService.fail(channel, trade, detail);
                 throw biz;
             }
-            throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "pay.error.transfer.createFailed", detail.message());
+            // 结果未知(网络/超时/IO 等非业务异常): 无法确认通道是否已受理, 保留 PROCESSING 由延迟同步/定时任务纠正,
+            // 不置 FAIL 以免商户复用原单重试引发重复打款
+            this.registerDelaySync(trade.getTradeNo());
+            throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "pay.error.transfer.syncProcessing");
         }
     }
 

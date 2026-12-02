@@ -1,5 +1,6 @@
 package cn.daxpay.open.plugin.easypay.service.api.v1;
 
+import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.platform.core.exception.ValidationFailedException;
 import cn.daxpay.open.plugin.easypay.dao.EasyPayOrderManager;
 import cn.daxpay.open.plugin.easypay.entity.EasyPayOrder;
@@ -27,6 +28,7 @@ public class EasyPayQueryV1Service {
 
     private final EasyPayCredentialService easyPayCredentialService;
     private final EasyPayOrderManager easyPayOrderManager;
+    private final MerchantContextLoader merchantContextLoader;
 
     /// 订单查询（act=order）
     public EasyPayOrderV1Result query(EasyPayQueryV1Param param) {
@@ -43,6 +45,8 @@ public class EasyPayQueryV1Service {
         if (!Objects.equals(param.getKey(), credential.getMd5Key())) {
             throw new ValidationFailedException("error.plugin.easypay.signInvalid");
         }
+        // 装载商户上下文, 确保后续订单查询走租户隔离(对齐 EasyPayAssistService)
+        merchantContextLoader.initMch(credential.getMchNo());
         Optional<EasyPayOrder> orderOpt;
         if (StrUtil.isNotBlank(param.getTradeNo())) {
             orderOpt = easyPayOrderManager.findByTradeNo(param.getTradeNo());

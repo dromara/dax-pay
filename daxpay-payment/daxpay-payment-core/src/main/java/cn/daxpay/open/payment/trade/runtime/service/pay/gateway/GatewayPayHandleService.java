@@ -329,6 +329,7 @@ public class GatewayPayHandleService {
         payParam.setTitle(order.getTitle());
         payParam.setDescription(order.getDescription());
         payParam.setAmount(order.getAmount());
+        payParam.setCurrency(order.getCurrency());
         payParam.setProduct(product);
         payParam.setMethod(method);
         payParam.setChannelMchNo(channelMchNo);
@@ -385,19 +386,27 @@ public class GatewayPayHandleService {
 
     /// 分账能力降级: 产品不支持分账时不阻断支付, 出站参数降级为普通收款
     ///
+    /// 三态语义:
+    /// - `null`(未声明): 首次建单命中"应用+通道商户"启用规则时自动打标为分账订单
+    /// - `false`(显式退出): 尊重调用方显式声明, 不被自动分账规则覆盖
+    /// - `true`(显式开启): 直接进入通道分账能力判定
+    ///
     /// 首次支付由 [GatewayPayHandleService#createTrade] 按降级后的 payParam 初始化交易分账状态;
     /// 重试路径(交易已建)沿用首次判定, 此处仅兜底出站参数。
     /// 容器 allocation 保留 true 作为下单意图, 降级结果只落在 pay_trade.alloc_status。
     ///
     /// @param firstPay 是否首次建单(交易尚未创建); 仅首次按自动分账规则打标, 重试沿用首次意图
     private void applyAllocCapability(GatewayPayOrder order, NormalPayParam payParam, boolean firstPay) {
-        if (!Boolean.TRUE.equals(order.getAllocation())) {
-            // 自动分账打标: 首次建单命中"应用+通道商户"启用规则时视为分账订单(容器意图 + 出站参数)
+        if (Objects.isNull(order.getAllocation())) {
+            // 自动分账打标: 未声明分账(null)且首次建单命中"应用+通道商户"启用规则时视为分账订单(容器意图 + 出站参数)
             if (!firstPay || !this.hitAutoAllocRule(payParam)) {
                 return;
             }
             order.setAllocation(true);
             payParam.setAllocation(true);
+        } else if (!Boolean.TRUE.equals(order.getAllocation())) {
+            // 显式声明 false: 退出分账, 不被自动规则覆盖
+            return;
         }
         String channel = ProductEnum.findByCode(payParam.getProduct()).getChannel();
         if (!allocCapabilityService.supports(channel)) {

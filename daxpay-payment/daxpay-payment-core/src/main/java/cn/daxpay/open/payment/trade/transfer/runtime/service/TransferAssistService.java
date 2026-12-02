@@ -32,7 +32,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
-import java.util.function.Consumer;
 import java.util.function.LongFunction;
 
 /// # 转账编排辅助服务
@@ -306,13 +305,15 @@ public class TransferAssistService {
         return true;
     }
 
-    /// 转账处理中回写(非终态): 补通道转账单号/特有字段(微信拉起确认参数/抖音转账场景), 不改变状态
+    /// 转账处理中回写(非终态): 窄字段条件更新通道转账单号/特有字段(微信拉起确认参数/抖音转账场景)
+    ///
+    /// 凭证与容器均按 `status=processing` 条件窄更新, 避免整对象 updateById 覆写并发回调已推进的终态记录。
     @Transactional(rollbackFor = Exception.class)
     public void processing(String channel, TransferTrade trade, String outTransferNo,
                            String transferBody, String transferScene, String wxAppId) {
         trade.setOutTransferNo(outTransferNo);
-        transferTradeManager.updateById(trade);
-        // 容器回写: 通道单号 + 特有字段
+        transferTradeManager.casUpdateProcessing(trade.getId(), outTransferNo);
+        // 容器窄字段条件回写: 通道单号 + 特有字段(仅 status=processing 时生效)
         mirrorProcessing(channel, trade.getContainerId(), outTransferNo, transferBody, transferScene, wxAppId);
     }
 
@@ -367,28 +368,15 @@ public class TransferAssistService {
         return new MirrorResult(updated, order.getNotifyUrl());
     }
 
-    /// 处理中回写: 按通道装载容器补通道单号/特有字段(非 CAS, 不改变状态)
+    /// 处理中回写: 按通道对容器执行窄字段条件更新(仅 status=processing 时生效, 防止覆写并发终态)
     private void mirrorProcessing(String channel, Long containerId, String outTransferNo,
                                   String transferBody, String transferScene, String wxAppId) {
-        MirrorExtras extras = new MirrorExtras(transferBody, transferScene, wxAppId);
         switch (channel) {
-            case "wechat" -> doProcessing(wechatRoute(), containerId, outTransferNo, extras);
-            case "alipay" -> doProcessing(alipayRoute(), containerId, outTransferNo, extras);
-            case "douyin" -> doProcessing(douyinRoute(), containerId, outTransferNo, extras);
+            case "wechat" -> wechatTransferOrderManager.casUpdateProcessing(containerId, outTransferNo, transferBody, wxAppId);
+            case "alipay" -> alipayTransferOrderManager.casUpdateProcessing(containerId, outTransferNo);
+            case "douyin" -> douyinTransferOrderManager.casUpdateProcessing(containerId, outTransferNo, transferScene);
             default -> throw new IllegalArgumentException("未知转账通道: " + channel);
         }
-    }
-
-    /// 处理中回写公共段: 通道单号 + 特有字段钩子 + 保存
-    private <T extends TransferContainer> void doProcessing(ChannelRoute<T> route, Long containerId,
-            String outTransferNo, MirrorExtras extras) {
-        T order = route.loader().apply(containerId);
-        if (Objects.isNull(order)) {
-            return;
-        }
-        order.setOutTransferNo(outTransferNo);
-        route.processingExtras().accept(order, extras);
-        route.saver().accept(order);
     }
 
     // ===== 策略上下文装配 =====
@@ -446,35 +434,23 @@ public class TransferAssistService {
     private record MirrorExtras(String transferBody, String transferScene, String wxAppId) {
     }
 
-    /// 通道路由: 绑定容器加载/保存/CAS 与终态/处理中两段特有字段回写钩子
+    /// 通道路由: 绑定容器加载/CAS 与终态特有字段回写钩子
     ///
     /// casUpdater 对应各 Manager 自有的 CAS 方法; 泛型 [T] 保证钩子以具体容器类型操作, 全链零强转。
     private record ChannelRoute<T extends TransferContainer>(
             LongFunction<T> loader,
-            Consumer<T> saver,
             BiFunction<T, Set<String>, Boolean> casUpdater,
-            BiConsumer<T, MirrorExtras> mirrorExtras,
-            BiConsumer<T, MirrorExtras> processingExtras) {
+            BiConsumer<T, MirrorExtras> mirrorExtras) {
     }
 
     private ChannelRoute<WechatTransferOrder> wechatRoute() {
         return new ChannelRoute<>(
                 id -> wechatTransferOrderManager.findById(id).orElse(null),
-                wechatTransferOrderManager::updateById,
                 wechatTransferOrderManager::casUpdateStatus,
                 // 终态: 拉起确认参数有值才覆盖
                 (order, extras) -> {
                     if (Objects.nonNull(extras.transferBody())) {
                         order.setTransferBody(extras.transferBody());
-                    }
-                },
-                // 处理中: 拉起确认参数/微信 AppId 有值才覆盖
-                (order, extras) -> {
-                    if (Objects.nonNull(extras.transferBody())) {
-                        order.setTransferBody(extras.transferBody());
-                    }
-                    if (Objects.nonNull(extras.wxAppId())) {
-                        order.setWxAppId(extras.wxAppId());
                     }
                 });
     }
@@ -482,12 +458,8 @@ public class TransferAssistService {
     private ChannelRoute<AlipayTransferOrder> alipayRoute() {
         return new ChannelRoute<>(
                 id -> alipayTransferOrderManager.findById(id).orElse(null),
-                alipayTransferOrderManager::updateById,
                 alipayTransferOrderManager::casUpdateStatus,
                 // 无终态特有字段
-                (order, extras) -> {
-                },
-                // 无处理中特有字段
                 (order, extras) -> {
                 });
     }
@@ -495,15 +467,8 @@ public class TransferAssistService {
     private ChannelRoute<DouyinTransferOrder> douyinRoute() {
         return new ChannelRoute<>(
                 id -> douyinTransferOrderManager.findById(id).orElse(null),
-                douyinTransferOrderManager::updateById,
                 douyinTransferOrderManager::casUpdateStatus,
                 // 终态: 转账场景有值才覆盖
-                (order, extras) -> {
-                    if (Objects.nonNull(extras.transferScene())) {
-                        order.setTransferScene(extras.transferScene());
-                    }
-                },
-                // 处理中: 转账场景有值才覆盖
                 (order, extras) -> {
                     if (Objects.nonNull(extras.transferScene())) {
                         order.setTransferScene(extras.transferScene());

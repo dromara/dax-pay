@@ -30,6 +30,7 @@ import cn.daxpay.open.platform.core.exception.RepetitiveOperationException;
 import cn.daxpay.open.platform.core.exception.system.SystemUnknownErrorException;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.util.DateTimeUtil;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -106,8 +107,11 @@ public class PaySyncService {
             // 支付: 订单未开始支付请重新确认支付状态
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.syncNotStarted");
         }
+        // 锁内含通道 HTTP 查单/关单, 使用长租期避免通道响应慢导致锁提前过期
         return lockExecutor.execute(
                 TradeLockKeys.trade(trade.getId()),
+                TradeLockKeys.LONG_EXPIRE,
+                TradeLockKeys.LONG_WAIT,
                 () -> {
                     // 持锁后按主键二次读取: 锁外快照可能已过期(并发回调/关单已改状态), 以锁内最新状态为准做后续判断与写入
                     // 支付: 支付订单不存在(锁内重新读取落空)
@@ -145,9 +149,16 @@ public class PaySyncService {
     /// 同步结果落库(锁内层, 事务边界), 通过 self 走代理保证 @Transactional 生效
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public NormalPaySyncResult doSyncPersist(PayTrade trade, PaySyncResultBo syncResult, ContainerInfo info) {
-        if (!Objects.equals(syncResult.getOutOrderNo(), trade.getOutOrderNo())) {
+        // 仅当通道返回非空通道订单号且与本地不同时才回写, 避免查单失败或空值覆写已有通道单号
+        if (StrUtil.isNotBlank(syncResult.getOutOrderNo())
+                && !Objects.equals(syncResult.getOutOrderNo(), trade.getOutOrderNo())) {
             trade.setOutOrderNo(syncResult.getOutOrderNo());
             payTradeManager.updateById(trade);
+        }
+        // 查单失败或通道未返回有效状态: 仅落同步失败流水, 不调整本地状态
+        if (!syncResult.isSyncSuccess() || Objects.isNull(syncResult.getPayStatus())) {
+            this.saveRecord(trade, syncResult, false, info);
+            return this.buildResult(trade, info, false);
         }
         boolean statusSync = this.checkAndAdjust(syncResult, trade, info);
         if (!statusSync) {
@@ -180,10 +191,13 @@ public class PaySyncService {
     /// 支付中且通道仍在处理中、已过订单过期时间: 需要触发远程关单(纯计算, 无落库)
     ///
     /// 判定唯一收口在本方法(事务外执行), [checkAndAdjust] 不再重复过期判定。
+    /// 查单失败或状态未知时不得触发远程关单(通道可能已支付成功)。
     private boolean needRemoteClose(PaySyncResultBo syncResult, PayTrade trade, ContainerInfo info) {
-        var payStatus = Optional.ofNullable(syncResult.getPayStatus()).orElse(PayFundStatusEnum.PROCESSING);
+        if (!syncResult.isSyncSuccess() || Objects.isNull(syncResult.getPayStatus())) {
+            return false;
+        }
         return Objects.equals(trade.getStatus(), PayFundStatusEnum.PROCESSING.getCode())
-                && Objects.equals(PayFundStatusEnum.PROCESSING, payStatus)
+                && Objects.equals(PayFundStatusEnum.PROCESSING, syncResult.getPayStatus())
                 && Objects.nonNull(info.expiredTime())
                 && DateTimeUtil.le(info.expiredTime(), OffsetDateTime.now(ZoneOffset.UTC));
     }
@@ -232,7 +246,7 @@ public class PaySyncService {
                 || Objects.equals(status, PayFundStatusEnum.CANCEL.getCode());
     }
 
-    /// 根据同步结果执行状态调整: SUCCESS→回写成功; CLOSE→远程或本地关单; FAIL→标记失败
+    /// 根据同步结果执行状态调整: SUCCESS→回写成功; CLOSE→远程或本地关单; CANCEL→撤销关闭; FAIL→标记失败
     private void adjustHandler(PaySyncResultBo syncResult, PayTrade trade, ContainerInfo info) {
         var payStatus = syncResult.getPayStatus();
         if (Objects.isNull(payStatus)) {
@@ -249,6 +263,7 @@ public class PaySyncService {
                     payUniHandleService.payClose(trade, false);
                 }
             }
+            case CANCEL -> payUniHandleService.payClose(trade, true);
             case FAIL -> payUniHandleService.payFail(trade, syncResult.getSyncErrorMsg());
             default -> throw new SystemUnknownErrorException();
         }

@@ -53,20 +53,25 @@ public class MchNoticeTaskManager extends BaseManager<MchNoticeTaskMapper, MchNo
                 .list();
     }
 
-    /// 扫描未成功且(nextTime 为空 或 nextTime <= now)的孤儿任务(投递失败兜底)
+    /// 扫描未成功且超过冷却窗的孤儿任务(投递失败兜底)
     ///
     /// 覆盖 [cn.daxpay.open.payment.trade.notice.service.NoticeTaskScheduleService#scheduleImmediateAfterCommit]
     /// 投递失败导致任务卡在 success=false、nextTime=null 的场景(全仓无其他扫描入口)。
+    /// 增加 2 分钟冷却缓冲(cutoff = now - 2min):
+    /// - next_time IS NULL 且 create_time <= cutoff(避免与刚创建的正常即时投递撞车)
+    /// - 或 next_time <= cutoff(避免与刚到期的 MQ 延时重投撞车)
     /// 跨租户扫描(定时任务无 HTTP 上下文), 单次上限 limit 防积压爆量。
     /// 过滤最大重试次数, 避免已耗尽重试的任务被 NoticeRetryJob 无限重投:
     /// delayCount < [NoticeRetryPolicy#MAX_DELAY_COUNT] (16)
     @IgnoreTenant
     public List<MchNoticeTask> findStaleUnsent(int limit) {
+        OffsetDateTime cutoff = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(2);
         return listLimit(limit, q -> q
             .eq(MchNoticeTask::isSuccess, false)
             .lt(MchNoticeTask::getDelayCount, NoticeRetryPolicy.MAX_DELAY_COUNT)
-            .and(w -> w.isNull(MchNoticeTask::getNextTime)
-                .or().le(MchNoticeTask::getNextTime, OffsetDateTime.now(ZoneOffset.UTC)))
+            .and(w -> w.and(a -> a.isNull(MchNoticeTask::getNextTime)
+                    .le(MchNoticeTask::getCreateTime, cutoff))
+                .or().le(MchNoticeTask::getNextTime, cutoff))
             .orderByAsc(MchNoticeTask::getCreateTime));
     }
 }

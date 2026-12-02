@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.trade.alloc.auto.enums.AllocAutoTaskStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.auto.mq.AllocAutoProducer;
 import cn.daxpay.open.payment.trade.alloc.entity.AllocOrder;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocFinishModeEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.group.bo.AllocGroupAllocItemBo;
 import cn.daxpay.open.payment.trade.alloc.group.dao.AllocGroupManager;
@@ -48,6 +49,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /// # 自动分账执行服务
 ///
@@ -87,6 +90,9 @@ public class AllocAutoService {
 
     /// 处理说明字段长度上限(pay_alloc_auto_task.reason varchar(255))
     private static final int REASON_MAX_LENGTH = 240;
+
+    /// 商户分账单号长度上限(pay_alloc_order.biz_alloc_no varchar(100))
+    private static final int BIZ_ALLOC_NO_MAX_LENGTH = 100;
 
     private final AllocAutoTaskManager allocAutoTaskManager;
     private final AllocAutoRuleManager allocAutoRuleManager;
@@ -160,12 +166,14 @@ public class AllocAutoService {
         try {
             this.doExecute(task);
         } catch (Exception e) {
-            // 兜底收敛: 分账单已建(结果未知/后续异常)按"已发起"完成, 否则置失败可人工重新执行
-            AllocOrder exist = allocAssistService
-                    .findByBizAllocNo(this.bizAllocNo(task.getTradeNo()), task.getMchNo()).orElse(null);
-            if (exist != null) {
-                log.warn("自动分账任务执行异常但分账单已建, 按已发起收敛: tradeNo={}", task.getTradeNo(), e);
-                this.done(task, exist.getAllocNo(), null);
+            // 兜底收敛: 仅当存在非 fail 的有效分账单(processing/success/partial)时按"已发起"完成,
+            // 历史仅 fail 单据不视为已发起, 置失败允许后续人工重跑生成新单号重试
+            AllocOrder activeOrder = this.findActiveOrder(
+                    task.getTradeNo(), task.getMchNo(), this.bizAllocNo(task.getTradeNo()));
+            if (activeOrder != null) {
+                log.warn("自动分账任务执行异常但存在有效分账单, 按已发起收敛: tradeNo={}, allocNo={}",
+                        task.getTradeNo(), activeOrder.getAllocNo(), e);
+                this.done(task, activeOrder.getAllocNo(), null);
                 return;
             }
             log.error("自动分账任务执行异常: tradeNo={}", task.getTradeNo(), e);
@@ -266,13 +274,15 @@ public class AllocAutoService {
             this.skipped(task, this.msg("pay.error.alloc.groupNoReceiverAvailable"));
             return;
         }
-        // 幂等: 同单号分账单已存在(补发/重新执行)直接收敛, 不重复调通道
-        String bizAllocNo = this.bizAllocNo(tradeNo);
-        AllocOrder exist = allocAssistService.findByBizAllocNo(bizAllocNo, task.getMchNo()).orElse(null);
-        if (exist != null) {
-            this.done(task, exist.getAllocNo(), null);
+        // 幂等与失败重试判定: 存在非 fail 单据(processing/success/partial)直接收敛,
+        // 历史仅存在 fail 单据时按重试次数生成新 bizAllocNo(-R{n})允许再次发起
+        String baseBizAllocNo = this.bizAllocNo(tradeNo);
+        BizAllocAttempt attempt = this.resolveNextBizAllocAttempt(tradeNo, task.getMchNo(), baseBizAllocNo);
+        if (attempt.activeOrder() != null) {
+            this.done(task, attempt.activeOrder().getAllocNo(), null);
             return;
         }
+        String bizAllocNo = attempt.nextBizAllocNo();
         // 调内核发起(锁/幂等/校验/建单/调通道/注册延迟同步全部沿用), 自动分账固定"分账即完结"
         AllocParam param = new AllocParam()
                 .setMchNo(task.getMchNo())
@@ -355,12 +365,15 @@ public class AllocAutoService {
 
     // ===== 内部方法 =====
 
-    /// 发起完结解冻(幂等: 确定性单号已存在直接返回; 失败只记日志由超时解冻兜底)
-    private boolean finishOrder(PayTrade trade, String mchNo, String bizAllocNo, String description) {
-        if (allocAssistService.findByBizAllocNo(bizAllocNo, mchNo).isPresent()) {
-            log.debug("完结单已存在, 跳过重复发起: tradeNo={}, bizAllocNo={}", trade.getTradeNo(), bizAllocNo);
+    /// 发起完结解冻(幂等: 存在非 fail 完结单直接跳过; 历史仅 fail 单据时按 -R{n} 生成新单号重试)
+    private boolean finishOrder(PayTrade trade, String mchNo, String baseBizAllocNo, String description) {
+        BizAllocAttempt attempt = this.resolveNextBizAllocAttempt(trade.getTradeNo(), mchNo, baseBizAllocNo);
+        if (attempt.activeOrder() != null) {
+            log.debug("有效完结单已存在, 跳过重复发起: tradeNo={}, allocNo={}, status={}",
+                    trade.getTradeNo(), attempt.activeOrder().getAllocNo(), attempt.activeOrder().getStatus());
             return false;
         }
+        String bizAllocNo = attempt.nextBizAllocNo();
         try {
             AllocFinishParam param = new AllocFinishParam()
                     .setMchNo(mchNo)
@@ -377,6 +390,55 @@ public class AllocAutoService {
             return false;
         }
     }
+
+    /// 查找指定前缀下的有效(非 fail)分账/完结单
+    private AllocOrder findActiveOrder(String tradeNo, String mchNo, String baseBizAllocNo) {
+        List<AllocOrder> history = allocAssistService.findAllByTradeNoAndBizPrefix(tradeNo, mchNo, baseBizAllocNo);
+        return history.stream()
+                .filter(o -> !Objects.equals(o.getStatus(), AllocOrderStatusEnum.FAIL.getCode()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /// 解析下一次自动分账/完结的幂等单号
+    ///
+    /// - 存在非 fail 单据(processing/success/partial): 返回 activeOrder, 调用方幂等跳过
+    /// - 无历史单据: 返回基础单号 baseBizAllocNo
+    /// - 历史仅存在 fail 单据: 按重试次数生成 `{base}-R{n}`(保底不超过列宽 100 且避开已占用单号)
+    private BizAllocAttempt resolveNextBizAllocAttempt(String tradeNo, String mchNo, String baseBizAllocNo) {
+        List<AllocOrder> history = allocAssistService.findAllByTradeNoAndBizPrefix(tradeNo, mchNo, baseBizAllocNo);
+        AllocOrder active = history.stream()
+                .filter(o -> !Objects.equals(o.getStatus(), AllocOrderStatusEnum.FAIL.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (active != null) {
+            return new BizAllocAttempt(active, null);
+        }
+        if (history.isEmpty()) {
+            return new BizAllocAttempt(null, this.fitBizAllocNo(baseBizAllocNo, ""));
+        }
+        Set<String> used = history.stream()
+                .map(AllocOrder::getBizAllocNo)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        int retryIndex = history.size();
+        String candidate = this.fitBizAllocNo(baseBizAllocNo, "-R" + retryIndex);
+        while (used.contains(candidate)) {
+            retryIndex++;
+            candidate = this.fitBizAllocNo(baseBizAllocNo, "-R" + retryIndex);
+        }
+        return new BizAllocAttempt(null, candidate);
+    }
+
+    /// 拼接重试后缀并保证总长度不超过 pay_alloc_order.biz_alloc_no 上限(100)
+    private String fitBizAllocNo(String base, String suffix) {
+        int maxBaseLen = BIZ_ALLOC_NO_MAX_LENGTH - suffix.length();
+        String trimmedBase = base.length() > maxBaseLen ? base.substring(0, maxBaseLen) : base;
+        return trimmedBase + suffix;
+    }
+
+    /// 自动分账/完结幂等判定结果(activeOrder 非空则跳过, 否则按 nextBizAllocNo 发起)
+    private record BizAllocAttempt(AllocOrder activeOrder, String nextBizAllocNo) {}
 
     /// 是否已全额退款(可退金额归零; 字段为空按未退款处理, 与发起校验口径一致)
     private boolean isFullyRefunded(PayTrade trade) {

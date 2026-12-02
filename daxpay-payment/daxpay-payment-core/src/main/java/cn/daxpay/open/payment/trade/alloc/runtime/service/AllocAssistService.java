@@ -51,6 +51,11 @@ public class AllocAssistService {
         return allocOrderManager.findByBizAllocNo(bizAllocNo, mchNo);
     }
 
+    /// 按原支付交易号与商户分账单号基础前缀查询历史自动分账/完结单(含 -R{n} 重试单)
+    public List<AllocOrder> findAllByTradeNoAndBizPrefix(String tradeNo, String mchNo, String baseBizAllocNo) {
+        return allocOrderManager.findAllByTradeNoAndBizPrefix(tradeNo, mchNo, baseBizAllocNo);
+    }
+
     /// 装配策略上下文(主单 + 明细)
     public Optional<AllocStrategyContext> loadContext(AllocOrder allocOrder) {
         if (Objects.isNull(allocOrder)) {
@@ -177,13 +182,14 @@ public class AllocAssistService {
         return true;
     }
 
-    /// 处理中回写: 更新通道分账号(不改状态)
+    /// 处理中回写: 窄字段条件更新通道分账号(仅 status=processing 时生效, 不触碰其他字段)
     ///
-    /// 用于发起返回处理中时回写通道分账号(outAllocNo), 供后续同步/回调反查。
+    /// 用于发起返回处理中时回写通道分账号(outAllocNo), 供后续同步/回调反查;
+    /// 避免整对象 updateById 覆写并发回调已推进的终态字段。
     @Transactional(rollbackFor = Exception.class)
     public void processing(AllocOrder allocOrder, String outAllocNo) {
         allocOrder.setOutAllocNo(outAllocNo);
-        allocOrderManager.updateById(allocOrder);
+        allocOrderManager.casUpdateOutAllocNo(allocOrder.getId(), outAllocNo);
     }
 
     /// 按通道结果更新明细(逐条 CAS, 仅 pending 来源)

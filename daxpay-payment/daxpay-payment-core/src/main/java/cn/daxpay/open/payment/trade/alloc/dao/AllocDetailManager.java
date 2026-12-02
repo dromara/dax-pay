@@ -57,6 +57,7 @@ public class AllocDetailManager extends BaseManager<AllocDetailMapper, AllocDeta
                 .set(AllocDetail::getErrorArgs, detail.getErrorArgs(),
                         "typeHandler=" + JsonbStringTypeHandler.class.getName())
                 .set(AllocDetail::getFinishTime, detail.getFinishTime())
+                .setSql("version = version + 1")
                 .update();
     }
 

@@ -60,6 +60,9 @@ public class MchAllocService {
 
     /// 分账明细列表
     public List<AllocDetailResult> details(String allocNo) {
+        // 先校验主单归属(走租户过滤), 防止仅凭 allocNo 跨商户越权查询无租户列的明细表
+        allocOrderManager.findByAllocNo(allocNo)
+                .orElseThrow(() -> new DataNotExistException("pay.error.alloc.allocNotFound"));
         // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
         return AllocOrderConvert.CONVERT.toDetailResultsWithErrorMsg(
                 allocDetailManager.findAllByAllocNo(allocNo));

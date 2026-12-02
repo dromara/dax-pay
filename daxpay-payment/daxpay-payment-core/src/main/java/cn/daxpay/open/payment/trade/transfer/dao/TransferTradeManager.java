@@ -5,6 +5,7 @@ import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.transfer.entity.TransferTrade;
 import cn.daxpay.open.payment.trade.transfer.param.TransferTradeQuery;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -87,6 +88,17 @@ public class TransferTradeManager extends BaseManager<TransferTradeMapper, Trans
                 .set(TransferTrade::getFinishTime, trade.getFinishTime())
                 .set(TransferTrade::getOutTransferNo, trade.getOutTransferNo())
                 .set(TransferTrade::getRelationNo, trade.getRelationNo())
+                .setSql("version = version + 1")
+                .update();
+    }
+
+    /// 处理中窄字段条件更新: 仅当状态仍为 processing 时回写通道转账单号, 避免覆写已终态记录
+    public boolean casUpdateProcessing(Long id, String outTransferNo) {
+        return lambdaUpdate()
+                .eq(TransferTrade::getId, id)
+                .eq(TransferTrade::getStatus, PayFundStatusEnum.PROCESSING.getCode())
+                .set(TransferTrade::getOutTransferNo, outTransferNo)
+                .setSql("version = version + 1")
                 .update();
     }
 }

@@ -80,7 +80,9 @@ public class AllocSyncService {
 
     /// 锁内同步编排(无事务, 状态变更由 Assist 各方法独立事务提交)
     private void syncWithLock(AllocOrder allocOrder) {
-        lockExecutor.run(TradeLockKeys.allocTrade(allocOrder.getId()), () -> {
+        // 锁内含通道 HTTP 查单, 使用长租期避免通道响应慢导致锁提前过期
+        lockExecutor.run(TradeLockKeys.allocTrade(allocOrder.getId()),
+                TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT, () -> {
             // 锁内二次读: 须仍为 processing 才继续
             AllocOrder latest = allocOrderManager.findById(allocOrder.getId()).orElse(null);
             if (Objects.isNull(latest)

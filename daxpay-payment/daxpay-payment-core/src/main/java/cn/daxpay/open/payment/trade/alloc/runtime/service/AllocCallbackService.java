@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.alloc.runtime.service;
 
+import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.alloc.bo.AllocResultBo;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocOrderManager;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /// # 分账回调处理服务
 ///
@@ -63,7 +63,7 @@ public class AllocCallbackService {
 
     /// 锁内回调处理
     private void doAllocCallback(AllocOrder allocOrder, CallbackData data, List<AllocResultBo.DetailResult> detailResults) {
-        lockExecutor.run(TradeLockKeys.allocTrade(allocOrder.getId()), () -> {
+        boolean acquired = lockExecutor.tryRun(TradeLockKeys.allocTrade(allocOrder.getId()), () -> {
             // 锁内二次读: 须仍为 processing 才继续(终态幂等忽略)
             AllocOrder latest = allocOrderManager.findById(allocOrder.getId()).orElse(null);
             if (Objects.isNull(latest)
@@ -106,10 +106,20 @@ public class AllocCallbackService {
                         .map(AllocResultBo.DetailResult::getErrorMsg)
                         .filter(Objects::nonNull).findFirst().orElse(null);
                 assistService.fail(latest, detailResults, errorMsg);
-            } else {
+            } else if (successCount + failCount == total) {
+                // 全部明细已有终态结果(部分成功)
                 assistService.partial(latest, detailResults);
+            } else {
+                // 仍有 pending 明细(异步分账尚未完成): 保持 processing, 等下次回调或同步兜底
+                data.setCallbackStatus(CallbackStatusEnum.IGNORE);
             }
-        }, () -> new cn.daxpay.open.platform.core.exception.BizInfoException(
-                cn.daxpay.open.platform.core.code.CommonCode.FAIL_CODE, "pay.error.alloc.syncProcessing"));
+        });
+        if (!acquired) {
+            data.setCallbackStatus(CallbackStatusEnum.IGNORE)
+                    .setCallbackError("pay.error.callback.busy");
+            log.warn("分账回调: allocNo={} 正在处理中，本次回调未处理，等待通道重试", allocOrder.getAllocNo());
+            // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
+            throw new CallbackBusyException();
+        }
     }
 }

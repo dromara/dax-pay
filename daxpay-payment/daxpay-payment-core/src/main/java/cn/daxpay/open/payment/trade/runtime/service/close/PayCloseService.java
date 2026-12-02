@@ -117,10 +117,11 @@ public class PayCloseService {
             // 支付: 订单不是支付中, 无法进行关闭订单
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
         }
+        // 锁内含通道 HTTP 关单, 使用长租期避免通道响应慢导致锁提前过期
         lockExecutor.run(
                 TradeLockKeys.trade(trade.getId()),
-                TradeLockKeys.SHORT_EXPIRE,
-                TradeLockKeys.SHORT_WAIT,
+                TradeLockKeys.LONG_EXPIRE,
+                TradeLockKeys.LONG_WAIT,
                 () -> {
                     // 持锁后二次读取状态, 避免与回调成功竞态把已成功单关掉
                     PayTrade locked = payTradeManager.findById(trade.getId()).orElse(null);
@@ -191,7 +192,8 @@ public class PayCloseService {
             log.error("超时关单交易缺少 mchNo, tradeNo={}", tradeNo);
             return;
         }
-        if (!lockExecutor.tryRun(TradeLockKeys.trade(boot.getId()), TradeLockKeys.SHORT_EXPIRE, TradeLockKeys.SHORT_WAIT, () ->
+        // 锁内含通道 HTTP 关单, 使用长租期覆盖通道超时; 短等待抢不到直接交下轮定时兜底
+        if (!lockExecutor.tryRun(TradeLockKeys.trade(boot.getId()), TradeLockKeys.LONG_EXPIRE, TradeLockKeys.SHORT_WAIT, () ->
                 paymentContext.runAs(() -> {
                     paymentContext.setMchNo(boot.getMchNo());
                     PayTrade trade = payTradeManager.findByTradeNo(tradeNo).orElse(null);
