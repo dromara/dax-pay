@@ -5,7 +5,7 @@
  <img src='https://gitee.com/bootx/dax-pay/badge/star.svg?theme=dark' alt='star'/>
  <img src="https://img.shields.io/badge/Dax%20Pay-4.0.0--beta12-success.svg" alt="Build Status"/>
  <img src="https://img.shields.io/badge/Author-Daxpay-orange.svg" alt="Build Status"/>
- <img src="https://img.shields.io/badge/Spring%20Boot-4.1.2-blue.svg" alt="Downloads"/>
+ <img src="https://img.shields.io/badge/Spring%20Boot-4.2.0-blue.svg" alt="Downloads"/>
  <img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-green.svg"/>
 </p>
 
@@ -97,7 +97,7 @@ DaxPay 在接口、传输、存储、认证多个层面构建安全防护:
 | 名称           | 描述       | 版本要求   |
 |----------------|------------|------------|
 | JDK            | Java 环境  | 25+        |
-| Spring Boot    | 开发框架   | 4.1.x      |
+| Spring Boot    | 开发框架   | 4.2.x      |
 | PostgreSQL     | 数据库     | 14 及以上  |
 | Redis          | 分布式缓存 | 7.x 及以上 |
 | Apache Artemis | 消息队列   | 2.53+      |
