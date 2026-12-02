@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.entity.UserDetail;
@@ -90,6 +91,9 @@ class ComplaintServiceTest {
     private PayComplaintNotifyRecordManager payComplaintNotifyRecordManager;
 
     @Mock
+    private PayTradeManager payTradeManager;
+
+    @Mock
     private ComplaintSyncTxService complaintSyncTxService;
 
     @Mock
@@ -112,7 +116,8 @@ class ComplaintServiceTest {
         strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
         securityUtilMock = mockStatic(SecurityUtil.class);
         complaintService = new ComplaintService(payComplaintManager, payComplaintNegoManager,
-                payComplaintNotifyRecordManager, complaintSyncTxService, complaintSyncGuard, transService);
+                payComplaintNotifyRecordManager, payTradeManager, complaintSyncTxService, complaintSyncGuard,
+                transService);
         // 反馈限流防护默认放行, 具体用例需要时再覆盖
         lenient().when(complaintSyncGuard.cooldownRemainingSeconds(any(), anyString()))
                 .thenReturn(Optional.empty());
