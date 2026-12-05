@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.trade.runtime.service.sync.TradeSyncService;
 import cn.daxpay.open.payment.trade.transfer.dao.TransferTradeManager;
 import cn.daxpay.open.payment.trade.transfer.entity.TransferTrade;
 import cn.daxpay.open.payment.trade.transfer.runtime.service.TransferSyncService;
+import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -53,6 +54,7 @@ public class TradeSyncJob {
     private final TradeSyncService tradeSyncService;
     private final AllocOrderManager allocOrderManager;
     private final AllocSyncService allocSyncService;
+    private final PlatformConfigProperties platformConfigProperties;
 
     // ==================== 支付 PROCESSING 同步(分层窗口) ====================
 
@@ -90,7 +92,7 @@ public class TradeSyncJob {
 
     // ==================== 支付 FAIL/CLOSE 发现(通道已收款转异常订单) ====================
 
-    /// FAIL 发现窗口: 创建 1~60 分钟的 FAIL 订单, 每 10 分钟同步一次
+    /// FAIL 发现窗口: 创建 1~N 分钟的 FAIL 订单, 每 10 分钟同步一次(N 由终态发现窗口配置, 默认 60)
     ///
     /// 通道瞬时失败后实际已付款的发现。FAIL 单既不被回调成功翻转(回调守卫仅 PROCESSING/INIT),
     /// 也不在 PROCESSING 同步窗口, 需独立窗口覆盖; 查证通道已收款后落异常订单人工处置。
@@ -99,20 +101,22 @@ public class TradeSyncJob {
     @SchedulerLock(name = "lock:tradeSync:payFailFix", lockAtMostFor = "8m", lockAtLeastFor = "30s")
     public void syncPayFailFix() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        syncPayBatch(PayFundStatusEnum.FAIL.getCode(), now.minusMinutes(60), now.minusMinutes(1));
+        syncPayBatch(PayFundStatusEnum.FAIL.getCode(),
+                now.minusMinutes(platformConfigProperties.getTradeTerminalDiscoverMinutes()), now.minusMinutes(1));
     }
 
-    /// 超时关单后通道实际已付款的发现窗口: close_time 在 1~60 分钟内的 CLOSE 订单, 每 5 分钟同步一次
+    /// 超时关单后通道实际已付款的发现窗口: close_time 在 1~N 分钟内的 CLOSE 订单, 每 5 分钟同步一次
     ///
     /// 按 close_time(非 create_time)扫描: 默认 30min 到期的订单超时关单时 create_time 已超 30min,
-    /// 若按 create_time 扫描会永久漏扫(原 bug); 改按 close_time + 放宽到 60min 覆盖默认到期单。
+    /// 若按 create_time 扫描会永久漏扫(原 bug); 改按 close_time + 终态发现窗口覆盖默认到期单。
     /// 查证通道已收款后落异常订单人工处置(不自动翻转, 2026-08-29 决策)。
     @Scheduled(cron = "0 */5 * * * ?")
     @SchedulerLock(name = "lock:tradeSync:payCloseFix", lockAtMostFor = "4m", lockAtLeastFor = "30s")
     public void syncPayCloseFix() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         List<PayTrade> trades = payTradeManager.findSyncTradesByCloseTime(
-                PayFundStatusEnum.CLOSE.getCode(), now.minusMinutes(60), now.minusMinutes(1));
+                PayFundStatusEnum.CLOSE.getCode(),
+                now.minusMinutes(platformConfigProperties.getTradeTerminalDiscoverMinutes()), now.minusMinutes(1));
         if (trades.isEmpty()) {
             return;
         }
@@ -126,7 +130,7 @@ public class TradeSyncJob {
         }
     }
 
-    /// 撤销后通道实际已付款的发现窗口: close_time 在 1~60 分钟内的 CANCEL 订单, 每 10 分钟同步一次
+    /// 撤销后通道实际已付款的发现窗口: close_time 在 1~N 分钟内的 CANCEL 订单, 每 10 分钟同步一次
     ///
     /// 撤销(资金态 CANCEL)与 CLOSE 同样写 close_time, 复用按 close_time 扫描。
     /// 回调/手动同步路径均已覆盖 CANCEL(见 [cn.daxpay.open.payment.trade.runtime.service.sync.PaySyncService#isTerminalAbnormal]),
@@ -137,7 +141,8 @@ public class TradeSyncJob {
     public void syncPayCancelFix() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         List<PayTrade> trades = payTradeManager.findSyncTradesByCloseTime(
-                PayFundStatusEnum.CANCEL.getCode(), now.minusMinutes(60), now.minusMinutes(1));
+                PayFundStatusEnum.CANCEL.getCode(),
+                now.minusMinutes(platformConfigProperties.getTradeTerminalDiscoverMinutes()), now.minusMinutes(1));
         if (trades.isEmpty()) {
             return;
         }
@@ -151,8 +156,39 @@ public class TradeSyncJob {
         }
     }
 
-    // ==================== 退款 PROGRESS 同步(分层窗口) ====================
+    /// 关单/撤销后长尾复查: 每日凌晨扫描 close_time 超过常规窗口的 CLOSE/CANCEL 单
+    ///
+    /// 默认关闭(天数为 0); 聚合通道关单异步/回调丢失场景可按需开启, 仅查通道补证据, 不自动翻转。
+    @Scheduled(cron = "0 30 2 * * ?")
+    @SchedulerLock(name = "lock:tradeSync:payCloseLongTail", lockAtMostFor = "30m", lockAtLeastFor = "1m")
+    public void syncPayCloseLongTail() {
+        int days = platformConfigProperties.getTradeCloseLongTailDays();
+        if (days <= 0) {
+            return;
+        }
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime start = now.minusDays(days);
+        OffsetDateTime end = now.minusMinutes(platformConfigProperties.getTradeTerminalDiscoverMinutes());
+        if (!start.isBefore(end)) {
+            return;
+        }
+        for (String status : List.of(PayFundStatusEnum.CLOSE.getCode(), PayFundStatusEnum.CANCEL.getCode())) {
+            List<PayTrade> trades = payTradeManager.findSyncTradesByCloseTime(status, start, end);
+            if (trades.isEmpty()) {
+                continue;
+            }
+            log.info("长尾复查扫描支付 {} 命中 {} 笔, 开始处理", status, trades.size());
+            for (PayTrade trade : trades) {
+                try {
+                    tradeSyncService.syncPayTrade(trade.getTradeNo());
+                } catch (Exception e) {
+                    log.warn("长尾复查跳过 tradeNo={}", trade.getTradeNo(), e);
+                }
+            }
+        }
+    }
 
+    // ==================== 退款 PROGRESS 同步(分层窗口) ====================
     /// 最新窗口: 创建 1~10 分钟的 PROGRESS 退款, 每分钟同步一次
     @Scheduled(cron = "0 */1 * * * ?")
     @SchedulerLock(name = "lock:tradeSync:refund10M", lockAtMostFor = "50s", lockAtLeastFor = "5s")

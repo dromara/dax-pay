@@ -201,7 +201,12 @@
     "callbackDisabled": "苦情コールバック機能が無効です",
     "notifyUrlInvalid": "バックエンド URL が未設定または HTTPS ではありません",
     "syncTargetNotFound": "チャネル加盟店が存在しないか無効のため、同期できません",
-    "channelNotSupported": "このチャネルは苦情対応に未対応のため、同期できません"
+    "channelNotSupported": "このチャネルは苦情対応に未対応のため、同期できません",
+    "finishResultRequired": "苦情の処理結果を選択してください",
+    "finishResultInvalid": "苦情の処理結果が無効です：{0}",
+    "finishContentRequired": "この処理結果には処理説明の入力が必要です",
+    "finishBlockNeedReply": "先にユーザーへ返信してから完了報告してください",
+    "typeUnknown": "不明なタイプ"
   },
   "fundFlow": {
     "notFound": "資金フローが存在しません"

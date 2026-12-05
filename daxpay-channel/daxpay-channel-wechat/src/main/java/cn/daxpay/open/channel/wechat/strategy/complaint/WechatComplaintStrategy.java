@@ -7,6 +7,7 @@ import cn.daxpay.open.channel.wechat.service.payment.complaint.WechatComplaintSe
 import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintTimeLimit;
 import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
 import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
@@ -15,6 +16,7 @@ import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import lombok.RequiredArgsConstructor;
@@ -63,6 +65,22 @@ public class WechatComplaintStrategy extends AbsComplaintStrategy {
         }
         return EnumSet.of(ComplaintAbility.SYNC_ONE, ComplaintAbility.SYNC, ComplaintAbility.REPLY,
                 ComplaintAbility.FINISH, ComplaintAbility.UPLOAD, ComplaintAbility.IMAGE);
+    }
+
+    @Override
+    public ComplaintTimeLimit getTimeLimit(ComplaintPlatformEnum platform) {
+        // 微信投诉运营规则: 1 天内首回、3 天内完结; 接口不返回截止时间, 由平台按投诉时间推导
+        return platform == ComplaintPlatformEnum.WECHAT ? ComplaintTimeLimit.of(24, 72) : null;
+    }
+
+    @Override
+    public String finishBlockReason(ComplaintPlatformEnum platform, String status, String complaintType) {
+        // 微信要求先回复用户才能反馈完结
+        if (platform == ComplaintPlatformEnum.WECHAT
+                && ComplaintStatusEnum.PENDING.getCode().equals(status)) {
+            return "pay.error.complaint.finishBlockNeedReply";
+        }
+        return null;
     }
 
     @Override

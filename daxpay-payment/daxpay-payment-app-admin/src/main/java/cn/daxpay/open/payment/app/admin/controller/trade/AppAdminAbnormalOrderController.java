@@ -4,8 +4,10 @@ import cn.daxpay.open.payment.admin.service.trade.AbnormalOrderAdminService;
 import cn.daxpay.open.payment.app.admin.service.trade.AppAdminAbnormalOrderService;
 import cn.daxpay.open.payment.trade.abnormal.param.AbnormalOrderQuery;
 import cn.daxpay.open.payment.trade.abnormal.result.AbnormalOrderResult;
+import cn.daxpay.open.platform.core.annotation.OperateLog;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
+import cn.daxpay.open.platform.core.enums.common.OperateLogType;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
@@ -50,6 +52,7 @@ public class AppAdminAbnormalOrderController {
 
     /// 确认成功前建议先在订单列表触发同步, 核实通道侧真实状态
     @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "确认异常订单成功", businessType = OperateLogType.UPDATE, saveParam = true)
     @Operation(summary = "确认成功(订单翻转为支付成功并补发通知)")
     @PostMapping("/confirm-success")
     public Result<Void> confirmSuccess(
@@ -59,6 +62,7 @@ public class AppAdminAbnormalOrderController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "忽略异常订单", businessType = OperateLogType.UPDATE, saveParam = true)
     @Operation(summary = "忽略(核实无需入账)")
     @PostMapping("/ignore")
     public Result<Void> ignore(

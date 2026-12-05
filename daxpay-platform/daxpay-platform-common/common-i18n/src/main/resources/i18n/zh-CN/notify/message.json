@@ -10,5 +10,29 @@
   "eventMchDisabled": "商户已停用",
   "eventTradeNoticeExhausted": "异步通知重试耗尽",
   "eventVirtualDeviceReactivated": "虚拟设备被重新激活",
-  "eventAbnormalOrderCreated": "异常订单待核实"
+  "eventAbnormalOrderCreated": "异常订单待核实",
+  "eventAbnormalHandled": "异常订单已处置",
+  "eventComplaintCreated": "新投诉待处理",
+  "eventComplaintMessageAdded": "投诉有新留言",
+  "eventComplaintRefundRequested": "用户申请退款投诉",
+  "eventComplaintNearDeadline": "投诉即将超时",
+  "eventComplaintOverdue": "投诉已超时",
+  "deadlineTypeFirstReply": "首次回复",
+  "deadlineTypeFinish": "完结处理",
+  "abnormalHandledConfirmed": "确认补单成功",
+  "abnormalHandledIgnored": "核实后忽略",
+  "template": {
+    "abnormalOrderHandledTitle": "交易异常已处置",
+    "abnormalOrderHandledContent": "您的交易 {tradeNo} 的异常已{resultText}。{remark}",
+    "complaintCreatedTitle": "收到新投诉，请及时处理",
+    "complaintCreatedContent": "您的交易 {tradeNo}（投诉单号 {complaintNo}）收到用户投诉：{complaintType}。请及时回复用户，避免超时。",
+    "complaintMessageAddedTitle": "投诉有新留言",
+    "complaintMessageAddedContent": "投诉单 {complaintNo} 收到用户追加留言，请查看并回复。",
+    "complaintRefundRequestedTitle": "投诉涉及退款申请",
+    "complaintRefundRequestedContent": "投诉单 {complaintNo}（交易 {tradeNo}）用户申请退款 {amount}。请核实后处理。",
+    "complaintNearDeadlineTitle": "投诉即将超时",
+    "complaintNearDeadlineContent": "投诉单 {complaintNo} 的{deadlineType}将于 {deadlineTime} 到期，请尽快处理。",
+    "complaintOverdueTitle": "投诉已超时",
+    "complaintOverdueContent": "投诉单 {complaintNo} 的{deadlineType}已超时，请尽快处理，避免影响考核。"
+  }
 }

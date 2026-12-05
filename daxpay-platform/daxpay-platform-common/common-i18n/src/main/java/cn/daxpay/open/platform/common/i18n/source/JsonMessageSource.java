@@ -88,6 +88,23 @@ public class JsonMessageSource extends AbstractMessageSource {
 
     @Override
     protected MessageFormat resolveCode(String code, Locale locale) {
+        String message = this.findRawText(code, locale);
+        // 缺 key 时返回 null, 由调用方(如 I18nUtil)回退为 key 原串; 记 WARN 便于发现漏配词条
+        if (Objects.isNull(message)) {
+            log.warn("未找到国际化 key, locale={}, key={}", locale, code);
+            return null;
+        }
+        return new MessageFormat(message, locale);
+    }
+
+    /// 读取词条原文(保留命名占位符, 不做 MessageFormat 解析)
+    ///
+    /// 站内消息模板含 `{xxx}` 命名占位符, 直接构造 MessageFormat 会因参数名非数字而抛错;
+    /// 该类模板由 I18nUtil#getRaw 走本方法取原文, 占位符由业务渲染器替换。
+    /// @param code 消息 key
+    /// @param locale 目标语言(null 取默认)
+    /// @return 词条原文, 未命中返回 null
+    public String findRawText(String code, Locale locale) {
         Locale resolved = this.resolveResourceLocale(locale);
         Map<String, String> messages = this.loadMessages(resolved);
         String message = messages.get(code);
@@ -112,12 +129,7 @@ public class JsonMessageSource extends AbstractMessageSource {
             messages = this.loadMessages(this.defaultLocale);
             message = messages.get(code);
         }
-        // 缺 key 时返回 null, 由调用方(如 I18nUtil)回退为 key 原串; 记 WARN 便于发现漏配词条
-        if (Objects.isNull(message)) {
-            log.warn("未找到国际化 key, locale={}, resolvedLocale={}, key={}", locale, resolved, code);
-            return null;
-        }
-        return new MessageFormat(message, locale);
+        return message;
     }
 
     /// 将请求 locale 规范为资源目录标签对应的 Locale

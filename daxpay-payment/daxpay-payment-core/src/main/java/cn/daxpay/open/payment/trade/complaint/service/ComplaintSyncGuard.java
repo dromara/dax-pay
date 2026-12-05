@@ -42,6 +42,9 @@ public class ComplaintSyncGuard {
     /// 分钟级限流键前缀(后接 scope)
     private static final String KEY_MINUTE = "complaint:sync:rl:";
 
+    /// 一次性标记键前缀(临期提醒去重 / 回复幂等)
+    private static final String KEY_ALERT = "complaint:alert:";
+
     /// 连续限流次数键有效期
     private static final Duration ATTEMPTS_TTL = Duration.ofHours(24);
 
@@ -150,6 +153,43 @@ public class ComplaintSyncGuard {
             case DETAIL -> platformConfigProperties.getComplaintDetailRateLimitPerMinute();
             case FEEDBACK -> platformConfigProperties.getComplaintFeedbackRateLimitPerMinute();
         };
+    }
+
+    /// 一次性提醒标记: 键不存在时写入并返回 true, 已存在返回 false
+    ///
+    /// 用于临期提醒去重(同一投诉的首响/完结临期各提醒一次); Redis 异常时返回 false,
+    /// 宁可漏提醒也不在每轮扫描重复轰炸, 超时判定另有数据库标记兜底。
+    public boolean markAlertOnce(String key, Duration ttl) {
+        try {
+            return Boolean.TRUE.equals(stringRedisTemplate.opsForValue()
+                    .setIfAbsent(KEY_ALERT + key, "1", ttl));
+        } catch (Exception e) {
+            log.warn("投诉提醒去重键写入失败, 跳过本次提醒: key={}", key, e);
+            return false;
+        }
+    }
+
+    /// 业务幂等标记: 键不存在时写入并返回 true, 已存在返回 false
+    ///
+    /// 用于回复防连点(同内容 60 秒窗口); 与提醒标记相反, Redis 异常时返回 true(放行),
+    /// 幂等只做冗余保护, 不应因缓存故障阻断正常业务。
+    public boolean tryMarkOnce(String key, Duration ttl) {
+        try {
+            return Boolean.TRUE.equals(stringRedisTemplate.opsForValue()
+                    .setIfAbsent(KEY_ALERT + key, "1", ttl));
+        } catch (Exception e) {
+            log.warn("投诉幂等键写入失败, 放行本次操作: key={}", key, e);
+            return true;
+        }
+    }
+
+    /// 释放一次性标记(业务失败时允许立即重试)
+    public void clearOnce(String key) {
+        try {
+            stringRedisTemplate.delete(KEY_ALERT + key);
+        } catch (Exception e) {
+            log.warn("投诉一次性标记清理失败: key={}", key, e);
+        }
     }
 
     /// 冷却键

@@ -10,5 +10,29 @@
   "eventMchDisabled": "Thương nhân đã vô hiệu hóa",
   "eventTradeNoticeExhausted": "Hết số lần thử lại thông báo bất đồng bộ",
   "eventVirtualDeviceReactivated": "Thiết bị ảo được kích hoạt lại",
-  "eventAbnormalOrderCreated": "Đơn hàng bất thường chờ xác minh"
+  "eventAbnormalOrderCreated": "Đơn hàng bất thường chờ xác minh",
+  "eventAbnormalHandled": "Đơn hàng bất thường đã xử lý",
+  "eventComplaintCreated": "Khiếu nại mới chờ xử lý",
+  "eventComplaintMessageAdded": "Khiếu nại có tin nhắn mới",
+  "eventComplaintRefundRequested": "Yêu cầu hoàn tiền trong khiếu nại",
+  "eventComplaintNearDeadline": "Khiếu nại sắp quá hạn",
+  "eventComplaintOverdue": "Khiếu nại đã quá hạn",
+  "deadlineTypeFirstReply": "phản hồi đầu tiên",
+  "deadlineTypeFinish": "xử lý hoàn tất",
+  "abnormalHandledConfirmed": "xác nhận thanh toán thành công",
+  "abnormalHandledIgnored": "bỏ qua sau khi xác minh",
+  "template": {
+    "abnormalOrderHandledTitle": "Giao dịch bất thường đã được xử lý",
+    "abnormalOrderHandledContent": "Bất thường của giao dịch {tradeNo} đã được {resultText}. {remark}",
+    "complaintCreatedTitle": "Đã nhận khiếu nại mới, vui lòng xử lý kịp thời",
+    "complaintCreatedContent": "Giao dịch {tradeNo} (mã khiếu nại {complaintNo}) nhận khiếu nại từ người dùng: {complaintType}. Vui lòng phản hồi kịp thời để tránh quá hạn.",
+    "complaintMessageAddedTitle": "Khiếu nại có tin nhắn mới",
+    "complaintMessageAddedContent": "Khiếu nại {complaintNo} nhận tin nhắn bổ sung từ người dùng. Vui lòng xem và phản hồi.",
+    "complaintRefundRequestedTitle": "Khiếu nại yêu cầu hoàn tiền",
+    "complaintRefundRequestedContent": "Khiếu nại {complaintNo} (giao dịch {tradeNo}) yêu cầu hoàn tiền {amount}. Vui lòng xác minh và xử lý.",
+    "complaintNearDeadlineTitle": "Khiếu nại sắp quá hạn",
+    "complaintNearDeadlineContent": "{deadlineType} của khiếu nại {complaintNo} sẽ hết hạn vào {deadlineTime}. Vui lòng xử lý sớm.",
+    "complaintOverdueTitle": "Khiếu nại đã quá hạn",
+    "complaintOverdueContent": "{deadlineType} của khiếu nại {complaintNo} đã quá hạn. Vui lòng xử lý sớm để tránh ảnh hưởng đánh giá."
+  }
 }

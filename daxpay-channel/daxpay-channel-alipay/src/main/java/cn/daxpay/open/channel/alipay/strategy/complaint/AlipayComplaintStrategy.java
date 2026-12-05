@@ -15,8 +15,11 @@ import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
+import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -109,8 +112,36 @@ public class AlipayComplaintStrategy extends AbsComplaintStrategy {
         PayComplaint complaint = context.getComplaint();
         AlipaySdkCredential credential = this.assembleCredential(
                 complaint.getMchNo(), complaint.getChannelMchNo(), complaint.getProduct());
-        // 处理结果码/备注由业务层后续扩展, 当前按服务层缺省结果码完结
-        alipayComplaintService.finish(complaint.getChannelComplaintId(), null, null, credential);
+        alipayComplaintService.finish(complaint.getChannelComplaintId(),
+                context.getResultCode(), context.getContent(), credential);
+    }
+
+    /// 支付宝 RiskGO 六种处理结果码
+    private static final Set<String> PROCESS_CODES = Set.of(
+            "REFUND_SUCCESS", "OTHER_CHANNEL_REFUND", "RECTIFIED_NOT_REFUND",
+            "REACH_AGREEMENT", "SUBMIT_PROOF", "OTHER");
+
+    /// 无需填写完结说明的结果码(已退款/已提交证明)
+    private static final Set<String> NO_CONTENT_CODES = Set.of("REFUND_SUCCESS", "SUBMIT_PROOF");
+
+    @Override
+    public void validateFinish(ComplaintPlatformEnum platform, String resultCode, String content) {
+        if (platform != ComplaintPlatformEnum.ALIPAY) {
+            return;
+        }
+        if (StrUtil.isBlank(resultCode)) {
+            // 支付宝完结必须选择处理结果, 不能沿用固定值「已退款」
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.finishResultRequired");
+        }
+        if (!PROCESS_CODES.contains(resultCode)) {
+            // 投诉处理结果不合法: {0}
+            throw new BizInfoException(CommonCode.FAIL_CODE,
+                    "pay.error.complaint.finishResultInvalid", resultCode);
+        }
+        if (!NO_CONTENT_CODES.contains(resultCode) && StrUtil.isBlank(content)) {
+            // 除已退款/已提交证明外必须填写处理说明
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.finishContentRequired");
+        }
     }
 
     @Override

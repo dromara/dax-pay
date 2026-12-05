@@ -10,5 +10,29 @@
   "eventMchDisabled": "ปิดใช้งานร้านค้าแล้ว",
   "eventTradeNoticeExhausted": "การแจ้งเตือนแบบอะซิงโครนัสลองใหม่ครบจำนวนแล้ว",
   "eventVirtualDeviceReactivated": "อุปกรณ์เสมือนถูกเปิดใช้งานอีกครั้ง",
-  "eventAbnormalOrderCreated": "คำสั่งซื้อผิดปกติรอตรวจสอบ"
+  "eventAbnormalOrderCreated": "คำสั่งซื้อผิดปกติรอตรวจสอบ",
+  "eventAbnormalHandled": "คำสั่งซื้อผิดปกติได้รับการจัดการแล้ว",
+  "eventComplaintCreated": "ข้อร้องเรียนใหม่รอจัดการ",
+  "eventComplaintMessageAdded": "ข้อร้องเรียนมีข้อความใหม่",
+  "eventComplaintRefundRequested": "มีคำขอคืนเงินในข้อร้องเรียน",
+  "eventComplaintNearDeadline": "ข้อร้องเรียนใกล้ครบกำหนด",
+  "eventComplaintOverdue": "ข้อร้องเรียนเกินกำหนด",
+  "deadlineTypeFirstReply": "การตอบกลับครั้งแรก",
+  "deadlineTypeFinish": "การจัดการให้เสร็จสิ้น",
+  "abnormalHandledConfirmed": "ยืนยันการชำระเงินสำเร็จ",
+  "abnormalHandledIgnored": "ละเว้นหลังตรวจสอบ",
+  "template": {
+    "abnormalOrderHandledTitle": "ธุรกรรมผิดปกติได้รับการจัดการแล้ว",
+    "abnormalOrderHandledContent": "ความผิดปกติของธุรกรรม {tradeNo} ได้รับการ{resultText}แล้ว {remark}",
+    "complaintCreatedTitle": "ได้รับข้อร้องเรียนใหม่ โปรดจัดการโดยเร็ว",
+    "complaintCreatedContent": "ธุรกรรม {tradeNo} (เลขที่ข้อร้องเรียน {complaintNo}) มีข้อร้องเรียนจากผู้ใช้: {complaintType} โปรดตอบกลับโดยเร็วเพื่อหลีกเลี่ยงการเกินกำหนด",
+    "complaintMessageAddedTitle": "ข้อร้องเรียนมีข้อความใหม่",
+    "complaintMessageAddedContent": "ข้อร้องเรียน {complaintNo} มีข้อความเพิ่มเติมจากผู้ใช้ โปรดตรวจสอบและตอบกลับ",
+    "complaintRefundRequestedTitle": "ข้อร้องเรียนมีคำขอคืนเงิน",
+    "complaintRefundRequestedContent": "ข้อร้องเรียน {complaintNo} (ธุรกรรม {tradeNo}) มีคำขอคืนเงิน {amount} โปรดตรวจสอบและจัดการ",
+    "complaintNearDeadlineTitle": "ข้อร้องเรียนใกล้ครบกำหนด",
+    "complaintNearDeadlineContent": "{deadlineType}ของข้อร้องเรียน {complaintNo} จะครบกำหนดใน {deadlineTime} โปรดจัดการโดยเร็ว",
+    "complaintOverdueTitle": "ข้อร้องเรียนเกินกำหนด",
+    "complaintOverdueContent": "{deadlineType}ของข้อร้องเรียน {complaintNo} เกินกำหนดแล้ว โปรดจัดการโดยเร็วเพื่อไม่ให้กระทบคะแนน"
+  }
 }

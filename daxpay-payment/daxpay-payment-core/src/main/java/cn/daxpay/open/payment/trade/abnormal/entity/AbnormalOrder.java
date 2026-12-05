@@ -38,6 +38,12 @@ public class AbnormalOrder extends MchBaseEntity implements ToResult<AbnormalOrd
     /// 商户业务单号
     private String bizOrderNo;
 
+    /// 容器订单号(支付详情的平台订单号, 详情直达用)
+    private String containerOrderNo;
+
+    /// 最近复查时间(自动复查任务轮转用)
+    private OffsetDateTime lastRecheckTime;
+
     /// 交易形态(normal/gateway)
     /// @see cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum
     private String tradeType;

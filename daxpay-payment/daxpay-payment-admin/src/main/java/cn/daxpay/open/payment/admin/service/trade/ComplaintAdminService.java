@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.admin.service.trade;
 
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintFinishResultParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintReplyParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
@@ -11,6 +12,7 @@ import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncTaskResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintTodoSummaryResult;
 import cn.daxpay.open.payment.trade.complaint.service.ComplaintService;
 import cn.daxpay.open.payment.trade.complaint.service.ComplaintSyncService;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
@@ -46,6 +48,11 @@ public class ComplaintAdminService {
         return complaintService.findById(id);
     }
 
+    /// 工作台待办汇总(跨商户)
+    public ComplaintTodoSummaryResult todoSummary() {
+        return complaintService.todoSummaryNotTenant();
+    }
+
     /// 投诉回调记录
     public List<ComplaintNotifyRecordResult> notifyRecordList(Long complaintId) {
         return complaintService.notifyRecordList(complaintId);
@@ -64,6 +71,11 @@ public class ComplaintAdminService {
     /// 反馈完结
     public void finish(Long id) {
         complaintService.finish(id);
+    }
+
+    /// 反馈完结(带处理结果, 支付宝 RiskGO 结果码与说明)
+    public void finishWithResult(ComplaintFinishResultParam param) {
+        complaintService.finish(param.getId(), param.getResultCode(), param.getContent());
     }
 
     /// 上传处理凭证图片, 返回通道侧凭证 ID

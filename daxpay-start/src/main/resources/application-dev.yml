@@ -125,6 +125,10 @@ daxpay:
     config:
       # 交易定时同步开关(dev 环境开启)
       trade-sync-enabled: true
+      # 终态异常发现窗口(分钟, FAIL/CLOSE/CANCEL 查通道发现收款证据)
+      trade-terminal-discover-minutes: 60
+      # 关单/撤销后长尾复查天数(默认 0 关闭)
+      trade-close-long-tail-days: 0
       # 投诉定时同步开关(dev 环境开启)
       complaint-sync-enabled: true
       # 投诉深度补拉 cron(每日 03:20:20 拉近 30 个自然日; 与 30 分钟常规轮询共用锁)
@@ -147,6 +151,14 @@ daxpay:
       complaint-rate-limit-cooldown-jitter: 0.1
       # 投诉回调去重窗口(覆盖微信 2 小时重试)
       complaint-callback-dedupe-ttl: 3h
+      # 投诉临期提醒提前量(首响/完结截止进入该窗口时提醒一次)
+      complaint-near-expiry-window: 6h
+      # 投诉本地完结宽限期(同步到非终态时不覆盖本地完结)
+      complaint-finish-grace: 30m
+      # 异常订单自动复查(待处理单回查通道刷新证据, 不自动处置)
+      abnormal-recheck-enabled: true
+      abnormal-recheck-cron: "0 20 */6 * * ?"
+      abnormal-recheck-batch-size: 100
       # 平台公私钥(证书)配置, 用于接口请求/回调的 RSA 签名与验签
       key-config:
             # 私钥配置

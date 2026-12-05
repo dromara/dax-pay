@@ -195,7 +195,12 @@
     "callbackDisabled": "Tính năng callback khiếu nại chưa được bật",
     "notifyUrlInvalid": "Địa chỉ backend chưa được cấu hình hoặc không phải HTTPS",
     "syncTargetNotFound": "Không tìm thấy hoặc chưa bật merchant kênh, không thể đồng bộ",
-    "channelNotSupported": "Kênh này chưa hỗ trợ khiếu nại, không thể đồng bộ"
+    "channelNotSupported": "Kênh này chưa hỗ trợ khiếu nại, không thể đồng bộ",
+    "finishResultRequired": "Vui lòng chọn kết quả xử lý khiếu nại",
+    "finishResultInvalid": "Kết quả xử lý khiếu nại không hợp lệ: {0}",
+    "finishContentRequired": "Kết quả xử lý này bắt buộc phải nhập mô tả",
+    "finishBlockNeedReply": "Vui lòng phản hồi người dùng trước khi hoàn tất khiếu nại",
+    "typeUnknown": "Loại không xác định"
   },
   "fundFlow": {
     "notFound": "Dòng tiền không tồn tại"

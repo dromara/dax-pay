@@ -10,5 +10,29 @@
   "eventMchDisabled": "Pedagang Dinonaktifkan",
   "eventTradeNoticeExhausted": "Percobaan Ulang Pemberitahuan Asinkron Habis",
   "eventVirtualDeviceReactivated": "Perangkat Virtual Diaktivasi Ulang",
-  "eventAbnormalOrderCreated": "Pesanan Abnormal Menunggu Verifikasi"
+  "eventAbnormalOrderCreated": "Pesanan Abnormal Menunggu Verifikasi",
+  "eventAbnormalHandled": "Pesanan Abnormal Ditangani",
+  "eventComplaintCreated": "Keluhan Baru Menunggu Penanganan",
+  "eventComplaintMessageAdded": "Pesan Baru pada Keluhan",
+  "eventComplaintRefundRequested": "Permintaan Pengembalian Dana",
+  "eventComplaintNearDeadline": "Keluhan Mendekati Tenggat",
+  "eventComplaintOverdue": "Keluhan Melewati Tenggat",
+  "deadlineTypeFirstReply": "balasan pertama",
+  "deadlineTypeFinish": "penyelesaian keluhan",
+  "abnormalHandledConfirmed": "dikonfirmasi berhasil",
+  "abnormalHandledIgnored": "diabaikan setelah verifikasi",
+  "template": {
+    "abnormalOrderHandledTitle": "Transaksi abnormal telah ditangani",
+    "abnormalOrderHandledContent": "Abnormalitas pada transaksi {tradeNo} telah {resultText}. {remark}",
+    "complaintCreatedTitle": "Keluhan baru diterima, mohon segera ditangani",
+    "complaintCreatedContent": "Transaksi Anda {tradeNo} (nomor keluhan {complaintNo}) menerima keluhan pengguna: {complaintType}. Mohon segera balas untuk menghindari tenggat.",
+    "complaintMessageAddedTitle": "Ada pesan baru pada keluhan",
+    "complaintMessageAddedContent": "Keluhan {complaintNo} menerima pesan tambahan dari pengguna. Mohon tinjau dan balas.",
+    "complaintRefundRequestedTitle": "Keluhan berisi permintaan pengembalian dana",
+    "complaintRefundRequestedContent": "Keluhan {complaintNo} (transaksi {tradeNo}) meminta pengembalian dana {amount}. Mohon verifikasi dan tangani.",
+    "complaintNearDeadlineTitle": "Keluhan mendekati tenggat",
+    "complaintNearDeadlineContent": "{deadlineType} untuk keluhan {complaintNo} akan berakhir pada {deadlineTime}. Mohon segera tangani.",
+    "complaintOverdueTitle": "Keluhan melewati tenggat",
+    "complaintOverdueContent": "{deadlineType} untuk keluhan {complaintNo} telah lewat. Mohon segera tangani agar tidak memengaruhi penilaian."
+  }
 }

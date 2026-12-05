@@ -142,6 +142,10 @@ daxpay:
       sandbox-enabled: ${SANDBOX_ENABLED:false}
       # 交易定时同步开关(生产环境开启; installer 表单可管理)
       trade-sync-enabled: ${TRADE_SYNC_ENABLED:true}
+      # 终态异常发现窗口(分钟, FAIL/CLOSE/CANCEL 查通道发现收款证据)
+      trade-terminal-discover-minutes: ${TRADE_TERMINAL_DISCOVER_MINUTES:60}
+      # 关单/撤销后长尾复查天数(默认 0 关闭; 聚合通道关单异步时按需开启)
+      trade-close-long-tail-days: ${TRADE_CLOSE_LONG_TAIL_DAYS:0}
       # 投诉定时同步开关(生产环境开启; installer 表单可管理)
       complaint-sync-enabled: ${COMPLAINT_SYNC_ENABLED:true}
       # 投诉深度补拉 cron(每日 03:20:20 拉近 30 个自然日; 与 30 分钟常规轮询共用锁)
@@ -164,6 +168,14 @@ daxpay:
       complaint-rate-limit-cooldown-jitter: ${COMPLAINT_RATE_LIMIT_COOLDOWN_JITTER:0.1}
       # 投诉回调去重窗口(覆盖微信 2 小时重试)
       complaint-callback-dedupe-ttl: ${COMPLAINT_CALLBACK_DEDUPE_TTL:3h}
+      # 投诉临期提醒提前量(首响/完结截止进入该窗口时提醒一次)
+      complaint-near-expiry-window: ${COMPLAINT_NEAR_EXPIRY_WINDOW:6h}
+      # 投诉本地完结宽限期(同步到非终态时不覆盖本地完结)
+      complaint-finish-grace: ${COMPLAINT_FINISH_GRACE:30m}
+      # 异常订单自动复查(待处理单回查通道刷新证据, 不自动处置)
+      abnormal-recheck-enabled: ${ABNORMAL_RECHECK_ENABLED:true}
+      abnormal-recheck-cron: "${ABNORMAL_RECHECK_CRON:0 20 */6 * * ?}"
+      abnormal-recheck-batch-size: ${ABNORMAL_RECHECK_BATCH_SIZE:100}
       # RSA 密钥(通过环境变量注入; 经 .env 注入时值必须是单行——env 文件按行解析, 多行 PEM 会被截断, 面板侧已归一为单行 Base64)
       key-config:
         private-key: ${RSA_PRIVATE_KEY}

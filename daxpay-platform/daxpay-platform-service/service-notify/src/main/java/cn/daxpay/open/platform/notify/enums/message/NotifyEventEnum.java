@@ -2,7 +2,6 @@ package cn.daxpay.open.platform.notify.enums.message;
 
 import cn.daxpay.open.platform.notify.enums.NotifySeverityEnum;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 /// 业务通知事件目录(硬编码)
 ///
@@ -15,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 /// 跳转路径只落到已验证存在的列表/工作台页(路径取自 iam_perm_menu 种子), 不臆造详情深链:
 /// 单据级深链需要目标页支持 query 打开详情, 属后续增项, 届时只需改本枚举的 link 字段.
 @Getter
-@RequiredArgsConstructor
 public enum NotifyEventEnum {
 
     // ==================== 商户状态 ====================
@@ -68,7 +66,63 @@ public enum NotifyEventEnum {
         NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "device",
         "虚拟设备被重新激活",
         "您的虚拟设备「{deviceNo}」于 {time} 在 IP {ip} 重新激活，原设备的播报凭证已失效。若非本人换机操作，请立即联系平台核查。",
-        "/mch/device/virtual", "/device/virtual", 0);
+        "/mch/device/virtual", "/device/virtual", 0),
+
+    // ==================== 投诉与异常处置 ====================
+
+    /// 异常订单已处置(商户视角: 确认补单或忽略, 结果回告)
+    abnormalOrderHandledMerchant("trade.abnormal.handled.merchant", "异常订单已处置",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.normal, "payment",
+        "交易异常已处置",
+        "您的交易 {tradeNo} 的异常已{resultText}。{remark}",
+        "/trade/abnormal-order", "/trade/abnormal-order", 0,
+        "notify.message.template.abnormalOrderHandledTitle",
+        "notify.message.template.abnormalOrderHandledContent"),
+
+    /// 新投诉产生(需在通道时限内首次回复)
+    complaintCreatedMerchant("trade.complaint.created.merchant", "新投诉待处理",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
+        "收到新投诉，请及时处理",
+        "您的交易 {tradeNo}（投诉单号 {complaintNo}）收到用户投诉：{complaintType}。请及时回复用户，避免超时。",
+        "/trade/complaint", "/trade/complaint", 0,
+        "notify.message.template.complaintCreatedTitle",
+        "notify.message.template.complaintCreatedContent"),
+
+    /// 用户追加留言
+    complaintMessageAddedMerchant("trade.complaint.message.merchant", "投诉有新留言",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
+        "投诉有新留言",
+        "投诉单 {complaintNo} 收到用户追加留言，请查看并回复。",
+        "/trade/complaint", "/trade/complaint", 0,
+        "notify.message.template.complaintMessageAddedTitle",
+        "notify.message.template.complaintMessageAddedContent"),
+
+    /// 用户申请退款
+    complaintRefundRequestedMerchant("trade.complaint.refund.merchant", "用户申请退款投诉",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
+        "投诉涉及退款申请",
+        "投诉单 {complaintNo}（交易 {tradeNo}）用户申请退款 {amount}。请核实后处理。",
+        "/trade/complaint", "/trade/complaint", 0,
+        "notify.message.template.complaintRefundRequestedTitle",
+        "notify.message.template.complaintRefundRequestedContent"),
+
+    /// 投诉临期(首响或完结截止进入提前量窗口)
+    complaintNearDeadlineMerchant("trade.complaint.near.merchant", "投诉即将超时",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
+        "投诉即将超时",
+        "投诉单 {complaintNo} 的{deadlineType}将于 {deadlineTime} 到期，请尽快处理。",
+        "/trade/complaint", "/trade/complaint", 0,
+        "notify.message.template.complaintNearDeadlineTitle",
+        "notify.message.template.complaintNearDeadlineContent"),
+
+    /// 投诉超时(首响或完结截止已过)
+    complaintOverdueMerchant("trade.complaint.overdue.merchant", "投诉已超时",
+        NotifyTargetTypeEnum.mchAdmin, NotifySeverityEnum.important, "payment",
+        "投诉已超时",
+        "投诉单 {complaintNo} 的{deadlineType}已超时，请尽快处理，避免影响考核。",
+        "/trade/complaint", "/trade/complaint", 0,
+        "notify.message.template.complaintOverdueTitle",
+        "notify.message.template.complaintOverdueContent");
 
     /// 事件码(业务侧与前端筛选共用, 全局唯一)
     private final String code;
@@ -102,6 +156,39 @@ public enum NotifyEventEnum {
     /// 大于 0 时幂等键只精确到该时间窗, 同一窗口内的重复事件累加 biz_count 而不重复投递,
     /// 用于这类可能一分钟数十次的高频事件.
     private final int aggregateMinutes;
+
+    /// 标题国际化 key(空=直接用中文模板, 新事件走 i18n 由渲染器按当前语言取模板)
+    private final String titleI18nKey;
+
+    /// 正文国际化 key(空=直接用中文模板)
+    private final String contentI18nKey;
+
+    /// 兼容构造器: 无国际化 key 的事件直接使用中文模板
+    NotifyEventEnum(String code, String name, NotifyTargetTypeEnum targetType, NotifySeverityEnum severity,
+                    String source, String titleTemplate, String contentTemplate,
+                    String linkMerchant, String linkAdmin, int aggregateMinutes) {
+        this(code, name, targetType, severity, source, titleTemplate, contentTemplate,
+                linkMerchant, linkAdmin, aggregateMinutes, null, null);
+    }
+
+    /// 全量构造器: 带标题/正文国际化 key
+    NotifyEventEnum(String code, String name, NotifyTargetTypeEnum targetType, NotifySeverityEnum severity,
+                    String source, String titleTemplate, String contentTemplate,
+                    String linkMerchant, String linkAdmin, int aggregateMinutes,
+                    String titleI18nKey, String contentI18nKey) {
+        this.code = code;
+        this.name = name;
+        this.targetType = targetType;
+        this.severity = severity;
+        this.source = source;
+        this.titleTemplate = titleTemplate;
+        this.contentTemplate = contentTemplate;
+        this.linkMerchant = linkMerchant;
+        this.linkAdmin = linkAdmin;
+        this.aggregateMinutes = aggregateMinutes;
+        this.titleI18nKey = titleI18nKey;
+        this.contentI18nKey = contentI18nKey;
+    }
 
     /// 按事件码查找(未知码返回空, 调用方需容错)
     public static NotifyEventEnum findByCode(String code) {

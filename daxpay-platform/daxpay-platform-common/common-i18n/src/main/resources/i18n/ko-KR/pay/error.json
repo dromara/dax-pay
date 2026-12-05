@@ -201,7 +201,12 @@
     "callbackDisabled": "민원 콜백 기능이 비활성화되어 있습니다",
     "notifyUrlInvalid": "백엔드 주소가 설정되지 않았거나 HTTPS가 아닙니다",
     "syncTargetNotFound": "채널 가맹점이 존재하지 않거나 비활성 상태여서 동기화할 수 없습니다",
-    "channelNotSupported": "이 채널은 민원 기능을 지원하지 않아 동기화할 수 없습니다"
+    "channelNotSupported": "이 채널은 민원 기능을 지원하지 않아 동기화할 수 없습니다",
+    "finishResultRequired": "민원 처리 결과를 선택해 주세요",
+    "finishResultInvalid": "민원 처리 결과가 올바르지 않습니다: {0}",
+    "finishContentRequired": "이 처리 결과에는 처리 설명을 입력해야 합니다",
+    "finishBlockNeedReply": "먼저 사용자에게 답변한 후 완료 처리해 주세요",
+    "typeUnknown": "알 수 없는 유형"
   },
   "fundFlow": {
     "notFound": "자금 흐름이 존재하지 않습니다"

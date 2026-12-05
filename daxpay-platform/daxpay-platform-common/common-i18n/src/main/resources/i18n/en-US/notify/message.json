@@ -10,5 +10,29 @@
   "eventMchDisabled": "Merchant Disabled",
   "eventTradeNoticeExhausted": "Async Notice Retries Exhausted",
   "eventVirtualDeviceReactivated": "Virtual Device Reactivated",
-  "eventAbnormalOrderCreated": "Abnormal Order Pending Review"
+  "eventAbnormalOrderCreated": "Abnormal Order Pending Review",
+  "eventAbnormalHandled": "Abnormal Order Handled",
+  "eventComplaintCreated": "New Complaint Pending",
+  "eventComplaintMessageAdded": "New Message on Complaint",
+  "eventComplaintRefundRequested": "Refund Requested in Complaint",
+  "eventComplaintNearDeadline": "Complaint Nearing Deadline",
+  "eventComplaintOverdue": "Complaint Overdue",
+  "deadlineTypeFirstReply": "first response",
+  "deadlineTypeFinish": "complaint completion",
+  "abnormalHandledConfirmed": "confirmed as paid",
+  "abnormalHandledIgnored": "ignored after verification",
+  "template": {
+    "abnormalOrderHandledTitle": "Transaction abnormality resolved",
+    "abnormalOrderHandledContent": "The abnormality on your transaction {tradeNo} has been {resultText}. {remark}",
+    "complaintCreatedTitle": "New complaint received, please handle promptly",
+    "complaintCreatedContent": "A user complaint ({complaintType}) was filed for your transaction {tradeNo} (complaint no. {complaintNo}). Please reply promptly to avoid a timeout.",
+    "complaintMessageAddedTitle": "New message on complaint",
+    "complaintMessageAddedContent": "Complaint {complaintNo} received a new message from the user. Please review and reply.",
+    "complaintRefundRequestedTitle": "Refund requested in complaint",
+    "complaintRefundRequestedContent": "The user requested a refund of {amount} for complaint {complaintNo} (transaction {tradeNo}). Please verify and handle.",
+    "complaintNearDeadlineTitle": "Complaint nearing deadline",
+    "complaintNearDeadlineContent": "The {deadlineType} deadline for complaint {complaintNo} expires at {deadlineTime}. Please handle it as soon as possible.",
+    "complaintOverdueTitle": "Complaint overdue",
+    "complaintOverdueContent": "The {deadlineType} deadline for complaint {complaintNo} has passed. Please handle it as soon as possible to avoid impacting your rating."
+  }
 }

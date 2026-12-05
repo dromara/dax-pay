@@ -1,5 +1,6 @@
 package cn.daxpay.open.platform.notify.service.message;
 
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.notify.enums.NotifySeverityEnum;
 import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
 import cn.daxpay.open.platform.notify.param.message.NotifyMessagePayload;
@@ -48,10 +49,12 @@ public class NotifyMessageRenderService {
         Map<String, Object> vars = param.getVars();
         String title = StrUtil.isNotBlank(param.getTitleOverride())
             ? param.getTitleOverride()
-            : fill(event == null ? null : event.getTitleTemplate(), vars);
+            : fill(this.resolveTemplate(event == null ? null : event.getTitleI18nKey(),
+                event == null ? null : event.getTitleTemplate()), vars);
         String content = StrUtil.isNotBlank(param.getContentOverride())
             ? param.getContentOverride()
-            : fill(event == null ? null : event.getContentTemplate(), vars);
+            : fill(this.resolveTemplate(event == null ? null : event.getContentI18nKey(),
+                event == null ? null : event.getContentTemplate()), vars);
         String link = StrUtil.isNotBlank(param.getLinkOverride())
             ? param.getLinkOverride()
             : (event == null ? null : event.selectLink(clientCode));
@@ -70,6 +73,19 @@ public class NotifyMessageRenderService {
             .setAggregate(event != null && event.getAggregateMinutes() > 0)
             .setSenderId(param.getSenderId())
             .setSenderClient(param.getSenderClient());
+    }
+
+    /// 解析文案模板: 事件声明了国际化 key 时按当前语言取模板, 缺词条回退事件中文模板
+    ///
+    /// 模板内保留命名占位符 `{xxx}`, 由 [#fill] 替换; 故取词条时用原文读取(不经 MessageFormat).
+    private String resolveTemplate(String i18nKey, String fallbackTemplate) {
+        if (StrUtil.isNotBlank(i18nKey)) {
+            String message = I18nUtil.getRaw(i18nKey);
+            if (StrUtil.isNotBlank(message) && !message.equals(i18nKey)) {
+                return message;
+            }
+        }
+        return fallbackTemplate;
     }
 
     /// 业务类型: 事件码优先, 无事件时取覆盖值, 兜底手工标记

@@ -10600,7 +10600,9 @@ CREATE TABLE public.pay_abnormal_order (
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
-    channel_amount bigint
+    channel_amount bigint,
+    container_order_no character varying(128),
+    last_recheck_time timestamp(6) with time zone
 );
 
 --
@@ -10662,6 +10664,18 @@ COMMENT ON COLUMN public.pay_abnormal_order.amount IS '交易金额';
 --
 
 COMMENT ON COLUMN public.pay_abnormal_order.currency IS '币种';
+
+--
+-- Name: COLUMN pay_abnormal_order.container_order_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_abnormal_order.container_order_no IS '容器订单号';
+
+--
+-- Name: COLUMN pay_abnormal_order.last_recheck_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_abnormal_order.last_recheck_time IS '最近复查时间';
 
 --
 -- Name: COLUMN pay_abnormal_order.trade_status; Type: COMMENT; Schema: public; Owner: -
@@ -12129,7 +12143,10 @@ CREATE TABLE public.pay_complaint (
     complaint_time timestamp(6) with time zone,
     app_id character varying(64),
     upgrade_content text,
-    complain_url character varying(512)
+    complain_url character varying(512),
+    first_reply_deadline timestamp(6) with time zone,
+    first_reply_time timestamp(6) with time zone,
+    first_reply_overdue boolean DEFAULT false NOT NULL
 );
 
 --
@@ -12251,6 +12268,24 @@ COMMENT ON COLUMN public.pay_complaint.channel_status IS '通道原始状态';
 --
 
 COMMENT ON COLUMN public.pay_complaint.deadline IS '处理时限';
+
+--
+-- Name: COLUMN pay_complaint.first_reply_deadline; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.first_reply_deadline IS '首响截止时间';
+
+--
+-- Name: COLUMN pay_complaint.first_reply_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.first_reply_time IS '首次回复时间';
+
+--
+-- Name: COLUMN pay_complaint.first_reply_overdue; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.first_reply_overdue IS '首响是否已超时';
 
 --
 -- Name: COLUMN pay_complaint.overdue; Type: COMMENT; Schema: public; Owner: -

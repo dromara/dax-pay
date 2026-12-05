@@ -10,5 +10,29 @@
   "eventMchDisabled": "商戶已停用",
   "eventTradeNoticeExhausted": "非同步通知重試耗盡",
   "eventVirtualDeviceReactivated": "虛擬設備被重新啟用",
-  "eventAbnormalOrderCreated": "異常訂單待核實"
+  "eventAbnormalOrderCreated": "異常訂單待核實",
+  "eventAbnormalHandled": "異常訂單已處置",
+  "eventComplaintCreated": "新投訴待處理",
+  "eventComplaintMessageAdded": "投訴有新留言",
+  "eventComplaintRefundRequested": "用戶申請退款投訴",
+  "eventComplaintNearDeadline": "投訴即將超時",
+  "eventComplaintOverdue": "投訴已超時",
+  "deadlineTypeFirstReply": "首次回覆",
+  "deadlineTypeFinish": "完結處理",
+  "abnormalHandledConfirmed": "確認補單成功",
+  "abnormalHandledIgnored": "核實後忽略",
+  "template": {
+    "abnormalOrderHandledTitle": "交易異常已處置",
+    "abnormalOrderHandledContent": "您的交易 {tradeNo} 的異常已{resultText}。{remark}",
+    "complaintCreatedTitle": "收到新投訴，請及時處理",
+    "complaintCreatedContent": "您的交易 {tradeNo}（投訴單號 {complaintNo}）收到用戶投訴：{complaintType}。請及時回覆用戶，避免超時。",
+    "complaintMessageAddedTitle": "投訴有新留言",
+    "complaintMessageAddedContent": "投訴單 {complaintNo} 收到用戶追加留言，請查看並回覆。",
+    "complaintRefundRequestedTitle": "投訴涉及退款申請",
+    "complaintRefundRequestedContent": "投訴單 {complaintNo}（交易 {tradeNo}）用戶申請退款 {amount}。請核實後處理。",
+    "complaintNearDeadlineTitle": "投訴即將超時",
+    "complaintNearDeadlineContent": "投訴單 {complaintNo} 的{deadlineType}將於 {deadlineTime} 到期，請儘快處理。",
+    "complaintOverdueTitle": "投訴已超時",
+    "complaintOverdueContent": "投訴單 {complaintNo} 的{deadlineType}已超時，請儘快處理，避免影響考核。"
+  }
 }

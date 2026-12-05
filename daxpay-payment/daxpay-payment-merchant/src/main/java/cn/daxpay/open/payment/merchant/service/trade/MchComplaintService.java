@@ -3,10 +3,12 @@ package cn.daxpay.open.payment.merchant.service.trade;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintFinishResultParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintReplyParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintUploadImageParam;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintTodoSummaryResult;
 import cn.daxpay.open.payment.trade.complaint.service.ComplaintService;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -41,6 +43,11 @@ public class MchComplaintService {
         return complaintService.findById(id);
     }
 
+    /// 工作台待办汇总(本商户)
+    public ComplaintTodoSummaryResult todoSummary() {
+        return complaintService.todoSummary();
+    }
+
     /// 协商时间线
     public List<ComplaintNegoResult> negotiationList(Long complaintId) {
         requireOwnedComplaint(complaintId);
@@ -57,6 +64,12 @@ public class MchComplaintService {
     public void finish(Long id) {
         requireOwnedComplaint(id);
         complaintService.finish(id);
+    }
+
+    /// 反馈完结(带处理结果, 支付宝 RiskGO 结果码与说明)
+    public void finishWithResult(ComplaintFinishResultParam param) {
+        requireOwnedComplaint(param.getId());
+        complaintService.finish(param.getId(), param.getResultCode(), param.getContent());
     }
 
     /// 上传处理凭证图片, 返回通道侧凭证 ID

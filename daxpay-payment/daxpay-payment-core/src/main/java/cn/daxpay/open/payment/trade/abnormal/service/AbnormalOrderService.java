@@ -204,6 +204,7 @@ public class AbnormalOrderService {
             payUniHandleService.confirmPaySuccess(trade);
         }
         this.markHandled(abnormal, AbnormalHandleStatusEnum.CONFIRMED, "confirm_success", handler, remark);
+        this.notifyHandled(abnormal, AbnormalHandleStatusEnum.CONFIRMED);
         log.info("异常订单人工确认成功: tradeNo={}, handler={}", abnormal.getTradeNo(), handler);
     }
 
@@ -214,6 +215,7 @@ public class AbnormalOrderService {
                 .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
         this.assertPending(abnormal);
         this.markHandled(abnormal, AbnormalHandleStatusEnum.IGNORED, "ignore", handler, remark);
+        this.notifyHandled(abnormal, AbnormalHandleStatusEnum.IGNORED);
         log.info("异常订单已忽略: tradeNo={}, handler={}", abnormal.getTradeNo(), handler);
     }
 
@@ -229,6 +231,9 @@ public class AbnormalOrderService {
             // 已有待处理单: 仅刷新通道核实结果, 类型与发现时状态保持首次判定
             AbnormalOrder refresh = existed.get()
                     .setChannelStatus(channelStatus);
+            if (StrUtil.isBlank(refresh.getContainerOrderNo())) {
+                refresh.setContainerOrderNo(this.resolveContainerOrderNo(trade));
+            }
             if (Objects.nonNull(channelAmount)) {
                 refresh.setChannelAmount(channelAmount);
             }
@@ -241,6 +246,7 @@ public class AbnormalOrderService {
         AbnormalOrder abnormal = new AbnormalOrder()
                 .setTradeNo(trade.getTradeNo())
                 .setBizOrderNo(this.resolveBizOrderNo(trade))
+                .setContainerOrderNo(this.resolveContainerOrderNo(trade))
                 .setTradeType(trade.getTradeType())
                 .setTitle(trade.getTitle())
                 .setAmount(trade.getAmount())
@@ -301,6 +307,36 @@ public class AbnormalOrderService {
                     .setBizId(abnormal.getId())
                     .setVars(vars));
         }
+    }
+
+    /// 处置结果通知商户(确认补单/忽略)
+    private void notifyHandled(AbnormalOrder abnormal, AbnormalHandleStatusEnum status) {
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("tradeNo", abnormal.getTradeNo());
+        // 处置结果文案(按当前语言; 通知正文由渲染器按收件人端落库)
+        vars.put("resultText", Objects.equals(status, AbnormalHandleStatusEnum.CONFIRMED)
+                // 确认补单成功
+                ? I18nUtil.get("notify.message.abnormalHandledConfirmed")
+                // 核实后忽略
+                : I18nUtil.get("notify.message.abnormalHandledIgnored"));
+        vars.put("remark", StrUtil.isBlank(abnormal.getHandleRemark()) ? "" : abnormal.getHandleRemark());
+        // 详情深链带交易号, 便于商户直接定位异常单
+        String link = "/trade/abnormal-order?tradeNo=" + abnormal.getTradeNo();
+        notifyMessageFacade.notify(NotifyMessageSendParam.of(NotifyEventEnum.abnormalOrderHandledMerchant)
+                .target(NotifyTargetTypeEnum.mchAdmin, abnormal.getMchNo())
+                .biz(abnormal.getTradeNo(), abnormal.getId())
+                .setVars(vars)
+                .setLinkOverride(link));
+    }
+
+    /// 从容器取平台订单号(支付详情直达用)
+    private String resolveContainerOrderNo(PayTrade trade) {
+        if (Objects.equals(trade.getTradeType(), PayTradeTypeEnum.GATEWAY.getCode())) {
+            return gatewayPayOrderManager.findById(trade.getContainerId())
+                    .map(GatewayPayOrder::getOrderNo).orElse(null);
+        }
+        return payNormalOrderManager.findById(trade.getContainerId())
+                .map(NormalPayOrder::getOrderNo).orElse(null);
     }
 
     /// 金额格式化(最小货币单位 → 主单位串); 币种未知时按最小单位原样展示

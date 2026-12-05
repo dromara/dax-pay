@@ -201,7 +201,12 @@
     "callbackDisabled": "投訴回調功能未開啟",
     "notifyUrlInvalid": "平台後端位址未設定或不是 HTTPS",
     "syncTargetNotFound": "通道商戶不存在或未啟用，無法同步",
-    "channelNotSupported": "該通道未接入投訴能力，無法同步"
+    "channelNotSupported": "該通道未接入投訴能力，無法同步",
+    "finishResultRequired": "請選擇投訴處理結果",
+    "finishResultInvalid": "投訴處理結果不合法：{0}",
+    "finishContentRequired": "該處理結果必須填寫處理說明",
+    "finishBlockNeedReply": "請先回覆用戶再反饋完結",
+    "typeUnknown": "未知類型"
   },
   "fundFlow": {
     "notFound": "資金流水不存在"

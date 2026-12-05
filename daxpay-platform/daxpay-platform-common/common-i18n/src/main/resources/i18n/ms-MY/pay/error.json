@@ -195,7 +195,12 @@
     "callbackDisabled": "Fungsi callback aduan tidak diaktifkan",
     "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS",
     "syncTargetNotFound": "Merchant saluran tidak wujud atau tidak diaktifkan, penyegerakan tidak tersedia",
-    "channelNotSupported": "Saluran ini belum menyokong aduan, penyegerakan tidak tersedia"
+    "channelNotSupported": "Saluran ini belum menyokong aduan, penyegerakan tidak tersedia",
+    "finishResultRequired": "Sila pilih hasil pengendalian aduan",
+    "finishResultInvalid": "Hasil pengendalian aduan tidak sah: {0}",
+    "finishContentRequired": "Hasil pengendalian ini wajib diisi penjelasan",
+    "finishBlockNeedReply": "Sila balas pengguna sebelum menandakan selesai",
+    "typeUnknown": "Jenis tidak diketahui"
   },
   "fundFlow": {
     "notFound": "Aliran dana tidak ditemukan"

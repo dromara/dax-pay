@@ -14,4 +14,13 @@
     <packaging>jar</packaging>
     <description>支付宝官方支付通道</description>
 
+    <dependencies>
+        <!-- 测试包(版本由 spring-boot-starter-parent BOM 管理) -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
 </project>

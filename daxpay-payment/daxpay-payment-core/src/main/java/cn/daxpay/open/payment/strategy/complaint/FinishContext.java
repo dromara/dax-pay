@@ -13,4 +13,10 @@ public class FinishContext {
 
     /// 投诉单
     private PayComplaint complaint;
+
+    /// 完结结果码(支付宝 RiskGO 必填, 其他通道为空)
+    private String resultCode;
+
+    /// 完结说明/备注(部分结果码必填)
+    private String content;
 }

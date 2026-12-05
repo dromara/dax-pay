@@ -8,6 +8,7 @@ import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Repository;
@@ -76,5 +77,97 @@ public class PayComplaintManager extends BaseManager<PayComplaintMapper, PayComp
             updateById(complaint);
         }
         return hits;
+    }
+
+    /// 首响超时扫描: 首响截止已过、尚未回复且未标首响超时的未完结投诉(置位由调用方执行)
+    ///
+    /// 定时任务无 HTTP 上下文, 跨租户扫描需忽略租户隔离
+    @IgnoreTenant
+    public List<PayComplaint> findFirstReplyOverdue(OffsetDateTime now) {
+        return lambdaQuery()
+                .lt(PayComplaint::getFirstReplyDeadline, now)
+                .isNull(PayComplaint::getFirstReplyTime)
+                .eq(PayComplaint::getFirstReplyOverdue, false)
+                .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
+                .list();
+    }
+
+    /// 首响临期: 首响截止落在 [now, until] 且尚未回复的未完结投诉
+    @IgnoreTenant
+    public List<PayComplaint> findNearFirstReply(OffsetDateTime now, OffsetDateTime until) {
+        return lambdaQuery()
+                .between(PayComplaint::getFirstReplyDeadline, now, until)
+                .isNull(PayComplaint::getFirstReplyTime)
+                .eq(PayComplaint::getFirstReplyOverdue, false)
+                .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
+                .list();
+    }
+
+    /// 完结临期: 完结截止落在 [now, until] 且未超时、未完结的投诉
+    @IgnoreTenant
+    public List<PayComplaint> findNearFinish(OffsetDateTime now, OffsetDateTime until) {
+        return lambdaQuery()
+                .between(PayComplaint::getDeadline, now, until)
+                .eq(PayComplaint::getOverdue, false)
+                .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
+                .list();
+    }
+
+    /// 待处理投诉数(租户内)
+    public long countPending() {
+        return this.baseMapper.selectCount(this.pendingWrapper());
+    }
+
+    /// 待处理投诉数(跨租户, 运营端工作台)
+    @IgnoreTenant
+    public long countPendingNotTenant() {
+        return this.baseMapper.selectCount(this.pendingWrapper());
+    }
+
+    /// 超时投诉数(首响或完结超时, 未完结; 租户内)
+    public long countOverdue() {
+        return this.baseMapper.selectCount(this.overdueWrapper());
+    }
+
+    /// 超时投诉数(首响或完结超时, 未完结; 跨租户)
+    @IgnoreTenant
+    public long countOverdueNotTenant() {
+        return this.baseMapper.selectCount(this.overdueWrapper());
+    }
+
+    /// 临期投诉数(首响或完结截止进入提前量窗口; 租户内)
+    public long countNear(OffsetDateTime now, OffsetDateTime until) {
+        return this.baseMapper.selectCount(this.nearWrapper(now, until));
+    }
+
+    /// 临期投诉数(首响或完结截止进入提前量窗口; 跨租户)
+    @IgnoreTenant
+    public long countNearNotTenant(OffsetDateTime now, OffsetDateTime until) {
+        return this.baseMapper.selectCount(this.nearWrapper(now, until));
+    }
+
+    /// 待处理条件: 统一状态为待处理
+    private LambdaQueryWrapper<PayComplaint> pendingWrapper() {
+        return new LambdaQueryWrapper<PayComplaint>()
+                .eq(PayComplaint::getStatus, ComplaintStatusEnum.PENDING.getCode());
+    }
+
+    /// 超时条件: 未完结且首响/完结任一时限已超时
+    private LambdaQueryWrapper<PayComplaint> overdueWrapper() {
+        return new LambdaQueryWrapper<PayComplaint>()
+                .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
+                .and(w -> w.eq(PayComplaint::getFirstReplyOverdue, true)
+                        .or()
+                        .eq(PayComplaint::getOverdue, true));
+    }
+
+    /// 临期条件: 未完结且(首响未回复且截止在窗口内, 或完结未超时且截止在窗口内)
+    private LambdaQueryWrapper<PayComplaint> nearWrapper(OffsetDateTime now, OffsetDateTime until) {
+        return new LambdaQueryWrapper<PayComplaint>()
+                .ne(PayComplaint::getStatus, ComplaintStatusEnum.FINISHED.getCode())
+                .and(w -> w.and(a -> a.isNull(PayComplaint::getFirstReplyTime)
+                                .between(PayComplaint::getFirstReplyDeadline, now, until))
+                        .or(b -> b.eq(PayComplaint::getOverdue, false)
+                                .between(PayComplaint::getDeadline, now, until)));
     }
 }

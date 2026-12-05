@@ -43,6 +43,46 @@ public abstract class AbsComplaintStrategy {
         return getAbilities(platform).contains(ability);
     }
 
+    /// 声明通道的处理时限模板(接口不返回截止时间的通道使用)
+    ///
+    /// 返回 null 表示以通道接口返回的截止时间为准(如支付宝); 微信接口不返回时限,
+    /// 由策略声明首响与完结小时数, 落库时按投诉时间推导两条截止时间。
+    ///
+    /// @param platform 投诉平台类型
+    /// @return 时限模板, 无默认时限返回 null
+    public ComplaintTimeLimit getTimeLimit(ComplaintPlatformEnum platform) {
+        return null;
+    }
+
+    /// 声明回复内容与图片上限(前端按此限制输入)
+    ///
+    /// @param platform 投诉平台类型
+    /// @return 回复限制, 默认 [ComplaintReplyLimit#DEFAULT]
+    public ComplaintReplyLimit getReplyLimit(ComplaintPlatformEnum platform) {
+        return ComplaintReplyLimit.DEFAULT;
+    }
+
+    /// 完结前置阻断原因(返回 null 表示允许完结)
+    ///
+    /// 各通道规则不同(如微信要求先回复用户才能完结); 详情接口把阻断原因下发前端用于禁用按钮,
+    /// 完结接口再次校验兜底。返回值为国际化 key, 由调用方按当前语言渲染。
+    ///
+    /// @param platform      投诉平台类型
+    /// @param status        本地统一状态
+    /// @param complaintType 投诉类型(通道原始值, 可空)
+    /// @return 阻断原因国际化 key, 允许完结返回 null
+    public String finishBlockReason(ComplaintPlatformEnum platform, String status, String complaintType) {
+        return null;
+    }
+
+    /// 校验完结附加参数(如支付宝结果码与处理说明), 默认无需校验
+    ///
+    /// @param platform   投诉平台类型
+    /// @param resultCode 完结结果码(可空)
+    /// @param content    完结说明(可空)
+    public void validateFinish(ComplaintPlatformEnum platform, String resultCode, String content) {
+    }
+
     /// 拉取投诉增量(轮询任务统一调度, 时间窗由调用方给定, 通道自行分页拉全)
     ///
     /// @param context 同步上下文(渠道商户 + 时间窗)

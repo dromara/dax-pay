@@ -10,5 +10,29 @@
   "eventMchDisabled": "マーチャント無効化",
   "eventTradeNoticeExhausted": "非同期通知の再試行上限到達",
   "eventVirtualDeviceReactivated": "仮想デバイスが再アクティベートされました",
-  "eventAbnormalOrderCreated": "異常注文の確認待ち"
+  "eventAbnormalOrderCreated": "異常注文の確認待ち",
+  "eventAbnormalHandled": "異常注文の処理完了",
+  "eventComplaintCreated": "新規苦情の対応待ち",
+  "eventComplaintMessageAdded": "苦情に新着メッセージ",
+  "eventComplaintRefundRequested": "苦情で返金申請",
+  "eventComplaintNearDeadline": "苦情の期限接近",
+  "eventComplaintOverdue": "苦情が期限超過",
+  "deadlineTypeFirstReply": "初回返信",
+  "deadlineTypeFinish": "完了処理",
+  "abnormalHandledConfirmed": "入金確認済みとして",
+  "abnormalHandledIgnored": "確認のうえ無視として",
+  "template": {
+    "abnormalOrderHandledTitle": "取引異常を処理しました",
+    "abnormalOrderHandledContent": "取引 {tradeNo} の異常は{resultText}処理されました。{remark}",
+    "complaintCreatedTitle": "新しい苦情が届きました。速やかに対応してください",
+    "complaintCreatedContent": "取引 {tradeNo}（苦情番号 {complaintNo}）にユーザーから苦情（{complaintType}）が届きました。期限超過を避けるため、速やかに返信してください。",
+    "complaintMessageAddedTitle": "苦情に新着メッセージ",
+    "complaintMessageAddedContent": "苦情 {complaintNo} にユーザーからの追加メッセージが届きました。確認して返信してください。",
+    "complaintRefundRequestedTitle": "苦情で返金申請",
+    "complaintRefundRequestedContent": "苦情 {complaintNo}（取引 {tradeNo}）でユーザーが {amount} の返金を申請しました。確認のうえ対応してください。",
+    "complaintNearDeadlineTitle": "苦情の期限が接近",
+    "complaintNearDeadlineContent": "苦情 {complaintNo} の{deadlineType}期限は {deadlineTime} に到来します。速やかに対応してください。",
+    "complaintOverdueTitle": "苦情が期限超過",
+    "complaintOverdueContent": "苦情 {complaintNo} の{deadlineType}期限を過ぎました。評価に影響するため、速やかに対応してください。"
+  }
 }

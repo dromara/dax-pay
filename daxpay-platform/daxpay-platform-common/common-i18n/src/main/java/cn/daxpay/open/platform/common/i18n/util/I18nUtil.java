@@ -1,5 +1,6 @@
 package cn.daxpay.open.platform.common.i18n.util;
 
+import cn.daxpay.open.platform.common.i18n.source.JsonMessageSource;
 import cn.daxpay.open.platform.core.i18n.I18nSupport;
 import lombok.experimental.UtilityClass;
 import org.springframework.context.MessageSource;
@@ -48,6 +49,29 @@ public class I18nUtil {
         }
         try {
             return messageSource.getMessage(code, args, code, locale);
+        }
+        catch (Exception e) {
+            return code;
+        }
+    }
+
+    /// 获取翻译文本原文(不做 MessageFormat 参数渲染)
+    ///
+    /// 用于消息本身含命名占位符 `{xxx}` 的场景(如站内消息模板): 这类占位符交给业务渲染器替换.
+    /// JSON 词条源直接读原文; 其他 MessageSource 退化为无参读取(不支持命名占位符).
+    /// @param code 消息 key
+    public String getRaw(String code) {
+        MessageSource source = messageSource;
+        if (Objects.isNull(source)) {
+            return code;
+        }
+        var locale = LocaleContextHolder.getLocale();
+        try {
+            if (source instanceof JsonMessageSource jsonMessageSource) {
+                String message = jsonMessageSource.findRawText(code, locale);
+                return Objects.isNull(message) ? code : message;
+            }
+            return source.getMessage(code, null, code, locale);
         }
         catch (Exception e) {
             return code;

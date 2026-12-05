@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.admin.controller.trade;
 
 import cn.daxpay.open.payment.admin.service.trade.ComplaintAdminService;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
+import cn.daxpay.open.payment.trade.complaint.param.ComplaintFinishResultParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintReplyParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
@@ -12,8 +13,11 @@ import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncTaskResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintTodoSummaryResult;
+import cn.daxpay.open.platform.core.annotation.OperateLog;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
+import cn.daxpay.open.platform.core.enums.common.OperateLogType;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
@@ -81,6 +85,8 @@ public class ComplaintAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "回复投诉留言", businessType = OperateLogType.UPDATE, saveParam = true,
+            fullMaskKeys = {"content", "imageTokens"})
     @Operation(summary = "回复留言(平台代商户)")
     @PostMapping("/reply")
     public Result<Void> reply(@Valid @RequestBody ComplaintReplyParam param) {
@@ -89,10 +95,20 @@ public class ComplaintAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "完结投诉", businessType = OperateLogType.UPDATE, saveParam = true)
     @Operation(summary = "反馈完结")
     @PostMapping("/finish")
     public Result<Void> finish(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         complaintAdminService.finish(id);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "完结投诉(带处理结果)", businessType = OperateLogType.UPDATE, saveParam = true)
+    @Operation(summary = "反馈完结(带处理结果)", description = "支付宝 RiskGO 必填结果码, 部分结果码必须填写处理说明")
+    @PostMapping("/finish-with-result")
+    public Result<Void> finishWithResult(@Valid @RequestBody ComplaintFinishResultParam param) {
+        complaintAdminService.finishWithResult(param);
         return Res.ok();
     }
 
@@ -112,6 +128,7 @@ public class ComplaintAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "手动触发投诉同步", businessType = OperateLogType.OTHER, saveParam = true)
     @Operation(summary = "手动触发投诉同步", description = "可传商户/通道/产品过滤, 同步建任务返回任务ID后异步执行")
     @PostMapping("/sync-now")
     public Result<Long> syncNow(@RequestBody(required = false) ComplaintSyncParam param) {
@@ -119,6 +136,7 @@ public class ComplaintAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
+    @OperateLog(title = "单笔同步投诉", businessType = OperateLogType.OTHER, saveParam = true)
     @Operation(summary = "单笔同步刷新", description = "按投诉单回查通道并落库, 同步执行, 返回刷新后的详情")
     @PostMapping("/sync-one")
     public Result<ComplaintResult> syncOne(
@@ -163,5 +181,12 @@ public class ComplaintAdminController {
     @GetMapping("/sync-candidates")
     public Result<List<ComplaintSyncCandidateResult>> syncCandidates() {
         return Res.ok(complaintAdminService.listSyncCandidates());
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "投诉与异常待办汇总")
+    @GetMapping("/todo-summary")
+    public Result<ComplaintTodoSummaryResult> todoSummary() {
+        return Res.ok(complaintAdminService.todoSummary());
     }
 }

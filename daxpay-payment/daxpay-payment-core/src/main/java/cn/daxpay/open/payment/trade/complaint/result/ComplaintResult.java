@@ -127,6 +127,18 @@ public class ComplaintResult extends MchBaseResult {
     @Schema(description = "投诉时间")
     private OffsetDateTime complaintTime;
 
+    /// 首响截止时间
+    @Schema(description = "首响截止时间")
+    private OffsetDateTime firstReplyDeadline;
+
+    /// 首次回复时间
+    @Schema(description = "首次回复时间")
+    private OffsetDateTime firstReplyTime;
+
+    /// 首响是否已超时
+    @Schema(description = "首响是否已超时")
+    private Boolean firstReplyOverdue;
+
     /// 通道处理时限
     @Schema(description = "通道处理时限")
     private OffsetDateTime deadline;
@@ -150,4 +162,20 @@ public class ComplaintResult extends MchBaseResult {
     /// 当前通道+平台支持的能力集(详情接口下发, 前端按此渲染操作按钮)
     @Schema(description = "当前通道+平台支持的能力集")
     private List<String> abilities;
+
+    /// 是否允许反馈完结(通道前置约束不满足时为 false)
+    @Schema(description = "是否允许反馈完结")
+    private Boolean finishable;
+
+    /// 完结阻断原因
+    @Schema(description = "完结阻断原因")
+    private String finishBlockReason;
+
+    /// 回复内容最大字数
+    @Schema(description = "回复内容最大字数")
+    private Integer replyMaxLength;
+
+    /// 回复图片最大张数
+    @Schema(description = "回复图片最大张数")
+    private Integer replyMaxImages;
 }

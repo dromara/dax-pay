@@ -195,7 +195,12 @@
     "callbackDisabled": "Fitur callback keluhan tidak aktif",
     "notifyUrlInvalid": "URL backend belum dikonfigurasi atau bukan HTTPS",
     "syncTargetNotFound": "Merchant kanal tidak ditemukan atau tidak aktif, sinkronisasi tidak tersedia",
-    "channelNotSupported": "Saluran ini belum mendukung keluhan, sinkronisasi tidak tersedia"
+    "channelNotSupported": "Saluran ini belum mendukung keluhan, sinkronisasi tidak tersedia",
+    "finishResultRequired": "Silakan pilih hasil penanganan keluhan",
+    "finishResultInvalid": "Hasil penanganan keluhan tidak valid: {0}",
+    "finishContentRequired": "Hasil penanganan ini wajib diisi penjelasan",
+    "finishBlockNeedReply": "Balas pengguna terlebih dahulu sebelum menandai selesai",
+    "typeUnknown": "Jenis tidak diketahui"
   },
   "fundFlow": {
     "notFound": "Arus dana tidak ditemukan"

@@ -205,4 +205,23 @@ class JsonMessageSourceTest {
         String shortLang = messageSource.getMessage("pay.route.error.noMatch", null, Locale.forLanguageTag("ms"));
         assertEquals(full, shortLang);
     }
+
+    /// 命名占位符模板按原文读取: 不构造 MessageFormat(否则 {xxx} 会因参数名非数字而抛错)
+    @Test
+    void shouldReadRawTextWithNamedPlaceholders() {
+        String raw = messageSource.findRawText("notify.message.template.complaintCreatedContent", Locale.CHINA);
+        assertNotNull(raw);
+        // 原文须保留命名占位符, 供站内消息渲染器替换
+        assertEquals(true, raw.contains("{complaintNo}"));
+        assertEquals(true, raw.contains("{tradeNo}"));
+    }
+
+    /// 英文模板按原文读取
+    @Test
+    void shouldReadRawTextInEnUs() {
+        String raw = messageSource.findRawText("notify.message.template.complaintNearDeadlineContent",
+                Locale.forLanguageTag("en-US"));
+        assertNotNull(raw);
+        assertEquals(true, raw.contains("{deadlineTime}"));
+    }
 }

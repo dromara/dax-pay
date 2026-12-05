@@ -10,5 +10,29 @@
   "eventMchDisabled": "가맹점 비활성화됨",
   "eventTradeNoticeExhausted": "비동기 알림 재시도 소진",
   "eventVirtualDeviceReactivated": "가상 디바이스가 다시 활성화됨",
-  "eventAbnormalOrderCreated": "비정상 주문 확인 대기"
+  "eventAbnormalOrderCreated": "비정상 주문 확인 대기",
+  "eventAbnormalHandled": "이상 주문 처리 완료",
+  "eventComplaintCreated": "신규 민원 처리 대기",
+  "eventComplaintMessageAdded": "민원 새 메시지",
+  "eventComplaintRefundRequested": "민원 환불 요청",
+  "eventComplaintNearDeadline": "민원 기한 임박",
+  "eventComplaintOverdue": "민원 기한 초과",
+  "deadlineTypeFirstReply": "최초 답변",
+  "deadlineTypeFinish": "완료 처리",
+  "abnormalHandledConfirmed": "입금 확인 완료 상태로",
+  "abnormalHandledIgnored": "확인 후 무시 상태로",
+  "template": {
+    "abnormalOrderHandledTitle": "거래 이상 처리 완료",
+    "abnormalOrderHandledContent": "거래 {tradeNo}의 이상 건은 {resultText} 처리되었습니다. {remark}",
+    "complaintCreatedTitle": "새 민원이 접수되었습니다. 신속히 처리해 주세요",
+    "complaintCreatedContent": "거래 {tradeNo}(민원 번호 {complaintNo})에 사용자 민원({complaintType})이 접수되었습니다. 기한 초과를 피하려면 신속히 답변해 주세요.",
+    "complaintMessageAddedTitle": "민원에 새 메시지",
+    "complaintMessageAddedContent": "민원 {complaintNo}에 사용자 추가 메시지가 도착했습니다. 확인 후 답변해 주세요.",
+    "complaintRefundRequestedTitle": "민원 환불 요청",
+    "complaintRefundRequestedContent": "민원 {complaintNo}(거래 {tradeNo})에서 사용자가 {amount} 환불을 요청했습니다. 확인 후 처리해 주세요.",
+    "complaintNearDeadlineTitle": "민원 기한 임박",
+    "complaintNearDeadlineContent": "민원 {complaintNo}의 {deadlineType} 기한이 {deadlineTime}에 만료됩니다. 신속히 처리해 주세요.",
+    "complaintOverdueTitle": "민원 기한 초과",
+    "complaintOverdueContent": "민원 {complaintNo}의 {deadlineType} 기한이 지났습니다. 평가에 영향을 주지 않도록 신속히 처리해 주세요."
+  }
 }

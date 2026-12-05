@@ -94,10 +94,19 @@ class ComplaintServiceTest {
     private PayTradeManager payTradeManager;
 
     @Mock
+    private cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager abnormalOrderManager;
+
+    @Mock
     private ComplaintSyncTxService complaintSyncTxService;
 
     @Mock
     private ComplaintSyncGuard complaintSyncGuard;
+
+    @Mock
+    private ComplaintEventNotifier complaintEventNotifier;
+
+    @Mock
+    private cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties platformConfigProperties;
 
     @Mock
     private TransService transService;
@@ -116,12 +125,16 @@ class ComplaintServiceTest {
         strategyFactoryMock = mockStatic(ComplaintStrategyFactory.class);
         securityUtilMock = mockStatic(SecurityUtil.class);
         complaintService = new ComplaintService(payComplaintManager, payComplaintNegoManager,
-                payComplaintNotifyRecordManager, payTradeManager, complaintSyncTxService, complaintSyncGuard,
-                transService);
+                payComplaintNotifyRecordManager, payTradeManager, abnormalOrderManager, complaintSyncTxService,
+                complaintSyncGuard, complaintEventNotifier, platformConfigProperties, transService);
         // 反馈限流防护默认放行, 具体用例需要时再覆盖
         lenient().when(complaintSyncGuard.cooldownRemainingSeconds(any(), anyString()))
                 .thenReturn(Optional.empty());
         lenient().when(complaintSyncGuard.tryAcquire(any(), anyString())).thenReturn(true);
+        // 回复幂等键默认放行
+        lenient().when(complaintSyncGuard.tryMarkOnce(anyString(), any())).thenReturn(true);
+        lenient().when(platformConfigProperties.getComplaintNearExpiryWindow())
+                .thenReturn(java.time.Duration.ofHours(6));
     }
 
     @AfterEach
@@ -142,7 +155,7 @@ class ComplaintServiceTest {
 
         assertEquals("pay.error.complaint.alreadyFinished", exception.resolveMessageKey(), "已完结投诉须拒绝回复");
         verifyNoInteractions(channelStrategy);
-        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -157,7 +170,7 @@ class ComplaintServiceTest {
 
         assertEquals("pay.error.unsupportedAbilityWithDetail", exception.resolveMessageKey(), "能力校验失败须抛不支持异常");
         verify(channelStrategy, never()).doReply(any());
-        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -173,7 +186,7 @@ class ComplaintServiceTest {
 
         assertEquals("error.common.enumUnknown", exception.resolveMessageKey(), "未知投诉平台须抛明确业务异常");
         verify(channelStrategy, never()).doReply(any());
-        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -191,7 +204,8 @@ class ComplaintServiceTest {
         InOrder inOrder = inOrder(channelStrategy, complaintSyncTxService);
         inOrder.verify(channelStrategy).doReply(contextCaptor.capture());
         inOrder.verify(complaintSyncTxService)
-                .saveReply(eq(COMPLAINT_ID), eq("已核实并退款"), eq(IMAGE_TOKENS), eq(9L), eq("运营员"));
+                .saveReply(eq(COMPLAINT_ID), eq("已核实并退款"), eq(IMAGE_TOKENS), eq(9L), eq("运营员"),
+                        eq(cn.daxpay.open.payment.trade.complaint.enums.ComplaintNegoDirectionEnum.PLATFORM.getCode()));
 
         assertEquals("已核实并退款", contextCaptor.getValue().getContent(), "通道回复须携带回复内容");
         assertEquals(IMAGE_TOKENS, contextCaptor.getValue().getImageIds(), "通道回复须携带凭证图片 ID");
@@ -448,6 +462,136 @@ class ComplaintServiceTest {
         verify(complaintSyncTxService).saveOrUpdateSync("M0001", CHANNEL, "WECHAT001",
                 ProductEnum.WECHAT_PAY.getCode(), bo);
         verify(complaintSyncGuard).resetRateLimit(ComplaintApiScopeEnum.DETAIL, "WECHAT001");
+    }
+
+    // ==================== 回复幂等 / 完结约束 ====================
+
+    @Test
+    @DisplayName("回复: 同内容 60 秒内重复提交按成功返回, 不再触达通道")
+    void reply_isIdempotentWhenDuplicateWithinWindow() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.REPLY)).thenReturn(true);
+        when(complaintSyncGuard.tryMarkOnce(anyString(), any())).thenReturn(false);
+
+        complaintService.reply(COMPLAINT_ID, "重复内容", IMAGE_TOKENS);
+
+        verify(channelStrategy, never()).doReply(any());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("回复: 通道失败时释放幂等键, 允许立即修正后重试")
+    void reply_releasesDedupeKeyWhenChannelFails() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.REPLY)).thenReturn(true);
+        doThrow(new IllegalStateException("通道异常")).when(channelStrategy).doReply(any());
+
+        assertThrows(IllegalStateException.class,
+                () -> complaintService.reply(COMPLAINT_ID, "回复内容", IMAGE_TOKENS));
+
+        verify(complaintSyncGuard).clearOnce(anyString());
+        verify(complaintSyncTxService, never()).saveReply(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("完结: 通道声明的完结阻断原因直接拒绝, 不触达通道")
+    void finish_throwsWhenChannelBlocksFinish() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.FINISH)).thenReturn(true);
+        when(channelStrategy.finishBlockReason(ComplaintPlatformEnum.WECHAT,
+                ComplaintStatusEnum.PENDING.getCode(), null)).thenReturn("pay.error.complaint.finishBlockNeedReply");
+
+        BizInfoException exception = assertThrows(BizInfoException.class,
+                () -> complaintService.finish(COMPLAINT_ID));
+
+        assertEquals("pay.error.complaint.finishBlockNeedReply", exception.resolveMessageKey(),
+                "完结前置约束不满足须拒绝");
+        verify(channelStrategy, never()).doFinish(any());
+        verify(complaintSyncTxService, never()).markFinished(any());
+    }
+
+    @Test
+    @DisplayName("完结: 结果码与说明透传到通道完结上下文")
+    void finish_passesResultCodeAndContentToChannel() {
+        givenComplaint(complaint(ComplaintStatusEnum.PROCESSING.getCode()));
+        givenStrategy();
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ComplaintAbility.FINISH)).thenReturn(true);
+        ArgumentCaptor<FinishContext> contextCaptor = ArgumentCaptor.forClass(FinishContext.class);
+
+        complaintService.finish(COMPLAINT_ID, "OTHER", "已线下退款");
+
+        verify(channelStrategy).validateFinish(ComplaintPlatformEnum.WECHAT, "OTHER", "已线下退款");
+        verify(channelStrategy).doFinish(contextCaptor.capture());
+        assertEquals("OTHER", contextCaptor.getValue().getResultCode(), "结果码须透传到通道");
+        assertEquals("已线下退款", contextCaptor.getValue().getContent(), "处理说明须透传到通道");
+        verify(complaintSyncTxService).markFinished(COMPLAINT_ID);
+    }
+
+    @Test
+    @DisplayName("详情: 下发完结约束、阻断原因与回复上限")
+    void findById_exposesFinishConstraintAndReplyLimit() {
+        givenComplaint(complaint(ComplaintStatusEnum.PENDING.getCode()));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(CHANNEL))
+                .thenReturn(Optional.of(channelStrategy));
+        when(channelStrategy.getAbilities(ComplaintPlatformEnum.WECHAT))
+                .thenReturn(EnumSet.of(ComplaintAbility.REPLY));
+        when(channelStrategy.finishBlockReason(ComplaintPlatformEnum.WECHAT,
+                ComplaintStatusEnum.PENDING.getCode(), null)).thenReturn("pay.error.complaint.finishBlockNeedReply");
+        when(channelStrategy.getReplyLimit(ComplaintPlatformEnum.WECHAT))
+                .thenReturn(new cn.daxpay.open.payment.strategy.complaint.ComplaintReplyLimit(500, 3));
+
+        ComplaintResult result = complaintService.findById(COMPLAINT_ID);
+
+        assertEquals(Boolean.FALSE, result.getFinishable(), "存在阻断原因时不可完结");
+        org.junit.jupiter.api.Assertions.assertNotNull(result.getFinishBlockReason(), "阻断原因须随详情下发");
+        assertEquals(Integer.valueOf(500), result.getReplyMaxLength(), "回复字数上限由通道策略下发");
+        assertEquals(Integer.valueOf(3), result.getReplyMaxImages(), "回复图片上限由通道策略下发");
+    }
+
+    // ==================== 待办汇总 / 时效扫描 ====================
+
+    @Test
+    @DisplayName("待办汇总: 商户端按四项计数聚合")
+    void todoSummary_aggregatesFourCounters() {
+        when(payComplaintManager.countPending()).thenReturn(2L);
+        when(payComplaintManager.countNear(any(), any())).thenReturn(3L);
+        when(payComplaintManager.countOverdue()).thenReturn(1L);
+        when(abnormalOrderManager.countPending()).thenReturn(4L);
+
+        cn.daxpay.open.payment.trade.complaint.result.ComplaintTodoSummaryResult result =
+                complaintService.todoSummary();
+
+        assertEquals(2L, result.getPendingCount(), "待处理投诉数");
+        assertEquals(3L, result.getNearExpiryCount(), "临期投诉数");
+        assertEquals(1L, result.getOverdueCount(), "超时投诉数");
+        assertEquals(4L, result.getAbnormalPendingCount(), "异常订单待处理数");
+    }
+
+    @Test
+    @DisplayName("时效扫描: 首响/完结超时置位并通知, 临期去重后通知")
+    void scanDeadlines_marksOverdueAndNotifiesNearDeadline() {
+        PayComplaint firstOverdue = complaint(ComplaintStatusEnum.PENDING.getCode());
+        PayComplaint finishOverdue = complaint(ComplaintStatusEnum.PROCESSING.getCode());
+        PayComplaint nearReply = complaint(ComplaintStatusEnum.PENDING.getCode());
+        when(payComplaintManager.findFirstReplyOverdue(any())).thenReturn(List.of(firstOverdue));
+        when(payComplaintManager.scanAndMarkOverdue(any())).thenReturn(List.of(finishOverdue));
+        when(payComplaintManager.findNearFirstReply(any(), any())).thenReturn(List.of(nearReply));
+        when(payComplaintManager.findNearFinish(any(), any())).thenReturn(List.of());
+        when(complaintSyncGuard.markAlertOnce(anyString(), any())).thenReturn(true);
+
+        ComplaintService.ComplaintDeadlineScanResult result = complaintService.scanDeadlines();
+
+        assertEquals(1, result.firstReplyOverdue(), "首响超时计数");
+        assertEquals(1, result.finishOverdue(), "完结超时计数");
+        assertEquals(1, result.nearExpiry(), "临期提醒计数");
+        assertEquals(Boolean.TRUE, firstOverdue.getFirstReplyOverdue(), "首响超时须置位");
+        verify(payComplaintManager).updateById(firstOverdue);
+        verify(complaintEventNotifier).overdue(firstOverdue, true);
+        verify(complaintEventNotifier).overdue(finishOverdue, false);
+        verify(complaintEventNotifier).nearDeadline(eq(nearReply), eq(true), any());
     }
 
     // ==================== 测试夹具 ====================

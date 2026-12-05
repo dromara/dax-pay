@@ -27,6 +27,11 @@ public class ComplaintQuery {
     @Schema(description = "是否已超时")
     private Boolean overdue;
 
+    /// 首响是否已超时
+    @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
+    @Schema(description = "首响是否已超时")
+    private Boolean firstReplyOverdue;
+
     /// 渠道投诉工单ID
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
     @Schema(description = "渠道投诉工单ID")

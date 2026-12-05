@@ -164,6 +164,12 @@ public class NotifyMessageAdminService {
             case virtualDeviceReactivated -> I18nUtil.get("notify.message.eventVirtualDeviceReactivated");
             case abnormalOrderCreatedAdmin, abnormalOrderCreatedMerchant ->
                     I18nUtil.get("notify.message.eventAbnormalOrderCreated");
+            case abnormalOrderHandledMerchant -> I18nUtil.get("notify.message.eventAbnormalHandled");
+            case complaintCreatedMerchant -> I18nUtil.get("notify.message.eventComplaintCreated");
+            case complaintMessageAddedMerchant -> I18nUtil.get("notify.message.eventComplaintMessageAdded");
+            case complaintRefundRequestedMerchant -> I18nUtil.get("notify.message.eventComplaintRefundRequested");
+            case complaintNearDeadlineMerchant -> I18nUtil.get("notify.message.eventComplaintNearDeadline");
+            case complaintOverdueMerchant -> I18nUtil.get("notify.message.eventComplaintOverdue");
         };
     }
 }

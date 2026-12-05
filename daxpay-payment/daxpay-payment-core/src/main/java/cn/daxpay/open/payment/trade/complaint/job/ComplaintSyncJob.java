@@ -49,11 +49,15 @@ public class ComplaintSyncJob {
         complaintSyncService.deepSyncAll();
     }
 
-    /// 超时扫描: 每 30 分钟(偏移 10s, 避开同步任务)
+    /// 超时/临期扫描: 每 30 分钟(偏移 10s, 避开同步任务)
+    ///
+    /// 覆盖四种判定: 首响超时、完结超时、首响临期、完结临期; 超时置位并通知, 临期去重后通知。
     @Scheduled(cron = "10 */30 * * * ?")
     @SchedulerLock(name = "lock:complaintSync:overdue", lockAtMostFor = "5m")
     public void scanOverdue() {
-        complaintService.scanAndMarkOverdue();
+        ComplaintService.ComplaintDeadlineScanResult result = complaintService.scanDeadlines();
+        log.info("投诉时效扫描完成: 首响超时={}, 完结超时={}, 临期提醒={}",
+                result.firstReplyOverdue(), result.finishOverdue(), result.nearExpiry());
     }
 
     /// 未完结单刷新: 默认每小时(偏移 20s), 按单笔详情回查待处理/处理中的投诉, 补齐列表时间窗盲区

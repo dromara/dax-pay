@@ -18,6 +18,7 @@ import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
+import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +44,12 @@ public class WechatComplaintService {
     /// 子应用限流错误码(与 channel-one 的 ChannelErrorCode#RATE_LIMITED 跨应用约定一致)
     private static final int CHANNEL_RATE_LIMITED = 10010;
 
+    /// 微信投诉完结时限默认小时数(运营规则: 3 天内完结; 平台配置可按通道覆盖)
+    private static final int DEFAULT_FINISH_HOURS = 72;
+
     private final WechatChannelClient wechatChannelClient;
+
+    private final PlatformConfigProperties platformConfigProperties;
 
     /// 拉取投诉列表(时间窗内分页聚合, 含协商历史)并转为领域同步 BO
     ///
@@ -205,6 +211,13 @@ public class WechatComplaintService {
         // 用户投诉图片(微信临时 URL, 查看时经代理拉取)
         if (item.getImageUrls() != null) {
             bo.setImageUrls(item.getImageUrls());
+        }
+        // 微信接口不返回投诉时限: 按平台配置/通道默认完结时限回填截止时间,
+        // 首响截止由平台时效引擎按策略声明的首响时限推导
+        if (item.getComplaintTime() != null) {
+            int finishHours = platformConfigProperties.getComplaintFinishHours()
+                    .getOrDefault(ComplaintPlatformEnum.WECHAT.getCode(), DEFAULT_FINISH_HOURS);
+            bo.setDeadline(item.getComplaintTime().plusHours(finishHours));
         }
         // 协商历史(方向已由子应用映射为 user/merchant)
         if (item.getNegos() != null) {

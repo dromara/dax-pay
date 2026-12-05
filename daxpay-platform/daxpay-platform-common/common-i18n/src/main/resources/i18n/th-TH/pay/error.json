@@ -195,7 +195,12 @@
     "callbackDisabled": "ฟีเจอร์ callback ข้อร้องเรียนยังไม่เปิดใช้งาน",
     "notifyUrlInvalid": "ที่อยู่ backend ยังไม่ได้กำหนดค่าหรือไม่ใช่ HTTPS",
     "syncTargetNotFound": "ไม่พบหรือปิดใช้งาน merchant ช่องทาง จึงไม่สามารถซิงค์ได้",
-    "channelNotSupported": "ช่องทางนี้ยังไม่รองรับการร้องเรียน จึงไม่สามารถซิงค์ได้"
+    "channelNotSupported": "ช่องทางนี้ยังไม่รองรับการร้องเรียน จึงไม่สามารถซิงค์ได้",
+    "finishResultRequired": "โปรดเลือกผลการจัดการข้อร้องเรียน",
+    "finishResultInvalid": "ผลการจัดการข้อร้องเรียนไม่ถูกต้อง: {0}",
+    "finishContentRequired": "ผลการจัดการนี้ต้องกรอกคำอธิบาย",
+    "finishBlockNeedReply": "โปรดตอบกลับผู้ใช้ก่อนแจ้งว่าเสร็จสิ้น",
+    "typeUnknown": "ประเภทไม่ทราบ"
   },
   "fundFlow": {
     "notFound": "ไม่พบกระแสเงิน"

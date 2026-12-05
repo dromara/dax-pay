@@ -9,10 +9,12 @@ import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Repository;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -78,5 +80,38 @@ public class AbnormalOrderManager extends BaseManager<AbnormalOrderMapper, Abnor
                 .in(AbnormalOrder::getTradeNo, tradeNos)
                 .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode())
                 .list();
+    }
+
+    /// 待处理异常单复查候选(按最近复查时间升序轮转, 从未复查的优先, 单轮限量)
+    ///
+    /// 定时任务无 HTTP 上下文, 跨租户扫描需忽略租户隔离。
+    @IgnoreTenant
+    public List<AbnormalOrder> findPendingForRecheck(int limit) {
+        return lambdaQuery()
+                .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode())
+                .orderByAsc(AbnormalOrder::getLastRecheckTime)
+                .last("NULLS FIRST LIMIT " + limit)
+                .list();
+    }
+
+    /// 推进复查时间(复查失败也推进, 避免长期占用单轮名额)
+    public void markRechecked(Long id, OffsetDateTime time) {
+        lambdaUpdate()
+                .eq(AbnormalOrder::getId, id)
+                .set(AbnormalOrder::getLastRecheckTime, time)
+                .update();
+    }
+
+    /// 待处理异常单数(租户内, 商户端工作台)
+    public long countPending() {
+        return this.baseMapper.selectCount(new LambdaQueryWrapper<AbnormalOrder>()
+                .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode()));
+    }
+
+    /// 待处理异常单数(跨租户, 运营端工作台)
+    @IgnoreTenant
+    public long countPendingNotTenant() {
+        return this.baseMapper.selectCount(new LambdaQueryWrapper<AbnormalOrder>()
+                .eq(AbnormalOrder::getHandleStatus, AbnormalHandleStatusEnum.PENDING.getCode()));
     }
 }

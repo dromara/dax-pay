@@ -109,6 +109,15 @@ public class PayComplaint extends MchBaseEntity implements ToResult<ComplaintRes
     /// 投诉时间(通道侧投诉发起时间)
     private OffsetDateTime complaintTime;
 
+    /// 首响截止时间(通道未给时限时按策略声明时限推导)
+    private OffsetDateTime firstReplyDeadline;
+
+    /// 首次回复时间(本地回复或同步到商家回复时回填)
+    private OffsetDateTime firstReplyTime;
+
+    /// 首响是否已超时(扫描任务置位, 已回复则清零, 仅表达当前是否欠首响)
+    private Boolean firstReplyOverdue;
+
     /// 通道处理时限(超时前必须响应, 无时限通道为空)
     private OffsetDateTime deadline;
 

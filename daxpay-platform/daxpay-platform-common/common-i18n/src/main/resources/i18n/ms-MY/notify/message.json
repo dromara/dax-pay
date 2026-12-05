@@ -10,5 +10,29 @@
   "eventMchDisabled": "Pedagang Dinyahaktifkan",
   "eventTradeNoticeExhausted": "Cubaan Semula Pemberitahuan Asing Dihabiskan",
   "eventVirtualDeviceReactivated": "Peranti Maya Diaktifkan Semula",
-  "eventAbnormalOrderCreated": "Pesanan Tidak Normal Menunggu Pengesahan"
+  "eventAbnormalOrderCreated": "Pesanan Tidak Normal Menunggu Pengesahan",
+  "eventAbnormalHandled": "Pesanan Tidak Normal Telah Dikendalikan",
+  "eventComplaintCreated": "Aduan Baharu Menunggu Tindakan",
+  "eventComplaintMessageAdded": "Aduan Menerima Mesej Baharu",
+  "eventComplaintRefundRequested": "Permintaan Bayaran Balik dalam Aduan",
+  "eventComplaintNearDeadline": "Aduan Hampir Tamat Tempoh",
+  "eventComplaintOverdue": "Aduan Melebihi Tempoh",
+  "deadlineTypeFirstReply": "balasan pertama",
+  "deadlineTypeFinish": "penyelesaian aduan",
+  "abnormalHandledConfirmed": "disahkan berjaya",
+  "abnormalHandledIgnored": "diabaikan selepas pengesahan",
+  "template": {
+    "abnormalOrderHandledTitle": "Transaksi tidak normal telah dikendalikan",
+    "abnormalOrderHandledContent": "Ketidaknormalan pada transaksi {tradeNo} telah {resultText}. {remark}",
+    "complaintCreatedTitle": "Aduan baharu diterima, sila kendalikan segera",
+    "complaintCreatedContent": "Transaksi anda {tradeNo} (no. aduan {complaintNo}) menerima aduan pengguna: {complaintType}. Sila balas segera untuk mengelakkan tamat tempoh.",
+    "complaintMessageAddedTitle": "Aduan menerima mesej baharu",
+    "complaintMessageAddedContent": "Aduan {complaintNo} menerima mesej tambahan daripada pengguna. Sila semak dan balas.",
+    "complaintRefundRequestedTitle": "Aduan melibatkan permintaan bayaran balik",
+    "complaintRefundRequestedContent": "Aduan {complaintNo} (transaksi {tradeNo}) meminta bayaran balik {amount}. Sila sahkan dan kendalikan.",
+    "complaintNearDeadlineTitle": "Aduan hampir tamat tempoh",
+    "complaintNearDeadlineContent": "{deadlineType} untuk aduan {complaintNo} akan tamat pada {deadlineTime}. Sila kendalikan segera.",
+    "complaintOverdueTitle": "Aduan melebihi tempoh",
+    "complaintOverdueContent": "{deadlineType} untuk aduan {complaintNo} telah melebihi tempoh. Sila kendalikan segera agar tidak menjejaskan penilaian."
+  }
 }

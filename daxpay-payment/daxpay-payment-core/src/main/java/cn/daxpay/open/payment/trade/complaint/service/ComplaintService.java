@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.complaint.service;
 
 import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
+import cn.daxpay.open.payment.strategy.complaint.ComplaintReplyLimit;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintSyncContext;
 import cn.daxpay.open.payment.strategy.complaint.DownloadImageContext;
@@ -9,6 +10,7 @@ import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
 import cn.daxpay.open.payment.strategy.complaint.SingleComplaintContext;
 import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
+import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.convert.ComplaintConvert;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
@@ -17,6 +19,7 @@ import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyRecordManage
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNego;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
+import cn.daxpay.open.payment.trade.complaint.enums.ComplaintNegoDirectionEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
@@ -24,23 +27,29 @@ import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
+import cn.daxpay.open.payment.trade.complaint.result.ComplaintTodoSummaryResult;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
+import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.entity.UserDetail;
+import cn.daxpay.open.platform.core.enums.client.ClientEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.exception.business.UnsupportedAbilityException;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.digest.DigestUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -65,12 +74,18 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ComplaintService {
 
+    /// 回复幂等窗口(同内容重复提交按成功返回)
+    private static final Duration REPLY_DEDUPE_TTL = Duration.ofSeconds(60);
+
     private final PayComplaintManager payComplaintManager;
     private final PayComplaintNegoManager payComplaintNegoManager;
     private final PayComplaintNotifyRecordManager payComplaintNotifyRecordManager;
     private final PayTradeManager payTradeManager;
+    private final AbnormalOrderManager abnormalOrderManager;
     private final ComplaintSyncTxService complaintSyncTxService;
     private final ComplaintSyncGuard complaintSyncGuard;
+    private final ComplaintEventNotifier complaintEventNotifier;
+    private final PlatformConfigProperties platformConfigProperties;
     private final TransService transService;
 
     // ==================== 查询 ====================
@@ -132,6 +147,9 @@ public class ComplaintService {
     }
 
     /// 下发投诉单在当前通道+平台下支持的能力集(历史数据平台为空时不下发)
+    ///
+    /// 同时下发完结前置约束与回复限制: 前端据 finishable/finishBlockReason 禁用完结按钮,
+    /// 按 replyMaxLength/replyMaxImages 限制输入, 避免各端各自硬编码。
     private void fillAbilities(ComplaintResult result,
                                Map<String, Optional<AbsComplaintStrategy>> strategyCache) {
         ComplaintPlatformEnum platform = ComplaintPlatformEnum.findByCodeOrNull(result.getPlatform());
@@ -139,8 +157,19 @@ public class ComplaintService {
             return;
         }
         strategyCache.computeIfAbsent(result.getChannel(), ComplaintStrategyFactory::findOptionally)
-                .ifPresent(strategy -> result.setAbilities(
-                        strategy.getAbilities(platform).stream().map(Enum::name).toList()));
+                .ifPresent(strategy -> {
+                    result.setAbilities(
+                            strategy.getAbilities(platform).stream().map(Enum::name).toList());
+                    String blockReasonKey = strategy.finishBlockReason(platform, result.getStatus(),
+                            result.getComplaintType());
+                    result.setFinishBlockReason(StrUtil.isBlank(blockReasonKey) ? null : I18nUtil.get(blockReasonKey));
+                    result.setFinishable(StrUtil.isBlank(blockReasonKey));
+                    ComplaintReplyLimit limit = strategy.getReplyLimit(platform);
+                    if (limit != null) {
+                        result.setReplyMaxLength(limit.maxContentLength());
+                        result.setReplyMaxImages(limit.maxImages());
+                    }
+                });
     }
 
     /// 回填关联交易金额: 投诉涉及金额多为通道申请退款金额(其他类型投诉为空), 关联交易金额恒可从支付单取得
@@ -180,27 +209,63 @@ public class ComplaintService {
             // 不支持的能力: {0}
             throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
         }
+        // 回复幂等: 同内容(含图片凭证) 60 秒内重复提交直接按成功返回, 避免连点/重试产生重复留言
+        String dedupeKey = "reply:" + id + ":" + DigestUtil.md5Hex(StrUtil.nullToEmpty(content)
+                + "|" + (imageTokens == null ? "" : String.join(",", imageTokens)));
+        if (!complaintSyncGuard.tryMarkOnce(dedupeKey, REPLY_DEDUPE_TTL)) {
+            log.info("投诉回复重复提交, 幂等跳过: complaintId={}", id);
+            return;
+        }
         // 先调通道(事务外), 成功后再落本地
-        this.checkFeedbackRateLimit(complaint.getChannelMchNo());
+        try {
+            this.checkFeedbackRateLimit(complaint.getChannelMchNo());
+        } catch (RuntimeException e) {
+            // 限流拒绝未触达通道, 释放幂等键允许稍后重试
+            complaintSyncGuard.clearOnce(dedupeKey);
+            throw e;
+        }
         try {
             strategy.doReply(new ReplyContext()
                     .setComplaint(complaint)
                     .setContent(content)
                     .setImageIds(imageTokens));
         } catch (ComplaintRateLimitException e) {
+            complaintSyncGuard.clearOnce(dedupeKey);
             complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
+            throw e;
+        } catch (RuntimeException e) {
+            // 通道失败释放幂等键, 允许修正后立即重试
+            complaintSyncGuard.clearOnce(dedupeKey);
             throw e;
         }
         complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
         UserDetail user = SecurityUtil.getCurrentUser().orElse(null);
         complaintSyncTxService.saveReply(complaint.getId(), content, imageTokens,
-                user == null ? null : user.getId(), user == null ? null : user.getName());
+                user == null ? null : user.getId(), user == null ? null : user.getName(),
+                this.currentReplyDirection());
+    }
+
+    /// 当前操作人的回复方向: 商户端记为商户回复, 运营端/其他记为平台回复
+    private String currentReplyDirection() {
+        UserDetail user = SecurityUtil.getCurrentUser().orElse(null);
+        if (user != null && ClientEnum.MERCHANT.getCode().equals(user.getClientCode())) {
+            return ComplaintNegoDirectionEnum.MERCHANT.getCode();
+        }
+        return ComplaintNegoDirectionEnum.PLATFORM.getCode();
     }
 
     /// 反馈完结: 已完结幂等返回, 通道完结成功后落本地终态
     ///
     /// 通道调用在事务外; 成功后再经 [ComplaintSyncTxService#markFinished] 短事务落本地。
     public void finish(Long id) {
+        this.finish(id, null, null);
+    }
+
+    /// 反馈完结(带通道附加参数: 支付宝结果码与完结说明)
+    ///
+    /// 完结前置约束由通道策略声明(如微信需先回复), 附加参数校验同样交由策略
+    /// (支付宝结果码必填且部分结果码必须填写说明)。
+    public void finish(Long id, String resultCode, String content) {
         PayComplaint complaint = findByIdEntity(id);
         if (ComplaintStatusEnum.FINISHED.getCode().equals(complaint.getStatus())) {
             return;
@@ -211,10 +276,21 @@ public class ComplaintService {
             // 不支持的能力: {0}
             throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
         }
+        // 完结前置约束(如未回复不可完结)
+        String blockReasonKey = strategy.finishBlockReason(platform, complaint.getStatus(),
+                complaint.getComplaintType());
+        if (StrUtil.isNotBlank(blockReasonKey)) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, blockReasonKey);
+        }
+        // 通道附加参数校验(如支付宝结果码与说明)
+        strategy.validateFinish(platform, resultCode, content);
         // 先调通道(事务外), 成功后再落本地
         this.checkFeedbackRateLimit(complaint.getChannelMchNo());
         try {
-            strategy.doFinish(new FinishContext().setComplaint(complaint));
+            strategy.doFinish(new FinishContext()
+                    .setComplaint(complaint)
+                    .setResultCode(resultCode)
+                    .setContent(content));
         } catch (ComplaintRateLimitException e) {
             complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
             throw e;
@@ -290,6 +366,73 @@ public class ComplaintService {
                     complaint.getComplaintNo(), complaint.getChannel(), complaint.getPlatform(),
                     complaint.getMchNo(), complaint.getDeadline());
         }
+    }
+
+    /// 时效扫描(首响超时 / 完结超时 / 首响临期 / 完结临期), 由定时任务调度
+    ///
+    /// 超时只在状态翻转时通知一次(数据库标记兜底); 临期由 Redis 一次性键去重,
+    /// Redis 异常时跳过临期提醒, 避免每轮扫描重复轰炸。
+    public ComplaintDeadlineScanResult scanDeadlines() {
+        OffsetDateTime now = OffsetDateTime.now();
+        int firstReplyOverdue = 0;
+        int finishOverdue = 0;
+        int nearExpiry = 0;
+        // 首响超时
+        for (PayComplaint complaint : payComplaintManager.findFirstReplyOverdue(now)) {
+            complaint.setFirstReplyOverdue(true);
+            payComplaintManager.updateById(complaint);
+            complaintEventNotifier.overdue(complaint, true);
+            firstReplyOverdue++;
+            log.warn("投诉单首响已超时: complaintNo={}, deadline={}",
+                    complaint.getComplaintNo(), complaint.getFirstReplyDeadline());
+        }
+        // 完结超时
+        for (PayComplaint complaint : payComplaintManager.scanAndMarkOverdue(now)) {
+            complaintEventNotifier.overdue(complaint, false);
+            finishOverdue++;
+        }
+        // 临期提醒(首响 + 完结)
+        OffsetDateTime until = now.plus(platformConfigProperties.getComplaintNearExpiryWindow());
+        Duration ttl = platformConfigProperties.getComplaintNearExpiryWindow().plusHours(1);
+        for (PayComplaint complaint : payComplaintManager.findNearFirstReply(now, until)) {
+            if (complaintSyncGuard.markAlertOnce("near:reply:" + complaint.getId(), ttl)) {
+                complaintEventNotifier.nearDeadline(complaint, true, complaint.getFirstReplyDeadline());
+                nearExpiry++;
+            }
+        }
+        for (PayComplaint complaint : payComplaintManager.findNearFinish(now, until)) {
+            if (complaintSyncGuard.markAlertOnce("near:finish:" + complaint.getId(), ttl)) {
+                complaintEventNotifier.nearDeadline(complaint, false, complaint.getDeadline());
+                nearExpiry++;
+            }
+        }
+        return new ComplaintDeadlineScanResult(firstReplyOverdue, finishOverdue, nearExpiry);
+    }
+
+    /// 时效扫描结果(首响超时/完结超时/临期提醒数量)
+    public record ComplaintDeadlineScanResult(int firstReplyOverdue, int finishOverdue, int nearExpiry) {
+    }
+
+    /// 工作台待办汇总(租户内, 商户端)
+    public ComplaintTodoSummaryResult todoSummary() {
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime until = now.plus(platformConfigProperties.getComplaintNearExpiryWindow());
+        return new ComplaintTodoSummaryResult()
+                .setPendingCount(payComplaintManager.countPending())
+                .setNearExpiryCount(payComplaintManager.countNear(now, until))
+                .setOverdueCount(payComplaintManager.countOverdue())
+                .setAbnormalPendingCount(abnormalOrderManager.countPending());
+    }
+
+    /// 工作台待办汇总(跨租户, 运营端)
+    public ComplaintTodoSummaryResult todoSummaryNotTenant() {
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime until = now.plus(platformConfigProperties.getComplaintNearExpiryWindow());
+        return new ComplaintTodoSummaryResult()
+                .setPendingCount(payComplaintManager.countPendingNotTenant())
+                .setNearExpiryCount(payComplaintManager.countNearNotTenant(now, until))
+                .setOverdueCount(payComplaintManager.countOverdueNotTenant())
+                .setAbnormalPendingCount(abnormalOrderManager.countPendingNotTenant());
     }
 
     /// 同步指定渠道商户的投诉增量(轮询任务与手动触发共用)
