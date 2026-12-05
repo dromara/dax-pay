@@ -2,6 +2,13 @@ package cn.daxpay.open.channel.douyin.client;
 
 import cn.daxpay.open.channel.douyin.client.req.DouyinCallbackParseReq;
 import cn.daxpay.open.channel.douyin.client.req.DouyinCloseReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintCallbackUrlReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintDetailReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintDownloadImageReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintFinishReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintListReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintReplyReq;
+import cn.daxpay.open.channel.douyin.client.req.DouyinComplaintUploadImageReq;
 import cn.daxpay.open.channel.douyin.client.req.DouyinPayReq;
 import cn.daxpay.open.channel.douyin.client.req.DouyinRefundReq;
 import cn.daxpay.open.channel.douyin.client.req.DouyinRefundSyncReq;
@@ -10,6 +17,12 @@ import cn.daxpay.open.channel.douyin.client.req.DouyinTransferReq;
 import cn.daxpay.open.channel.douyin.client.req.DouyinAllocReq;
 import cn.daxpay.open.channel.douyin.client.req.DouyinAllocReceiverReq;
 import cn.daxpay.open.channel.douyin.client.resp.DouyinCallbackParseResp;
+import cn.daxpay.open.channel.douyin.client.resp.DouyinComplaintCallbackParseResp;
+import cn.daxpay.open.channel.douyin.client.resp.DouyinComplaintCallbackUrlResp;
+import cn.daxpay.open.channel.douyin.client.resp.DouyinComplaintDownloadImageResp;
+import cn.daxpay.open.channel.douyin.client.resp.DouyinComplaintItemResp;
+import cn.daxpay.open.channel.douyin.client.resp.DouyinComplaintListResp;
+import cn.daxpay.open.channel.douyin.client.resp.DouyinComplaintUploadImageResp;
 import cn.daxpay.open.channel.douyin.client.resp.DouyinTransferCallbackParseResp;
 import cn.daxpay.open.channel.douyin.client.resp.DouyinCloseResp;
 import cn.daxpay.open.channel.douyin.client.resp.DouyinPayResp;
@@ -96,4 +109,40 @@ public interface DouyinChannelClient {
     /// 分账回调验签解析(转发到子应用验签)
     @PostExchange("/channel/douyin/callback/parse-alloc")
     DaxResult<DouyinAllocCallbackParseResp> parseAllocCallback(@RequestBody DouyinCallbackParseReq req);
+
+    /// 消费者投诉列表查询(时间窗分页聚合)
+    @PostExchange("/channel/douyin/complaint/list")
+    DaxResult<DouyinComplaintListResp> complaintList(@RequestBody DouyinComplaintListReq req);
+
+    /// 消费者投诉详情查询
+    @PostExchange("/channel/douyin/complaint/detail")
+    DaxResult<DouyinComplaintItemResp> complaintDetail(@RequestBody DouyinComplaintDetailReq req);
+
+    /// 消费者投诉留言回复
+    @PostExchange("/channel/douyin/complaint/reply")
+    DaxResult<Void> complaintReply(@RequestBody DouyinComplaintReplyReq req);
+
+    /// 消费者投诉处理完结
+    @PostExchange("/channel/douyin/complaint/finish")
+    DaxResult<Void> complaintFinish(@RequestBody DouyinComplaintFinishReq req);
+
+    /// 投诉凭证图片上传(返回 media_id)
+    @PostExchange("/channel/douyin/complaint/upload-image")
+    DaxResult<DouyinComplaintUploadImageResp> complaintUploadImage(@RequestBody DouyinComplaintUploadImageReq req);
+
+    /// 用户投诉图片代理下载(返回 Base64)
+    @PostExchange("/channel/douyin/complaint/download-image")
+    DaxResult<DouyinComplaintDownloadImageResp> complaintDownloadImage(@RequestBody DouyinComplaintDownloadImageReq req);
+
+    /// 查询抖音侧已配置的投诉回调地址
+    @PostExchange("/channel/douyin/complaint/callback-url/get")
+    DaxResult<DouyinComplaintCallbackUrlResp> complaintCallbackUrlGet(@RequestBody DouyinComplaintCallbackUrlReq req);
+
+    /// 保存投诉回调地址到抖音商户后台
+    @PostExchange("/channel/douyin/complaint/callback-url/save")
+    DaxResult<Void> complaintCallbackUrlSave(@RequestBody DouyinComplaintCallbackUrlReq req);
+
+    /// 投诉回调验签解析(转发到子应用验签)
+    @PostExchange("/channel/douyin/complaint/callback/parse")
+    DaxResult<DouyinComplaintCallbackParseResp> parseComplaintCallback(@RequestBody DouyinCallbackParseReq req);
 }

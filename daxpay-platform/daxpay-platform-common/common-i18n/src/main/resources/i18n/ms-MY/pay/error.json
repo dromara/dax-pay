@@ -200,6 +200,7 @@
     "finishResultInvalid": "Hasil pengendalian aduan tidak sah: {0}",
     "finishContentRequired": "Hasil pengendalian ini wajib diisi penjelasan",
     "finishBlockNeedReply": "Sila balas pengguna sebelum menandakan selesai",
+    "finishBlockRefundType": "Aduan jenis bayaran balik tidak boleh diselesaikan secara manual; sila kendalikan melalui proses bayaran balik",
     "typeUnknown": "Jenis tidak diketahui"
   },
   "fundFlow": {

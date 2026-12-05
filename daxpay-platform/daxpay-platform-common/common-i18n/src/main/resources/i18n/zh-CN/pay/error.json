@@ -206,6 +206,7 @@
     "finishResultInvalid": "投诉处理结果不合法：{0}",
     "finishContentRequired": "该处理结果必须填写处理说明",
     "finishBlockNeedReply": "请先回复用户再反馈完结",
+    "finishBlockRefundType": "退款类投诉不支持人工完结，请通过退款处理",
     "typeUnknown": "未知类型"
   },
   "fundFlow": {

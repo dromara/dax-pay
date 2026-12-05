@@ -21,7 +21,7 @@ public enum ComplaintPlatformEnum implements I18nSupport {
     ALIPAY("alipay"),
     /// 微信投诉平台
     WECHAT("wechat"),
-    /// 抖音投诉平台(框架占位, 真实 API 未实现)
+    /// 抖音投诉平台
     DOUYIN("douyin"),
     ;
 

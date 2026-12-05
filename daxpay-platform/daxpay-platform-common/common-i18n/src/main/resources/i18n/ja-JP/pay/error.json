@@ -206,6 +206,7 @@
     "finishResultInvalid": "苦情の処理結果が無効です：{0}",
     "finishContentRequired": "この処理結果には処理説明の入力が必要です",
     "finishBlockNeedReply": "先にユーザーへ返信してから完了報告してください",
+    "finishBlockRefundType": "返金関連の苦情は手動完了できません。返金処理で対応してください",
     "typeUnknown": "不明なタイプ"
   },
   "fundFlow": {

@@ -206,6 +206,7 @@
     "finishResultInvalid": "민원 처리 결과가 올바르지 않습니다: {0}",
     "finishContentRequired": "이 처리 결과에는 처리 설명을 입력해야 합니다",
     "finishBlockNeedReply": "먼저 사용자에게 답변한 후 완료 처리해 주세요",
+    "finishBlockRefundType": "환불 유형 민원은 수동으로 완료할 수 없습니다. 환불 처리로 진행해 주세요",
     "typeUnknown": "알 수 없는 유형"
   },
   "fundFlow": {

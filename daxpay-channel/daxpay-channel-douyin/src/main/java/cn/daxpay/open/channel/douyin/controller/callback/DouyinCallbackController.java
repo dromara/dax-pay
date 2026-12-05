@@ -1,5 +1,6 @@
 package cn.daxpay.open.channel.douyin.controller.callback;
 
+import cn.daxpay.open.channel.douyin.service.callback.DouyinComplaintCallbackService;
 import cn.daxpay.open.channel.douyin.service.callback.DouyinPayCallbackService;
 import cn.daxpay.open.channel.douyin.service.callback.DouyinRefundCallbackService;
 import cn.daxpay.open.channel.douyin.service.callback.DouyinTransferCallbackService;
@@ -31,6 +32,7 @@ public class DouyinCallbackController {
     private final DouyinRefundCallbackService refundCallbackService;
     private final DouyinTransferCallbackService transferCallbackService;
     private final DouyinAllocCallbackService allocCallbackService;
+    private final DouyinComplaintCallbackService complaintCallbackService;
 
     /// 抖音支付回调
     @Operation(summary = "抖音支付回调")
@@ -70,5 +72,15 @@ public class DouyinCallbackController {
                               HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
         return allocCallbackService.allocHandle(mchNo, channelMchNo, request);
+    }
+
+    /// 抖音投诉回调
+    @Operation(summary = "抖音投诉回调")
+    @PostMapping("/complaint")
+    public String complaintNotify(@PathVariable("mchNo") String mchNo,
+                                  @PathVariable("channelMchNo") String channelMchNo,
+                                  HttpServletRequest request) {
+        merchantContextLoader.bindMchNoForCallback(mchNo);
+        return complaintCallbackService.complaintHandle(mchNo, channelMchNo, request);
     }
 }

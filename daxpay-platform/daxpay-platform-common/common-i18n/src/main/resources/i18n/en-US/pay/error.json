@@ -206,6 +206,7 @@
     "finishResultInvalid": "Invalid complaint resolution result: {0}",
     "finishContentRequired": "This resolution result requires a processing note",
     "finishBlockNeedReply": "Please reply to the user before marking the complaint as finished",
+    "finishBlockRefundType": "Refund-type complaints cannot be finished manually; please handle them through the refund flow",
     "typeUnknown": "Unknown type"
   },
   "fundFlow": {

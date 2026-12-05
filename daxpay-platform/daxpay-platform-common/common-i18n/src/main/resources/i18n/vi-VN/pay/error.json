@@ -200,6 +200,7 @@
     "finishResultInvalid": "Kết quả xử lý khiếu nại không hợp lệ: {0}",
     "finishContentRequired": "Kết quả xử lý này bắt buộc phải nhập mô tả",
     "finishBlockNeedReply": "Vui lòng phản hồi người dùng trước khi hoàn tất khiếu nại",
+    "finishBlockRefundType": "Khiếu nại loại hoàn tiền không thể hoàn tất thủ công; vui lòng xử lý qua quy trình hoàn tiền",
     "typeUnknown": "Loại không xác định"
   },
   "fundFlow": {

@@ -81,6 +81,34 @@ public class DouyinDirectConfigAssembler {
         return assembleCredential(app, channelMchNo);
     }
 
+    /// 投诉专用凭证组装
+    ///
+    /// 抖音投诉接口为商户维度(mchId + 证书签名), 不参与应用解析, 避免未配置应用的商户无法同步投诉;
+    /// 故不复用 [DouyinAppFacade#resolve], 仅读取通道商户绑定(dyMchId)与密钥配置, douyinAppId 留空。
+    ///
+    /// @param mchNo        商户号(仅日志与后续按商户隔离扩展用, 当前不参与查询)
+    /// @param channelMchNo 通道商户号(定位通道商户绑定与密钥配置)
+    /// @return 抖音 SDK 凭证, douyinAppId 为空
+    public DouyinSdkCredential buildComplaintConfig(String mchNo, String channelMchNo) {
+        // 1. 读取通道商户绑定(获取抖音商户号 dyMchId 作为 mchId)
+        DouyinDirectChannelMerchant merchant = channelMerchantManager.lambdaQuery()
+                .eq(DouyinDirectChannelMerchant::getChannelMchNo, channelMchNo)
+                .oneOpt()
+                .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
+
+        // 2. 读取密钥配置(私钥 / 证书序列号 / 加密密钥)
+        DouyinDirectKeyConfig keyConfig = keyConfigService.findByChannelMchNo(channelMchNo);
+
+        // 3. 组装凭证(投诉无应用维度, douyinAppId 留空)
+        var credential = new DouyinSdkCredential();
+        credential.setMchId(merchant.getDyMchId());
+        credential.setMerchantSerialNumber(keyConfig.getMerchantSerialNumber());
+        credential.setMerchantPrivateKey(keyConfig.getMerchantPrivateKey());
+        credential.setEncryptKey(keyConfig.getEncryptKey());
+        log.debug("抖音投诉凭证组装完成: mchNo={}, channelMchNo={}", mchNo, channelMchNo);
+        return credential;
+    }
+
     /// 读取通道商户绑定与密钥配置, 组装凭证(第 2-4 步公共部分)
     private DouyinSdkCredential assembleCredential(DyAppView app, String channelMchNo) {
         // 2. 读取通道商户绑定(获取抖音商户号 dyMchId 作为 mchId)

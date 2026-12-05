@@ -200,6 +200,7 @@
     "finishResultInvalid": "Hasil penanganan keluhan tidak valid: {0}",
     "finishContentRequired": "Hasil penanganan ini wajib diisi penjelasan",
     "finishBlockNeedReply": "Balas pengguna terlebih dahulu sebelum menandai selesai",
+    "finishBlockRefundType": "Keluhan jenis pengembalian dana tidak dapat diselesaikan secara manual; silakan tangani melalui proses pengembalian dana",
     "typeUnknown": "Jenis tidak diketahui"
   },
   "fundFlow": {

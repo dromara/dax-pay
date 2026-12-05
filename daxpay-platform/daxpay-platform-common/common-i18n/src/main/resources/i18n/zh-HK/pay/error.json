@@ -206,6 +206,7 @@
     "finishResultInvalid": "投訴處理結果不合法：{0}",
     "finishContentRequired": "該處理結果必須填寫處理說明",
     "finishBlockNeedReply": "請先回覆用戶再反饋完結",
+    "finishBlockRefundType": "退款類投訴不支援人工完結，請透過退款處理",
     "typeUnknown": "未知類型"
   },
   "fundFlow": {
