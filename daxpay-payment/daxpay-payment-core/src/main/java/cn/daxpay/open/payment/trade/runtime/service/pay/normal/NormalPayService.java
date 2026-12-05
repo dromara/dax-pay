@@ -2,7 +2,9 @@ package cn.daxpay.open.payment.trade.runtime.service.pay.normal;
 
 import cn.daxpay.open.platform.capability.sensitiveword.enums.SensitiveWordSceneEnum;
 import cn.daxpay.open.platform.capability.sensitiveword.service.SensitiveWordCheckService;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.PayErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
@@ -38,6 +40,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Objects;
 
 /// # 普通支付服务
@@ -240,7 +244,9 @@ public class NormalPayService {
     public NormalPayExecutionResult paySuccess(PayTrade trade, PayTradeResultBo result) {
         if (result.isComplete()) {
             trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
-            trade.setPayTime(result.getFinishTime());
+            // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
+            trade.setPayTime(Objects.isNull(result.getFinishTime())
+                    ? OffsetDateTime.now(ZoneOffset.UTC) : result.getFinishTime());
         }
         // trade.status 在 complete=false 时保持 PROCESSING(createOrder 时已设)
         trade.setOutOrderNo(result.getOutOrderNo());

@@ -45,6 +45,8 @@ public class YeepayPayService {
         req.setDescription(payParam.getDescription());
         req.setMethod(this.mapMethod(payParam.getMethod()));
         req.setClientIp(payParam.getClientIp());
+        // 订单过期时间: 由支付流程从容器回填(新建单兜底默认30分钟), 子应用转东八区字面量上送易宝 expiredTime
+        req.setExpiredTime(payParam.getExpiredTime());
         req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
         req.setCredential(credential);
 

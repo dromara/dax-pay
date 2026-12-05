@@ -182,7 +182,10 @@
   "abnormal": {
     "remarkRequired": "A handling remark is required when confirming an abnormal order with a mismatched amount",
     "notFound": "Abnormal order not found",
-    "alreadyHandled": "Abnormal order already handled"
+    "alreadyHandled": "Abnormal order already handled",
+    "successConflictConfirm": "Abnormal orders of the success conflict type can only be ignored after verification; confirming success is not allowed",
+    "tradeStatusNotConfirmable": "The current trade status ({0}) does not allow confirming success, please refresh and try again",
+    "confirmCasFailed": "The trade status has been changed by another operation; confirmation did not take effect, please refresh and try again"
   },
   "complaint": {
     "channelRateLimited": "Channel API rate limited, please try again later",

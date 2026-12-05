@@ -30,6 +30,16 @@ public class AbnormalOrderManager extends BaseManager<AbnormalOrderMapper, Abnor
         return this.page(mpPage, wrapper);
     }
 
+    /// 按主键+商户号查询(商户端显式数据隔离校验)
+    ///
+    /// 与商户端列表的强制 mchNo 口径一致, 不依赖 TenantLine 兜底
+    public Optional<AbnormalOrder> findByIdAndMchNo(Long id, String mchNo) {
+        return lambdaQuery()
+                .eq(AbnormalOrder::getId, id)
+                .eq(AbnormalOrder::getMchNo, mchNo)
+                .oneOpt();
+    }
+
     /// 查交易当前的待处理异常单(部分唯一索引保证至多一条)
     public Optional<AbnormalOrder> findPendingByTradeNo(String tradeNo) {
         return lambdaQuery()

@@ -23,6 +23,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Objects;
 
 /// # 支付回调处理
@@ -136,7 +138,9 @@ public class PayCallbackService {
         if (Objects.equals(status, PayFundStatusEnum.PROCESSING.getCode())
                 || Objects.equals(status, PayFundStatusEnum.INIT.getCode())) {
             trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
-            trade.setPayTime(callbackData.getFinishTime());
+            // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
+            trade.setPayTime(Objects.isNull(callbackData.getFinishTime())
+                    ? OffsetDateTime.now(ZoneOffset.UTC) : callbackData.getFinishTime());
             trade.setCloseTime(null);
             if (Objects.nonNull(callbackData.getOutTradeNo())) {
                 trade.setOutOrderNo(callbackData.getOutTradeNo());

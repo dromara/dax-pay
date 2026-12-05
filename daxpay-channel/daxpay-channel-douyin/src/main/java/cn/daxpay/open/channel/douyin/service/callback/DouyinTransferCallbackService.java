@@ -9,6 +9,7 @@ import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectChannelMerchantManag
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectChannelMerchant;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectKeyConfig;
 import cn.daxpay.open.channel.douyin.service.direct.DouyinDirectKeyConfigService;
+import cn.daxpay.open.channel.douyin.util.DouyinDateUtil;
 import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
@@ -22,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,13 +122,9 @@ public class DouyinTransferCallbackService {
         // 抖音转账通知无商户单号, tradeNo 留空, 反查走 outTransferNo(orderId)兜底
         callbackData.setTradeNo(null);
         callbackData.setOutTradeNo(resp.getTransferBillNo());
-        // 完成时间(RFC3339)
+        // 完成时间(RFC3339/东八区字面量, 解析失败置空, 不打断回调)
         if (StrUtil.isNotBlank(resp.getSuccessTime())) {
-            try {
-                callbackData.setFinishTime(OffsetDateTime.parse(resp.getSuccessTime()));
-            } catch (Exception e) {
-                log.warn("抖音转账回调时间解析失败: successTime={}", resp.getSuccessTime());
-            }
+            callbackData.setFinishTime(DouyinDateUtil.parseChannelTime(resp.getSuccessTime()));
         }
         // 状态映射(与同步路径对齐)
         if (Objects.equals(state, STATE_SUCCESS)) {

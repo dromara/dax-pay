@@ -27,6 +27,8 @@ public interface PermCodes {
         String VIEW = "view";
         /// 管理（增删改、配置保存等写操作）
         String MANAGE = "manage";
+        /// 查看原始报文（敏感只读，独立于 view 单独授权）
+        String NOTIFY = "notify";
         /// 发布（公告、协议等从草稿上线）
         String PUBLISH = "publish";
         /// 状态变更（启用/禁用等）

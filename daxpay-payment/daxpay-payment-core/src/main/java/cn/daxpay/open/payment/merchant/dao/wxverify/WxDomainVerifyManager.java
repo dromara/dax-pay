@@ -29,9 +29,10 @@ public class WxDomainVerifyManager extends BaseManager<WxDomainVerifyMapper, WxD
         return this.findByField(WxDomainVerify::getFileName, fileName);
     }
 
-    /// 判断验证码是否存在（查重）
-    public boolean existsByVerifyCode(String verifyCode) {
-        return existedByField(WxDomainVerify::getVerifyCode, verifyCode);
+    /// 按验证码查询归属记录（忽略租户，供撞码提示回显归属；verify_code 全库唯一，取首行）
+    @IgnoreTenant
+    public Optional<WxDomainVerify> findByVerifyCodeNotTenant(String verifyCode) {
+        return this.findByField(WxDomainVerify::getVerifyCode, verifyCode);
     }
 
     /// 分页（忽略租户隔离，平台可查看所有商户的验证文件）

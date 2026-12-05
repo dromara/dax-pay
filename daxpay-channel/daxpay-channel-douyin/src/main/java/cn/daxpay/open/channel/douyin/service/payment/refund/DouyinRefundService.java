@@ -5,6 +5,7 @@ import cn.daxpay.open.channel.douyin.client.credential.DouyinSdkCredential;
 import cn.daxpay.open.channel.douyin.client.req.DouyinRefundReq;
 import cn.daxpay.open.channel.douyin.client.resp.DouyinRefundResp;
 import cn.daxpay.open.channel.douyin.code.DouyinPayCode;
+import cn.daxpay.open.channel.douyin.util.DouyinDateUtil;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
@@ -14,8 +15,6 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.time.OffsetDateTime;
 
 /// # 抖音退款业务服务
 ///
@@ -69,9 +68,9 @@ public class DouyinRefundService {
     private RefundResultBo toRefundResult(DouyinRefundResp resp) {
         RefundResultBo bo = new RefundResultBo();
         bo.setOutRefundNo(resp.getOutRefundNo());
-        // 退款完成时间(RFC3339 → OffsetDateTime)
+        // 退款完成时间(RFC3339/东八区字面量, 解析失败置空)
         if (StrUtil.isNotBlank(resp.getFinishTime())) {
-            bo.setFinishTime(OffsetDateTime.parse(resp.getFinishTime()));
+            bo.setFinishTime(DouyinDateUtil.parseChannelTime(resp.getFinishTime()));
         }
         // SUCCESS 退款即时成功; 其他状态需同步查询确认
         if (DouyinPayCode.REFUND_STATUS_SUCCESS.equals(resp.getRefundStatus())) {

@@ -182,7 +182,10 @@
   "abnormal": {
     "remarkRequired": "金额不一致的异常订单确认时必须填写处置备注",
     "notFound": "异常订单不存在",
-    "alreadyHandled": "异常订单已处置，不可重复操作"
+    "alreadyHandled": "异常订单已处置，不可重复操作",
+    "successConflictConfirm": "成功后状态冲突的异常订单仅支持核实后忽略，禁止执行确认成功",
+    "tradeStatusNotConfirmable": "当前交易状态({0})不允许执行确认成功，请刷新后重试",
+    "confirmCasFailed": "交易状态已被其他操作改变，确认成功未生效，请刷新后重试"
   },
   "complaint": {
     "channelRateLimited": "通道接口限流，请稍后重试",

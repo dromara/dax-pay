@@ -42,6 +42,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Objects;
 
 /// # 网关支付统一内核
@@ -289,7 +291,9 @@ public class GatewayPayHandleService {
     public NormalPayResult paySuccess(GatewayPayOrder order, PayTrade trade, PayTradeResultBo result) {
         if (result.isComplete()) {
             trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
-            trade.setPayTime(result.getFinishTime());
+            // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
+            trade.setPayTime(Objects.isNull(result.getFinishTime())
+                    ? OffsetDateTime.now(ZoneOffset.UTC) : result.getFinishTime());
         }
         trade.setOutOrderNo(result.getOutOrderNo());
         // 回执与 payBody 写容器, 由 payAfterHandel 统一处理(内部 reload 容器)

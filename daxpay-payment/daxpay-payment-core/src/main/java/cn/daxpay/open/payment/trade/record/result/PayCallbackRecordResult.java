@@ -53,6 +53,10 @@ public class PayCallbackRecordResult extends MchBaseResult {
     @Schema(description = "通知消息内容(JSON)")
     private String notifyInfo;
 
+    /// 当前登录用户是否可查看原始报文(详情仅回填标志, 报文经独立端点按权限返回)
+    @Schema(description = "是否可查看原始报文")
+    private Boolean notifyViewable;
+
     /// @see CallbackStatusEnum
     @Schema(description = "回调处理状态")
     private String status;

@@ -9,19 +9,20 @@ import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectChannelMerchantManag
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectChannelMerchant;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectKeyConfig;
 import cn.daxpay.open.channel.douyin.service.direct.DouyinDirectKeyConfigService;
+import cn.daxpay.open.channel.douyin.util.DouyinDateUtil;
 import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.PayCallbackService;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -71,14 +72,16 @@ public class DouyinPayCallbackService {
         }
 
         // 4. 构建回调数据交由框架处理
-        CallbackData callbackData = this.buildCallbackData(resp);
+        // 构建动作(含时间解析)移入 try: 构建异常同样落 EXCEPTION 回调记录并应答失败, 不让整笔回调直接抛给容器
+        CallbackData callbackData = new CallbackData();
         Map<String, Object> notify = new HashMap<>();
         notify.put("body", body);
         notify.put("outTradeNo", resp.getOutTradeNo());
         notify.put("transactionId", resp.getTransactionId());
         notify.put("tradeState", resp.getTradeState());
-        callbackData.setCallbackData(notify);
         try {
+            callbackData = this.buildCallbackData(resp);
+            callbackData.setCallbackData(notify);
             payCallbackService.payCallback(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让抖音重发(应答成功会让本次回调被丢弃)
@@ -86,7 +89,13 @@ public class DouyinPayCallbackService {
             payCallbackRecordService.savePay(channelMchNo, callbackData);
             return DouyinPayCode.NOTIFY_FAIL;
         } catch (Exception e) {
-            log.error("抖音支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
+            // 构建失败时 tradeNo 可能为空, 用报文中的商户订单号兜底, 保证异常记录可追溯
+            log.error("抖音支付回调业务处理失败: tradeNo={}",
+                    StrUtil.blankToDefault(callbackData.getTradeNo(), resp.getOutTradeNo()), e);
+            callbackData.setCallbackData(notify);
+            if (StrUtil.isBlank(callbackData.getTradeNo())) {
+                callbackData.setTradeNo(resp.getOutTradeNo());
+            }
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());
             payCallbackRecordService.savePay(channelMchNo, callbackData);
             return DouyinPayCode.NOTIFY_FAIL;
@@ -136,9 +145,9 @@ public class DouyinPayCallbackService {
         // resp.transactionId 是抖音交易号
         data.setOutTradeNo(resp.getTransactionId());
         data.setAmount(resp.getAmount());
-        // 支付成功时间
+        // 支付成功时间(RFC3339/东八区字面量, 解析失败置空, 依赖批内 pay_time 兜底)
         if (Objects.nonNull(resp.getSuccessTime()) && !resp.getSuccessTime().isBlank()) {
-            data.setFinishTime(OffsetDateTime.parse(resp.getSuccessTime()));
+            data.setFinishTime(DouyinDateUtil.parseChannelTime(resp.getSuccessTime()));
         }
         // 交易状态映射: 抖音 SUCCESS → 回调 SUCCESS; 其他 → 非成功(触发 fail 处理)
         if (Objects.equals(DouyinPayCode.TRADE_STATE_SUCCESS, resp.getTradeState())) {

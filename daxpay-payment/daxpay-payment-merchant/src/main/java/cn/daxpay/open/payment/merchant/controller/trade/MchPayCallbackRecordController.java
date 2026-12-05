@@ -45,4 +45,12 @@ public class MchPayCallbackRecordController {
             @NotNull(message = "{validation.field.id.notNull}") Long id) {
         return Res.ok(mchPayCallbackRecordService.findById(id));
     }
+
+    @PermCode(code = PermCodes.Action.NOTIFY)
+    @Operation(summary = "回调原始报文(需报文查看权限)")
+    @GetMapping("/notify")
+    public Result<String> notify(
+            @NotNull(message = "{validation.field.id.notNull}") Long id) {
+        return Res.ok(mchPayCallbackRecordService.getNotifyInfo(id));
+    }
 }

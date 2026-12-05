@@ -15,12 +15,13 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /// # 异常订单(商户端)
 ///
-/// 终态订单收到通道收款证据的台账查询, 只读; 处置动作由运营端操作。
+/// 终态订单收到通道收款证据的台账查询与商户自助处置(2026-12-05 开放, 权限码 trade:abnormal-order:manage)。
 @PermCode(menuCode = PermCodes.Trade.AbnormalOrder.MENU)
 @Validated
 @Tag(name = "异常订单(商户端)")
@@ -44,5 +45,24 @@ public class MchAbnormalOrderController {
     public Result<AbnormalOrderResult> getById(
             @NotNull(message = "{validation.field.id.notNull}") Long id) {
         return Res.ok(mchAbnormalOrderService.findById(id));
+    }
+
+    /// 确认成功前建议先在订单列表触发同步, 核实通道侧真实状态
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "确认成功(订单翻转为支付成功并补发通知)")
+    @PostMapping("/confirm-success")
+    public Result<Void> confirmSuccess(
+            @NotNull(message = "{validation.field.id.notNull}") Long id, String remark) {
+        mchAbnormalOrderService.confirmSuccess(id, remark);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "忽略(核实无需入账)")
+    @PostMapping("/ignore")
+    public Result<Void> ignore(
+            @NotNull(message = "{validation.field.id.notNull}") Long id, String remark) {
+        mchAbnormalOrderService.ignore(id, remark);
+        return Res.ok();
     }
 }

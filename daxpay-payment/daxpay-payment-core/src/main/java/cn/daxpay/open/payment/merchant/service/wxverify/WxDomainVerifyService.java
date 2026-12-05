@@ -10,10 +10,12 @@ import cn.daxpay.open.payment.merchant.result.wxverify.WxDomainVerifyResult;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.code.CommonCode;
+import cn.daxpay.open.platform.core.enums.client.ClientEnum;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
+import cn.daxpay.open.platform.iam.service.client.ClientCodeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,8 @@ public class WxDomainVerifyService {
 
     private final WxDomainVerifyManager wxDomainVerifyManager;
     private final TransService transService;
+    /// 身份域编码（撞码提示按运营/商户分层：运营回显归属商户，商户不暴露他人归属）
+    private final ClientCodeService clientCodeService;
 
     /// 商户级上传单个验证文件（商户端自助 / 运营代传 / App 端代传共用，仅允许微信 MP_verify_*.txt）
     @Transactional(rollbackFor = Exception.class)
@@ -60,7 +64,7 @@ public class WxDomainVerifyService {
         WxDomainVerify entity = this.build(param, false);
         entity.setMchNo(mchNo);
         entity.setPlatform(false);
-        this.checkDuplicate(entity.getVerifyCode());
+        this.checkDuplicate(entity.getVerifyCode(), false, mchNo);
         wxDomainVerifyManager.save(entity);
         return entity.toResult();
     }
@@ -71,7 +75,7 @@ public class WxDomainVerifyService {
         WxDomainVerify entity = this.build(param, true);
         entity.setMchNo(PLATFORM_MCH_NO);
         entity.setPlatform(true);
-        this.checkDuplicate(entity.getVerifyCode());
+        this.checkDuplicate(entity.getVerifyCode(), true, PLATFORM_MCH_NO);
         wxDomainVerifyManager.save(entity);
         return entity.toResult();
     }
@@ -158,12 +162,41 @@ public class WxDomainVerifyService {
                 .setRemark(param.getRemark());
     }
 
-    /// 查重，存在则抛异常
-    private void checkDuplicate(String verifyCode) {
-        if (wxDomainVerifyManager.existsByVerifyCode(verifyCode)) {
+    /// 查重(全局): 平台级与商户级共用同一验证码空间, 撞码时按归属分层提示
+    ///
+    /// 同归属重复上传保持原提示; 跨归属撞码不再落到数据库唯一索引报错,
+    /// 运营端回显归属商户, 商户端仅提示已被其他商户占用(不暴露他人名称与编号)。
+    private void checkDuplicate(String verifyCode, boolean platform, String mchNo) {
+        Optional<WxDomainVerify> duplicate = wxDomainVerifyManager.findByVerifyCodeNotTenant(verifyCode);
+        if (duplicate.isEmpty()) {
+            return;
+        }
+        WxDomainVerify owner = duplicate.get();
+        // 同归属（平台级 / 同一商户）重复上传
+        boolean sameOwner = owner.isPlatform() == platform && (platform || Objects.equals(owner.getMchNo(), mchNo));
+        if (sameOwner) {
             // 域名校验文件: 验证码已存在
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.payment.merchant.wxVerifyCodeDuplicate");
         }
+        if (owner.isPlatform()) {
+            // 域名校验文件: 已被平台级记录占用
+            throw new OperationFailException(CommonCode.FAIL_CODE,
+                    "error.payment.merchant.wxVerifyCodePlatformOccupied");
+        }
+        // 跨商户: 运营端回显归属商户, 商户端不暴露他人名称与编号
+        if (ClientEnum.ADMIN.getCode().equals(clientCodeService.getClientCode())) {
+            WxDomainVerifyResult ownerResult = owner.toResult();
+            transService.translate(ownerResult);
+            String ownerDesc = Objects.isNull(ownerResult.getMchName()) || ownerResult.getMchName().isBlank()
+                    ? owner.getMchNo()
+                    : ownerResult.getMchName() + "（" + owner.getMchNo() + "）";
+            // 域名校验文件: 已被商户 {0} 占用
+            throw new OperationFailException(CommonCode.FAIL_CODE,
+                    "error.payment.merchant.wxVerifyCodeOccupiedByMch", ownerDesc);
+        }
+        // 域名校验文件: 已被其他商户占用
+        throw new OperationFailException(CommonCode.FAIL_CODE,
+                "error.payment.merchant.wxVerifyCodeOccupiedByOtherMch");
     }
 
     /// 校验商户号非空（运营代商户上传时必须指定）

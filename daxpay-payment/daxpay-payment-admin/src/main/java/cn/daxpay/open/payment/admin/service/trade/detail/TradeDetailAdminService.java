@@ -14,6 +14,7 @@ import cn.daxpay.open.payment.trade.abnormal.param.AbnormalOrderQuery;
 import cn.daxpay.open.payment.trade.abnormal.result.AbnormalOrderResult;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
+import cn.daxpay.open.payment.trade.alloc.service.AllocOrderResultAssembler;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.flow.param.FundFlowQuery;
@@ -117,6 +118,7 @@ public class TradeDetailAdminService {
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager normalPayOrderManager;
     private final GatewayPayOrderManager gatewayPayOrderManager;
+    private final AllocOrderResultAssembler allocOrderResultAssembler;
 
     private final UserRolePremService userRolePremService;
 
@@ -209,13 +211,15 @@ public class TradeDetailAdminService {
             }
         }
 
-        // 分账
+        // 分账(聚合详情内嵌明细列表, 按当前页非空 allocNo 批量回填避免 N+1)
         boolean allocPermitted = this.permitted(permittedCodes, SECTION_ALLOC);
         if (allocPermitted) {
             permittedSections.add(SECTION_ALLOC);
             if (tradeNo != null) {
-                detail.setAllocs(allocAdminService.page(this.sectionPage(),
-                        new AllocOrderQuery().setTradeNo(tradeNo)).getRecords());
+                List<AllocOrderResult> allocs = allocAdminService.page(this.sectionPage(),
+                        new AllocOrderQuery().setTradeNo(tradeNo)).getRecords();
+                allocOrderResultAssembler.fillDetails(allocs);
+                detail.setAllocs(allocs);
             }
         }
 

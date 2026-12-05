@@ -176,7 +176,10 @@
   "abnormal": {
     "remarkRequired": "Catatan pengendalian wajib diisi semasa mengesahkan pesanan tidak normal dengan jumlah yang tidak sepadan",
     "notFound": "Pesanan abnormal tidak ditemukan",
-    "alreadyHandled": "Pesanan abnormal telah diurus, tidak boleh diulang"
+    "alreadyHandled": "Pesanan abnormal telah diurus, tidak boleh diulang",
+    "successConflictConfirm": "Pesanan tidak normal jenis konflik status selepas berjaya hanya boleh diabaikan selepas pengesahan; pengesahan berjaya tidak dibenarkan",
+    "tradeStatusNotConfirmable": "Status transaksi semasa ({0}) tidak membenarkan pengesahan berjaya, sila muat semula dan cuba lagi",
+    "confirmCasFailed": "Status transaksi telah diubah oleh operasi lain; pengesahan berjaya tidak berkuat kuasa, sila muat semula dan cuba lagi"
   },
   "complaint": {
     "channelRateLimited": "API saluran dihadkan, sila cuba lagi kemudian",

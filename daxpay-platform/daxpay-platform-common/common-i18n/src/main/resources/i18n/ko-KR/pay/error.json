@@ -182,7 +182,10 @@
   "abnormal": {
     "remarkRequired": "금액이 일치하지 않는 비정상 주문을 확인하려면 처리 메모를 입력해야 합니다",
     "notFound": "비정상 주문이 존재하지 않습니다",
-    "alreadyHandled": "비정상 주문이 이미 처리되어 재조작할 수 없습니다"
+    "alreadyHandled": "비정상 주문이 이미 처리되어 재조작할 수 없습니다",
+    "successConflictConfirm": "성공 후 상태 충돌 유형의 비정상 주문은 확인 후 무시만 가능하며 성공 확인은 실행할 수 없습니다",
+    "tradeStatusNotConfirmable": "현재 거래 상태({0})에서는 성공 확인을 실행할 수 없습니다. 새로고침 후 다시 시도해 주세요",
+    "confirmCasFailed": "거래 상태가 다른 작업에 의해 변경되었습니다. 성공 확인이 적용되지 않았습니다. 새로고침 후 다시 시도해 주세요"
   },
   "complaint": {
     "channelRateLimited": "채널 API 호출이 제한되었습니다. 잠시 후 다시 시도해 주세요",

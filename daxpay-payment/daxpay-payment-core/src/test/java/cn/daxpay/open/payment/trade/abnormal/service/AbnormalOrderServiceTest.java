@@ -42,6 +42,7 @@ import static org.mockito.Mockito.when;
 /// - 成功后反向证据(success_conflict): 记通道证据状态, 只通知运营
 /// - 幂等刷新: 已有待处理单只更新通道金额/状态
 /// - 金额不一致的确认必须填写备注
+/// - 确认成功守卫: success_conflict 被拒、处理中交易被拒、回调竞态已成功直接闭环
 @ExtendWith(MockitoExtension.class)
 class AbnormalOrderServiceTest {
 
@@ -168,6 +169,76 @@ class AbnormalOrderServiceTest {
 
         assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, "admin", null));
         verify(payUniHandleService, never()).confirmPaySuccess(any());
+    }
+
+    @Test
+    @DisplayName("成功后反向证据(success_conflict)禁止确认成功")
+    void confirmSuccessConflictShouldBeRejected() {
+        AbnormalOrder abnormal = new AbnormalOrder()
+                .setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.SUCCESS_CONFLICT.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode())
+                .setAmount(10000L);
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, "admin", "已核实"));
+        verify(payUniHandleService, never()).confirmPaySuccess(any());
+        verify(abnormalOrderManager, never()).updateById(any(AbnormalOrder.class));
+    }
+
+    @Test
+    @DisplayName("确认成功仅放行 FAIL/CLOSE/CANCEL: 处理中交易显式报错, 不置已确认")
+    void confirmNonTerminalTradeStatusShouldThrow() {
+        AbnormalOrder abnormal = new AbnormalOrder()
+                .setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.FAIL_PAID.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode())
+                .setAmount(10000L);
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+        when(payTradeManager.findByTradeNoNotTenant(TRADE_NO))
+                .thenReturn(Optional.of(this.trade(PayFundStatusEnum.PROCESSING)));
+
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, "admin", null));
+        verify(payUniHandleService, never()).confirmPaySuccess(any());
+        verify(abnormalOrderManager, never()).updateById(any(AbnormalOrder.class));
+    }
+
+    @Test
+    @DisplayName("回调竞态已翻成功: 保留直接闭环异常单, 不重复翻转交易")
+    void confirmTradeAlreadySuccessShouldCloseAbnormalOnly() {
+        AbnormalOrder abnormal = new AbnormalOrder()
+                .setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.FAIL_PAID.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode())
+                .setAmount(10000L);
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+        when(payTradeManager.findByTradeNoNotTenant(TRADE_NO))
+                .thenReturn(Optional.of(this.trade(PayFundStatusEnum.SUCCESS)));
+
+        service.doConfirmSuccess(1L, "admin", null);
+
+        verify(payUniHandleService, never()).confirmPaySuccess(any());
+        verify(abnormalOrderManager).updateById(abnormal);
+        assertEquals(AbnormalHandleStatusEnum.CONFIRMED.getCode(), abnormal.getHandleStatus());
+    }
+
+    @Test
+    @DisplayName("FAIL 终态可正常确认成功")
+    void confirmFailTradeShouldSucceed() {
+        AbnormalOrder abnormal = new AbnormalOrder()
+                .setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.FAIL_PAID.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode())
+                .setAmount(10000L);
+        PayTrade trade = this.trade(PayFundStatusEnum.FAIL);
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+        when(payTradeManager.findByTradeNoNotTenant(TRADE_NO)).thenReturn(Optional.of(trade));
+
+        service.doConfirmSuccess(1L, "admin", null);
+
+        verify(payUniHandleService).confirmPaySuccess(trade);
+        verify(abnormalOrderManager).updateById(abnormal);
+        assertEquals(AbnormalHandleStatusEnum.CONFIRMED.getCode(), abnormal.getHandleStatus());
     }
 
     private PayTrade trade(PayFundStatusEnum status) {

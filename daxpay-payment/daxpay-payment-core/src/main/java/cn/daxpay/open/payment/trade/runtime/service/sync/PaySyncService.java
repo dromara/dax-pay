@@ -287,7 +287,9 @@ public class PaySyncService {
             return;
         }
         trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
-        trade.setPayTime(syncResult.getFinishTime());
+        // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
+        trade.setPayTime(Objects.isNull(syncResult.getFinishTime())
+                ? OffsetDateTime.now(ZoneOffset.UTC) : syncResult.getFinishTime());
         trade.setCloseTime(null);
         // 通道回执写容器, 由 payUniHandleService 统一处理
         payUniHandleService.paySuccess(trade, syncResult);

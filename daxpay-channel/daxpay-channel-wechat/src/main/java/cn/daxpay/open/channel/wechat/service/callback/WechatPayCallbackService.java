@@ -21,7 +21,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -101,22 +104,30 @@ public class WechatPayCallbackService {
         }
 
         // 4. 构建回调数据交由框架处理
+        // 构建动作(含时间解析)移入 try: 构建异常同样落 EXCEPTION 回调记录并应答失败, 不让整笔回调直接抛给容器
         WechatCallbackParseResp resp = result.getData();
-        CallbackData callbackData = this.buildCallbackData(resp);
+        CallbackData callbackData = new CallbackData();
         Map<String, Object> notify = new HashMap<>();
         notify.put("body", body);
         notify.put("outTradeNo", resp.getOutTradeNo());
         notify.put("transactionId", resp.getTransactionId());
         notify.put("tradeState", resp.getTradeState());
         notify.put("successTime", resp.getSuccessTime());
-        callbackData.setCallbackData(notify);
         try {
+            callbackData = this.buildCallbackData(resp);
+            callbackData.setCallbackData(notify);
             payCallbackService.payCallback(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 原样上抛, 由控制器应答 HTTP 500 触发微信重发(微信 v3 仅非 2xx 才重试)
             throw e;
         } catch (Exception e) {
-            log.error("微信支付回调业务处理失败: tradeNo={}", callbackData.getTradeNo(), e);
+            // 构建失败时 tradeNo 可能为空, 用报文中的商户订单号兜底, 保证异常记录可追溯
+            log.error("微信支付回调业务处理失败: tradeNo={}",
+                    StrUtil.blankToDefault(callbackData.getTradeNo(), resp.getOutTradeNo()), e);
+            callbackData.setCallbackData(notify);
+            if (StrUtil.isBlank(callbackData.getTradeNo())) {
+                callbackData.setTradeNo(resp.getOutTradeNo());
+            }
             callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION).setCallbackErrorMsg(e.getMessage());
             payCallbackRecordService.savePay(channelMchNo, callbackData);
             return WechatCode.NOTIFY_FAIL;
@@ -132,7 +143,7 @@ public class WechatPayCallbackService {
         data.setOutTradeNo(resp.getTransactionId());
         data.setAmount(resp.getAmount());
         if (StrUtil.isNotBlank(resp.getSuccessTime())) {
-            data.setFinishTime(OffsetDateTime.parse(resp.getSuccessTime()));
+            data.setFinishTime(this.parseSuccessTime(resp.getSuccessTime()));
         }
         // 交易状态映射
         if (Objects.equals(WechatCode.TRADE_STATE_SUCCESS, resp.getTradeState())
@@ -145,6 +156,30 @@ public class WechatPayCallbackService {
         // 买家 openid 写入 buyerId，供事后风控补录（不用通道内部 userId）
         data.setBuyerId(resp.getOpenid());
         return data;
+    }
+
+    /// 解析微信支付成功时间
+    ///
+    /// 微信 v3 回调 success_time 为 RFC3339 带时区偏移(如 `2026-07-06T11:15:48+08:00`), 自带偏移可直接解析;
+    /// 无偏移字面量按东八区兜底。解析失败记 warn 并返回 null, 不打断支付成功回调入账链路。
+    private OffsetDateTime parseSuccessTime(String text) {
+        if (StrUtil.isBlank(text)) {
+            return null;
+        }
+        String trimmed = text.trim();
+        try {
+            // 带偏移(RFC3339)直接解析
+            return OffsetDateTime.parse(trimmed);
+        } catch (DateTimeParseException ignored) {
+            // 无偏移时按东八区字面量兜底
+        }
+        try {
+            // 无时区字面量先按本地时间接住再附加 +08:00, 避免 OffsetDateTime.parse 缺偏移必抛异常
+            return LocalDateTime.parse(trimmed.replace(' ', 'T')).atOffset(ZoneOffset.ofHours(8));
+        } catch (Exception e) {
+            log.warn("微信支付回调成功时间解析失败, 忽略完成时间: successTime={}", text);
+            return null;
+        }
     }
 
     /// 获取 header(大小写兼容)

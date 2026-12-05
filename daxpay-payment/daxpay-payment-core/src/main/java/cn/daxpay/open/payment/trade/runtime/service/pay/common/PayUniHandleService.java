@@ -22,6 +22,7 @@ import cn.daxpay.open.payment.strategy.device.PaySuccessDeviceHook;
 import cn.daxpay.open.payment.trade.util.PayTradeAmountUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
+import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
@@ -169,7 +170,9 @@ public class PayUniHandleService {
         applyProviderFallback(trade, order);
         if (!updateTradeWithPosted(trade, expectFrom)) {
             log.warn("confirmPaySuccess CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
-            return;
+            // 异常订单确认成功禁止静默失败(避免调用方继续将异常单置为已确认)
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.abnormal.confirmCasFailed");
         }
         markContainerPaid(trade, order, route);
         this.afterSuccess(trade, null);

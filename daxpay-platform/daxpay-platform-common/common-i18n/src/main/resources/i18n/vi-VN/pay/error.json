@@ -176,7 +176,10 @@
   "abnormal": {
     "remarkRequired": "Bắt buộc nhập ghi chú xử lý khi xác nhận đơn hàng bất thường có số tiền không khớp",
     "notFound": "Đơn hàng bất thường không tồn tại",
-    "alreadyHandled": "Đơn hàng bất thường đã được xử lý, không thể thao tác lặp lại"
+    "alreadyHandled": "Đơn hàng bất thường đã được xử lý, không thể thao tác lặp lại",
+    "successConflictConfirm": "Đơn hàng bất thường loại xung đột trạng thái sau thành công chỉ được bỏ qua sau khi xác minh; không được phép xác nhận thành công",
+    "tradeStatusNotConfirmable": "Trạng thái giao dịch hiện tại ({0}) không cho phép xác nhận thành công, vui lòng làm mới và thử lại",
+    "confirmCasFailed": "Trạng thái giao dịch đã bị thao tác khác thay đổi; xác nhận thành công không có hiệu lực, vui lòng làm mới và thử lại"
   },
   "complaint": {
     "channelRateLimited": "API kênh bị giới hạn, vui lòng thử lại sau",

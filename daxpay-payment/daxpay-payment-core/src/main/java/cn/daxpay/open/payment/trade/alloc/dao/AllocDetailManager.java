@@ -5,6 +5,7 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import cn.daxpay.open.platform.common.mybatisplus.handler.type.JsonbStringTypeHandler;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -28,6 +29,17 @@ public class AllocDetailManager extends BaseManager<AllocDetailMapper, AllocDeta
     public List<AllocDetail> findAllByAllocNoNotTenant(String allocNo) {
         return lambdaQuery()
                 .eq(AllocDetail::getAllocNo, allocNo)
+                .orderByAsc(AllocDetail::getCreateTime)
+                .list();
+    }
+
+    /// 根据分账单号集合批量查询全部明细(按创建时间正序, 避免逐单查询的 N+1)
+    public List<AllocDetail> findAllByAllocNos(Collection<String> allocNos) {
+        if (allocNos == null || allocNos.isEmpty()) {
+            return List.of();
+        }
+        return lambdaQuery()
+                .in(AllocDetail::getAllocNo, allocNos)
                 .orderByAsc(AllocDetail::getCreateTime)
                 .list();
     }

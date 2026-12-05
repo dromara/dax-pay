@@ -47,6 +47,8 @@ public class DouyinPayService {
         // JSAPI 需要传入 openId
         req.setOpenId(payParam.getOpenId());
         req.setClientIp(payParam.getClientIp());
+        // 订单过期时间: 由支付流程从容器回填(新建单兜底默认30分钟), 子应用转为 RFC3339 上送抖音 timeExpire
+        req.setExpiredTime(payParam.getExpiredTime());
         // 通道通知地址: 始终使用平台生成的回调地址(抖音→平台), 带 channelMchNo 供回调组装凭证验签
         req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
         // 分账订单标识透传

@@ -5,6 +5,7 @@ import cn.daxpay.open.channel.douyin.client.credential.DouyinSdkCredential;
 import cn.daxpay.open.channel.douyin.client.req.DouyinSyncReq;
 import cn.daxpay.open.channel.douyin.client.resp.DouyinSyncResp;
 import cn.daxpay.open.channel.douyin.code.DouyinPayCode;
+import cn.daxpay.open.channel.douyin.util.DouyinDateUtil;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
@@ -14,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
 import java.util.Objects;
 
 /// # 抖音支付同步业务服务
@@ -57,9 +57,9 @@ public class DouyinSyncService {
         PaySyncResultBo bo = new PaySyncResultBo();
         bo.setOutOrderNo(resp.getTransactionId());
 
-        // 支付成功时间(RFC3339 → OffsetDateTime)
+        // 支付成功时间(RFC3339/东八区字面量, 解析失败置空)
         if (StrUtil.isNotBlank(resp.getSuccessTime())) {
-            bo.setFinishTime(OffsetDateTime.parse(resp.getSuccessTime()));
+            bo.setFinishTime(DouyinDateUtil.parseChannelTime(resp.getSuccessTime()));
         }
         // 订单金额
         bo.setRealAmount(resp.getTotalAmount());

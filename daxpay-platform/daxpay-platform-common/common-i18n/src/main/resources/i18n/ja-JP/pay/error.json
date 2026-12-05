@@ -182,7 +182,10 @@
   "abnormal": {
     "remarkRequired": "金額が一致しない異常注文を確認するには処理メモの入力が必要です",
     "notFound": "異常注文が存在しません",
-    "alreadyHandled": "異常注文は処理済みのため再操作できません"
+    "alreadyHandled": "異常注文は処理済みのため再操作できません",
+    "successConflictConfirm": "成功後の状態競合タイプの異常注文は、確認後の無視のみ可能で、成功確認は実行できません",
+    "tradeStatusNotConfirmable": "現在の取引状態（{0}）では成功確認を実行できません。更新してから再試行してください",
+    "confirmCasFailed": "取引状態が他の操作により変更されました。成功確認は反映されていません。更新してから再試行してください"
   },
   "complaint": {
     "channelRateLimited": "チャネルAPIのレート制限に達しました。しばらくしてから再試行してください",

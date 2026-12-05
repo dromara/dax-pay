@@ -4,6 +4,8 @@ import cn.daxpay.open.channel.yeepay.client.credential.YeepaySdkCredential;
 import cn.daxpay.open.channel.yeepay.client.enums.YeepayPayMethod;
 import lombok.Data;
 
+import java.time.OffsetDateTime;
+
 /// # 易宝通道支付请求(主应用 → 子应用)
 @Data
 public class YeepayPayReq {
@@ -31,6 +33,9 @@ public class YeepayPayReq {
 
     /// 同步返回地址(H5 场景用)
     private String returnUrl;
+
+    /// 订单过期时间(子应用转东八区 yyyy-MM-dd HH:mm:ss 上送易宝 expiredTime, 为空不传)
+    private OffsetDateTime expiredTime;
 
     /// 是否限制信用卡支付
     private Boolean limitCreditCard;

@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /// # 异常订单服务
@@ -63,6 +64,12 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AbnormalOrderService {
+
+    /// 允许执行「确认成功」翻转为 SUCCESS 的资金终态集合
+    private static final Set<String> CONFIRMABLE_TRADE_STATUSES = Set.of(
+            PayFundStatusEnum.FAIL.getCode(),
+            PayFundStatusEnum.CLOSE.getCode(),
+            PayFundStatusEnum.CANCEL.getCode());
 
     private final AbnormalOrderManager abnormalOrderManager;
     private final PayTradeManager payTradeManager;
@@ -151,6 +158,23 @@ public class AbnormalOrderService {
         return list.stream().collect(Collectors.toMap(AbnormalOrder::getTradeNo, abnormal -> abnormal, (a, b) -> a));
     }
 
+    /// 人工确认成功(商户端)
+    ///
+    /// 先按 id + mchNo 显式校验归属(越权按不存在处理), 再委托运营端口径的核心处置流程。
+    public void confirmSuccess(Long id, String mchNo, String handler, String remark) {
+        this.assertOwned(id, mchNo);
+        this.confirmSuccess(id, handler, remark);
+    }
+
+    /// 忽略异常单(商户端)
+    ///
+    /// 先按 id + mchNo 显式校验归属(越权按不存在处理), 再经 self 代理走事务处置。
+    public void ignore(Long id, String mchNo, String handler, String remark) {
+        this.assertOwned(id, mchNo);
+        // self 代理调用, 保证内层 @Transactional 生效
+        self.ignore(id, handler, remark);
+    }
+
     /// 人工确认成功(锁外层)。返回给调用方留痕
     public void confirmSuccess(Long id, String handler, String remark) {
         AbnormalOrder boot = abnormalOrderManager.findById(id)
@@ -170,11 +194,13 @@ public class AbnormalOrderService {
         AbnormalOrder abnormal = abnormalOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
         this.assertPending(abnormal);
+        this.assertConfirmableType(abnormal);
         this.assertAmountConfirmed(abnormal, remark);
         PayTrade trade = payTradeManager.findByTradeNoNotTenant(abnormal.getTradeNo())
                 .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
         // 已被其他路径翻成功(如回调竞态): 直接闭环异常单, 不再重复翻转
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
+            this.assertConfirmableTradeStatus(trade);
             payUniHandleService.confirmPaySuccess(trade);
         }
         this.markHandled(abnormal, AbnormalHandleStatusEnum.CONFIRMED, "confirm_success", handler, remark);
@@ -310,11 +336,37 @@ public class AbnormalOrderService {
                 .map(NormalPayOrder::getBizOrderNo).orElse(null);
     }
 
+    /// 校验异常单归属指定商户(不存在与越权统一按不存在处理, 不暴露他商户数据)
+    private void assertOwned(Long id, String mchNo) {
+        abnormalOrderManager.findByIdAndMchNo(id, mchNo)
+                .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
+    }
+
     /// 校验异常单待处理
     private void assertPending(AbnormalOrder abnormal) {
         if (!Objects.equals(abnormal.getHandleStatus(), AbnormalHandleStatusEnum.PENDING.getCode())) {
             // 异常订单已处置, 不可重复操作
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.abnormal.alreadyHandled");
+        }
+    }
+
+    /// 校验异常类型允许执行「确认成功」(成功后状态冲突仅支持核实后忽略)
+    private void assertConfirmableType(AbnormalOrder abnormal) {
+        if (Objects.equals(abnormal.getAbnormalType(), AbnormalOrderTypeEnum.SUCCESS_CONFLICT.getCode())) {
+            // 支付: 成功后状态冲突仅留痕待核实, 禁止确认成功
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.abnormal.successConflictConfirm");
+        }
+    }
+
+    /// 校验资金交易当前状态允许执行「确认成功」(仅放行 FAIL/CLOSE/CANCEL)
+    ///
+    /// 调用前须已排除 SUCCESS: 回调竞态已翻成功的异常单直接闭环, 不走翻转流程。
+    private void assertConfirmableTradeStatus(PayTrade trade) {
+        if (!CONFIRMABLE_TRADE_STATUSES.contains(trade.getStatus())) {
+            // 支付: 仅 FAIL/CLOSE/CANCEL 终态可人工确认成功, 避免处理中的交易被静默跳过
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                    "pay.error.abnormal.tradeStatusNotConfirmable", trade.getStatus());
         }
     }
 

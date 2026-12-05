@@ -182,7 +182,10 @@
   "abnormal": {
     "remarkRequired": "金額不一致的異常訂單確認時必須填寫處置備註",
     "notFound": "異常訂單不存在",
-    "alreadyHandled": "異常訂單已處置，不可重複操作"
+    "alreadyHandled": "異常訂單已處置，不可重複操作",
+    "successConflictConfirm": "成功後狀態衝突的異常訂單僅支援核實後忽略，禁止執行確認成功",
+    "tradeStatusNotConfirmable": "當前交易狀態({0})不允許執行確認成功，請刷新後重試",
+    "confirmCasFailed": "交易狀態已被其他操作改變，確認成功未生效，請刷新後重試"
   },
   "complaint": {
     "channelRateLimited": "通道介面限流，請稍後重試",
