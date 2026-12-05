@@ -131,7 +131,7 @@ public class NormalPayService {
         // 应用解析: 空则取商户默认应用, 校验启用与归属, 回填到 payParam
         var mchApp = merchantContextLoader.resolveApp(payParam.getMchNo(), payParam.getAppId());
         payParam.setAppId(mchApp.getAppId());
-        // 付款码: 有 authCode 且 method 空时按前缀识别并回填分钱包 method, 再走路由
+        // 付款码: 显式自动识别(autoBarcode/auto_barcode)或 method 空 + authCode 时按前缀回填分钱包 method, 再走路由
         this.resolveBarcodeMethodIfNeeded(payParam);
         // 幂等重入路由快照: 预读原单(与 findAndCheckOrder 同口径), 首次下单已落定的通道商户/能力用于路由,
         // 避免重试时重新选路把结果回填进 payParam 后与第一笔的通道商户不一致;
@@ -192,8 +192,20 @@ public class NormalPayService {
         return self.paySuccess(trade, result);
     }
 
-    /// 付款码 method 回填: 仅 authCode 时识别; 已传分钱包条码 method 时校验前缀一致
-    private void resolveBarcodeMethodIfNeeded(NormalPayParam payParam) {
+    /// 付款码处理: 显式自动识别开关/虚拟方式校验 + method 回填/一致性校验
+    ///
+    /// 三条入口语义:
+    /// - `autoBarcode=true` 或 method 传 `auto_barcode`: 显式自动识别, 仅跟随通道路由可用,
+    ///   不可同时指定具体 method 或 channelMchNo;
+    /// - method 空 + authCode 有值: 隐式识别(历史行为, 保持兼容);
+    /// - method 有值 + authCode 有值: 分钱包方式校验前缀一致, 非付款码方式直接拒绝。
+    /// 包内可见供单测直调([NormalPayAutoBarcodeTest])。
+    void resolveBarcodeMethodIfNeeded(NormalPayParam payParam) {
+        if (Boolean.TRUE.equals(payParam.getAutoBarcode())
+                || PayMethodEnum.AUTO_BARCODE.getCode().equals(payParam.getMethod())) {
+            this.resolveAutoBarcodeMethod(payParam);
+            return;
+        }
         String authCode = payParam.getAuthCode();
         if (StrUtil.isBlank(authCode)) {
             return;
@@ -203,6 +215,31 @@ public class NormalPayService {
             return;
         }
         PayBarCodeUtil.validateMethodMatchesAuthCode(payParam.getMethod(), authCode);
+    }
+
+    /// 显式自动识别付款码: 互斥与必填校验后, 按前缀回填分钱包付款码方式
+    ///
+    /// 自动识别依赖「method → provider → 通道商户」的路由链, 与直接指定(channelMchNo)天然冲突;
+    /// 与具体 method 互斥, 避免调用方同时声明两种意图时出现「以谁为准」的歧义。
+    private void resolveAutoBarcodeMethod(NormalPayParam payParam) {
+        String method = payParam.getMethod();
+        if (StrUtil.isNotBlank(method) && !PayMethodEnum.AUTO_BARCODE.getCode().equals(method)) {
+            // 支付: 自动识别付款码与支付方式互斥
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.barcode.autoMethodConflict");
+        }
+        if (StrUtil.isNotBlank(payParam.getChannelMchNo())) {
+            // 支付: 自动识别仅支持跟随通道路由
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.barcode.autoChannelMchNotAllowed");
+        }
+        String authCode = payParam.getAuthCode();
+        if (StrUtil.isBlank(authCode)) {
+            // 支付: 自动识别缺少付款码
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.barcode.autoAuthCodeRequired");
+        }
+        payParam.setMethod(PayBarCodeUtil.resolveMethodCode(authCode));
     }
 
     /// 终端校验与通道侧终端号解析

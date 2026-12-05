@@ -26,5 +26,6 @@
   "mastercard_card_present": "Mastercard Card Present",
   "other": "Other",
   "union_barcode": "UnionPay Barcode",
-  "ecny_qr": "e-CNY QR"
+  "ecny_qr": "e-CNY QR",
+  "auto_barcode": "Auto Barcode Pay"
 }

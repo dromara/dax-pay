@@ -159,7 +159,11 @@
     "methodMismatch": "Kod bar tidak sepadan dengan kaedah pembayaran",
     "wechatFormatInvalid": "Kod bar pembayaran WeChat mesti 18 digit angka",
     "alipayFormatInvalid": "Kod bar pembayaran Alipay mesti 16-24 digit angka bermula dengan 25-30",
-    "unionFormatInvalid": "Kod bar pembayaran UnionPay mesti 19 digit angka bermula dengan 62"
+    "unionFormatInvalid": "Kod bar pembayaran UnionPay mesti 19 digit angka bermula dengan 62",
+    "methodNotSupportBarcode": "Kaedah pembayaran semasa tidak menyokong pembayaran kod bar",
+    "autoMethodConflict": "Pengenalan kod bar automatik dan kaedah pembayaran tidak boleh ditentukan serentak",
+    "autoChannelMchNotAllowed": "Pengenalan kod bar automatik hanya menyokong mod mengikut laluan dan tidak boleh menentukan nombor pedagang saluran",
+    "autoAuthCodeRequired": "Kod bar tidak boleh kosong apabila menggunakan pengenalan kod bar automatik"
   },
   "risk": {
     "blacklist": "Transaksi dihadkan",

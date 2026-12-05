@@ -165,7 +165,11 @@
     "methodMismatch": "付款碼與支付方式不相符",
     "wechatFormatInvalid": "微信付款碼應為18位數字",
     "alipayFormatInvalid": "支付寶付款碼應為25~30開頭的16~24位數字",
-    "unionFormatInvalid": "銀聯付款碼應為62開頭的19位數字"
+    "unionFormatInvalid": "銀聯付款碼應為62開頭的19位數字",
+    "methodNotSupportBarcode": "目前支付方式不支援付款碼",
+    "autoMethodConflict": "自動識別付款碼與支付方式不能同時指定",
+    "autoChannelMchNotAllowed": "自動識別付款碼僅支援跟隨通道路由，不能指定通道商戶號",
+    "autoAuthCodeRequired": "自動識別付款碼時付款碼不能為空"
   },
   "risk": {
     "blacklist": "交易被限制",

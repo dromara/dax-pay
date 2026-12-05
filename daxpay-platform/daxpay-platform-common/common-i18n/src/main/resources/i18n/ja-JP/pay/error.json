@@ -165,7 +165,11 @@
     "methodMismatch": "バーコードと支払方法が一致しません",
     "wechatFormatInvalid": "WeChat決済バーコードは18桁の数字である必要があります",
     "alipayFormatInvalid": "Alipay決済バーコードは25~30で始まる16~24桁の数字である必要があります",
-    "unionFormatInvalid": "銀聯決済バーコードは62で始まる19桁の数字である必要があります"
+    "unionFormatInvalid": "銀聯決済バーコードは62で始まる19桁の数字である必要があります",
+    "methodNotSupportBarcode": "現在の支払い方法はバーコード決済に対応していません",
+    "autoMethodConflict": "バーコード自動識別と支払い方法は同時に指定できません",
+    "autoChannelMchNotAllowed": "バーコード自動識別はルート追従モードのみ対応しており、チャネル加盟店番号は指定できません",
+    "autoAuthCodeRequired": "バーコード自動識別を使用する場合、バーコードは必須です"
   },
   "risk": {
     "blacklist": "取引が制限されています",

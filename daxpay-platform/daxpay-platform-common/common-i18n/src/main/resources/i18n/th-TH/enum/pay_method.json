@@ -26,5 +26,6 @@
   "mastercard_card_present": "แสดงบัตรมาสเตอร์การ์ด",
   "other": "อื่น",
   "union_barcode": "บาร์โค้ดยูเนี่ยนเพย์",
-  "ecny_qr": "e-CNY QR"
+  "ecny_qr": "e-CNY QR",
+  "auto_barcode": "ชำระด้วยบาร์โค้ดอัตโนมัติ"
 }

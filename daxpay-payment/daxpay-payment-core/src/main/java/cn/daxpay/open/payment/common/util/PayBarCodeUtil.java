@@ -72,16 +72,19 @@ public class PayBarCodeUtil {
         throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.barcode.unsupportedType");
     }
 
-    /// 若已传分钱包付款码 method, 校验 authCode 与 method 一致
+    /// 若已传支付方式, 校验其与 authCode 的匹配关系
     ///
-    /// 条码分支先走 [PayBarCodeUtil#resolveMethod] 的完整格式校验(格式不合规先报格式错误),
-    /// 再比对渠道是否一致; 非条码 method 不参与付款码校验, 直接放行。
+    /// 付款码方式先走 [PayBarCodeUtil#resolveMethod] 的完整格式校验(格式不合规先报格式错误),
+    /// 再比对渠道是否一致; 非付款码方式(主扫/H5/APP 等)不消费 authCode, 显式携带即拒绝,
+    /// 避免「扫了付款码却按主扫返回二维码」的静默降级。
     public void validateMethodMatchesAuthCode(String methodCode, String authCode) {
         if (StrUtil.isBlank(methodCode) || StrUtil.isBlank(authCode)) {
             return;
         }
         if (!isBarcodeMethod(methodCode)) {
-            return;
+            // 支付: 当前支付方式不支持付款码
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "pay.error.barcode.methodNotSupportBarcode");
         }
         PayMethodEnum resolved = resolveMethod(authCode);
         if (!resolved.getCode().equals(methodCode)) {

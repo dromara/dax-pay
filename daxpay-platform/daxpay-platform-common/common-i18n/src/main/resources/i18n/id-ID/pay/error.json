@@ -159,7 +159,11 @@
     "methodMismatch": "Barcode tidak cocok dengan metode pembayaran",
     "wechatFormatInvalid": "Barcode pembayaran WeChat harus berupa 18 digit angka",
     "alipayFormatInvalid": "Barcode pembayaran Alipay harus berupa 16-24 digit angka yang diawali 25-30",
-    "unionFormatInvalid": "Barcode pembayaran UnionPay harus berupa 19 digit angka yang diawali 62"
+    "unionFormatInvalid": "Barcode pembayaran UnionPay harus berupa 19 digit angka yang diawali 62",
+    "methodNotSupportBarcode": "Metode pembayaran saat ini tidak mendukung pembayaran barcode",
+    "autoMethodConflict": "Identifikasi barcode otomatis dan metode pembayaran tidak dapat ditentukan bersamaan",
+    "autoChannelMchNotAllowed": "Identifikasi barcode otomatis hanya mendukung mode mengikuti rute dan tidak dapat menentukan nomor merchant saluran",
+    "autoAuthCodeRequired": "Barcode tidak boleh kosong saat menggunakan identifikasi barcode otomatis"
   },
   "risk": {
     "blacklist": "Transaksi dibatasi",

@@ -148,13 +148,13 @@ class PayBarCodeUtilTest {
     }
 
     @Test
-    @DisplayName("显式非条码 method: 不校验付款码直接放行")
-    void validateMethodMatchesAuthCode_nonBarcodeMethod_shouldPass() {
-        // 非条码方式(扫码/H5/APP)与付款码无语义关联, 即便码值格式不合规也放行
-        assertDoesNotThrow(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(
-                PayMethodEnum.WECHAT_QR.getCode(), WECHAT_CODE));
-        assertDoesNotThrow(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(
-                PayMethodEnum.WECHAT_QR.getCode(), "not-a-code"));
+    @DisplayName("显式非条码 method + 付款码: 拒绝, 避免付款码被静默丢弃")
+    void validateMethodMatchesAuthCode_nonBarcodeMethod_shouldFail() {
+        // 非条码方式(扫码/H5/APP/聚合主扫)不消费付款码: 显式携带即拒绝, 避免「扫了码却按主扫出二维码」
+        assertMessage(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(
+                PayMethodEnum.WECHAT_QR.getCode(), WECHAT_CODE), "pay.error.barcode.methodNotSupportBarcode");
+        assertMessage(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(
+                PayMethodEnum.AGGREGATE_PAY_QRCODE.getCode(), WECHAT_CODE), "pay.error.barcode.methodNotSupportBarcode");
         // method/authCode 任一为空直接返回
         assertDoesNotThrow(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(null, WECHAT_CODE));
         assertDoesNotThrow(() -> PayBarCodeUtil.validateMethodMatchesAuthCode(

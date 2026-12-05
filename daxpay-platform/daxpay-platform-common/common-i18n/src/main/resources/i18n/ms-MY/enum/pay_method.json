@@ -26,5 +26,6 @@
   "mastercard_card_present": "Kad Mastercard Hadir",
   "other": "Lain-lain",
   "union_barcode": "Kod Bar UnionPay",
-  "ecny_qr": "e-CNY QR"
+  "ecny_qr": "e-CNY QR",
+  "auto_barcode": "Pembayaran Kod Bar Automatik"
 }

@@ -26,5 +26,6 @@
   "mastercard_card_present": "마스터카드 카드 선물",
   "other": "다른",
   "union_barcode": "유니온페이 바코드",
-  "ecny_qr": "디지털 위안화 QR"
+  "ecny_qr": "디지털 위안화 QR",
+  "auto_barcode": "바코드 자동 인식"
 }

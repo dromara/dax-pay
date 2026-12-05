@@ -67,8 +67,9 @@ public class NormalPayParam extends MerchantPaymentCommonParam {
 
     /// 支付方式编码
     /// - 路由模式: 一般必填; 被扫场景可空, 有 authCode 时由平台按前缀识别回填分钱包 method
+    /// - 付款码自动识别: 显式置 autoBarcode=true 时本字段必须留空; 也可直接传 `auto_barcode`(平台虚拟方式)
     /// - 直接指定(已传 channelMchNo+capability): 可空, 由 PayRouteService 按能力反推回填
-    /// - 聚合扫码: 传 `aggregate_pay_qrcode` 走通道原生通扫码
+    /// - 聚合扫码: 传 `aggregate_pay_qrcode` 走通道原生聚合码主扫, 不消费 authCode
     /// @see PayMethodEnum
     @Schema(description = "支付方式编码(跟随通道路由时一般必填; 被扫可仅传authCode; 直接指定可空)")
     @Size(max = 32, message = "{validation.field.method.size}")
@@ -96,6 +97,12 @@ public class NormalPayParam extends MerchantPaymentCommonParam {
     @Size(max = 128, message = "{validation.field.authCode.size}")
     @Schema(description = "付款码")
     private String authCode;
+
+    /// 付款码自动识别：置 true 时不传 method，由平台按付款码前缀识别为分钱包付款码方式
+    /// 仅跟随通道路由可用，不可与具体 method / channelMchNo 同时指定；为空按 false 处理
+    /// （method 留空 + 有 authCode 时仍按历史行为隐式识别，本字段用于显式声明并可获得更准确的参数提示）
+    @Schema(description = "付款码自动识别(true 时 method 留空, 由平台按前缀识别)")
+    private Boolean autoBarcode;
 
     /// 限制支付类型列表，如限制信用卡(元素限长与单值字段一致)
     /// 当前版本仅落库回显, 未透传通道(no_credit 实际不生效)

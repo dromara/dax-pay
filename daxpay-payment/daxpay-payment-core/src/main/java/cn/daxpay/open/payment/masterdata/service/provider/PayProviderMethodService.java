@@ -98,6 +98,20 @@ public class PayProviderMethodService {
                 .toList();
     }
 
+    /// 支付调试台专用: 渠道目录前追加平台虚拟方式(付款码自动识别)
+    ///
+    /// 虚拟方式无渠道归属, 不进主数据目录(`pay_md_*`), 故路由场景配置/APP 路由页不可见;
+    /// 仅调试台需要让运营/商户选择该方式下单, 因此在返回结果头部追加一条, provider 置空。
+    public List<PayProviderMethodResult> listDirectoryFlatForDevelop() {
+        List<PayProviderMethodResult> results = new ArrayList<>(this.listDirectoryFlat());
+        results.add(0, new PayProviderMethodResult()
+                .setProvider(null)
+                .setMethod(PayMethodEnum.AUTO_BARCODE.getCode())
+                .setMethodLabel(I18nUtil.getEnumName(PayMethodEnum.AUTO_BARCODE))
+                .setDescription(I18nUtil.get("pay.develop.autoBarcodeDescription")));
+        return results;
+    }
+
     /// 管理端：某支付渠道下的全部支付方式
     public List<MergedRelationRow> listMergedRelationsForProvider(String providerCode) {
         return mergeRelations(payProviderMethodManager.listByProvider(providerCode), payMethodManager.mapByCode());

@@ -159,7 +159,11 @@
     "methodMismatch": "Mã thanh toán không khớp với phương thức",
     "wechatFormatInvalid": "Mã thanh toán WeChat phải là 18 chữ số",
     "alipayFormatInvalid": "Mã thanh toán Alipay phải là 16-24 chữ số bắt đầu bằng 25-30",
-    "unionFormatInvalid": "Mã thanh toán UnionPay phải là 19 chữ số bắt đầu bằng 62"
+    "unionFormatInvalid": "Mã thanh toán UnionPay phải là 19 chữ số bắt đầu bằng 62",
+    "methodNotSupportBarcode": "Phương thức thanh toán hiện tại không hỗ trợ thanh toán mã vạch",
+    "autoMethodConflict": "Không thể chỉ định đồng thời nhận diện mã vạch tự động và phương thức thanh toán",
+    "autoChannelMchNotAllowed": "Nhận diện mã vạch tự động chỉ hỗ trợ chế độ đi theo tuyến định tuyến và không thể chỉ định số merchant kênh",
+    "autoAuthCodeRequired": "Mã vạch không được để trống khi sử dụng nhận diện mã vạch tự động"
   },
   "risk": {
     "blacklist": "Giao dịch bị hạn chế",

@@ -26,5 +26,6 @@
   "mastercard_card_present": "マスターカードカードプレゼント",
   "other": "他の",
   "union_barcode": "銀聯バーコード",
-  "ecny_qr": "デジタル人民元QR"
+  "ecny_qr": "デジタル人民元QR",
+  "auto_barcode": "バーコード自動認識"
 }

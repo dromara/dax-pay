@@ -197,7 +197,7 @@ public class MockPayService {
     /// - APP 族: 微信/支付宝/抖音 APP 拉起; JSAPI 族: 网页内拉起(四渠道);
     /// - 小程序族 MINI_APP: 微信小程序与微信小程序收银台(小程序内拉起)。
     ///
-    /// 数字人民币/卡组/无固定渠道(OTHER)不属本通道模拟范围, 显式抛不支持;
+    /// 数字人民币/卡组/无固定渠道(OTHER)与平台虚拟方式(AUTO_BARCODE)不属本通道模拟范围, 显式抛不支持;
     /// switch 刻意穷举全部枚举值(不写 default), 平台新增支付方式时本文件编译失败, 强制同步对齐口径。
     static WayMapping mapWay(String methodCode) {
         PayMethodEnum m = PayMethodEnum.findByCode(methodCode);
@@ -216,9 +216,9 @@ public class MockPayService {
             case WECHAT_JSAPI, ALIPAY_JSAPI, UNION_JSAPI, DOUYIN_JSAPI -> new WayMapping("JSAPI", null);
             // 小程序族(小程序内拉起; 微信小程序收银台同为小程序内支付场景)
             case WECHAT_MINI, WECHAT_CASHIER -> new WayMapping("MINI_APP", null);
-            // 数字人民币/卡组/无固定渠道方式不属本通道模拟范围
+            // 数字人民币/卡组/无固定渠道方式与平台虚拟方式(付款码自动识别)不属本通道模拟范围
             case ECNY_QR, VISA_CARD_GATEWAY, VISA_CARD_PRESENT, MASTERCARD_CARD_GATEWAY, MASTERCARD_CARD_PRESENT,
-                    OTHER -> throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
+                    AUTO_BARCODE, OTHER -> throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.mock.unsupportedPayMethod", methodCode);
         };
     }

@@ -40,8 +40,10 @@ public class DevelopTradeAdminService {
     }
 
     /// 已启用渠道支付方式目录（供调试页支付方式下拉）
+    ///
+    /// 头部额外追加平台虚拟方式 `auto_barcode`(付款码自动识别), 仅调试台下单可用。
     public List<PayProviderMethodResult> listMethodDirectory() {
-        return payProviderMethodService.listDirectoryFlat();
+        return payProviderMethodService.listDirectoryFlatForDevelop();
     }
 
     /// 直接指定：商户全部启用通道商户候选, provider 为空返回全部,

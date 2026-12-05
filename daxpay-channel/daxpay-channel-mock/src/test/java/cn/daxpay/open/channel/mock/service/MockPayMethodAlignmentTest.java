@@ -56,13 +56,15 @@ class MockPayMethodAlignmentTest {
     /// 子应用 MockPayBodyType 全量枚举名(跨仓快照, 与下面镜像断言互为校验)
     private static final Set<String> SUB_APP_BODY_TYPES = Set.of("URL", "PARAMS", "JSON");
 
-    /// 不纳入模拟通道的方式: 数字人民币/卡组/无固定渠道
+    /// 不纳入模拟通道的方式: 数字人民币/卡组/无固定渠道, 以及平台虚拟方式 AUTO_BARCODE
+    /// (付款码自动识别在平台路由前即解析为真实分钱包方式, 不会下发到通道)
     private static final Set<PayMethodEnum> EXCLUDED = EnumSet.of(
             PayMethodEnum.ECNY_QR,
             PayMethodEnum.VISA_CARD_GATEWAY,
             PayMethodEnum.VISA_CARD_PRESENT,
             PayMethodEnum.MASTERCARD_CARD_GATEWAY,
             PayMethodEnum.MASTERCARD_CARD_PRESENT,
+            PayMethodEnum.AUTO_BARCODE,
             PayMethodEnum.OTHER);
 
     @Test

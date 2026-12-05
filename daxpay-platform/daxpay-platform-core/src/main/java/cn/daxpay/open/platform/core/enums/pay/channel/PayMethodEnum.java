@@ -14,12 +14,15 @@ import java.util.Set;
 ///
 /// 字典: pay_method；`code` 全局唯一，且仅绑定一个支付渠道。
 /// `provider` 显式声明每个支付方式所属的支付渠道，供通道路由零开销解析。
+/// 例外: 平台虚拟方式([#AUTO_BARCODE])不属于任何渠道, `provider` 为 null, 仅作下单入参语义标记,
+/// 不参与通道路由配置, 平台在路由前即解析为真实渠道方式。
 @Getter
 @RequiredArgsConstructor
 public enum PayMethodEnum implements I18nSupport {
 
     /* 聚合支付 */
-    /// 聚合扫码（通道原生通扫码；付款码由平台按 authCode 前缀识别为分钱包 method）
+    /// 聚合扫码（通道原生聚合码主扫，返回聚合二维码，不消费付款码）
+    /// 被扫由平台按 authCode 前缀识别为分钱包付款码方式，与本方式无关
     AGGREGATE_PAY_QRCODE("aggregate_pay_qrcode", PayProviderEnum.AGGREGATE_PAY),
 
     /* 微信 */
@@ -86,6 +89,14 @@ public enum PayMethodEnum implements I18nSupport {
     /// 万事达刷卡
     MASTERCARD_CARD_PRESENT("mastercard_card_present", PayProviderEnum.MASTERCARD),
 
+    /* 平台虚拟方式 */
+    /// 付款码自动识别(普通支付下单专用)
+    ///
+    /// 无渠道归属，不参与通道路由配置; 平台在路由前按付款码前两位前缀解析为
+    /// [PayMethodEnum#WECHAT_BARCODE]/[PayMethodEnum#ALIPAY_BARCODE]/[PayMethodEnum#UNION_BARCODE] 之一并回填 method。
+    /// 仅支持跟随通道路由(不可指定通道商户号)。
+    AUTO_BARCODE("auto_barcode", null),
+
     /// 其他(无固定渠道归属)
     OTHER("other", null),
     ;
@@ -102,7 +113,7 @@ public enum PayMethodEnum implements I18nSupport {
     /// 编码
     private final String code;
 
-    /// 所属支付渠道(OTHER 等无固定归属时为 null)
+    /// 所属支付渠道(平台虚拟方式 [PayMethodEnum#AUTO_BARCODE] 与 OTHER 等无固定归属时为 null)
     private final PayProviderEnum provider;
 
     /// 该支付方式是否支持同步回跳(通道会把用户浏览器带回平台结果页)

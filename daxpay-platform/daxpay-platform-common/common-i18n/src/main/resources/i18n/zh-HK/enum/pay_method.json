@@ -26,5 +26,6 @@
   "mastercard_card_present": "萬事達刷卡",
   "other": "其他",
   "union_barcode": "銀聯付款碼",
-  "ecny_qr": "數字人民幣掃碼"
+  "ecny_qr": "數字人民幣掃碼",
+  "auto_barcode": "付款碼自動識別"
 }

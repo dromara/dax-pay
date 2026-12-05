@@ -26,5 +26,6 @@
   "mastercard_card_present": "Hadiah Kartu Mastercard",
   "other": "Lainnya",
   "union_barcode": "Kode Batang UnionPay",
-  "ecny_qr": "e-CNY QR"
+  "ecny_qr": "e-CNY QR",
+  "auto_barcode": "Pembayaran Barcode Otomatis"
 }
