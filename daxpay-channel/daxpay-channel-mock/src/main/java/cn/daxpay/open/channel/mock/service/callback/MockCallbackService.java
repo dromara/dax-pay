@@ -176,6 +176,13 @@ public class MockCallbackService {
         callbackData.setAmount(resp.getAmount());
         if (Objects.equals(resp.getStatus(), "SUCCESS")) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
+        } else if (Objects.equals(resp.getStatus(), "FAIL")) {
+            // 失败回调也要回传标准状态, 成功单收到失败证据时落 success_conflict 异常单需留痕通道状态
+            callbackData.setTradeStatus(CallbackStatusEnum.FAIL.getCode());
+            callbackData.setTradeErrorMsg("mock 回调状态: FAIL");
+        } else if (Objects.equals(resp.getStatus(), "CLOSED")) {
+            callbackData.setTradeStatus(CallbackStatusEnum.CLOSE.getCode());
+            callbackData.setTradeErrorMsg("mock 回调状态: CLOSED");
         } else {
             callbackData.setTradeErrorMsg("mock 回调状态非成功: " + resp.getStatus());
         }
