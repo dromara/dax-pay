@@ -8,7 +8,7 @@ import cn.daxpay.open.platform.iam.entity.role.Role;
 import cn.daxpay.open.platform.iam.entity.upms.RoleCode;
 import cn.daxpay.open.platform.iam.exception.role.RoleNotExistedException;
 import cn.daxpay.open.platform.iam.result.permission.resource.PermCodeResult;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.wrapper.DaxLambdaJoinWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,7 +39,7 @@ public class RoleCodeService {
 
     /// 获取当前用户角色被分配权限码权限信息
     public List<PermCodeResult> findAllByRole(Long roleId) {
-        MPJLambdaWrapper<Role> wrapper = new MPJLambdaWrapper<Role>()
+        DaxLambdaJoinWrapper<Role> wrapper = new DaxLambdaJoinWrapper<Role>()
                 .selectAll(PermCodeData.class)
                 // 角色权限码关联
                 .innerJoin(RoleCode.class, RoleCode::getRoleId, Role::getId)
@@ -52,7 +52,7 @@ public class RoleCodeService {
 
     /// 根据角色查询出选中的权限码
     public List<Long> findCodeIdsByRole(Long roleId) {
-        MPJLambdaWrapper<RoleCode> wrapper = new MPJLambdaWrapper<RoleCode>()
+        DaxLambdaJoinWrapper<RoleCode> wrapper = new DaxLambdaJoinWrapper<RoleCode>()
                 .select(RoleCode::getCodeId)
                 .innerJoin(PermCodeData.class, PermCodeData::getId, RoleCode::getCodeId)
                 .eq(RoleCode::getRoleId, roleId);
@@ -62,7 +62,7 @@ public class RoleCodeService {
 
     /// 根据角色查询出权限码 需要进行缓存
     public List<String> findCodesByRole(Long roleId) {
-        MPJLambdaWrapper<Role> wrapper = new MPJLambdaWrapper<Role>()
+        DaxLambdaJoinWrapper<Role> wrapper = new DaxLambdaJoinWrapper<Role>()
                 .select(PermCodeData::getCode)
                 // 角色权限码关联
                 .innerJoin(RoleCode.class, RoleCode::getRoleId, Role::getId)

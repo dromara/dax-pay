@@ -1,9 +1,9 @@
 package cn.daxpay.open.platform.iam.dao.upms;
 
 import cn.daxpay.open.platform.iam.entity.upms.RoleCode;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface RoleCodeMapper extends MPJBaseMapper<RoleCode> {
+public interface RoleCodeMapper extends DaxJoinMapper<RoleCode> {
 }

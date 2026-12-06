@@ -47,7 +47,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.wrapper.DaxLambdaJoinWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -117,7 +117,7 @@ public class UserAdminService {
     public PageResult<UserWholeInfoResult> page(PageParam pageParam, UserInfoQuery query) {
 
         Page<UserWholeInfoResult> mpPage = MpUtil.getMpPage(pageParam);
-        MPJLambdaWrapper<UserInfo> wrapper = new MPJLambdaWrapper<>();
+        DaxLambdaJoinWrapper<UserInfo> wrapper = new DaxLambdaJoinWrapper<>();
         boolean showAdminInList = platformStarterProperties.getAuth().isEnableAdmin()
                 && platformStarterProperties.getAuth().isAdminInList()
                 && Objects.equals(ClientEnum.ADMIN.getCode(), query.getClientCode());
@@ -256,7 +256,7 @@ public class UserAdminService {
     /// @param id 用户ID
     /// @return 用户完整信息
     public UserWholeInfoResult findDetail(Long id) {
-        MPJLambdaWrapper<UserInfo> wrapper = new MPJLambdaWrapper<UserInfo>()
+        DaxLambdaJoinWrapper<UserInfo> wrapper = new DaxLambdaJoinWrapper<UserInfo>()
                 .innerJoin(UserExpandInfo.class, UserExpandInfo::getId, UserInfo::getId)
                 .leftJoin(UserPasswordSecurity.class, UserPasswordSecurity::getId, UserInfo::getId)
                 .selectAll(UserInfo.class)

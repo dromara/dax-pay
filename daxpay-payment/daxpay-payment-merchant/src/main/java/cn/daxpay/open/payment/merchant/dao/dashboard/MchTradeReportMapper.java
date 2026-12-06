@@ -9,7 +9,7 @@ import cn.daxpay.open.payment.trade.report.result.ProviderSuccessItemResult;
 import cn.daxpay.open.payment.trade.report.result.RefundTrendItemResult;
 import cn.daxpay.open.payment.trade.report.result.TradeOverviewResult;
 import cn.daxpay.open.payment.trade.report.result.TradeTrendItemResult;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -27,7 +27,7 @@ import java.util.List;
 /// ## 金额单位
 /// 所有金额字段为分(最小货币单位), SUM 结果 `::bigint` 强转确保映射为 Java Long。
 @Mapper
-public interface MchTradeReportMapper extends MPJBaseMapper<PayTrade> {
+public interface MchTradeReportMapper extends DaxJoinMapper<PayTrade> {
 
     // ===== 概览 =====
 

@@ -37,8 +37,6 @@ mybatis-plus:
       # PG逻辑删除需要指定为布尔值, 如果为0/1会出现查询类型错误
       logic-delete-value: true
       logic-not-delete-value: false
-mybatis-plus-join:
-  banner: false
 # 安全框架
 sa-token:
   # token 名称(同时是 cookie/请求头名), 前端据此读写, 不可变更

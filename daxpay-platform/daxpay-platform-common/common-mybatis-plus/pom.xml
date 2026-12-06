@@ -41,12 +41,6 @@
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-jsqlparser</artifactId>
         </dependency>
-        <!-- MPJ -->
-        <dependency>
-            <groupId>com.github.yulichang</groupId>
-            <artifactId>mybatis-plus-join-boot-starter</artifactId>
-            <version>${mybatis-plus-join.version}</version>
-        </dependency>
         <!-- 依赖缓存 -->
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>

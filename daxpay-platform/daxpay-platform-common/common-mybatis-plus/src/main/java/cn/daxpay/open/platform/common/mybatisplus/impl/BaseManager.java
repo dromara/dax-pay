@@ -1,6 +1,8 @@
 package cn.daxpay.open.platform.common.mybatisplus.impl;
 
 import cn.daxpay.open.platform.common.mybatisplus.extension.DaxLambdaQueryChainWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinWrapper;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.hutool.core.collection.CollUtil;
@@ -21,8 +23,6 @@ import com.baomidou.mybatisplus.extension.kotlin.KtUpdateChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.toolkit.ChainWrappers;
 import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
-import com.github.yulichang.base.MPJBaseMapper;
-import com.github.yulichang.interfaces.MPJBaseJoin;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.binding.MapperMethod;
@@ -43,7 +43,7 @@ import java.util.Objects;
 ///
 /// @see com.baomidou.mybatisplus.extension.service.impl.ServiceImpl
 @Slf4j
-public class BaseManager<M extends MPJBaseMapper<T>, T> {
+public class BaseManager<M extends DaxJoinMapper<T>, T> {
 
     /// 默认批次提交数量
     protected final int public_BATCH_SIZE = 1000;
@@ -446,61 +446,38 @@ public class BaseManager<M extends MPJBaseMapper<T>, T> {
         });
     }
 
-    /// 根据 Wrapper 条件，连表删除
-    ///
-    /// @param wrapper joinWrapper
-    public boolean deleteJoin(MPJBaseJoin<T> wrapper) {
-        return SqlHelper.retBool(getBaseMapper().deleteJoin(wrapper));
-    }
-
-    /// 根据 whereEntity 条件，更新记录
-    ///
-    /// @param entity  实体对象 (set 条件值,可以为 null)
-    /// @param wrapper 实体对象封装操作类（可以为 null,里面的 entity 用于生成 where 语句）
-    public boolean updateJoin(T entity, MPJBaseJoin<T> wrapper) {
-        return SqlHelper.retBool(getBaseMapper().updateJoin(entity, wrapper));
-    }
-
-    /// 根据 whereEntity 条件，更新记录 (null字段也会更新 !!!)
-    ///
-    /// @param entity  实体对象 (set 条件值,可以为 null)
-    /// @param wrapper 实体对象封装操作类（可以为 null,里面的 entity 用于生成 where 语句）
-    public boolean updateJoinAndNull(T entity, MPJBaseJoin<T> wrapper) {
-        return SqlHelper.retBool(getBaseMapper().updateJoinAndNull(entity, wrapper));
-    }
-
     /// 根据 Wrapper 条件，查询总记录数
-    public Long selectJoinCount(MPJBaseJoin<T> wrapper) {
+    public Long selectJoinCount(DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinCount(wrapper);
     }
 
     /// 连接查询返回一条记录
-    public <DTO> DTO selectJoinOne(Class<DTO> clazz, MPJBaseJoin<T> wrapper) {
+    public <DTO> DTO selectJoinOne(Class<DTO> clazz, DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinOne(clazz, wrapper);
     }
 
     /// 连接查询返回集合
-    public <DTO> List<DTO> selectJoinList(Class<DTO> clazz, MPJBaseJoin<T> wrapper) {
+    public <DTO> List<DTO> selectJoinList(Class<DTO> clazz, DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinList(clazz, wrapper);
     }
 
     /// 连接查询返回集合并分页
-    public <DTO, P extends IPage<DTO>> P selectJoinListPage(P page, Class<DTO> clazz, MPJBaseJoin<T> wrapper) {
+    public <DTO, P extends IPage<DTO>> P selectJoinListPage(P page, Class<DTO> clazz, DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinPage(page, clazz, wrapper);
     }
 
     /// 连接查询返回Map
-    public Map<String, Object> selectJoinMap(MPJBaseJoin<T> wrapper) {
+    public Map<String, Object> selectJoinMap(DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinMap(wrapper);
     }
 
     /// 连接查询返回Map集合
-    public List<Map<String, Object>> selectJoinMaps(MPJBaseJoin<T> wrapper) {
+    public List<Map<String, Object>> selectJoinMaps(DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinMaps(wrapper);
     }
 
     /// 连接查询返回Map集合并分页
-    public <P extends IPage<Map<String, Object>>> P selectJoinMapsPage(P page, MPJBaseJoin<T> wrapper) {
+    public <P extends IPage<Map<String, Object>>> P selectJoinMapsPage(P page, DaxJoinWrapper wrapper) {
         return getBaseMapper().selectJoinMapsPage(page, wrapper);
     }
 

@@ -1,11 +1,11 @@
 package cn.daxpay.open.payment.trade.record.dao;
 
 import cn.daxpay.open.payment.trade.record.entity.PaySyncRecord;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 /// # 支付同步记录 Mapper
 ///
 @Mapper
-public interface PaySyncRecordMapper extends MPJBaseMapper<PaySyncRecord> {
+public interface PaySyncRecordMapper extends DaxJoinMapper<PaySyncRecord> {
 }

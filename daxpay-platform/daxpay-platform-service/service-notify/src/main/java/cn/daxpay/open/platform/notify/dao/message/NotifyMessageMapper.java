@@ -5,7 +5,7 @@ import cn.daxpay.open.platform.notify.param.message.NotifyManualMessageQuery;
 import cn.daxpay.open.platform.notify.result.message.NotifyManualMessageResult;
 import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResult;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -15,7 +15,7 @@ import java.util.List;
 
 /// 个人消息
 @Mapper
-public interface NotifyMessageMapper extends MPJBaseMapper<NotifyMessage> {
+public interface NotifyMessageMapper extends DaxJoinMapper<NotifyMessage> {
 
     /// 批量插入个人消息, 幂等键冲突的静默跳过(普通事件)
     ///

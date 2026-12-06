@@ -8,7 +8,7 @@ import cn.daxpay.open.platform.iam.entity.permission.PermMenu;
 import cn.daxpay.open.platform.iam.entity.role.Role;
 import cn.daxpay.open.platform.iam.entity.upms.RoleMenu;
 import cn.daxpay.open.platform.iam.result.permission.resource.PermMenuResult;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.wrapper.DaxLambdaJoinWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,7 +33,7 @@ public class RoleMenuService {
 
     /// 查询当前角色已经选择的菜单id
     public List<Long> findIdsByRoleAndClient(Long roleId, String clientCode) {
-        MPJLambdaWrapper<RoleMenu> wrapper = new MPJLambdaWrapper<RoleMenu>()
+        DaxLambdaJoinWrapper<RoleMenu> wrapper = new DaxLambdaJoinWrapper<RoleMenu>()
                 .select(RoleMenu::getMenuId)
                 .innerJoin(PermMenu.class, PermMenu::getId, RoleMenu::getMenuId)
                 .eq(RoleMenu::getRoleId, roleId)
@@ -46,7 +46,7 @@ public class RoleMenuService {
     /// 根据角色和请求方式进行查询出请求菜单 需要进行缓存,
     /// 构造用户菜单时, 会合并多个角色的菜单, 然后再转换为菜单树
     public List<PermMenu> findAllByRoleAndClient(Long roleId, String clientCode) {
-        MPJLambdaWrapper<Role> wrapper = new MPJLambdaWrapper<Role>()
+        DaxLambdaJoinWrapper<Role> wrapper = new DaxLambdaJoinWrapper<Role>()
                 .selectAll(PermMenu.class)
                 // 菜单关联
                 .innerJoin(RoleMenu.class, RoleMenu::getRoleId, Role::getId)

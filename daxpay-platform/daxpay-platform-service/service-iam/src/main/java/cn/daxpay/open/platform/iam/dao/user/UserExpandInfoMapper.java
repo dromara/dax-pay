@@ -1,10 +1,10 @@
 package cn.daxpay.open.platform.iam.dao.user;
 
 import cn.daxpay.open.platform.iam.entity.user.UserExpandInfo;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface UserExpandInfoMapper extends MPJBaseMapper<UserExpandInfo> {
+public interface UserExpandInfoMapper extends DaxJoinMapper<UserExpandInfo> {
 
 }

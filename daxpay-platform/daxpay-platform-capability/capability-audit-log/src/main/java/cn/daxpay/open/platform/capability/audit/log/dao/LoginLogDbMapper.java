@@ -1,7 +1,7 @@
 package cn.daxpay.open.platform.capability.audit.log.dao;
 
 import cn.daxpay.open.platform.capability.audit.log.entity.LoginLogDb;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
 /// # 登录日志
 ///
 @Mapper
-public interface LoginLogDbMapper extends MPJBaseMapper<LoginLogDb> {
+public interface LoginLogDbMapper extends DaxJoinMapper<LoginLogDb> {
 
     /// 按登录时间物理删除过期日志
     ///

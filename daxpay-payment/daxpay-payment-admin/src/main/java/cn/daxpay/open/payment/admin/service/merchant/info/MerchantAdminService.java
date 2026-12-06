@@ -76,7 +76,7 @@ import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.wrapper.DaxLambdaJoinWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -194,10 +194,10 @@ public class MerchantAdminService {
     /// 分页
     public PageResult<MerchantInfoResult> page(PageParam pageParam, MerchantInfoQuery query) {
         Page<MerchantInfoResult> mpPage = MpUtil.getMpPage(pageParam);
-        MPJLambdaWrapper<MerchantInfo> wrapper = new MPJLambdaWrapper<>();
+        DaxLambdaJoinWrapper<MerchantInfo> wrapper = new DaxLambdaJoinWrapper<>();
         wrapper.selectAll(MerchantInfo.class)
-                .like(StrUtil.isNotBlank(query.getMchName()),MerchantInfo::getMchName, query.getMchName())
                 .eq(StrUtil.isNotBlank(query.getMchNo()), MerchantInfo::getMchNo, query.getMchNo())
+                .like(StrUtil.isNotBlank(query.getMchName()),MerchantInfo::getMchName, query.getMchName())
                 .eq(StrUtil.isNotBlank(query.getSubjectType()),MerchantInfo::getSubjectType, query.getSubjectType())
                 .eq(StrUtil.isNotBlank(query.getStatus()),MerchantInfo::getStatus, query.getStatus());
         var page = merchantInfoManager.selectJoinListPage(mpPage, MerchantInfoResult.class, wrapper);

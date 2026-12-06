@@ -47,7 +47,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.wrapper.DaxLambdaJoinWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -94,7 +94,7 @@ public class MerchantUserAdminService {
             query.setMchNo(contextMchNo);
         }
         Page<MerchantUserResult> mpPage = MpUtil.getMpPage(pageParam);
-        MPJLambdaWrapper<UserInfo> wrapper = new MPJLambdaWrapper<>();
+        DaxLambdaJoinWrapper<UserInfo> wrapper = new DaxLambdaJoinWrapper<>();
         wrapper.innerJoin(MerchantUser.class, MerchantUser::getUserId, UserInfo::getId)
                 .innerJoin(MerchantInfo.class, MerchantInfo::getMchNo, MerchantUser::getMchNo)
                 .selectAll(UserInfo.class)

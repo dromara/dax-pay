@@ -1,7 +1,7 @@
 package cn.daxpay.open.platform.notify.dao.notice;
 
 import cn.daxpay.open.platform.notify.entity.notice.NotifyNotice;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -11,7 +11,7 @@ import java.util.List;
 
 /// 公告
 @Mapper
-public interface NotifyNoticeMapper extends MPJBaseMapper<NotifyNotice> {
+public interface NotifyNoticeMapper extends DaxJoinMapper<NotifyNotice> {
 
     /// 统计用户未读的可见公告数
     ///

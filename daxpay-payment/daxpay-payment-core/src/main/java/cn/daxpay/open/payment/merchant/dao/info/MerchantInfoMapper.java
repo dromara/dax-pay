@@ -1,11 +1,11 @@
 package cn.daxpay.open.payment.merchant.dao.info;
 
 import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 /// # 商户信息
 ///
 @Mapper
-public interface MerchantInfoMapper extends MPJBaseMapper<MerchantInfo> {
+public interface MerchantInfoMapper extends DaxJoinMapper<MerchantInfo> {
 }

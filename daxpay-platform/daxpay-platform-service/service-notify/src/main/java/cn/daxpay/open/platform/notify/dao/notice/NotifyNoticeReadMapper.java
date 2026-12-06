@@ -4,7 +4,7 @@ import cn.daxpay.open.platform.notify.entity.notice.NotifyNoticeRead;
 import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeReadDetailResult;
 import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeReadStatResult;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -15,7 +15,7 @@ import java.util.List;
 
 /// 公告已读记录
 @Mapper
-public interface NotifyNoticeReadMapper extends MPJBaseMapper<NotifyNoticeRead> {
+public interface NotifyNoticeReadMapper extends DaxJoinMapper<NotifyNoticeRead> {
 
     /// 受众集合 CTE(应读口径)
     ///

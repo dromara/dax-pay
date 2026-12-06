@@ -2,7 +2,7 @@ package cn.daxpay.open.payment.trade.order.dao;
 
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.github.yulichang.base.MPJBaseMapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -12,7 +12,7 @@ import java.time.OffsetDateTime;
 /// # 资金交易凭证 Mapper
 ///
 @Mapper
-public interface PayTradeMapper extends MPJBaseMapper<PayTrade> {
+public interface PayTradeMapper extends DaxJoinMapper<PayTrade> {
 
     /// 查询普通支付已超时但仍处理中的资金交易(兜底定时任务用)
     ///

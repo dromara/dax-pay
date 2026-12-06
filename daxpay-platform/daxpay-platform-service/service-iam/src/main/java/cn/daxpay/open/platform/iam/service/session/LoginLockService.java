@@ -14,7 +14,7 @@ import cn.daxpay.open.platform.iam.result.session.LoginLockPageResult;
 import cn.daxpay.open.platform.iam.result.session.LoginLockResult;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
+import cn.daxpay.open.platform.common.mybatisplus.join.wrapper.DaxLambdaJoinWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -44,7 +44,7 @@ public class LoginLockService {
     public LoginLockPageResult page(PageParam pageParam, LoginLockQuery query) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         Page<LoginLockResult> mpPage = MpUtil.getMpPage(pageParam);
-        MPJLambdaWrapper<UserPasswordSecurity> wrapper = new MPJLambdaWrapper<UserPasswordSecurity>()
+        DaxLambdaJoinWrapper<UserPasswordSecurity> wrapper = new DaxLambdaJoinWrapper<UserPasswordSecurity>()
                 .selectAll(UserPasswordSecurity.class)
                 .selectAs(UserInfo::getName, LoginLockResult::getUsername)
                 .selectAs(UserInfo::getAccount, LoginLockResult::getAccount)
@@ -85,7 +85,7 @@ public class LoginLockService {
     }
 
     /// 按锁定状态拼接筛选条件(与 [LoginLockStatusEnum] 计算口径一致), 非法状态值忽略不抛异常
-    private void applyStatusFilter(MPJLambdaWrapper<UserPasswordSecurity> wrapper, String status, OffsetDateTime now) {
+    private void applyStatusFilter(DaxLambdaJoinWrapper<UserPasswordSecurity> wrapper, String status, OffsetDateTime now) {
         LoginLockStatusEnum statusEnum = this.parseStatus(status);
         if (Objects.isNull(statusEnum)) {
             return;
