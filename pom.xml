@@ -56,7 +56,7 @@
         <webauthn-server.version>2.10.1</webauthn-server.version>
         <caffeine.version>3.3.1</caffeine.version>
         <ip2region.version>3.3.8</ip2region.version>
-        <wxjava.version>4.8.6.B</wxjava.version>
+        <wxjava.version>4.8.7.B</wxjava.version>
         <commonmark.version>0.33.0</commonmark.version>
         <!-- jsoup(用户协议内容 HTML 白名单净化, 见 ProtocolContentSanitizer) -->
         <jsoup.version>1.24.1</jsoup.version>
