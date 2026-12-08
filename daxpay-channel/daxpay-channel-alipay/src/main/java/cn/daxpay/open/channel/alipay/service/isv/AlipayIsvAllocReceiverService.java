@@ -118,11 +118,11 @@ public class AlipayIsvAllocReceiverService {
     ///
     /// 绑定失败时记录保留(状态 fail + 失败原因), 并向调用方抛出失败异常以便即时提示。
     public void create(AlipayIsvAllocReceiverCreateParam param) {
-        // 子商户授权绑定存在性与通道商户一致性校验(ISV 绑定按 mchNo 定位)
-        AlipayIsvChannelMerchant isvMerchant = alipayIsvChannelMerchantManager.findByMchNo(param.getMchNo())
+        // 子商户授权绑定存在性与通道商户一致性校验(按通道商户精确定位, 防多绑定时取到其他绑定)
+        AlipayIsvChannelMerchant isvMerchant = alipayIsvChannelMerchantManager.findByChannelMchNo(param.getChannelMchNo())
                 .orElseThrow(() -> new BizInfoException(CommonErrorCode.DATA_NOT_EXIST,
                         "error.channel.alipay.mchAppNotFound"));
-        if (!Objects.equals(isvMerchant.getChannelMchNo(), param.getChannelMchNo())) {
+        if (!Objects.equals(isvMerchant.getMchNo(), param.getMchNo())) {
             // 支付宝: 通道商户不存在或与商户号不匹配
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.alipay.channelMerchantMismatch");
@@ -176,7 +176,8 @@ public class AlipayIsvAllocReceiverService {
                     "error.channel.allocReceiverNotBound");
         }
         try {
-            AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(entity.getMchNo());
+            AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
+                    entity.getMchNo(), entity.getChannelMchNo());
             alipayAllocReceiverChannelService.unbind(this.buildReq(entity, credential));
         } catch (Exception e) {
             // 失败原因落库(保持 bound), HTTP 网络类异常标注"通道结果未知", 异常上抛提示
@@ -212,7 +213,8 @@ public class AlipayIsvAllocReceiverService {
     /// 执行通道侧绑定并回写状态
     private void doBind(AlipayIsvAllocReceiver entity) {
         try {
-            AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(entity.getMchNo());
+            AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
+                    entity.getMchNo(), entity.getChannelMchNo());
             alipayAllocReceiverChannelService.bind(this.buildReq(entity, credential));
         } catch (Exception e) {
             // 失败留痕(fail + 可读原因), HTTP 网络类异常标注"通道结果未知"

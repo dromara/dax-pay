@@ -157,7 +157,8 @@ public class AlipayComplaintStrategy extends AbsComplaintStrategy {
     /// 直连模式要求通道商户已绑定所属商户的应用, 否则抛"未配置投诉对应的应用"业务异常。
     private AlipaySdkCredential assembleCredential(String mchNo, String channelMchNo, String product) {
         if (ProductEnum.ALIPAY_ISV.getCode().equals(product)) {
-            return alipayIsvConfigAssembler.buildConfig(mchNo);
+            // 服务商按通道商户精确定位授权绑定, 防多绑定时取到其他绑定的令牌
+            return alipayIsvConfigAssembler.buildConfig(mchNo, channelMchNo);
         }
         return alipayDirectConfigAssembler.buildComplaintConfig(mchNo, channelMchNo);
     }

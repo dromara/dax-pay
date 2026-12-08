@@ -29,6 +29,13 @@ public class AlipayIsvChannelMerchantManager extends BaseManager<AlipayIsvChanne
                 .orderByAsc(AlipayIsvChannelMerchant::getId));
     }
 
+    /// 根据通道商户号查询服务商通道商户绑定(通道商户号全局唯一, 凭证精确定位用)
+    public Optional<AlipayIsvChannelMerchant> findByChannelMchNo(String channelMchNo) {
+        return lambdaQuery()
+                .eq(AlipayIsvChannelMerchant::getChannelMchNo, channelMchNo)
+                .oneOpt();
+    }
+
     /// 根据通道商户号集合批量查询绑定(只读, 配置完整性检查用)
     public List<AlipayIsvChannelMerchant> listByChannelMchNos(Collection<String> channelMchNos) {
         return lambdaQuery()

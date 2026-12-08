@@ -32,8 +32,9 @@ public class AlipayIsvCloseStrategy extends AbsPayCloseStrategy {
     @Override
     public CloseTypeEnum doClose(PayStrategyContext context, boolean useCancel) {
         PayTrade trade = context.getTrade();
-        // 组装服务商模式通道调用凭证(含应用授权令牌)
-        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(trade.getMchNo());
+        // 组装服务商模式通道调用凭证(含应用授权令牌), 按订单通道商户精确定位授权绑定
+        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
+                trade.getMchNo(), context.getChannelMchNo());
         return alipayCloseService.close(trade, credential, useCancel);
     }
 }

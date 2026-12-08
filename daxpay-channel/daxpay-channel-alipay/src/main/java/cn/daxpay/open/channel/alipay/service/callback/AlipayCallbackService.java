@@ -373,10 +373,11 @@ public class AlipayCallbackService {
             return null;
         }
         // 按支付产品分发: 服务商 / 直连
-        if (ProductEnum.ALIPAY_ISV.getCode().equals(fields.product())) {
-            return alipayIsvConfigAssembler.buildConfig(trade.getMchNo());
-        }
         String channelMchNo = StrUtil.blankToDefault(fields.channelMchNo(), pathChannelMchNo);
+        if (ProductEnum.ALIPAY_ISV.getCode().equals(fields.product())) {
+            // 服务商按订单通道商户快照精确定位授权绑定, 防多绑定时验签取到其他绑定的令牌
+            return alipayIsvConfigAssembler.buildConfig(trade.getMchNo(), channelMchNo);
+        }
         return alipayDirectConfigAssembler.buildConfig(
                 trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId());
     }

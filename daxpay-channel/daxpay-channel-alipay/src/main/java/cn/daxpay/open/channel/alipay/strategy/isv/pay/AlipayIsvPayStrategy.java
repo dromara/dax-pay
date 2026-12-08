@@ -32,7 +32,9 @@ public class AlipayIsvPayStrategy extends AbsNormalPayStrategy {
     /// 配置缺失在此阶段抛异常, fail-fast, 不会进入 doPay
     @Override
     public void doBeforePay(PayStrategyContext context) {
-        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(context.getPayParam().getMchNo());
+        // 路由已落定通道商户号(直接指定/路由模式均回填), 凭证按该通道商户精确定位授权绑定
+        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
+                context.getPayParam().getMchNo(), context.getPayParam().getChannelMchNo());
         context.setChannelConfig(credential);
     }
 
