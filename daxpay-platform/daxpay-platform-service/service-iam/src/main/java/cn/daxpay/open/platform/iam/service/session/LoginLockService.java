@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Objects;
 
 /// # 登录锁定监控服务
@@ -44,6 +45,34 @@ public class LoginLockService {
     public LoginLockPageResult page(PageParam pageParam, LoginLockQuery query) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         Page<LoginLockResult> mpPage = MpUtil.getMpPage(pageParam);
+        DaxLambdaJoinWrapper<UserPasswordSecurity> wrapper = this.buildWrapper(query, now);
+        Page<LoginLockResult> page = passwordSecurityManager.selectJoinListPage(mpPage, LoginLockResult.class, wrapper);
+
+        // 状态与剩余分钟为衍生字段, 统一在 Java 层计算(与 LoginRetryService#checkLockedState 同口径)
+        page.getRecords().forEach(result -> this.fillComputedFields(result, now));
+
+        boolean lockoutEnabled = Boolean.TRUE.equals(iamSecurityConfigService.getLoginSecurity().getLockoutEnabled());
+        return new LoginLockPageResult()
+                .setLockoutEnabled(lockoutEnabled)
+                .setPage(new PageResult<LoginLockResult>()
+                        .setRecords(page.getRecords())
+                        .setCurrent(page.getCurrent())
+                        .setSize(page.getSize())
+                        .setTotal(page.getTotal()));
+    }
+
+    /// 查询有安全事件的记录全量列表(供用户会话台账聚合使用)
+    public List<LoginLockResult> queryList(LoginLockQuery query) {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        DaxLambdaJoinWrapper<UserPasswordSecurity> wrapper = this.buildWrapper(query, now);
+        List<LoginLockResult> records = passwordSecurityManager.selectJoinList(LoginLockResult.class, wrapper);
+        // 状态与剩余分钟为衍生字段, 统一在 Java 层计算(与 LoginRetryService#checkLockedState 同口径)
+        records.forEach(result -> this.fillComputedFields(result, now));
+        return records;
+    }
+
+    /// 构建安全事件查询条件(分页与全量共用)
+    private DaxLambdaJoinWrapper<UserPasswordSecurity> buildWrapper(LoginLockQuery query, OffsetDateTime now) {
         DaxLambdaJoinWrapper<UserPasswordSecurity> wrapper = new DaxLambdaJoinWrapper<UserPasswordSecurity>()
                 .selectAll(UserPasswordSecurity.class)
                 .selectAs(UserInfo::getName, LoginLockResult::getUsername)
@@ -64,19 +93,7 @@ public class LoginLockService {
                 .orderByDesc(UserPasswordSecurity::getLastFailureTime);
         // 按锁定状态筛选(条件之间 AND, 直接拼主链)
         this.applyStatusFilter(wrapper, query.getStatus(), now);
-        Page<LoginLockResult> page = passwordSecurityManager.selectJoinListPage(mpPage, LoginLockResult.class, wrapper);
-
-        // 状态与剩余分钟为衍生字段, 统一在 Java 层计算(与 LoginRetryService#checkLockedState 同口径)
-        page.getRecords().forEach(result -> this.fillComputedFields(result, now));
-
-        boolean lockoutEnabled = Boolean.TRUE.equals(iamSecurityConfigService.getLoginSecurity().getLockoutEnabled());
-        return new LoginLockPageResult()
-                .setLockoutEnabled(lockoutEnabled)
-                .setPage(new PageResult<LoginLockResult>()
-                        .setRecords(page.getRecords())
-                        .setCurrent(page.getCurrent())
-                        .setSize(page.getSize())
-                        .setTotal(page.getTotal()));
+        return wrapper;
     }
 
     /// 管理员手动解锁: 清除锁定结束时间与失败计数, 复用 [LoginRetryService#unlockAccount]

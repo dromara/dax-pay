@@ -365,16 +365,10 @@ public interface PermCodes {
             String MENU = "iam:user";
         }
 
-        /// 在线用户 menuCode=iam:online（原 iam:online:user）
-        interface Online {
+        /// 用户会话(在线会话与登录安全合并台账) menuCode=iam:login-security
+        interface LoginSecurity {
             /// 菜单编码
-            String MENU = "iam:online";
-        }
-
-        /// 锁定用户 menuCode=iam:lock
-        interface Lock {
-            /// 菜单编码
-            String MENU = "iam:lock";
+            String MENU = "iam:login-security";
         }
 
         /// 三方社交登录配置 menuCode=iam:social（原 iam:social:login-config）

@@ -33,4 +33,7 @@ public class OnlineUserResult {
 
     @Schema(description = "登录时间 (UTC)")
     private OffsetDateTime loginTime;
+
+    @Schema(description = "是否超级管理员(不允许强制下线)")
+    private Boolean admin;
 }

@@ -39,16 +39,32 @@ public class OnlineUserService {
     private final StringRedisTemplate stringRedisTemplate;
 
     /// 分页查询在线用户
-    /// 优化：使用 Sa-Token API 获取会话列表，批量获取会话详情
     public PageResult<OnlineUserResult> page(PageParam pageParam, OnlineUserQuery query) {
+        List<OnlineUserResult> allResults = this.queryList(query);
+
+        // 内存分页
+        int total = allResults.size();
+        int start = (pageParam.getCurrent() - 1) * pageParam.getSize();
+        int end = Math.min(start + pageParam.getSize(), total);
+
+        List<OnlineUserResult> pageResults = start < total
+                ? allResults.subList(start, end)
+                : new ArrayList<>();
+
+        return new PageResult<OnlineUserResult>()
+                .setRecords(pageResults)
+                .setTotal((long) total)
+                .setCurrent(pageParam.getCurrent())
+                .setSize(pageParam.getSize());
+    }
+
+    /// 查询在线用户全量列表(供用户会话台账聚合使用)
+    /// 优化：使用 Sa-Token API 获取会话列表，批量获取会话详情
+    public List<OnlineUserResult> queryList(OnlineUserQuery query) {
         // 第一步：使用 Sa-Token API 获取所有会话 ID
         List<String> sessionIds = StpUtil.searchSessionId("", 0, -1, false);
         if (sessionIds.isEmpty()) {
-            return new PageResult<OnlineUserResult>()
-                    .setRecords(new ArrayList<>())
-                    .setTotal(0)
-                    .setCurrent(pageParam.getCurrent())
-                    .setSize(pageParam.getSize());
+            return new ArrayList<>();
         }
 
         // 第二步：批量获取会话详情
@@ -58,11 +74,7 @@ public class OnlineUserService {
         // 批量获取原始 JSON 字符串
         List<String> jsonList = stringRedisTemplate.opsForValue().multiGet(keys);
         if (CollUtil.isEmpty(jsonList)) {
-            return new PageResult<OnlineUserResult>()
-                    .setRecords(new ArrayList<>())
-                    .setTotal(0)
-                    .setCurrent(pageParam.getCurrent())
-                    .setSize(pageParam.getSize());
+            return new ArrayList<>();
         }
 
         List<OnlineUserResult> allResults = new ArrayList<>();
@@ -102,28 +114,15 @@ public class OnlineUserService {
                         .setClientCode(userDetail.getClientCode())
                         // 登录终端取自会话属性(账号级会话仅一份, 多端登录时为最后登录终端); 旧会话/网关无此属性展示 '-'
                         .setTerminal(Optional.ofNullable(session.getModel(CommonCode.TERMINAL, String.class)).orElse("-"))
-                        .setLoginTime(toLocalDateTime(session.getCreateTime()));
+                        .setLoginTime(toLocalDateTime(session.getCreateTime()))
+                        .setAdmin(userDetail.isAdmin());
 
                 allResults.add(result);
             } catch (Exception e) {
                 log.warn("获取会话信息失败: json={}", json, e);
             }
         }
-
-        // 内存分页
-        int total = allResults.size();
-        int start = (pageParam.getCurrent() - 1) * pageParam.getSize();
-        int end = Math.min(start + pageParam.getSize(), total);
-
-        List<OnlineUserResult> pageResults = start < total
-                ? allResults.subList(start, end)
-                : new ArrayList<>();
-
-        return new PageResult<OnlineUserResult>()
-                .setRecords(pageResults)
-                .setTotal((long) total)
-                .setCurrent(pageParam.getCurrent())
-                .setSize(pageParam.getSize());
+        return allResults;
     }
 
     /// 强制用户下线
