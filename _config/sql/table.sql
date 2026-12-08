@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-02T10:10:19.613Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-05T09:10:33.840Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -10666,18 +10666,6 @@ COMMENT ON COLUMN public.pay_abnormal_order.amount IS '交易金额';
 COMMENT ON COLUMN public.pay_abnormal_order.currency IS '币种';
 
 --
--- Name: COLUMN pay_abnormal_order.container_order_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_abnormal_order.container_order_no IS '容器订单号';
-
---
--- Name: COLUMN pay_abnormal_order.last_recheck_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_abnormal_order.last_recheck_time IS '最近复查时间';
-
---
 -- Name: COLUMN pay_abnormal_order.trade_status; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -10802,6 +10790,18 @@ COMMENT ON COLUMN public.pay_abnormal_order.deleted IS '逻辑删除标志';
 --
 
 COMMENT ON COLUMN public.pay_abnormal_order.channel_amount IS '通道侧金额';
+
+--
+-- Name: COLUMN pay_abnormal_order.container_order_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_abnormal_order.container_order_no IS '容器订单号';
+
+--
+-- Name: COLUMN pay_abnormal_order.last_recheck_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_abnormal_order.last_recheck_time IS '最近复查时间';
 
 --
 -- Name: pay_alloc_auto_rule; Type: TABLE; Schema: public; Owner: -
@@ -12270,24 +12270,6 @@ COMMENT ON COLUMN public.pay_complaint.channel_status IS '通道原始状态';
 COMMENT ON COLUMN public.pay_complaint.deadline IS '处理时限';
 
 --
--- Name: COLUMN pay_complaint.first_reply_deadline; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.first_reply_deadline IS '首响截止时间';
-
---
--- Name: COLUMN pay_complaint.first_reply_time; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.first_reply_time IS '首次回复时间';
-
---
--- Name: COLUMN pay_complaint.first_reply_overdue; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.pay_complaint.first_reply_overdue IS '首响是否已超时';
-
---
 -- Name: COLUMN pay_complaint.overdue; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -12388,6 +12370,24 @@ COMMENT ON COLUMN public.pay_complaint.upgrade_content IS '顾客升级内容';
 --
 
 COMMENT ON COLUMN public.pay_complaint.complain_url IS '通道投诉详情链接';
+
+--
+-- Name: COLUMN pay_complaint.first_reply_deadline; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.first_reply_deadline IS '首响截止时间';
+
+--
+-- Name: COLUMN pay_complaint.first_reply_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.first_reply_time IS '首次回复时间';
+
+--
+-- Name: COLUMN pay_complaint.first_reply_overdue; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint.first_reply_overdue IS '首响是否已超时';
 
 --
 -- Name: pay_complaint_nego; Type: TABLE; Schema: public; Owner: -
