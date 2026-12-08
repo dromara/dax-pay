@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.auth.develop;
 
 import cn.daxpay.open.payment.auth.core.AppScopeEnum;
+import cn.daxpay.open.payment.auth.core.AuthRedirectUri;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
 import cn.daxpay.open.payment.wx.facade.WxAppView;
 import cn.daxpay.open.payment.douyin.facade.DouyinAppFacade;
@@ -9,6 +10,7 @@ import cn.daxpay.open.payment.unipay.param.assist.GenerateAuthUrlParam;
 import cn.daxpay.open.payment.unipay.result.assist.AuthResult;
 import cn.daxpay.open.payment.unipay.result.assist.AuthUrlResult;
 import cn.daxpay.open.platform.core.enums.unipay.ChannelAuthTypeEnum;
+import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,7 @@ public class DevelopAuthService {
     private final AuthSessionStore authSessionStore;
     private final WxAppFacade wxAppFacade;
     private final DouyinAppFacade douyinAppFacade;
+    private final PlatformUrlConfigService platformUrlConfigService;
 
     /// 生成支付宝授权链接(平台级 OAuth + queryCode 轮询)
     public AuthUrlResult generateAlipayAuthUrl() {
@@ -97,6 +100,11 @@ public class DevelopAuthService {
         inner.setAppScope(app.scope().getCode());
         inner.setAppRefId(app.id());
         return merchantChannelAuthService.generateAuthUrl(inner);
+    }
+
+    /// 获取抖音授权回调地址(运营端展示开放平台备案值; 网关地址未配置时返回 null)
+    public String getDouyinRedirectUri() {
+        return AuthRedirectUri.DOUYIN.tryBuildRedirectUri(platformUrlConfigService);
     }
 
     /// 通过查询码获取认证结果

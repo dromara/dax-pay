@@ -34,6 +34,18 @@ public enum AuthRedirectUri {
     private final String path;
 
 
+    /// 尝试拼接完整回调地址: 支付网关前端地址未配置时返回 null(供管理端展示, 不抛错)
+    ///
+    /// @param urlConfigService 平台端点配置服务
+    /// @return 完整 redirect_uri, 未配置时 null
+    public String tryBuildRedirectUri(PlatformUrlConfigService urlConfigService) {
+        String base = urlConfigService.getUrlConfig().getPaymentGatewayBaseUrl();
+        if (StrUtil.isBlank(base)) {
+            return null;
+        }
+        return StrUtil.removeSuffix(base, "/") + path;
+    }
+
     /// 拼接完整回调地址: `{paymentGatewayBaseUrl}{path}`
     ///
     /// 读取平台端点配置 [PlatformUrlConfigService] 的 paymentGatewayBaseUrl,
@@ -42,11 +54,11 @@ public enum AuthRedirectUri {
     /// @param urlConfigService 平台端点配置服务
     /// @return 完整 redirect_uri, 如 `https://gw.example.com/auth/wechat`
     public String buildRedirectUri(PlatformUrlConfigService urlConfigService) {
-        String base = urlConfigService.getUrlConfig().getPaymentGatewayBaseUrl();
-        if (StrUtil.isBlank(base)) {
+        String uri = tryBuildRedirectUri(urlConfigService);
+        if (uri == null) {
             // 支付网关前端地址未配置
             throw new BizInfoException(DaxPayErrorCode.CONFIG_ERROR, "error.common.gatewayUrlNotConfigured");
         }
-        return StrUtil.removeSuffix(base, "/") + path;
+        return uri;
     }
 }

@@ -80,4 +80,11 @@ public class DevelopAuthAdminController {
             @NotBlank(message = "{validation.field.queryCode.notBlank}") String queryCode) {
         return Res.ok(developAuthService.queryAuthResult(queryCode));
     }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "获取抖音授权回调地址")
+    @GetMapping("/douyin-redirect-uri")
+    public Result<String> getDouyinRedirectUri() {
+        return Res.ok(developAuthService.getDouyinRedirectUri());
+    }
 }
