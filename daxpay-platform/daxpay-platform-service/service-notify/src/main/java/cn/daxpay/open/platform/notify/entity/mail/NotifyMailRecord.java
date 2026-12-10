@@ -21,9 +21,6 @@ public class NotifyMailRecord extends MpBaseEntity implements ToResult<NotifyMai
     /// 收件邮箱
     private String receiverEmail;
 
-    /// 收件用户ID(关联 iam_user_info, 非用户发送可空)
-    private Long receiverUserId;
-
     /// 邮件主题
     private String subject;
 

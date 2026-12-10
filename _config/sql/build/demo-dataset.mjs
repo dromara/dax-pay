@@ -1825,7 +1825,6 @@ export function buildNotices(gen, ctx) {
       content: m.content,
       source: m.source,
       link: m.link,
-      extra: null,
       is_read: m.isRead,
     })
   }

@@ -61,7 +61,7 @@ public class MailSendService {
     ///
     /// 通道开关关闭时静默跳过, 不落发送记录
     @Async
-    public void asyncSend(String receiverEmail, Long receiverUserId, String subject, String content, MailBusinessTypeEnum businessType) {
+    public void asyncSend(String receiverEmail, String subject, String content, MailBusinessTypeEnum businessType) {
         PlatformMailConfig config = mailSenderFactory.getMailConfig();
         if (!config.getEnabled()) {
             log.info("邮件通道未启用, 跳过业务邮件发送: receiver={}, businessType={}", receiverEmail, businessType.getCode());
@@ -75,7 +75,6 @@ public class MailSendService {
         }
         NotifyMailRecord record = new NotifyMailRecord()
                 .setReceiverEmail(receiverEmail)
-                .setReceiverUserId(receiverUserId)
                 .setSubject(subject)
                 .setContent(content)
                 .setBusinessType(businessType.getCode())

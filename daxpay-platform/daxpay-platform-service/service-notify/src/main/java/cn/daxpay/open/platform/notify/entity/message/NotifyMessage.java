@@ -37,9 +37,6 @@ public class NotifyMessage extends MpBaseEntity implements ToResult<NotifyNotice
     /// 跳转链接(内部路由或完整http外链)
     private String link;
 
-    /// 跳转附加参数(JSON字符串)
-    private String extra;
-
     /// 是否已读
     @TableField("is_read")
     private Boolean isRead;
@@ -61,9 +58,6 @@ public class NotifyMessage extends MpBaseEntity implements ToResult<NotifyNotice
 
     /// 幂等键(事件码:业务号:收件人ID; 聚合事件为 事件码:主体:时间窗:收件人ID)
     private String dedupKey;
-
-    /// 归属商户号(接收方为商户时)
-    private String mchNo;
 
     /// 接收方端(admin/merchant)
     private String clientCode;

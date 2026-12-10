@@ -24,14 +24,14 @@ public interface NotifyMessageMapper extends DaxJoinMapper<NotifyMessage> {
     /// 主键由调用方生成(雪花 id), 手写 SQL 不经过 MyBatis-Plus 的主键填充.
     @Insert("""
         <script>
-        INSERT INTO notify_message (id, user_id, title, content, source, link, extra, is_read,
-                                    biz_type, biz_no, biz_id, level, dedup_key, mch_no, client_code, biz_count,
+        INSERT INTO notify_message (id, user_id, title, content, source, link, is_read,
+                                    biz_type, biz_no, biz_id, level, dedup_key, client_code, biz_count,
                                     sender_id, sender_client,
                                     create_time, deleted, version)
         VALUES
         <foreach collection="list" item="m" separator=",">
-            (#{m.id}, #{m.userId}, #{m.title}, #{m.content}, #{m.source}, #{m.link}, #{m.extra}, false,
-             #{m.bizType}, #{m.bizNo}, #{m.bizId}, #{m.level}, #{m.dedupKey}, #{m.mchNo}, #{m.clientCode}, 1,
+            (#{m.id}, #{m.userId}, #{m.title}, #{m.content}, #{m.source}, #{m.link}, false,
+             #{m.bizType}, #{m.bizNo}, #{m.bizId}, #{m.level}, #{m.dedupKey}, #{m.clientCode}, 1,
              #{m.senderId}, #{m.senderClient},
              #{m.createTime}, false, 0)
         </foreach>
@@ -46,14 +46,14 @@ public interface NotifyMessageMapper extends DaxJoinMapper<NotifyMessage> {
     /// 因此幂等键按"主体 + 时间窗"构造; 窗口内重复命中只累加 biz_count, 不重复打扰用户.
     @Insert("""
         <script>
-        INSERT INTO notify_message (id, user_id, title, content, source, link, extra, is_read,
-                                    biz_type, biz_no, biz_id, level, dedup_key, mch_no, client_code, biz_count,
+        INSERT INTO notify_message (id, user_id, title, content, source, link, is_read,
+                                    biz_type, biz_no, biz_id, level, dedup_key, client_code, biz_count,
                                     sender_id, sender_client,
                                     create_time, deleted, version)
         VALUES
         <foreach collection="list" item="m" separator=",">
-            (#{m.id}, #{m.userId}, #{m.title}, #{m.content}, #{m.source}, #{m.link}, #{m.extra}, false,
-             #{m.bizType}, #{m.bizNo}, #{m.bizId}, #{m.level}, #{m.dedupKey}, #{m.mchNo}, #{m.clientCode}, 1,
+            (#{m.id}, #{m.userId}, #{m.title}, #{m.content}, #{m.source}, #{m.link}, false,
+             #{m.bizType}, #{m.bizNo}, #{m.bizId}, #{m.level}, #{m.dedupKey}, #{m.clientCode}, 1,
              #{m.senderId}, #{m.senderClient},
              #{m.createTime}, false, 0)
         </foreach>

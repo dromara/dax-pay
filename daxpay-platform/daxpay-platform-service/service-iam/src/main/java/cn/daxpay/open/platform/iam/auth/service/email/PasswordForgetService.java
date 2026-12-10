@@ -99,7 +99,7 @@ public class PasswordForgetService {
                 "account", user.getAccount(),
                 "code", code,
                 "expireMinutes", EmailTemplateService.CODE_EXPIRE_MINUTES);
-        emailTemplateService.send(param.getEmail(), user.getId(), EmailTemplateEnum.resetCode, params);
+        emailTemplateService.send(param.getEmail(), EmailTemplateEnum.resetCode, params);
         return new ForgetSendCodeResult().setFlowId(flowId);
     }
 
@@ -137,7 +137,7 @@ public class PasswordForgetService {
             public void afterCommit() {
                 onlineUserService.kickoutAllSessions(userInfo.getId());
                 Map<String, Object> noticeParams = Map.of("account", userInfo.getAccount());
-                emailTemplateService.send(userInfo.getEmail(), userInfo.getId(), EmailTemplateEnum.resetNotice, noticeParams);
+                emailTemplateService.send(userInfo.getEmail(), EmailTemplateEnum.resetNotice, noticeParams);
             }
         });
     }

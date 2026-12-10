@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-05T09:10:33.840Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-10T09:58:00.016Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -10080,7 +10080,6 @@ COMMENT ON COLUMN public.mock_pay_credential.deleted IS '逻辑删除标志';
 CREATE TABLE public.notify_mail_record (
     id bigint NOT NULL,
     receiver_email character varying(255) NOT NULL,
-    receiver_user_id bigint,
     subject character varying(500) NOT NULL,
     content text,
     business_type character varying(50) NOT NULL,
@@ -10113,12 +10112,6 @@ COMMENT ON COLUMN public.notify_mail_record.id IS '主键';
 --
 
 COMMENT ON COLUMN public.notify_mail_record.receiver_email IS '收件邮箱';
-
---
--- Name: COLUMN notify_mail_record.receiver_user_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.notify_mail_record.receiver_user_id IS '收件用户ID';
 
 --
 -- Name: COLUMN notify_mail_record.subject; Type: COMMENT; Schema: public; Owner: -
@@ -10209,7 +10202,6 @@ CREATE TABLE public.notify_message (
     content character varying(1024),
     source character varying(32),
     link character varying(255),
-    extra text,
     is_read boolean DEFAULT false NOT NULL,
     creator bigint,
     create_time timestamp(6) with time zone,
@@ -10223,7 +10215,6 @@ CREATE TABLE public.notify_message (
     level character varying(16) DEFAULT 'normal'::character varying NOT NULL,
     read_time timestamp(6) with time zone,
     dedup_key character varying(191),
-    mch_no character varying(64),
     client_code character varying(32),
     biz_count integer DEFAULT 1 NOT NULL,
     sender_id bigint,
@@ -10272,12 +10263,6 @@ COMMENT ON COLUMN public.notify_message.source IS '业务来源';
 --
 
 COMMENT ON COLUMN public.notify_message.link IS '跳转链接';
-
---
--- Name: COLUMN notify_message.extra; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.notify_message.extra IS '跳转附加参数';
 
 --
 -- Name: COLUMN notify_message.is_read; Type: COMMENT; Schema: public; Owner: -
@@ -10356,12 +10341,6 @@ COMMENT ON COLUMN public.notify_message.read_time IS '阅读时间';
 --
 
 COMMENT ON COLUMN public.notify_message.dedup_key IS '幂等键';
-
---
--- Name: COLUMN notify_message.mch_no; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.notify_message.mch_no IS '归属商户号';
 
 --
 -- Name: COLUMN notify_message.client_code; Type: COMMENT; Schema: public; Owner: -
@@ -23587,18 +23566,6 @@ CREATE INDEX idx_notify_message_biz ON public.notify_message USING btree (biz_ty
 --
 
 COMMENT ON INDEX public.idx_notify_message_biz IS '按业务单反查消息';
-
---
--- Name: idx_notify_message_mch; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_notify_message_mch ON public.notify_message USING btree (mch_no, create_time) WHERE ((deleted = false) AND (mch_no IS NOT NULL));
-
---
--- Name: INDEX idx_notify_message_mch; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_notify_message_mch IS '按商户查询已发消息';
 
 --
 -- Name: idx_notify_message_sender; Type: INDEX; Schema: public; Owner: -

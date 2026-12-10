@@ -20,10 +20,6 @@ public class NotifyMailRecordResult {
     @Schema(description = "收件邮箱")
     private String receiverEmail;
 
-    /// 收件用户ID
-    @Schema(description = "收件用户ID")
-    private Long receiverUserId;
-
     /// 邮件主题
     @Schema(description = "邮件主题")
     private String subject;

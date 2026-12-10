@@ -44,14 +44,14 @@ public class EmailTemplateService {
     /// 渲染并发送邮件(按请求语言选定中英槽位, 覆盖优先无则出厂默认, 异步落库发送)
     ///
     /// 品牌条读平台系统名称(未配置回落 DaxPay), 主题前缀仅在系统名称已配置时添加
-    public void send(String receiverEmail, Long receiverUserId, EmailTemplateEnum template, Map<String, Object> params) {
+    public void send(String receiverEmail, EmailTemplateEnum template, Map<String, Object> params) {
         MailLanguageEnum language = this.isChineseLocale() ? MailLanguageEnum.zh : MailLanguageEnum.en;
         MailSlots slots = this.loadSlots(template, language);
         String systemName = websiteConfigService.getWebsiteConfig().getSystemName();
         String brandName = StrUtil.blankToDefault(systemName, MailSkeletonRenderer.DEFAULT_BRAND);
         String subject = MailSkeletonRenderer.renderSubject(slots.subject(), params, systemName);
         String content = MailSkeletonRenderer.render(template.getSkeleton(), slots, params, brandName, language);
-        mailSendService.asyncSend(receiverEmail, receiverUserId, subject, content, template.getBusinessType());
+        mailSendService.asyncSend(receiverEmail, subject, content, template.getBusinessType());
     }
 
     /// 加载指定语言的槽位取值(运营端覆盖优先, 无覆盖用出厂默认)

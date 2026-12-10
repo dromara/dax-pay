@@ -98,7 +98,6 @@ public class NotifyMessageSendService {
             .setBizId(payload.getBizId())
             .setLevel(payload.getLevel())
             .setDedupKey(dedupKey)
-            .setMchNo(payload.getMchNo())
             .setClientCode(payload.getClientCode())
             .setBizCount(1)
             .setSenderId(payload.getSenderId())

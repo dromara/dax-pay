@@ -79,7 +79,7 @@ public class UserEmailService {
                 "account", userInfo.getAccount(),
                 "code", code,
                 "expireMinutes", EmailTemplateService.CODE_EXPIRE_MINUTES);
-        emailTemplateService.send(newEmail, userInfo.getId(), EmailTemplateEnum.bindCode, params);
+        emailTemplateService.send(newEmail, EmailTemplateEnum.bindCode, params);
     }
 
     /// 确认绑定(验证码校验通过后生效, 换绑成功时通知旧邮箱)
@@ -107,7 +107,7 @@ public class UserEmailService {
             Map<String, Object> params = Map.of(
                     "account", userInfo.getAccount(),
                     "newEmail", newEmail);
-            emailTemplateService.send(oldEmail, userInfo.getId(), EmailTemplateEnum.changeNotice, params);
+            emailTemplateService.send(oldEmail, EmailTemplateEnum.changeNotice, params);
         }
     }
 
@@ -130,7 +130,7 @@ public class UserEmailService {
                 "account", userInfo.getAccount(),
                 "code", code,
                 "expireMinutes", EmailTemplateService.CODE_EXPIRE_MINUTES);
-        emailTemplateService.send(userInfo.getEmail(), userInfo.getId(), EmailTemplateEnum.unbindCode, params);
+        emailTemplateService.send(userInfo.getEmail(), EmailTemplateEnum.unbindCode, params);
     }
 
     /// 解绑邮箱(登录密码 + 旧邮箱验证码双确认, 解绑后该邮箱不可再用于找回密码, 并通知旧邮箱)
@@ -155,7 +155,7 @@ public class UserEmailService {
         emailCodeService.delete(EmailCodeService.BIND_SCOPE, String.valueOf(userInfo.getId()));
         // 解绑成功通知旧邮箱(告知找回通道已切断, 非本人操作可及时察觉)
         Map<String, Object> noticeParams = Map.of("account", userInfo.getAccount());
-        emailTemplateService.send(oldEmail, userInfo.getId(), EmailTemplateEnum.unbindNotice, noticeParams);
+        emailTemplateService.send(oldEmail, EmailTemplateEnum.unbindNotice, noticeParams);
     }
 
     /// 管理员强制解绑用户邮箱(用户邮箱本体失效、无法走本人解绑流程时的管理员代管通道)
@@ -179,7 +179,7 @@ public class UserEmailService {
         // 通知旧邮箱尽力而为: 邮箱本体失效正是本场景的主要成因, 发送失败仅记录日志、不阻断解绑
         try {
             Map<String, Object> noticeParams = Map.of("account", userInfo.getAccount());
-            emailTemplateService.send(oldEmail, userId, EmailTemplateEnum.unbindNotice, noticeParams);
+            emailTemplateService.send(oldEmail, EmailTemplateEnum.unbindNotice, noticeParams);
         } catch (Exception e) {
             log.warn("管理员强制解绑邮箱后通知旧邮箱失败(不阻断解绑), userId: {}, email: {}", userId, oldEmail, e);
         }
