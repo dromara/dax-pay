@@ -11,7 +11,9 @@ import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNotifyConfigManage
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNotifyConfig;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
+import cn.daxpay.open.platform.core.exception.BizException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
 import cn.hutool.core.util.StrUtil;
@@ -39,7 +41,7 @@ public class WechatComplaintNotifyConfigService {
     private static final String PLATFORM = "wechat";
 
     /// 回调路径模板
-    private static final String CALLBACK_PATH = "/unipay/callback/%s/%s/wechat/complaint";
+    private static final String CALLBACK_PATH = "/unipay/callback/{}/{}/wechat/complaint";
 
     /// 注册失败原因列长度上限
     private static final int ERROR_MSG_MAX_LENGTH = 500;
@@ -134,8 +136,7 @@ public class WechatComplaintNotifyConfigService {
     private String queryChannelUrl(WechatDirectChannelMerchantResult merchant) {
         DaxResult<WechatComplaintNotifyUrlResp> result = notifyClientFacade.get(merchant);
         if (result == null || result.getCode() != 0) {
-            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.complaint.notifyRegisterFail",
-                    result == null ? "channel response empty" : result.getMsg());
+            throw new IllegalStateException(result == null ? "channel response empty" : result.getMsg());
         }
         return Objects.isNull(result.getData()) ? null : result.getData().getUrl();
     }
@@ -173,13 +174,16 @@ public class WechatComplaintNotifyConfigService {
                 && backendBaseUrl.toLowerCase().startsWith("https://");
     }
 
-    /// 取最内层非空异常消息
+    /// 取最内层非空异常消息(业务异常按 messageKey + 参数渲染本地化文案, 避免落库原样保留消息 key)
     private String rootMsg(Throwable e) {
         String msg = null;
         Throwable current = e;
         while (Objects.nonNull(current)) {
-            if (StrUtil.isNotBlank(current.getMessage())) {
-                msg = current.getMessage();
+            String currentMsg = current instanceof BizException bizEx
+                    ? I18nUtil.get(bizEx.resolveMessageKey(), bizEx.getArgs())
+                    : current.getMessage();
+            if (StrUtil.isNotBlank(currentMsg)) {
+                msg = currentMsg;
             }
             if (Objects.equals(current.getCause(), current)) {
                 break;
