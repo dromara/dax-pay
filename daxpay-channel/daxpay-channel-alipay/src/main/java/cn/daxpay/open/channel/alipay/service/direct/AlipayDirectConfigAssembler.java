@@ -130,9 +130,9 @@ public class AlipayDirectConfigAssembler {
         var credential = new AlipaySdkCredential();
         credential.setAliAppId(app.getAliAppId());
         // 小程序应用ID: 仅小程序类型应用可作为 JSAPI 支付的 op_app_id(唤起收银台的小程序)
-        // 未单独配置时回落应用自身ID —— 小程序应用的应用ID即其小程序appId
+        // 取应用自身ID —— 小程序应用的应用ID即其小程序appId
         if (AlipayDirectAppTypeCode.MINI_PROGRAM.equals(app.getAppType())) {
-            credential.setMiniAppId(StrUtil.blankToDefault(app.getMiniAppId(), app.getAliAppId()));
+            credential.setMiniAppId(app.getAliAppId());
         }
         credential.setPrivateKey(keyConfig.getPrivateKey());
         credential.setAlipayPublicKey(keyConfig.getAlipayPublicKey());

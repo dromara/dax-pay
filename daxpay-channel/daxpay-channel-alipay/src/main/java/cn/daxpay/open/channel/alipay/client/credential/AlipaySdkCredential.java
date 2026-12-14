@@ -11,7 +11,7 @@ public class AlipaySdkCredential {
     /// 支付宝应用ID(调用方身份, 即签名所用应用)
     private String aliAppId;
     /// 小程序应用ID(对应支付宝 op_app_id, 仅 JSAPI 支付使用)
-    /// 直连模式取小程序类型应用的应用ID; 服务商模式取子商户侧小程序应用ID,
+    /// 直连模式取小程序类型应用的应用ID; 服务商模式暂无来源(不下发),
     /// 不可复用 aliAppId(服务商应用身份), 两者不一致时须以本字段下发
     private String miniAppId;
     /// 应用私钥

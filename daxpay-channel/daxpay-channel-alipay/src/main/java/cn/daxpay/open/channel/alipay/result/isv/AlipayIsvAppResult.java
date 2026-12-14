@@ -23,8 +23,4 @@ public class AlipayIsvAppResult extends BaseResult {
     /// 支付宝应用ID
     @Schema(description = "支付宝应用ID")
     private String aliAppId;
-
-    /// 小程序应用ID(JSAPI 支付使用, 作为子商户默认值)
-    @Schema(description = "小程序应用ID(JSAPI支付使用, 作为子商户默认值)")
-    private String miniAppId;
 }

@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-10T09:58:00.016Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-14T03:52:01.502Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -492,8 +492,7 @@ CREATE TABLE public.alipay_direct_app (
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
-    app_type character varying(32),
-    mini_app_id character varying(64)
+    app_type character varying(32)
 );
 
 --
@@ -573,12 +572,6 @@ COMMENT ON COLUMN public.alipay_direct_app.deleted IS '逻辑删除标志';
 --
 
 COMMENT ON COLUMN public.alipay_direct_app.app_type IS '应用类型';
-
---
--- Name: COLUMN alipay_direct_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.alipay_direct_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落支付宝应用ID)';
 
 --
 -- Name: alipay_direct_app_capability; Type: TABLE; Schema: public; Owner: -
@@ -1065,8 +1058,7 @@ CREATE TABLE public.alipay_isv_app (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL,
-    mini_app_id character varying(64)
+    deleted boolean DEFAULT false NOT NULL
 );
 
 --
@@ -1128,12 +1120,6 @@ COMMENT ON COLUMN public.alipay_isv_app.version IS '乐观锁版本号';
 --
 
 COMMENT ON COLUMN public.alipay_isv_app.deleted IS '逻辑删除标志';
-
---
--- Name: COLUMN alipay_isv_app.mini_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.alipay_isv_app.mini_app_id IS '小程序应用ID(JSAPI支付使用,服务商下默认值)';
 
 --
 -- Name: alipay_isv_app_key_config; Type: TABLE; Schema: public; Owner: -
@@ -1277,8 +1263,7 @@ CREATE TABLE public.alipay_isv_channel_merchant (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL,
-    mini_app_id character varying(64)
+    deleted boolean DEFAULT false NOT NULL
 );
 
 --
@@ -1364,12 +1349,6 @@ COMMENT ON COLUMN public.alipay_isv_channel_merchant.version IS '乐观锁版本
 --
 
 COMMENT ON COLUMN public.alipay_isv_channel_merchant.deleted IS '逻辑删除标志';
-
---
--- Name: COLUMN alipay_isv_channel_merchant.mini_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.alipay_isv_channel_merchant.mini_app_id IS '小程序应用ID(JSAPI支付使用,空=回落服务商应用默认值)';
 
 --
 -- Name: alipay_transfer_config; Type: TABLE; Schema: public; Owner: -
