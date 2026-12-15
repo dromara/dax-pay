@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,12 @@ public class AlipayRefundService {
 
         // 调用子应用
         DaxResult<AlipayRefundResp> result = alipayChannelClient.refund(req);
+        // 子应用返回"结果未知": 请求可能已送达通道, 保持 PROGRESS,
+        // 交由退款同步查单纠正, 避免误判失败导致资金悬挂
+        if (result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
+                    new RuntimeException(result.getMsg()));
+        }
         if (result.getCode() != 0) {
             log.error("支付宝通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             RefundResultBo bo = new RefundResultBo();
