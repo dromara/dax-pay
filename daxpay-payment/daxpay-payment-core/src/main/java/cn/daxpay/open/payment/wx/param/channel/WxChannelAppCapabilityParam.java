@@ -18,7 +18,7 @@ public class WxChannelAppCapabilityParam {
     private String capability;
 
     @NotBlank(message = "{validation.field.appScope.notBlank}")
-    @Schema(description = "应用档位：platform/merchant")
+    @Schema(description = "应用档位（必填，仅允许 merchant，发版前删除）", deprecated = true)
     private String appScope;
 
     @NotNull(message = "{validation.field.wxAppRefId.notNull}")

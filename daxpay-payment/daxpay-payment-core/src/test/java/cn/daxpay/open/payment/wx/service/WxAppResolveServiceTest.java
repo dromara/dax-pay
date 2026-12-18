@@ -1,0 +1,51 @@
+package cn.daxpay.open.payment.wx.service;
+
+import cn.daxpay.open.payment.auth.core.AppScopeEnum;
+import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
+import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
+import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppCapabilityManager;
+import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppManager;
+import cn.daxpay.open.payment.wx.entity.platform.WxPlatformApp;
+import cn.daxpay.open.payment.wx.entity.platform.WxPlatformAppCapability;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class WxAppResolveServiceTest {
+
+    private final WxChannelAppCapabilityManager bindings = Mockito.mock(WxChannelAppCapabilityManager.class);
+    private final WxPlatformAppCapabilityManager defaults = Mockito.mock(WxPlatformAppCapabilityManager.class);
+    private final WxPlatformAppManager apps = Mockito.mock(WxPlatformAppManager.class);
+    private final WxAppResolveService service = new WxAppResolveService(apps, Mockito.mock(WxMchAppManager.class),
+            bindings, defaults);
+
+    @Test
+    void singleAndIsvUseProductDefaultWithoutLookingUpLegacyPlatformBindings() {
+        var app = new WxPlatformApp().setWxAppId("wx-default");
+        app.setId(1L);
+        Mockito.when(defaults.findByProductAndCapability("wechat_isv", "jsapi"))
+                .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
+        Mockito.when(apps.findById(1L)).thenReturn(Optional.of(app));
+
+        var single = service.resolve("m", "c", "jsapi", null, "wechat_isv");
+        var pair = service.resolveIsvPair("m", "c", "jsapi", null, "wechat_isv");
+        assertEquals("wx-default", single.wxAppId());
+        assertEquals("wx-default", pair.platform().wxAppId());
+        assertNull(pair.merchant());
+        Mockito.verify(bindings, Mockito.times(2)).findByChannelMchNoAndCapabilityAndScope(
+                "c", "jsapi", AppScopeEnum.MERCHANT.getCode());
+        Mockito.verifyNoMoreInteractions(bindings);
+    }
+
+    @Test
+    void directPaymentNeverInheritsPlatformApp() {
+        assertTrue(service.resolveOptional("m", "c", "jsapi", null, ProductEnum.WECHAT_PAY.getCode()).isEmpty());
+        Mockito.verifyNoInteractions(defaults, apps);
+    }
+}

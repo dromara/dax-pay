@@ -30,7 +30,8 @@ public class WxChannelAppCapability extends MchBaseEntity implements ToResult<Wx
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private String capability;
 
-    /// 应用档位
+    /// 应用档位（仅 merchant，历史 platform 已失效）
+    /// TODO 发版前删除 wx_channel_app_capability.app_scope，同步调整唯一索引、查询条件及接口字段。
     /// @see cn.daxpay.open.payment.auth.core.AppScopeEnum
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private String appScope;

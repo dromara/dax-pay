@@ -110,20 +110,12 @@ public class WxAppResolveService implements WxAppFacade {
         if (StrUtil.isNotBlank(channelAppId)) {
             return this.tryResolveByChannelAppId(mchNo, channelAppId, direct);
         }
-        // 2. 通道能力绑定（同能力优先 merchant，其次 platform）
+        // 2. 通道能力绑定（仅 merchant，历史 platform 绑定已失效）
         if (StrUtil.isNotBlank(channelMchNo) && StrUtil.isNotBlank(capability)) {
             var merchantBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
                     channelMchNo, capability, AppScopeEnum.MERCHANT.getCode());
             if (merchantBind.isPresent()) {
                 return Optional.of(this.getById(AppScopeEnum.MERCHANT, merchantBind.get().getWxAppRefId()));
-            }
-            // 直连商户不使用平台档应用, 跳过平台能力绑定
-            if (!direct) {
-                var platformBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                        channelMchNo, capability, AppScopeEnum.PLATFORM.getCode());
-                if (platformBind.isPresent()) {
-                    return Optional.of(this.getById(AppScopeEnum.PLATFORM, platformBind.get().getWxAppRefId()));
-                }
             }
         }
         // 3. 产品级平台默认能力绑（wx_platform_app_capability 按 (product, capability) 取；仅非直连）
@@ -140,25 +132,17 @@ public class WxAppResolveService implements WxAppFacade {
     @Override
     public WxIsvAppPair resolveIsvPair(String mchNo, String channelMchNo, String capability, String channelAppId,
             String product) {
-        WxAppView platform = null;
         WxAppView merchant = null;
-        // 通道绑定：platform / merchant 各取一行
+        // 通道商户只绑定子商户应用
         if (StrUtil.isNotBlank(channelMchNo) && StrUtil.isNotBlank(capability)) {
-            var platformBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                    channelMchNo, capability, AppScopeEnum.PLATFORM.getCode());
-            if (platformBind.isPresent()) {
-                platform = this.getById(AppScopeEnum.PLATFORM, platformBind.get().getWxAppRefId());
-            }
             var merchantBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
                     channelMchNo, capability, AppScopeEnum.MERCHANT.getCode());
             if (merchantBind.isPresent()) {
                 merchant = this.getById(AppScopeEnum.MERCHANT, merchantBind.get().getWxAppRefId());
             }
         }
-        // 平台侧回退：产品级平台默认绑（按 product）
-        if (Objects.isNull(platform)) {
-            platform = this.resolveProductDefault(product, capability);
-        }
+        // 服务商应用按产品和支付能力取默认配置
+        WxAppView platform = this.resolveProductDefault(product, capability);
         // channelAppId 命中某侧时按命中侧覆盖
         if (StrUtil.isNotBlank(channelAppId)) {
             var hitPlatform = wxPlatformAppManager.findByWxAppId(channelAppId);
@@ -247,7 +231,7 @@ public class WxAppResolveService implements WxAppFacade {
 
     /// 产品级平台默认能力绑兜底：按 (product, capability) 查 wx_platform_app_capability
     ///
-    /// 供服务商/聚合类产品(如 leshua_pay)在通道商户未绑平台应用时, 回退到运营端配置的产品默认平台应用;
+    /// 供服务商/聚合类产品(如 leshua_pay)按支付能力读取运营端配置的产品默认平台应用;
     /// product 为空(如 UMS 传 null)或未配置绑定返回 null, 由调用方报错。
     private WxAppView resolveProductDefault(String product, String capability) {
         if (StrUtil.hasBlank(product, capability)) {

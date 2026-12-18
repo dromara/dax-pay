@@ -48,8 +48,11 @@ public class WxChannelAppCapabilityService {
         if (rels.isEmpty()) {
             return List.of();
         }
-        Map<Long, WxPlatformApp> platformMap = wxPlatformAppManager.listAll().stream()
-                .collect(Collectors.toMap(WxPlatformApp::getId, Function.identity()));
+
+        // 仅回显历史平台绑定，正常配置不加载平台应用。
+        Map<Long, WxPlatformApp> platformMap = rels.stream().anyMatch(rel -> AppScopeEnum.PLATFORM.getCode().equals(rel.getAppScope()))
+                ? wxPlatformAppManager.listAll().stream().collect(Collectors.toMap(WxPlatformApp::getId, Function.identity()))
+                : Map.of();
         // 通道绑定同属一商户，用首行 mchNo 批量加载商户应用
         String mchNo = rels.getFirst().getMchNo();
         Map<Long, WxMchApp> mchAppMap = wxMchAppManager.listByMchNo(mchNo).stream()
@@ -83,31 +86,23 @@ public class WxChannelAppCapabilityService {
         if (CollUtil.isEmpty(items)) {
             return;
         }
-        Map<Long, WxPlatformApp> platformMap = wxPlatformAppManager.listAll().stream()
-                .collect(Collectors.toMap(WxPlatformApp::getId, Function.identity()));
         Map<Long, WxMchApp> mchAppMap = wxMchAppManager.listByMchNo(mchNo).stream()
                 .collect(Collectors.toMap(WxMchApp::getId, Function.identity()));
-        // capability + scope 唯一
+        // 每项能力只允许绑定一个商户应用
         HashSet<String> uniq = new HashSet<>();
         for (WxChannelAppCapabilityParam item : items) {
             AppScopeEnum scope = AppScopeEnum.findByCode(item.getAppScope());
-            if (Objects.isNull(scope)) {
-                // 微信: 档位不存在
-                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                        "error.payment.wx.scopeNotExist");
-            }
             // 通道能力绑仅允许商户档；服务商应用走产品级默认绑
             if (scope != AppScopeEnum.MERCHANT) {
                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                         "error.payment.wx.scopeNotExist");
             }
-            String uniqKey = item.getCapability() + "#" + scope.getCode();
-            if (!uniq.add(uniqKey)) {
-                // 微信: 能力+档位重复
+            if (!uniq.add(item.getCapability())) {
+                // 微信: 商户应用能力重复
                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                         "error.payment.wx.appTypeCapabilityMismatch");
             }
-            String appType = this.resolveAndValidateRef(scope, item.getWxAppRefId(), mchNo, platformMap, mchAppMap);
+            String appType = this.resolveAndValidateRef(item.getWxAppRefId(), mchNo, mchAppMap);
             // 应用类型与能力强校验
             if (!WxAppTypeEnum.isCompatible(appType, item.getCapability())) {
                 // 微信: 应用类型与支付能力不匹配
@@ -130,18 +125,8 @@ public class WxChannelAppCapabilityService {
         capabilityManager.deleteByChannelMchNo(channelMchNo);
     }
 
-    /// 校验档位引用存在，返回应用类型
-    private String resolveAndValidateRef(AppScopeEnum scope, Long refId, String mchNo,
-                                         Map<Long, WxPlatformApp> platformMap, Map<Long, WxMchApp> mchAppMap) {
-        if (scope == AppScopeEnum.PLATFORM) {
-            WxPlatformApp app = platformMap.get(refId);
-            if (Objects.isNull(app)) {
-                // 微信: 平台应用不存在
-                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                        "error.payment.wx.appNotFound");
-            }
-            return app.getAppType();
-        }
+    /// 校验商户应用存在且归属当前商户，返回应用类型
+    private String resolveAndValidateRef(Long refId, String mchNo, Map<Long, WxMchApp> mchAppMap) {
         WxMchApp app = mchAppMap.get(refId);
         if (Objects.isNull(app) || !mchNo.equals(app.getMchNo())) {
             // 微信: 商户应用不存在或不属于当前商户
