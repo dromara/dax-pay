@@ -22,7 +22,9 @@ import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintNegoDirectionEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintBatchSyncException;
 import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintWriteUncertainException;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintQuery;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNegoResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintNotifyRecordResult;
@@ -38,6 +40,7 @@ import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.entity.UserDetail;
 import cn.daxpay.open.platform.core.enums.client.ClientEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.exception.business.UnsupportedAbilityException;
@@ -52,9 +55,12 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /// # 投诉领域服务(统一门面)
@@ -157,6 +163,7 @@ public class ComplaintService {
             return;
         }
         strategyCache.computeIfAbsent(result.getChannel(), ComplaintStrategyFactory::findOptionally)
+                .filter(strategy -> strategy.supportsProduct(result.getProduct()))
                 .ifPresent(strategy -> {
                     result.setAbilities(
                             strategy.getAbilities(platform).stream().map(Enum::name).toList());
@@ -209,6 +216,10 @@ public class ComplaintService {
             // 不支持的能力: {0}
             throw new UnsupportedAbilityException("pay.error.unsupportedAbilityWithDetail", complaint.getChannel());
         }
+        if (aggregated(complaint.getChannel())) {
+            replyWithConfirmation(complaint, strategy, content, imageTokens);
+            return;
+        }
         // 回复幂等: 同内容(含图片凭证) 60 秒内重复提交直接按成功返回, 避免连点/重试产生重复留言
         String dedupeKey = "reply:" + id + ":" + DigestUtil.md5Hex(StrUtil.nullToEmpty(content)
                 + "|" + (imageTokens == null ? "" : String.join(",", imageTokens)));
@@ -243,6 +254,65 @@ public class ComplaintService {
         complaintSyncTxService.saveReply(complaint.getId(), content, imageTokens,
                 user == null ? null : user.getId(), user == null ? null : user.getName(),
                 this.currentReplyDirection());
+    }
+
+    /// 聚合通道无幂等请求号，无法判明结果时只查协商记录，不重复下发回复。
+    private void replyWithConfirmation(PayComplaint complaint, AbsComplaintStrategy strategy, String content,
+                                       List<String> imageTokens) {
+        this.checkFeedbackRateLimit(complaint.getChannelMchNo());
+        String key = "reply-pending:" + complaint.getId() + ":" + DigestUtil.sha256Hex(StrUtil.nullToEmpty(content));
+        if (!complaintSyncGuard.markAlertOnce(key, Duration.ofHours(24))) {
+            // 同内容回复仍在确认，请先查看通道协商记录
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.complaintExtension.replyPending");
+        }
+        OffsetDateTime sentAfter = OffsetDateTime.now().withNano(0);
+        try {
+            strategy.doReply(new ReplyContext().setComplaint(complaint).setContent(content).setImageIds(imageTokens));
+        } catch (ComplaintRateLimitException e) {
+            complaintSyncGuard.clearOnce(key);
+            complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
+            throw e;
+        } catch (ComplaintWriteUncertainException e) {
+            var refreshed = queryAfterWrite(complaint, strategy);
+            if (refreshed == null || refreshed.getNegos() == null || refreshed.getNegos().stream().noneMatch(note ->
+                    ("merchant".equals(note.getDirection()) || "platform".equals(note.getDirection()))
+                            && Objects.equals(content, note.getContent()) && note.getNegoTime() != null
+                            && note.getNegoTime().isAfter(sentAfter))) {
+                // 回复结果待确认，保留防重标记
+                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.complaintExtension.replyPending");
+            }
+            saveConfirmed(complaint, refreshed);
+            complaintSyncGuard.shortenOnce(key, REPLY_DEDUPE_TTL);
+            return;
+        } catch (RuntimeException e) {
+            complaintSyncGuard.clearOnce(key);
+            throw e;
+        }
+        UserDetail user = SecurityUtil.getCurrentUser().orElse(null);
+        complaintSyncTxService.saveReply(complaint.getId(), content, imageTokens,
+                user == null ? null : user.getId(), user == null ? null : user.getName(), currentReplyDirection());
+        complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
+        complaintSyncGuard.shortenOnce(key, REPLY_DEDUPE_TTL);
+    }
+
+    /// 仅接受同平台、同工单号的通道回执。查询失败保留原状态，后续由正常同步继续核实。
+    private ComplaintSyncBo queryAfterWrite(PayComplaint complaint, AbsComplaintStrategy strategy) {
+        try {
+            var row = strategy.doSyncOne(new SingleComplaintContext().setMchNo(complaint.getMchNo())
+                    .setChannelMchNo(complaint.getChannelMchNo()).setProduct(complaint.getProduct())
+                    .setPlatform(complaint.getPlatform()).setChannelComplaintId(complaint.getChannelComplaintId()));
+            return row != null && Objects.equals(row.getPlatform(), complaint.getPlatform())
+                    && Objects.equals(row.getChannelComplaintId(), complaint.getChannelComplaintId()) ? row : null;
+        } catch (RuntimeException e) {
+            log.warn("投诉处理结果暂未确认: complaintId={}, error={}", complaint.getId(), e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private void saveConfirmed(PayComplaint complaint, ComplaintSyncBo refreshed) {
+        complaintSyncTxService.saveOrUpdateSync(complaint.getMchNo(), complaint.getChannel(),
+                complaint.getChannelMchNo(), complaint.getProduct(), refreshed);
+        complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
     }
 
     /// 当前操作人的回复方向: 商户端记为商户回复, 运营端/其他记为平台回复
@@ -284,6 +354,10 @@ public class ComplaintService {
         }
         // 通道附加参数校验(如支付宝结果码与说明)
         strategy.validateFinish(platform, resultCode, content);
+        if (aggregated(complaint.getChannel())) {
+            finishWithConfirmation(complaint, strategy, resultCode, content);
+            return;
+        }
         // 先调通道(事务外), 成功后再落本地
         this.checkFeedbackRateLimit(complaint.getChannelMchNo());
         try {
@@ -297,6 +371,35 @@ public class ComplaintService {
         }
         complaintSyncGuard.resetRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
         complaintSyncTxService.markFinished(complaint.getId());
+    }
+
+    /// 汇付和易宝的完结请求受理后必须回查到终态。重复点击只回查，不重发。
+    private void finishWithConfirmation(PayComplaint complaint, AbsComplaintStrategy strategy,
+                                        String resultCode, String content) {
+        checkFeedbackRateLimit(complaint.getChannelMchNo());
+        String key = "finish-pending:" + complaint.getId();
+        if (complaintSyncGuard.markAlertOnce(key, Duration.ofHours(24))) {
+            try {
+                strategy.doFinish(new FinishContext().setComplaint(complaint)
+                        .setResultCode(resultCode).setContent(content));
+            } catch (ComplaintRateLimitException e) {
+                complaintSyncGuard.clearOnce(key);
+                complaintSyncGuard.recordRateLimit(ComplaintApiScopeEnum.FEEDBACK, complaint.getChannelMchNo());
+                throw e;
+            } catch (ComplaintWriteUncertainException e) {
+                log.warn("投诉完结请求结果待确认: complaintId={}", complaint.getId());
+            } catch (RuntimeException e) {
+                complaintSyncGuard.clearOnce(key);
+                throw e;
+            }
+        }
+        var refreshed = queryAfterWrite(complaint, strategy);
+        if (refreshed == null || !ComplaintStatusEnum.FINISHED.getCode().equals(refreshed.getStatus())) {
+            // 完结结果待确认，工单将继续同步
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.complaintExtension.finishPending");
+        }
+        saveConfirmed(complaint, refreshed);
+        complaintSyncGuard.clearOnce(key);
     }
 
     /// 反馈动作限流防护: 冷却中或分钟超限直接以友好文案拒绝, 不调用通道
@@ -451,6 +554,9 @@ public class ComplaintService {
                 .setStartTime(start)
                 .setEndTime(end)
                 .setWithNegos(withNegos);
+        if (aggregated(channel)) {
+            return syncPlatforms(channel, strategy, syncContext);
+        }
         List<ComplaintSyncBo> list = strategy.doSyncList(syncContext);
         int count = 0;
         for (ComplaintSyncBo bo : list) {
@@ -464,6 +570,52 @@ public class ComplaintService {
             }
         }
         return count;
+    }
+
+    private boolean aggregated(String channel) {
+        return ChannelEnum.HUIFU.getCode().equals(channel) || ChannelEnum.YEE_PAY.getCode().equals(channel);
+    }
+
+    /// 逐条保存已校验的工单，单平台、单页或协商记录异常不回滚之前已保存的工单。
+    private int syncPlatforms(String channel, AbsComplaintStrategy strategy, ComplaintSyncContext context) {
+        var failures = new LinkedHashSet<String>();
+        int[] saved = {0};
+        boolean successfulPlatform = false;
+        for (ComplaintPlatformEnum platform : strategy.getPlatforms()) {
+            String prefix = platform.getCode() + " ";
+            int previousFailures = failures.size();
+            Consumer<ComplaintSyncBo> save = row -> {
+                if (row == null || !platform.getCode().equals(row.getPlatform())) {
+                    // 工单归属或报文校验失败
+                    failures.add(prefix + I18nUtil.get("pay.complaintExtension.owner"));
+                    return;
+                }
+                try {
+                    complaintSyncTxService.saveOrUpdateSync(context.getMchNo(), channel, context.getChannelMchNo(),
+                            context.getProduct(), row);
+                    saved[0]++;
+                } catch (RuntimeException e) {
+                    log.warn("投诉单保存失败: channel={}, platform={}, complaintId={}",
+                            channel, platform.getCode(), row.getChannelComplaintId(), e);
+                    // 单条工单保存失败
+                    failures.add(prefix + I18nUtil.get("pay.complaintExtension.save"));
+                }
+            };
+            try {
+                context.setPlatform(platform.getCode()).setResultConsumer(save)
+                        .setFailureConsumer(reason -> failures.add(prefix + I18nUtil.get(reason)));
+                strategy.doSyncList(context).forEach(save);
+                successfulPlatform |= previousFailures == failures.size();
+            } catch (RuntimeException e) {
+                log.warn("投诉平台同步失败: channel={}, platform={}", channel, platform.getCode(), e);
+                // 平台查询失败，继续同步其他平台
+                failures.add(prefix + I18nUtil.get("pay.complaintExtension.query"));
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new ComplaintBatchSyncException(saved[0], successfulPlatform, String.join(", ", failures));
+        }
+        return saved[0];
     }
 
     /// 单笔同步刷新(两端详情页手动触发)

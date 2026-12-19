@@ -1,5 +1,6 @@
 package cn.daxpay.open.channel.wechat.client;
 
+import cn.daxpay.open.channel.wechat.client.credential.WechatSdkCredential;
 import cn.daxpay.open.channel.wechat.client.req.WechatCallbackParseReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatCloseReq;
 import cn.daxpay.open.channel.wechat.client.req.WechatComplaintDetailReq;
@@ -176,4 +177,8 @@ public interface WechatChannelClient {
     /// 投诉通知地址删除
     @PostExchange("/channel/wechat/complaint/notify-url/delete")
     DaxResult<Void> complaintNotifyUrlDelete(@RequestBody WechatComplaintNotifyUrlQueryReq req);
+
+    /// 查询特约商户最大分账比例，单位为万分之一
+    @PostExchange("/channel/wechat/isv/query-max-ratio")
+    DaxResult<Integer> queryMaxRatio(@RequestBody WechatSdkCredential credential);
 }

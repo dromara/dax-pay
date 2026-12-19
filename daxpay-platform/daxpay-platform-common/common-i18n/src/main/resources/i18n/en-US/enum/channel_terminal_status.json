@@ -2,6 +2,7 @@
   "init": "Initialized",
   "wait": "Not Reported",
   "submit": "Reported",
+  "pending": "Pending verification",
   "logged": "Logged Off",
   "error": "Error"
 }

@@ -1,5 +1,8 @@
 package cn.daxpay.open.payment.admin.controller.device;
 
+import cn.daxpay.open.payment.device.terminal.param.TerminalImportParam;
+import cn.daxpay.open.payment.device.terminal.result.TerminalImportResult;
+import cn.daxpay.open.payment.device.terminal.result.TerminalCapabilityResult;
 import cn.daxpay.open.payment.admin.param.device.ChannelTerminalParam;
 import cn.daxpay.open.payment.admin.param.device.ChannelTerminalRegisterParam;
 import cn.daxpay.open.payment.admin.param.device.ChannelTerminalReportParam;
@@ -147,8 +150,8 @@ public class ChannelTerminalAdminController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "终端注销(调通道API; 人工通道直接置已注销)")
     @PostMapping("/cancel")
-    public Result<Void> cancel(@NotNull(message = "{validation.field.id.notNull}") Long id) {
-        channelTerminalAdminService.cancel(id);
+    public Result<Void> cancel(@NotNull(message = "{validation.field.id.notNull}") Long id, String reason) {
+        channelTerminalAdminService.cancel(id, reason);
         return Res.ok();
     }
 
@@ -158,5 +161,28 @@ public class ChannelTerminalAdminController {
     public Result<Void> sync(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         channelTerminalAdminService.sync(id);
         return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "查询可导入的通道终端")
+    @PostMapping("/import-preview")
+    public Result<List<TerminalImportResult>> importPreview(@RequestBody @Validated TerminalImportParam param) {
+        return Res.ok(channelTerminalAdminService.importPreview(param));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "复查并导入一台已报备终端")
+    @PostMapping("/import-confirm")
+    public Result<Void> importConfirm(@RequestBody @Validated TerminalImportParam param) {
+        channelTerminalAdminService.importConfirm(param);
+        return Res.ok();
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "终端操作能力")
+    @GetMapping("/capabilities")
+    public Result<TerminalCapabilityResult> capabilities(
+            @NotBlank(message = "{validation.field.product.notBlank}") String product) {
+        return Res.ok(channelTerminalAdminService.capabilities(product));
     }
 }

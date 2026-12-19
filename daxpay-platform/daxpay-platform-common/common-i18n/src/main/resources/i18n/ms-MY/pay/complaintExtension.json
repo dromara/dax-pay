@@ -1,0 +1,14 @@
+{
+  "partial": "Penyegerakan aduan tidak lengkap. {0} disimpan. {1}",
+  "owner": "Pengesahan pemilik atau data aduan gagal",
+  "save": "Gagal menyimpan aduan",
+  "replyPending": "Balasan menunggu pengesahan. Semak perbualan terkini sebelum menghantar semula.",
+  "finishPending": "Penutupan menunggu pengesahan. Penyegerakan akan diteruskan.",
+  "query": "Permintaan aduan kepada penyedia gagal",
+  "page": "Halaman aduan tidak lengkap. Cuba lagi.",
+  "history": "Gagal mendapatkan sejarah perbualan",
+  "image": "Imej tiada atau bukan milik aduan ini",
+  "dougongText": "Dougong hanya menerima balasan teks sehingga 1000 aksara",
+  "yeepayText": "YeePay hanya menerima balasan teks sehingga 200 aksara",
+  "unsupported": "Tindakan ini tidak tersedia untuk penyedia atau aduan ini"
+}

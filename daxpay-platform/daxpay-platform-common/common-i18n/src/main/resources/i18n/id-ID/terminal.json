@@ -1,0 +1,14 @@
+{
+  "invalid": "Informasi terminal atau respons belum terverifikasi. Periksa pengaturan kanal dan perangkat.",
+  "reason": "Masukkan alasan pembatalan sepanjang 1 hingga 100 karakter.",
+  "pending": "Hasil belum dikonfirmasi. Sinkronkan status atau hubungi operator terlebih dahulu.",
+  "duplicate": "Terminal kanal ini sudah terdaftar.",
+  "storeId": "ID toko",
+  "devicesName": "Nama terminal",
+  "belongTo": "Pemilik (0 pihak ketiga, 1 Tianque)",
+  "modelNo": "Model terminal",
+  "serialNo": "Nomor seri (bawaan ID terminal sistem)",
+  "serialNum": "Nomor seri (bawaan ID terminal sistem)",
+  "newTerminalType": "Jenis terminal",
+  "industryName": "Industri"
+}

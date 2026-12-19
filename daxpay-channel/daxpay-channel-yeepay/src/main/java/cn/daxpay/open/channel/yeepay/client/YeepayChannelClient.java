@@ -2,6 +2,7 @@ package cn.daxpay.open.channel.yeepay.client;
 
 import cn.daxpay.open.channel.yeepay.client.req.YeepayCallbackParseReq;
 import cn.daxpay.open.channel.yeepay.client.req.YeepayCloseReq;
+import cn.daxpay.open.channel.yeepay.client.req.YeepayComplaintReq;
 import cn.daxpay.open.channel.yeepay.client.req.YeepayPayReq;
 import cn.daxpay.open.channel.yeepay.client.req.YeepayRefundReq;
 import cn.daxpay.open.channel.yeepay.client.req.YeepayRefundSyncReq;
@@ -24,6 +25,10 @@ import org.springframework.web.service.annotation.PostExchange;
 /// baseUrl 由 [cn.daxpay.open.channel.yeepay.config.YeepayClientConfig] 从通道配置统一注入。
 @HttpExchange(accept = MediaType.APPLICATION_JSON_VALUE, contentType = MediaType.APPLICATION_JSON_VALUE)
 public interface YeepayChannelClient {
+
+    /// 投诉查询及处理
+    @PostExchange("/channel/yeepay/complaint/execute")
+    DaxResult<String> complaint(@RequestBody YeepayComplaintReq req);
 
     /// 支付下单
     @PostExchange("/channel/yeepay/pay")

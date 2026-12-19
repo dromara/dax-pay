@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.device.terminal.bo;
 
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelTerminalStatusEnum;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -37,5 +39,13 @@ public class TerminalOperateResult {
         return new TerminalOperateResult()
                 .setSuccess(false)
                 .setErrorMsg(errorMsg);
+    }
+
+    /// 未确认的结果只能同步或由运营核实，不当作明确拒绝。
+    public static TerminalOperateResult pending(String deviceNo) {
+        return new TerminalOperateResult()
+                .setStatus(ChannelTerminalStatusEnum.PENDING.getCode())
+                .setDeviceNo(deviceNo)
+                .setErrorMsg(I18nUtil.get("terminal.pending"));
     }
 }

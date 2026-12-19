@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.strategy.complaint.FinishContext;
 import cn.daxpay.open.payment.strategy.complaint.ReplyContext;
 import cn.daxpay.open.payment.strategy.complaint.SingleComplaintContext;
 import cn.daxpay.open.payment.strategy.complaint.UploadImageContext;
+import cn.daxpay.open.payment.trade.complaint.bo.ComplaintNegoSyncBo;
 import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
@@ -17,7 +18,9 @@ import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintApiScopeEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintBatchSyncException;
 import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintWriteUncertainException;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintResult;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
@@ -131,6 +134,7 @@ class ComplaintServiceTest {
         lenient().when(complaintSyncGuard.cooldownRemainingSeconds(any(), anyString()))
                 .thenReturn(Optional.empty());
         lenient().when(complaintSyncGuard.tryAcquire(any(), anyString())).thenReturn(true);
+        lenient().when(channelStrategy.supportsProduct(anyString())).thenReturn(true);
         // 回复幂等键默认放行
         lenient().when(complaintSyncGuard.tryMarkOnce(anyString(), any())).thenReturn(true);
         lenient().when(platformConfigProperties.getComplaintNearExpiryWindow())
@@ -592,6 +596,80 @@ class ComplaintServiceTest {
         verify(complaintEventNotifier).overdue(firstOverdue, true);
         verify(complaintEventNotifier).overdue(finishOverdue, false);
         verify(complaintEventNotifier).nearDeadline(eq(nearReply), eq(true), any());
+    }
+
+    @Test
+    void partialSyncKeepsSavedRowsWhenLaterPageFails() {
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.create("huifu")).thenReturn(channelStrategy);
+        when(channelStrategy.getPlatforms()).thenReturn(EnumSet.of(ComplaintPlatformEnum.WECHAT,
+                ComplaintPlatformEnum.ALIPAY));
+        when(channelStrategy.doSyncList(any())).thenAnswer(invocation -> {
+            ComplaintSyncContext ctx = invocation.getArgument(0);
+            if ("wechat".equals(ctx.getPlatform())) {
+                ctx.getResultConsumer().accept(new ComplaintSyncBo().setPlatform("wechat").setChannelComplaintId("W"));
+                throw new IllegalStateException("page 2");
+            }
+            return List.of(new ComplaintSyncBo().setPlatform("alipay").setChannelComplaintId("A"));
+        });
+        var error = assertThrows(ComplaintBatchSyncException.class, () ->
+                complaintService.syncComplaints("M", "D", "dougong_pay", "huifu", OffsetDateTime.now().minusDays(1),
+                        OffsetDateTime.now(), true));
+        assertEquals(2, error.getSavedCount());
+        verify(complaintSyncTxService, times(2)).saveOrUpdateSync(eq("M"), eq("huifu"), eq("D"),
+                eq("dougong_pay"), any());
+    }
+
+    @Test
+    void unconfirmedFinishOnlyQueriesOnRetry() {
+        givenAggregated(ComplaintAbility.FINISH);
+        when(complaintSyncGuard.markAlertOnce(anyString(), any())).thenReturn(true, false);
+        doThrow(new ComplaintWriteUncertainException(null)).when(channelStrategy).doFinish(any());
+        var confirmed = new ComplaintSyncBo().setStatus("finished").setPlatform("wechat").setChannelComplaintId("C");
+        when(channelStrategy.doSyncOne(any())).thenReturn(null, confirmed);
+        var error = assertThrows(BizInfoException.class, () -> complaintService.finish(COMPLAINT_ID));
+        assertEquals("pay.complaintExtension.finishPending", error.resolveMessageKey());
+        verifyNoInteractions(complaintSyncTxService);
+        complaintService.finish(COMPLAINT_ID);
+        verify(channelStrategy).doFinish(any());
+        verify(complaintSyncTxService).saveOrUpdateSync("M0001", "yee_pay", "Y", "yee_pay", confirmed);
+    }
+
+    @Test
+    void previousReplyIsNotEvidenceForUnknownResult() {
+        givenAggregated(ComplaintAbility.REPLY);
+        when(complaintSyncGuard.markAlertOnce(anyString(), any())).thenReturn(true, false);
+        doThrow(new ComplaintWriteUncertainException(null)).when(channelStrategy).doReply(any());
+        when(channelStrategy.doSyncOne(any())).thenReturn(new ComplaintSyncBo().setPlatform("wechat")
+                .setChannelComplaintId("C").setNegos(List.of(new ComplaintNegoSyncBo().setContent("abc")
+                        .setDirection("merchant").setNegoTime(OffsetDateTime.now().minusHours(1)))));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var error = assertThrows(BizInfoException.class, () -> complaintService.reply(COMPLAINT_ID, "abc", List.of()));
+            assertEquals("pay.complaintExtension.replyPending", error.resolveMessageKey());
+        }
+        verify(channelStrategy).doReply(any());
+        verify(complaintSyncGuard, never()).clearOnce(anyString());
+        verifyNoInteractions(complaintSyncTxService);
+    }
+
+    @Test
+    void acceptsVerifiedReplyAfterTimeout() {
+        givenAggregated(ComplaintAbility.REPLY);
+        when(complaintSyncGuard.markAlertOnce(anyString(), any())).thenReturn(true);
+        doThrow(new ComplaintWriteUncertainException(null)).when(channelStrategy).doReply(any());
+        var confirmed = new ComplaintSyncBo().setPlatform("wechat").setChannelComplaintId("C")
+                .setNegos(List.of(new ComplaintNegoSyncBo().setContent("abc").setDirection("merchant")
+                        .setNegoTime(OffsetDateTime.now().plusMinutes(1))));
+        when(channelStrategy.doSyncOne(any())).thenReturn(confirmed);
+        complaintService.reply(COMPLAINT_ID, "abc", List.of());
+        verify(complaintSyncTxService).saveOrUpdateSync("M0001", "yee_pay", "Y", "yee_pay", confirmed);
+        verify(complaintSyncGuard).shortenOnce(anyString(), any());
+    }
+
+    private void givenAggregated(ComplaintAbility ability) {
+        givenComplaint(complaint("processing").setChannel("yee_pay").setProduct("yee_pay")
+                .setChannelMchNo("Y").setChannelComplaintId("C"));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.create("yee_pay")).thenReturn(channelStrategy);
+        when(channelStrategy.hasAbility(ComplaintPlatformEnum.WECHAT, ability)).thenReturn(true);
     }
 
     // ==================== 测试夹具 ====================

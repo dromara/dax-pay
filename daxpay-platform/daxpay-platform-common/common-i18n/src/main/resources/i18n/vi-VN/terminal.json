@@ -1,0 +1,14 @@
+{
+  "invalid": "Không thể xác minh thông tin thiết bị hoặc phản hồi. Hãy kiểm tra cấu hình kênh và thiết bị.",
+  "reason": "Nhập lý do hủy từ 1 đến 100 ký tự.",
+  "pending": "Kết quả chưa được xác nhận. Hãy đồng bộ trạng thái hoặc liên hệ bộ phận vận hành trước khi tiếp tục.",
+  "duplicate": "Thiết bị kênh này đã được đăng ký.",
+  "storeId": "Mã cửa hàng",
+  "devicesName": "Tên thiết bị",
+  "belongTo": "Chủ sở hữu (0 bên thứ ba, 1 Tianque)",
+  "modelNo": "Mẫu thiết bị",
+  "serialNo": "Số sê-ri (mặc định là mã thiết bị hệ thống)",
+  "serialNum": "Số sê-ri (mặc định là mã thiết bị hệ thống)",
+  "newTerminalType": "Loại thiết bị",
+  "industryName": "Ngành nghề"
+}

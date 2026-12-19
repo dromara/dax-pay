@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.device.terminal.strategy;
 
+import cn.daxpay.open.payment.device.terminal.bo.TerminalPullQuery;
+import cn.daxpay.open.payment.device.terminal.bo.TerminalSnapshot;
 import cn.daxpay.open.payment.device.terminal.bo.TerminalExtraField;
 import cn.daxpay.open.payment.device.terminal.bo.TerminalOperateResult;
 import cn.daxpay.open.payment.device.terminal.entity.DeviceChannelTerminal;
@@ -57,5 +59,23 @@ public abstract class AbsChannelTerminalStrategy implements PaymentStrategy {
     /// 供端侧按通道能力置灰同步按钮, 避免用户点击后才拿到"不支持"的失败回执。
     public boolean supportsSync() {
         return false;
+    }
+
+    /// 仅需要解绑原因的产品覆盖，保留原策略入口。
+    public TerminalOperateResult cancel(DeviceChannelTerminal terminal, String systemTerminalNo, String reason) {
+        return cancel(terminal, systemTerminalNo);
+    }
+
+    public boolean cancelReasonRequired() {
+        return false;
+    }
+
+    public boolean supportsImport() {
+        return false;
+    }
+
+    /// 只读拉取上游已报备记录，禁止在查询过程中建档或报备。
+    public List<TerminalSnapshot> pull(String mchNo, String channelMchNo, TerminalPullQuery query) {
+        throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.terminal.syncUnsupported");
     }
 }

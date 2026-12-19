@@ -1,0 +1,14 @@
+{
+  "invalid": "終端資料或通道回覆不完整，請核對通道設定與設備資料後重試。",
+  "reason": "註銷原因須填寫 1 至 100 字。",
+  "pending": "通道結果待核實，請同步狀態或聯絡營運人員核對後再操作。",
+  "duplicate": "此通道終端已有記錄，不能重複匯入。",
+  "storeId": "店舖編號",
+  "devicesName": "終端名稱",
+  "belongTo": "歸屬方（0 第三方，1 天闕）",
+  "modelNo": "終端型號",
+  "serialNo": "終端序號（預設系統終端號）",
+  "serialNum": "終端序號（預設系統終端號）",
+  "newTerminalType": "終端類型",
+  "industryName": "行業名稱"
+}

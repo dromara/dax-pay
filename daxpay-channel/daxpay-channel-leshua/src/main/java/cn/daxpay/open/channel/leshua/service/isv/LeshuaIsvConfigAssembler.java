@@ -52,6 +52,7 @@ public class LeshuaIsvConfigAssembler {
         LeshuaSdkCredential credential = new LeshuaSdkCredential();
         credential.setLsMchNo(channelMerchant.getLsMchNo());
         credential.setTradeKey(keyConfig.getTradeKey());
+        credential.setLsIsvNo(keyConfig.getLsIsvNo());
         credential.setNotifyKey(keyConfig.getNotifyKey());
         credential.setSignType(keyConfig.getSignType());
         credential.setSandbox(sandbox);

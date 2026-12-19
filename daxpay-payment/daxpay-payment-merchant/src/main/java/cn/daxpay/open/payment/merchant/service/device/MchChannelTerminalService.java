@@ -1,5 +1,8 @@
 package cn.daxpay.open.payment.merchant.service.device;
 
+import cn.daxpay.open.payment.device.terminal.service.TerminalImportService;
+import cn.daxpay.open.payment.device.terminal.param.TerminalImportParam;
+import cn.daxpay.open.payment.device.terminal.result.TerminalImportResult;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.device.terminal.bo.TerminalExtraField;
 import cn.daxpay.open.payment.device.terminal.dao.ChannelTerminalManager;
@@ -46,6 +49,7 @@ import java.util.Objects;
 public class MchChannelTerminalService {
 
     private final ChannelTerminalManageSupport channelTerminalManageSupport;
+    private final TerminalImportService terminalImportService;
     private final ChannelTerminalQuerySupport channelTerminalQuerySupport;
     private final ChannelTerminalManager channelTerminalManager;
     private final TerminalDeviceManager terminalDeviceManager;
@@ -133,7 +137,7 @@ public class MchChannelTerminalService {
                 new cn.daxpay.open.payment.device.terminal.param.ChannelTerminalRegisterParam()
                         .setId(param.getId())
                         .setOutTerminalNo(param.getOutTerminalNo())
-                        .setStatus(param.getStatus()));
+                        .setStatus(param.getStatus()), true);
     }
 
     /// 删除通道终端(级联解绑)
@@ -167,8 +171,13 @@ public class MchChannelTerminalService {
     /// 终端注销(自动通道调通道 API; 人工通道直接置已注销)
     @Transactional(rollbackFor = Exception.class)
     public void cancel(Long id) {
+        cancel(id, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cancel(Long id, String reason) {
         this.requireOwnedChannelTerminal(id);
-        channelTerminalManageSupport.cancel(id);
+        channelTerminalManageSupport.cancel(id, reason);
     }
 
     /// 解绑当前绑定的商户终端(只传通道终端主键: 绑定关系由后端取, 商户无法伪造终端号)
@@ -200,5 +209,13 @@ public class MchChannelTerminalService {
     /// 查询通道终端能力(报备/注销/同步, 供商户端按能力置灰按钮)
     public TerminalCapabilityResult capabilities(String product) {
         return channelTerminalManageSupport.capabilities(product);
+    }
+
+    public List<TerminalImportResult> importPreview(TerminalImportParam param) {
+        return terminalImportService.preview(param, requireMchNo());
+    }
+
+    public void importConfirm(TerminalImportParam param) {
+        terminalImportService.confirm(param, requireMchNo());
     }
 }

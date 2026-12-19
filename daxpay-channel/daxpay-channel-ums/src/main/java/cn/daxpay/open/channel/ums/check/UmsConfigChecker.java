@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 
 /// # 银联商务直连通道商户配置完整性检查器(ums_qrcode/ums_jsapi/ums_app/ums_mini/ums_h5/ums_barcode)
 ///
-/// 六产品共用 `ums_direct_key_config`(按通道商户号+沙箱, 双环境并存), 判定同一套:
+/// 六产品共用 `ums_direct_key_config`(按通道商户号+沙箱, 双环境并存), 被扫产品不使用异步回调通讯密钥，其余产品判定同一套:
 /// 银联商务商户号(merchantNo) / 终端号(terminalNo) / 应用 AppId(umsAppId) /
 /// 应用密钥(appKey) / 通讯密钥(secretKey) 五件套。
 ///
@@ -74,7 +74,7 @@ public class UmsConfigChecker implements ChannelMerchantConfigChecker {
                     missing.add(ChannelConfigFieldEnum.API_KEY);
                 }
                 // 通讯密钥(回调验签用)
-                if (StrUtil.isBlank(key.getSecretKey())) {
+                if (!ProductEnum.UMS_BARCODE.getCode().equals(ref.getProduct()) && StrUtil.isBlank(key.getSecretKey())) {
                     missing.add(ChannelConfigFieldEnum.APP_SECRET);
                 }
             }

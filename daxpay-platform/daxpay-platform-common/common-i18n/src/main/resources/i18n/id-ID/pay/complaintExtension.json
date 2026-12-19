@@ -1,0 +1,14 @@
+{
+  "partial": "Sinkronisasi keluhan belum lengkap. {0} tersimpan. {1}",
+  "owner": "Verifikasi pemilik atau data keluhan gagal",
+  "save": "Gagal menyimpan keluhan",
+  "replyPending": "Balasan menunggu konfirmasi. Periksa percakapan terbaru sebelum mengirim ulang.",
+  "finishPending": "Penutupan menunggu konfirmasi. Sinkronisasi akan berlanjut.",
+  "query": "Permintaan keluhan ke penyedia gagal",
+  "page": "Halaman keluhan tidak lengkap. Coba lagi.",
+  "history": "Gagal mengambil riwayat percakapan",
+  "image": "Gambar tidak ada atau bukan bagian dari keluhan ini",
+  "dougongText": "Dougong hanya menerima balasan teks hingga 1000 karakter",
+  "yeepayText": "YeePay hanya menerima balasan teks hingga 200 karakter",
+  "unsupported": "Tindakan tidak tersedia untuk penyedia atau keluhan ini"
+}

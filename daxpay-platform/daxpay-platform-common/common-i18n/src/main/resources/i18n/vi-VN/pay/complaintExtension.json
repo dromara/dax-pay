@@ -1,0 +1,14 @@
+{
+  "partial": "Đồng bộ khiếu nại chưa hoàn tất. Đã lưu {0}. {1}",
+  "owner": "Không thể xác minh chủ sở hữu hoặc dữ liệu khiếu nại",
+  "save": "Không thể lưu khiếu nại",
+  "replyPending": "Đang chờ xác nhận phản hồi. Hãy xem hội thoại mới nhất trước khi gửi lại.",
+  "finishPending": "Đang chờ xác nhận đóng. Đồng bộ sẽ tiếp tục.",
+  "query": "Yêu cầu khiếu nại gửi đến nhà cung cấp thất bại",
+  "page": "Các trang khiếu nại không đầy đủ. Vui lòng thử lại.",
+  "history": "Không thể tải lịch sử trao đổi",
+  "image": "Không có hình ảnh hoặc hình ảnh không thuộc khiếu nại này",
+  "dougongText": "Dougong chỉ hỗ trợ trả lời bằng văn bản tối đa 1000 ký tự",
+  "yeepayText": "YeePay chỉ hỗ trợ trả lời bằng văn bản tối đa 200 ký tự",
+  "unsupported": "Nhà cung cấp hoặc khiếu nại này không hỗ trợ thao tác đó"
+}

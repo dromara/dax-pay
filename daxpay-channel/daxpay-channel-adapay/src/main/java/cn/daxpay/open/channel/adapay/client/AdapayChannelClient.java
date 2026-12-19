@@ -1,5 +1,6 @@
 package cn.daxpay.open.channel.adapay.client;
 
+import cn.daxpay.open.payment.device.terminal.bo.TerminalSnapshotPage;
 import cn.daxpay.open.channel.adapay.client.req.AdapayCallbackParseReq;
 import cn.daxpay.open.channel.adapay.client.req.AdapayCloseReq;
 import cn.daxpay.open.channel.adapay.client.req.AdapayPayReq;
@@ -62,4 +63,8 @@ public interface AdapayChannelClient {
     /// 终端注销(设备注销 device.cancel, 转发子应用)
     @PostExchange("/channel/adapay/terminal/cancel")
     DaxResult<Void> terminalCancel(@RequestBody AdapayTerminalOperateReq req);
+
+    /// 查询已报备的上游终端
+    @PostExchange("/channel/adapay/terminal/query-page")
+    DaxResult<TerminalSnapshotPage> terminalQueryPage(@RequestBody AdapayTerminalOperateReq req);
 }

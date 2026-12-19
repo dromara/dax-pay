@@ -1,7 +1,11 @@
 package cn.daxpay.open.channel.dougong.client;
 
+import cn.daxpay.open.payment.device.terminal.bo.TerminalSnapshotPage;
+import cn.daxpay.open.channel.dougong.client.req.DougongTerminalOperateReq;
+import cn.daxpay.open.channel.dougong.client.resp.DougongTerminalOperateResp;
 import cn.daxpay.open.channel.dougong.client.req.DougongCallbackParseReq;
 import cn.daxpay.open.channel.dougong.client.req.DougongCloseReq;
+import cn.daxpay.open.channel.dougong.client.req.DougongComplaintReq;
 import cn.daxpay.open.channel.dougong.client.req.DougongPayReq;
 import cn.daxpay.open.channel.dougong.client.req.DougongRefundReq;
 import cn.daxpay.open.channel.dougong.client.req.DougongRefundSyncReq;
@@ -25,6 +29,10 @@ import org.springframework.web.service.annotation.PostExchange;
 /// baseUrl 由 [cn.daxpay.open.channel.dougong.config.DougongClientConfig] 从通道配置统一注入。
 @HttpExchange(accept = MediaType.APPLICATION_JSON_VALUE, contentType = MediaType.APPLICATION_JSON_VALUE)
 public interface DougongChannelClient {
+
+    /// 投诉查询及处理
+    @PostExchange("/channel/dougong/complaint/execute")
+    DaxResult<String> complaint(@RequestBody DougongComplaintReq req);
 
     /// 支付下单
     @PostExchange("/channel/dougong/pay")
@@ -53,4 +61,17 @@ public interface DougongChannelClient {
     /// 退款回调验签解析(转发到子应用验签)
     @PostExchange("/channel/dougong/callback/parse-refund")
     DaxResult<DougongCallbackParseResp> parseRefundCallback(@RequestBody DougongCallbackParseReq req);
+
+    @PostExchange("/channel/dougong/terminal/register")
+    DaxResult<DougongTerminalOperateResp> terminalRegister(@RequestBody DougongTerminalOperateReq req);
+
+    @PostExchange("/channel/dougong/terminal/cancel")
+    DaxResult<DougongTerminalOperateResp> terminalCancel(@RequestBody DougongTerminalOperateReq req);
+
+    @PostExchange("/channel/dougong/terminal/sync")
+    DaxResult<DougongTerminalOperateResp> terminalSync(@RequestBody DougongTerminalOperateReq req);
+
+    /// 查询已报备的上游终端
+    @PostExchange("/channel/dougong/terminal/query-page")
+    DaxResult<TerminalSnapshotPage> terminalQueryPage(@RequestBody DougongTerminalOperateReq req);
 }

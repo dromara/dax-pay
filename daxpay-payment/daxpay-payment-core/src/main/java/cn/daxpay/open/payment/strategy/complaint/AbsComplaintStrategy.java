@@ -25,6 +25,11 @@ public abstract class AbsComplaintStrategy {
     /// @return 通道编码, 如 alipay/wechat
     public abstract String getChannel();
 
+    /// 同一通道下可能有未接入投诉的其他支付产品。
+    public boolean supportsProduct(String product) {
+        return true;
+    }
+
     /// 声明本通道可接入的投诉平台集合(通道与平台为两个正交维度)
     ///
     /// @return 投诉平台集合, 空集表示该通道暂未接入任何投诉平台

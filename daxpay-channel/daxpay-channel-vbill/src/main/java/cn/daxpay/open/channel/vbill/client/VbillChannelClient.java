@@ -1,5 +1,7 @@
 package cn.daxpay.open.channel.vbill.client;
 
+import cn.daxpay.open.channel.vbill.client.req.VbillTerminalOperateReq;
+import cn.daxpay.open.channel.vbill.client.resp.VbillTerminalOperateResp;
 import cn.daxpay.open.channel.vbill.client.req.VbillCallbackParseReq;
 import cn.daxpay.open.channel.vbill.client.req.VbillCloseReq;
 import cn.daxpay.open.channel.vbill.client.req.VbillPayReq;
@@ -52,4 +54,13 @@ public interface VbillChannelClient {
     /// 退款回调验签解析(转发子应用)
     @PostExchange("/channel/vbill/callback/parse-refund")
     DaxResult<VbillCallbackParseResp> parseRefundCallback(@RequestBody VbillCallbackParseReq req);
+
+    @PostExchange("/channel/vbill/terminal/register")
+    DaxResult<VbillTerminalOperateResp> terminalRegister(@RequestBody VbillTerminalOperateReq req);
+
+    @PostExchange("/channel/vbill/terminal/cancel")
+    DaxResult<VbillTerminalOperateResp> terminalCancel(@RequestBody VbillTerminalOperateReq req);
+
+    @PostExchange("/channel/vbill/terminal/sync")
+    DaxResult<VbillTerminalOperateResp> terminalSync(@RequestBody VbillTerminalOperateReq req);
 }

@@ -2,6 +2,7 @@
   "init": "初始化",
   "wait": "未报送",
   "submit": "已报送",
+  "pending": "待核实",
   "logged": "已注销",
   "error": "错误"
 }

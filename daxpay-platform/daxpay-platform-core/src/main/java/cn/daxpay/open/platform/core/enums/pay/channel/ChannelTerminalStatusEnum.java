@@ -21,6 +21,8 @@ public enum ChannelTerminalStatusEnum implements I18nSupport {
     WAIT("wait"),
     /// 已报送
     SUBMIT("submit"),
+    /// 上游结果未确认，禁止直接重发
+    PENDING("pending"),
     /// 已注销
     LOGGED("logged"),
     /// 错误

@@ -25,4 +25,9 @@ public class AdapayTerminalOperateReq {
 
     /// 通道差异化报备参数(汇付 device.add 业务字段, 键=汇付参数名)
     private Map<String, Object> extra;
+
+    /// 存量终端查询的费率与分页条件
+    private String feeType;
+    private Integer pageNum;
+    private Integer pageSize;
 }

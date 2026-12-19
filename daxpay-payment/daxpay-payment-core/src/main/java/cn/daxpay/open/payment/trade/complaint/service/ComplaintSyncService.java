@@ -3,7 +3,6 @@ package cn.daxpay.open.payment.trade.complaint.service;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
-import cn.daxpay.open.payment.strategy.complaint.AbsComplaintStrategy;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintAbility;
 import cn.daxpay.open.payment.strategy.complaint.ComplaintStrategyFactory;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
@@ -19,6 +18,7 @@ import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncTriggerEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintBatchSyncException;
 import cn.daxpay.open.payment.trade.complaint.exception.ComplaintRateLimitException;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncParam;
 import cn.daxpay.open.payment.trade.complaint.param.ComplaintSyncTaskQuery;
@@ -26,6 +26,7 @@ import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncCandidateResul
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncRecordResult;
 import cn.daxpay.open.payment.trade.complaint.result.ComplaintSyncTaskResult;
 import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -177,7 +178,7 @@ public class ComplaintSyncService {
             return;
         }
         log.info("未完结投诉刷新开始: 候选 {} 条", complaints.size());
-        // 通道 → 是否具备单笔回查能力(同通道只探测一次)
+        // 按通道、产品及投诉平台缓存单笔回查能力。
         Map<String, Boolean> abilityCache = new HashMap<>();
         int success = 0;
         int skip = 0;
@@ -185,9 +186,11 @@ public class ComplaintSyncService {
         for (PayComplaint complaint : complaints) {
             String channel = complaint.getChannel();
             ComplaintPlatformEnum platform = ComplaintPlatformEnum.findByCodeOrNull(complaint.getPlatform());
-            boolean supported = platform != null && abilityCache.computeIfAbsent(channel,
-                    c -> ComplaintStrategyFactory.findOptionally(c)
-                            .map(strategy -> strategy.hasAbility(platform, ComplaintAbility.SYNC_ONE))
+            boolean supported = platform != null && abilityCache.computeIfAbsent(
+                    channel + ":" + complaint.getProduct() + ":" + platform.getCode(),
+                    key -> ComplaintStrategyFactory.findOptionally(channel)
+                            .map(strategy -> strategy.supportsProduct(complaint.getProduct())
+                                    && strategy.hasAbility(platform, ComplaintAbility.SYNC_ONE))
                             .orElse(false));
             if (!supported) {
                 skip++;
@@ -312,7 +315,7 @@ public class ComplaintSyncService {
         Map<String, Boolean> complaintChannelCache = new HashMap<>();
         boolean supported = targets.stream().anyMatch(merchant -> {
             String channel = resolveChannel(merchant.getProduct());
-            return channel != null && complaintSupported(channel, complaintChannelCache);
+            return channel != null && complaintSupported(channel, merchant.getProduct(), complaintChannelCache);
         });
         if (!supported) {
             // 该通道未接入投诉能力
@@ -399,7 +402,7 @@ public class ComplaintSyncService {
                 .filter(merchant -> ProductEnum.findByCodeOrNull(merchant.getProduct()) != null)
                 .filter(merchant -> {
                     String channel = resolveChannel(merchant.getProduct());
-                    return channel != null && complaintSupported(channel, complaintChannelCache);
+                    return channel != null && complaintSupported(channel, merchant.getProduct(), complaintChannelCache);
                 })
                 .map(merchant -> new ComplaintSyncCandidateResult()
                         .setMchNo(merchant.getMchNo())
@@ -507,6 +510,7 @@ public class ComplaintSyncService {
         Map<String, Optional<ComplaintPlatformEnum>> singlePlatformCache = new HashMap<>();
         int successCount = 0;
         int failCount = 0;
+        boolean partialMerchant = false;
         int skipCount = 0;
         int fetchedCount = 0;
         int savedCount = 0;
@@ -517,7 +521,7 @@ public class ComplaintSyncService {
                 skipCount++;
                 continue;
             }
-            if (!complaintSupported(channel, complaintChannelCache)) {
+            if (!complaintSupported(channel, merchant.getProduct(), complaintChannelCache)) {
                 // 通道未接入投诉能力: 只计入跳过数不落明细, 避免每轮为大量通道商户写无信息量的台账
                 skipCount++;
                 continue;
@@ -618,6 +622,15 @@ public class ComplaintSyncService {
                 saveRecord(taskId, merchant, channel, ComplaintSyncRecordStatusEnum.FAILED, 0,
                         System.currentTimeMillis() - begin, this.cooldownMessage(cooldown.toSeconds()));
                 failCount++;
+            } catch (ComplaintBatchSyncException e) {
+                // 保留已成功落库的批次；商户明细仍可按原窗口重试。
+                int count = e.getSavedCount();
+                saveRecord(taskId, merchant, channel, ComplaintSyncRecordStatusEnum.FAILED, count,
+                        System.currentTimeMillis() - begin, errorMessage(e));
+                fetchedCount += count;
+                savedCount += count;
+                partialMerchant |= count > 0 || e.isSuccessfulPlatform();
+                failCount++;
             } catch (Exception e) {
                 // 单个渠道商户失败不阻断整批(凭证未配置/通道异常等), 失败原因落明细供重试
                 log.warn("投诉同步失败: taskId={}, mchNo={}, channelMchNo={}",
@@ -627,7 +640,8 @@ public class ComplaintSyncService {
                 failCount++;
             }
         }
-        ComplaintSyncStatusEnum status = resolveStatus(successCount, failCount);
+        ComplaintSyncStatusEnum status = partialMerchant ? ComplaintSyncStatusEnum.PARTIAL
+                : resolveStatus(successCount, failCount);
         Long costMs = Duration.between(task.getStartTime(), OffsetDateTime.now()).toMillis();
         // 单笔任务全部未落库时给出更准确的跳过原因
         String skipReason = singleComplaintId == null ? "无可同步通道商户" : "单笔投诉同步未落库";
@@ -678,9 +692,9 @@ public class ComplaintSyncService {
     }
 
     /// 通道是否具备投诉能力(已注册投诉策略且声明了可接入的投诉平台)
-    private boolean complaintSupported(String channel, Map<String, Boolean> cache) {
-        return cache.computeIfAbsent(channel, c -> ComplaintStrategyFactory.findOptionally(c)
-                .map(strategy -> !strategy.getPlatforms().isEmpty())
+    private boolean complaintSupported(String channel, String product, Map<String, Boolean> cache) {
+        return cache.computeIfAbsent(channel + ":" + product, key -> ComplaintStrategyFactory.findOptionally(channel)
+                .map(strategy -> strategy.supportsProduct(product) && !strategy.getPlatforms().isEmpty())
                 .orElse(false));
     }
 
@@ -772,6 +786,10 @@ public class ComplaintSyncService {
 
     /// 异常摘要: 优先 message, 空 message 退化为异常类简单名
     private String errorMessage(Exception e) {
+        if (e instanceof ComplaintBatchSyncException batch) {
+            // 同步台账保存已翻译的分批失败原因和落库数量
+            return I18nUtil.get(batch.resolveMessageKey(), batch.getArgs());
+        }
         return StrUtil.isBlank(e.getMessage()) ? e.getClass().getSimpleName() : e.getMessage();
     }
 

@@ -1,0 +1,14 @@
+{
+  "invalid": "Check the channel settings and terminal details. The device or response could not be verified.",
+  "reason": "Enter a cancellation reason of 1 to 100 characters.",
+  "pending": "The result is unconfirmed. Sync the status or contact operations before trying again.",
+  "duplicate": "This channel terminal is already registered.",
+  "storeId": "Store ID",
+  "devicesName": "Terminal name",
+  "belongTo": "Owner (0 third party, 1 Tianque)",
+  "modelNo": "Terminal model",
+  "serialNo": "Serial number (defaults to system terminal ID)",
+  "serialNum": "Serial number (defaults to system terminal ID)",
+  "newTerminalType": "Terminal type",
+  "industryName": "Industry"
+}

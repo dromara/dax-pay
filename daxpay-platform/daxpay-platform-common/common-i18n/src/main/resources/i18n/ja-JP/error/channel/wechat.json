@@ -1,4 +1,5 @@
 {
+  "maxRatioQueryFailed": "WeChat Pay の最大分配率を取得できませんでした",
   "mpAuthFailed": "WeChat 公式アカウントの認証に失敗しました: {0}",
   "mpAuthConfigError": "WeChat 公式アカウント認証構成エラー: {0}",
   "maAuthFailed": "WeChat ミニ プログラムの認証に失敗しました: {0}",

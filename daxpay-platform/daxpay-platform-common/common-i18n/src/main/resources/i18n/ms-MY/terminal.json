@@ -1,0 +1,14 @@
+{
+  "invalid": "Maklumat terminal atau respons tidak dapat disahkan. Semak tetapan saluran dan peranti.",
+  "reason": "Masukkan sebab pembatalan sepanjang 1 hingga 100 aksara.",
+  "pending": "Keputusan belum disahkan. Segerakkan status atau hubungi pengendali dahulu.",
+  "duplicate": "Terminal saluran ini sudah didaftarkan.",
+  "storeId": "ID kedai",
+  "devicesName": "Nama terminal",
+  "belongTo": "Pemilik (0 pihak ketiga, 1 Tianque)",
+  "modelNo": "Model terminal",
+  "serialNo": "Nombor siri (lalai ID terminal sistem)",
+  "serialNum": "Nombor siri (lalai ID terminal sistem)",
+  "newTerminalType": "Jenis terminal",
+  "industryName": "Industri"
+}

@@ -1,5 +1,10 @@
 package cn.daxpay.open.channel.adapay.strategy.terminal;
 
+import cn.daxpay.open.payment.device.terminal.bo.TerminalSnapshot;
+import cn.daxpay.open.payment.device.terminal.bo.TerminalSnapshotPage;
+import cn.daxpay.open.payment.device.terminal.bo.TerminalPullQuery;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
 import cn.daxpay.open.channel.adapay.client.AdapayChannelClient;
 import cn.daxpay.open.channel.adapay.client.req.AdapayTerminalOperateReq;
 import cn.daxpay.open.channel.adapay.client.resp.AdapayTerminalOperateResp;
@@ -101,5 +106,28 @@ public class AdapayTerminalStrategy extends AbsChannelTerminalStrategy {
             return Map.of();
         }
         return JacksonUtil.toBean(extra, Map.class);
+    }
+
+    @Override
+    public boolean supportsImport() {
+        return true;
+    }
+
+    @Override
+    public List<TerminalSnapshot> pull(String mchNo, String channelMchNo, TerminalPullQuery query) {
+        if (!("wechat".equals(query.type()) || "alipay".equals(query.type()))
+                || !("01".equals(query.feeType()) || "02".equals(query.feeType()))) {
+            // 必须指定钱包和费率组合
+            throw new BizInfoException("terminal.invalid");
+        }
+        var credential = adapayDirectConfigAssembler.buildConfig(mchNo, channelMchNo, null);
+        if (!StrUtil.isAllNotBlank(credential.getApiKey(), credential.getPrivateKey())) {
+            // 直连凭证不完整
+            throw new BizInfoException("terminal.invalid");
+        }
+        return TerminalSnapshotPage.collect(null, query.type(), query.feeType(), query.outTerminalNo(), 10,
+                page -> adapayChannelClient.terminalQueryPage(new AdapayTerminalOperateReq()
+                        .setCredential(credential).setType(query.type()).setFeeType(query.feeType())
+                        .setOutTerminalNo(query.outTerminalNo()).setPageNum(page).setPageSize(10)));
     }
 }

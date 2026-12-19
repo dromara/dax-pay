@@ -1,0 +1,14 @@
+{
+  "partial": "Complaint sync incomplete. Saved {0}. {1}",
+  "owner": "Complaint ownership or data validation failed",
+  "save": "Could not save complaint",
+  "replyPending": "Reply pending confirmation. Check the latest conversation before submitting again.",
+  "finishPending": "Closure pending confirmation. Synchronization will continue.",
+  "query": "Complaint request to the provider failed",
+  "page": "Incomplete complaint pages. Please retry.",
+  "history": "Could not retrieve conversation history",
+  "image": "Image missing or unrelated to this complaint",
+  "dougongText": "Dougong accepts text replies of up to 1000 characters only",
+  "yeepayText": "YeePay accepts text replies of up to 200 characters only",
+  "unsupported": "This action is unavailable for the provider or complaint"
+}

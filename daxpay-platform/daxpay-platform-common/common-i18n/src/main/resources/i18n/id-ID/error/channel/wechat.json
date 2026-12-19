@@ -1,4 +1,5 @@
 {
+  "maxRatioQueryFailed": "Gagal mengambil rasio bagi hasil maksimum WeChat Pay",
   "mpAuthFailed": "Otentikasi akun resmi WeChat gagal: {0}",
   "mpAuthConfigError": "Kesalahan konfigurasi autentikasi akun resmi WeChat: {0}",
   "maAuthFailed": "Otentikasi program mini WeChat gagal: {0}",

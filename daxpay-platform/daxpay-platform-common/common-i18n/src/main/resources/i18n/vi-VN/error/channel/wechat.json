@@ -1,4 +1,5 @@
 {
+  "maxRatioQueryFailed": "Không thể truy vấn tỷ lệ chia lợi nhuận tối đa của WeChat Pay",
   "mpAuthFailed": "Xác thực tài khoản chính thức của WeChat không thành công: {0}",
   "mpAuthConfigError": "Lỗi cấu hình xác thực tài khoản chính thức của WeChat: {0}",
   "maAuthFailed": "Xác thực chương trình mini WeChat không thành công: {0}",

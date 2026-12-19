@@ -29,6 +29,12 @@ public class TerminalCapabilityResult {
     @Schema(description = "是否支持状态同步")
     private boolean supportsSync;
 
+    @Schema(description = "是否支持从通道导入已绑定终端")
+    private boolean supportsImport;
+
+    @Schema(description = "注销是否必须填写原因")
+    private boolean cancelReasonRequired;
+
     @Schema(description = "通道差异化报备参数字段定义")
     private List<TerminalExtraField> extraFields;
 }

@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintSyncTaskManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncRecord;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintSyncTask;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
+import cn.daxpay.open.payment.trade.complaint.exception.ComplaintBatchSyncException;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncRecordStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncStatusEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintSyncTriggerEnum;
@@ -130,6 +131,7 @@ class ComplaintSyncServiceTest {
                 complaintSyncRecordTxService, complaintSyncGuard, notifyConfigManager,
                 platformConfigProperties, lockProvider);
         // 限流防护默认放行, 具体用例需要时再覆盖
+        lenient().when(channelStrategy.supportsProduct(anyString())).thenReturn(true);
         lenient().when(complaintSyncGuard.isDue(anyString())).thenReturn(true);
         lenient().when(complaintSyncGuard.cooldownRemainingSeconds(any(), anyString()))
                 .thenReturn(Optional.empty());
@@ -138,6 +140,40 @@ class ComplaintSyncServiceTest {
         lenient().when(platformConfigProperties.getComplaintPollInterval()).thenReturn(Duration.ofMinutes(30));
         lenient().when(platformConfigProperties.getComplaintCallbackFallbackInterval())
                 .thenReturn(Duration.ofHours(6));
+    }
+
+    @Test
+    void partialTaskKeepsSavedCountAndFailedDetailForRetry() {
+        var channel = ProductEnum.DOUGONG_PAY.getChannel();
+        when(channelStrategy.getPlatforms()).thenReturn(Set.of(ComplaintPlatformEnum.WECHAT, ComplaintPlatformEnum.ALIPAY));
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally(channel)).thenReturn(Optional.of(channelStrategy));
+        mockLockAcquired();
+        when(payComplaintSyncTaskManager.findById(TASK_ID)).thenReturn(Optional.of(task()));
+        when(channelMerchantManager.findAllEnabledNotTenant()).thenReturn(List.of(
+                merchant(MCH_NO, ProductEnum.DOUGONG_PAY.getCode(), CHANNEL_MCH_NO)));
+        mockRunAsExecutesSupplier();
+        when(complaintService.syncComplaints(any(), any(), any(), any(), any(), any(), anyBoolean()))
+                .thenThrow(new ComplaintBatchSyncException(2, true, "wechat"));
+        complaintSyncService.execute(TASK_ID);
+        var record = ArgumentCaptor.forClass(PayComplaintSyncRecord.class);
+        verify(complaintSyncRecordTxService).saveRecord(record.capture());
+        assertEquals(ComplaintSyncRecordStatusEnum.FAILED.getCode(), record.getValue().getStatus());
+        assertEquals(2, record.getValue().getSavedCount());
+        verify(complaintSyncRecordTxService).finishTask(eq(TASK_ID),
+                eq(ComplaintSyncStatusEnum.PARTIAL.getCode()), eq(1), eq(0), eq(1), eq(0), eq(2), eq(2),
+                anyLong(), isNull());
+    }
+
+    @Test
+    void excludesOtherHuifuProductsEvenWithSharedChannelCache() {
+        strategyFactoryMock.when(() -> ComplaintStrategyFactory.findOptionally("huifu")).thenReturn(Optional.of(channelStrategy));
+        when(channelStrategy.getPlatforms()).thenReturn(Set.of(ComplaintPlatformEnum.WECHAT));
+        when(channelStrategy.supportsProduct("huifu_ecny")).thenReturn(false);
+        when(channelMerchantManager.findAllEnabledNotTenant()).thenReturn(List.of(
+                merchant(MCH_NO, "dougong_pay", "D"), merchant(MCH_NO, "huifu_ecny", "E")));
+        var list = complaintSyncService.listCandidates();
+        assertEquals(1, list.size());
+        assertEquals("D", list.getFirst().getChannelMchNo());
     }
 
     @AfterEach

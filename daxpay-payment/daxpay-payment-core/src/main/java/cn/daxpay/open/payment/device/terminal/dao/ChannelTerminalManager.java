@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.device.terminal.dao;
 
+import java.util.Optional;
 import cn.daxpay.open.payment.device.terminal.entity.DeviceChannelTerminal;
 import cn.daxpay.open.payment.device.terminal.param.ChannelTerminalQuery;
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
@@ -32,5 +33,17 @@ public class ChannelTerminalManager extends BaseManager<ChannelTerminalMapper, D
         return lambdaQuery()
                 .eq(DeviceChannelTerminal::getMchNo, mchNo)
                 .list();
+    }
+
+    /// 同一终端的报备、注销、状态回写与手工操作串行，防止并发发起。
+    public Optional<DeviceChannelTerminal> findForUpdate(Long id) {
+        return lambdaQuery().eq(DeviceChannelTerminal::getId, id).last("FOR UPDATE").oneOpt();
+    }
+
+    /// 以商户及通道商户限定范围，不跨商户复用终端号。
+    public List<DeviceChannelTerminal> listReported(String mchNo, String channelMchNo) {
+        return lambdaQuery().eq(DeviceChannelTerminal::getMchNo, mchNo)
+                .eq(DeviceChannelTerminal::getChannelMchNo, channelMchNo)
+                .isNotNull(DeviceChannelTerminal::getOutTerminalNo).list();
     }
 }

@@ -1,5 +1,7 @@
 package cn.daxpay.open.channel.leshua.client;
 
+import cn.daxpay.open.channel.leshua.client.req.LeshuaTerminalOperateReq;
+import cn.daxpay.open.channel.leshua.client.resp.LeshuaTerminalOperateResp;
 import cn.daxpay.open.channel.leshua.client.req.LeshuaCallbackParseReq;
 import cn.daxpay.open.channel.leshua.client.req.LeshuaCloseReq;
 import cn.daxpay.open.channel.leshua.client.req.LeshuaPayReq;
@@ -53,4 +55,13 @@ public interface LeshuaChannelClient {
     /// 退款回调验签解析(转发到子应用验签)
     @PostExchange("/channel/leshua/callback/parse-refund")
     DaxResult<LeshuaCallbackParseResp> parseRefundCallback(@RequestBody LeshuaCallbackParseReq req);
+
+    @PostExchange("/channel/leshua/terminal/register")
+    DaxResult<LeshuaTerminalOperateResp> terminalRegister(@RequestBody LeshuaTerminalOperateReq req);
+
+    @PostExchange("/channel/leshua/terminal/cancel")
+    DaxResult<LeshuaTerminalOperateResp> terminalCancel(@RequestBody LeshuaTerminalOperateReq req);
+
+    @PostExchange("/channel/leshua/terminal/sync")
+    DaxResult<LeshuaTerminalOperateResp> terminalSync(@RequestBody LeshuaTerminalOperateReq req);
 }

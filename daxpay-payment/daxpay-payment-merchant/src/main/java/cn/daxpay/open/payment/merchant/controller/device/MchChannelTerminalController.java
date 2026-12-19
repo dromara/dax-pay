@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.merchant.controller.device;
 
+import cn.daxpay.open.payment.device.terminal.param.TerminalImportParam;
+import cn.daxpay.open.payment.device.terminal.result.TerminalImportResult;
 import cn.daxpay.open.payment.device.terminal.bo.TerminalExtraField;
 import cn.daxpay.open.payment.device.terminal.param.ChannelTerminalQuery;
 import cn.daxpay.open.payment.device.terminal.result.ChannelTerminalResult;
@@ -110,8 +112,8 @@ public class MchChannelTerminalController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "终端注销(调通道API; 人工通道直接置已注销)")
     @PostMapping("/cancel")
-    public Result<Void> cancel(@NotNull(message = "{validation.field.id.notNull}") Long id) {
-        mchChannelTerminalService.cancel(id);
+    public Result<Void> cancel(@NotNull(message = "{validation.field.id.notNull}") Long id, String reason) {
+        mchChannelTerminalService.cancel(id, reason);
         return Res.ok();
     }
 
@@ -144,5 +146,20 @@ public class MchChannelTerminalController {
     public Result<TerminalCapabilityResult> capabilities(
             @NotBlank(message = "{validation.field.product.notBlank}") String product) {
         return Res.ok(mchChannelTerminalService.capabilities(product));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "查询可导入的通道终端")
+    @PostMapping("/import-preview")
+    public Result<List<TerminalImportResult>> importPreview(@RequestBody @Validated TerminalImportParam param) {
+        return Res.ok(mchChannelTerminalService.importPreview(param));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "复查并导入一台已报备终端")
+    @PostMapping("/import-confirm")
+    public Result<Void> importConfirm(@RequestBody @Validated TerminalImportParam param) {
+        mchChannelTerminalService.importConfirm(param);
+        return Res.ok();
     }
 }

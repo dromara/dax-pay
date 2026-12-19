@@ -1,5 +1,10 @@
 package cn.daxpay.open.channel.hkrt.strategy.terminal;
 
+import cn.daxpay.open.payment.device.terminal.bo.TerminalSnapshot;
+import cn.daxpay.open.payment.device.terminal.bo.TerminalPullQuery;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.map.MapUtil;
 import cn.daxpay.open.channel.hkrt.client.HkrtChannelClient;
 import cn.daxpay.open.channel.hkrt.client.req.HkrtTerminalOperateReq;
 import cn.daxpay.open.channel.hkrt.client.resp.HkrtTerminalOperateResp;
@@ -92,11 +97,11 @@ public class HkrtTerminalStrategy extends AbsChannelTerminalStrategy {
 
     /// 组装转发请求: 服务商凭证 + 商户终端号(SN) + extra 差异参数
     private HkrtTerminalOperateReq buildReq(DeviceChannelTerminal terminal, String systemTerminalNo) {
+        var extra = this.parseExtra(terminal.getExtra());
         return new HkrtTerminalOperateReq()
-                .setCredential(hkrtIsvConfigAssembler.buildConfig(
-                        terminal.getMchNo(), terminal.getChannelMchNo(), null))
-                .setSystemTerminalNo(systemTerminalNo)
-                .setExtra(this.parseExtra(terminal.getExtra()));
+                .setCredential(hkrtIsvConfigAssembler.buildTerminalConfig(terminal.getChannelMchNo()))
+                .setSystemTerminalNo(StrUtil.blankToDefault(MapUtil.getStr(extra, "sn"), systemTerminalNo))
+                .setExtra(extra);
     }
 
     /// extra JSON → 参数 Map(空安全)
@@ -105,5 +110,30 @@ public class HkrtTerminalStrategy extends AbsChannelTerminalStrategy {
             return Map.of();
         }
         return JacksonUtil.toBean(extra, Map.class);
+    }
+
+    @Override
+    public boolean supportsImport() {
+        return true;
+    }
+
+    @Override
+    public List<TerminalSnapshot> pull(String mchNo, String channelMchNo, TerminalPullQuery query) {
+        var credential = hkrtIsvConfigAssembler.buildTerminalConfig(channelMchNo);
+        if (!StrUtil.isAllNotBlank(query.sn(), credential.getMerchNo()) || query.sn().length() > 64) {
+            // 原设备序列号或商户号不完整
+            throw new BizInfoException("terminal.invalid");
+        }
+        var result = hkrtChannelClient.terminalSync(new HkrtTerminalOperateReq()
+                .setCredential(credential).setSystemTerminalNo(query.sn()));
+        String pn = result == null || result.getCode() != 0 || result.getData() == null
+                ? null : result.getData().getDeviceNo();
+        if (StrUtil.isBlank(pn) || pn.length() > 64
+                || (StrUtil.isNotBlank(query.outTerminalNo()) && !pn.equals(query.outTerminalNo()))) {
+            // 设备号已变化或未确认绑定
+            throw new BizInfoException("terminal.invalid");
+        }
+        return List.of(new TerminalSnapshot(pn, query.sn(), query.sn(), "common", null, null, null,
+                credential.getMerchNo(), "bound"));
     }
 }

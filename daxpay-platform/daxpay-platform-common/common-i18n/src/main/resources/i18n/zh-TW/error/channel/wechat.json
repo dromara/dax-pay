@@ -1,4 +1,5 @@
 {
+  "maxRatioQueryFailed": "微信最大分帳比例查詢失敗",
   "mpAuthFailed": "微信公眾號認證失敗: {0}",
   "mpAuthConfigError": "微信公眾號認證配置錯誤: {0}",
   "maAuthFailed": "微信小程式認證失敗: {0}",

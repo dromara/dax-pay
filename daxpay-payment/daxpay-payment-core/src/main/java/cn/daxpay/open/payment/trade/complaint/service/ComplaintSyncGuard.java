@@ -183,6 +183,15 @@ public class ComplaintSyncGuard {
         }
     }
 
+    /// 通道已确认受理，将待核实标记缩短到普通回复防连点窗口。
+    public void shortenOnce(String key, Duration ttl) {
+        try {
+            stringRedisTemplate.expire(KEY_ALERT + key, ttl);
+        } catch (Exception e) {
+            log.warn("投诉回复防重窗口更新失败，保留原标记", e);
+        }
+    }
+
     /// 释放一次性标记(业务失败时允许立即重试)
     public void clearOnce(String key) {
         try {

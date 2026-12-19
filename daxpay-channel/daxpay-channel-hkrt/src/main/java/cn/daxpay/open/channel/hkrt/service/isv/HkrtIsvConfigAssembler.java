@@ -50,6 +50,16 @@ public class HkrtIsvConfigAssembler {
     /// @param capability   支付能力编码(保留参数, 海科融通不按能力路由)
     /// @return 海科融通 SDK 凭证(含服务商密钥 + 商户号/终端号)
     public HkrtSdkCredential buildConfig(String mchNo, String channelMchNo, String capability) {
+        var credential = this.buildTerminalConfig(channelMchNo);
+        if (StrUtil.isBlank(credential.getPn())) {
+            // 海科融通: 终端号未配置, 请在商户配置中填写
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.channel.hkrt.termNoNotConfigured");
+        }
+        return credential;
+    }
+
+    /// 首次报备或按原 SN 查询时还没有 pn，交易链路仍要求配置默认 pn。
+    public HkrtSdkCredential buildTerminalConfig(String channelMchNo) {
         // 通道商户绑定(取 merchNo + pn + sandbox)
         HkrtIsvChannelMerchant channelMerchant = hkrtIsvChannelMerchantManager.findByChannelMchNo(channelMchNo)
                 // 海科融通: 通道商户配置不存在
@@ -68,12 +78,7 @@ public class HkrtIsvConfigAssembler {
         // 子商户身份
         credential.setMerchNo(channelMerchant.getMerchNo());
         // SAAS 终端号(从通道商户配置取)
-        String pn = channelMerchant.getPn();
-        if (StrUtil.isBlank(pn)) {
-            // 海科融通: 终端号未配置, 请在商户配置中填写
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.channel.hkrt.termNoNotConfigured");
-        }
-        credential.setPn(pn);
+        credential.setPn(channelMerchant.getPn());
         return credential;
     }
 

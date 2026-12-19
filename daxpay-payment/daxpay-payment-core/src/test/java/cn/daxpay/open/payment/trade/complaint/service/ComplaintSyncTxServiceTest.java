@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
@@ -89,6 +91,18 @@ class ComplaintSyncTxServiceTest {
         lenient().when(platformConfigProperties.getComplaintFirstReplyHours()).thenReturn(new HashMap<>());
         lenient().when(platformConfigProperties.getComplaintFinishHours()).thenReturn(new HashMap<>());
         lenient().when(platformConfigProperties.getComplaintFinishGrace()).thenReturn(Duration.ofMinutes(30));
+    }
+
+    @Test
+    void refusesToOverwriteAnotherMerchantsAggregatedComplaint() {
+        var existing = new PayComplaint().setChannel("huifu").setChannelMchNo("D1").setProduct("dougong_pay");
+        existing.setMchNo("OTHER");
+        when(payComplaintManager.findByChannelAndPlatformAndChannelComplaintId("huifu", "wechat", CHANNEL_COMPLAINT_ID))
+                .thenReturn(Optional.of(existing));
+        var row = bo("pending", OffsetDateTime.now());
+        assertThrows(BizInfoException.class, () ->
+                service.saveOrUpdateSync(MCH_NO, "huifu", "D1", "dougong_pay", row));
+        verify(payComplaintManager, never()).saveOrUpdate(any());
     }
 
     @AfterEach

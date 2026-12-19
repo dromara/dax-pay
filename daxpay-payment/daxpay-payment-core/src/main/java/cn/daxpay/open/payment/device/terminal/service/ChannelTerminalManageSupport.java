@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.device.terminal.service;
 
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.payment.device.enums.TerminalTypeEnum;
 import cn.daxpay.open.payment.device.terminal.bo.TerminalExtraField;
 import cn.daxpay.open.payment.device.terminal.bo.TerminalOperateResult;
@@ -68,6 +69,28 @@ public class ChannelTerminalManageSupport {
     /// @param mchNo 归属商户号(由调用端身份或业务参数决定, 不取自请求体)
     @Transactional(rollbackFor = Exception.class)
     public void add(ChannelTerminalSaveParam param, String mchNo) {
+        this.add(param, mchNo, null);
+    }
+
+    /// 导入复查后锁定当前通道商户，串行执行重复检测、建档和绑定。
+    @Transactional(rollbackFor = Exception.class)
+    public void addImported(ChannelTerminalSaveParam param, ChannelMerchant merchant, String outTerminalNo) {
+        String mchNo = merchant.getMchNo();
+        channelMerchantManager.lambdaQuery()
+                .eq(ChannelMerchant::getMchNo, mchNo)
+                .eq(ChannelMerchant::getChannelMchNo, merchant.getChannelMchNo())
+                .eq(ChannelMerchant::getProduct, merchant.getProduct())
+                .last("FOR UPDATE").oneOpt()
+                .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
+        if (channelTerminalManager.listReported(mchNo, merchant.getChannelMchNo()).stream()
+                .anyMatch(item -> outTerminalNo.equals(item.getOutTerminalNo()))) {
+            // 已经建档的通道侧终端不可重复导入
+            throw new OperationFailException(CommonCode.FAIL_CODE, "terminal.duplicate");
+        }
+        this.add(param, mchNo, outTerminalNo);
+    }
+
+    private void add(ChannelTerminalSaveParam param, String mchNo, String outTerminalNo) {
         merchantInfoManager.findByMchNo(mchNo)
                 // 商户: 商户不存在
                 .orElseThrow(() -> new BizException(CommonCode.FAIL_CODE, "error.payment.merchant.mchNotExist"));
@@ -96,6 +119,11 @@ public class ChannelTerminalManageSupport {
         entity.setName(param.getName());
         // 建档即初始状态; 通道侧终端号/状态由手动登记动作回写
         entity.setStatus(ChannelTerminalStatusEnum.INIT.getCode());
+        if (StrUtil.isNotBlank(outTerminalNo)) {
+            // 仅复查过绑定状态的存量导入可直接使用通道终端号。
+            entity.setStatus(ChannelTerminalStatusEnum.SUBMIT.getCode());
+            entity.setOutTerminalNo(outTerminalNo);
+        }
         entity.setExtra(param.getExtra());
         entity.setRemark(param.getRemark());
         channelTerminalManager.save(entity);
@@ -111,9 +139,10 @@ public class ChannelTerminalManageSupport {
     /// 修改通道终端(仅名称/备注/报备参数; 通道商户/类型/商户终端绑定与登记状态不在此维护)
     @Transactional(rollbackFor = Exception.class)
     public void update(ChannelTerminalSaveParam param) {
-        DeviceChannelTerminal entity = channelTerminalManager.findById(param.getId())
+        DeviceChannelTerminal entity = channelTerminalManager.findForUpdate(param.getId())
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
+        requireConfirmed(entity);
         entity.setName(param.getName());
         entity.setExtra(param.getExtra());
         entity.setRemark(param.getRemark());
@@ -126,11 +155,24 @@ public class ChannelTerminalManageSupport {
     /// - 通道侧终端号可空 = 只改状态; 登记视为一次人工修复, 清空错误信息。
     @Transactional(rollbackFor = Exception.class)
     public void register(ChannelTerminalRegisterParam param) {
-        DeviceChannelTerminal entity = channelTerminalManager.findById(param.getId())
+        this.register(param, false);
+    }
+
+    /// 待核实的通道结果只允许运营经核对后手工订正。
+    @Transactional(rollbackFor = Exception.class)
+    public void register(ChannelTerminalRegisterParam param, boolean merchant) {
+        DeviceChannelTerminal entity = channelTerminalManager.findForUpdate(param.getId())
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
+        if (merchant) {
+            requireConfirmed(entity);
+        }
         // 目标状态按实际选择, 校验枚举合法性(含空值)
         ChannelTerminalStatusEnum targetStatus = ChannelTerminalStatusEnum.findByCode(param.getStatus());
+        if (targetStatus == ChannelTerminalStatusEnum.PENDING) {
+            // 待核实由系统根据通道结果写入，不能手工设置。
+            throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.terminal.statusNotFound", param.getStatus());
+        }
         if (StrUtil.isNotBlank(param.getOutTerminalNo())) {
             entity.setOutTerminalNo(param.getOutTerminalNo().trim());
         }
@@ -142,9 +184,10 @@ public class ChannelTerminalManageSupport {
     /// 删除(级联解绑)
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        channelTerminalManager.findById(id)
+        var entity = channelTerminalManager.findForUpdate(id)
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
+        requireConfirmed(entity);
         terminalChannelBindManager.deleteByChannelTerminalId(id);
         channelTerminalManager.deleteById(id);
     }
@@ -155,9 +198,10 @@ public class ChannelTerminalManageSupport {
         DeviceTerminal system = terminalDeviceManager.findByTerminalNo(param.getSystemTerminalNo())
                 // 终端: 商户终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.systemNotFound"));
-        DeviceChannelTerminal channel = channelTerminalManager.findById(param.getChannelTerminalId())
+        DeviceChannelTerminal channel = channelTerminalManager.findForUpdate(param.getChannelTerminalId())
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
+        requireConfirmed(channel);
         if (!Objects.equals(system.getMchNo(), channel.getMchNo())) {
             // 终端: 商户终端与通道终端须属于同一商户
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.terminal.mchMismatch");
@@ -182,6 +226,8 @@ public class ChannelTerminalManageSupport {
     /// 解绑商户终端
     @Transactional(rollbackFor = Exception.class)
     public void unbind(ChannelTerminalBindParam param) {
+        requireConfirmed(channelTerminalManager.findForUpdate(param.getChannelTerminalId())
+                .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound")));
         if (!terminalChannelBindManager.existsBind(param.getSystemTerminalNo(), param.getChannelTerminalId())) {
             // 终端: 绑定关系不存在
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.terminal.bindNotFound");
@@ -243,6 +289,8 @@ public class ChannelTerminalManageSupport {
                 .setTerminalTypes(terminalTypes)
                 .setSupportsCancel(strategy.supportsCancel())
                 .setSupportsSync(strategy.supportsSync())
+                .setSupportsImport(strategy.supportsImport())
+                .setCancelReasonRequired(strategy.cancelReasonRequired())
                 .setExtraFields(strategy.getExtraFields());
     }
 
@@ -255,9 +303,10 @@ public class ChannelTerminalManageSupport {
     /// - 不支持自动报备的通道请使用手动登记([ChannelTerminalManageSupport#register])。
     @Transactional(rollbackFor = Exception.class)
     public void report(ChannelTerminalReportParam param) {
-        DeviceChannelTerminal entity = channelTerminalManager.findById(param.getId())
+        DeviceChannelTerminal entity = channelTerminalManager.findForUpdate(param.getId())
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
+        requireConfirmed(entity);
         if (ChannelTerminalStatusEnum.SUBMIT.getCode().equals(entity.getStatus())) {
             // 终端: 已报送不可重复报备
             throw new OperationFailException(CommonCode.FAIL_CODE, "error.device.terminal.reportDuplicate");
@@ -277,7 +326,9 @@ public class ChannelTerminalManageSupport {
         } catch (Exception e) {
             log.warn("终端报备调用异常: channelMchNo={}, systemTerminalNo={}",
                     entity.getChannelMchNo(), systemTerminalNo, e);
-            result = TerminalOperateResult.fail(e.getMessage());
+            result = e instanceof BizException && !(e instanceof ChannelResultUnknownException)
+                    ? TerminalOperateResult.fail(e.getMessage())
+                    : TerminalOperateResult.pending(null);
         }
         this.applyOperateResult(entity, result);
     }
@@ -285,7 +336,12 @@ public class ChannelTerminalManageSupport {
     /// 终端注销(自动通道调通道 API; 人工通道直接置已注销)
     @Transactional(rollbackFor = Exception.class)
     public void cancel(Long id) {
-        DeviceChannelTerminal entity = channelTerminalManager.findById(id)
+        cancel(id, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cancel(Long id, String reason) {
+        DeviceChannelTerminal entity = channelTerminalManager.findForUpdate(id)
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
         AbsChannelTerminalStrategy strategy = PaymentStrategyFactory
@@ -299,14 +355,34 @@ public class ChannelTerminalManageSupport {
             }
             return;
         }
-        TerminalOperateResult result = strategy.cancel(entity, this.requireBoundSystemTerminalNo(entity));
+        requireConfirmed(entity);
+        if (ChannelTerminalStatusEnum.LOGGED.getCode().equals(entity.getStatus())) {
+            return;
+        }
+        String systemTerminalNo = this.requireBoundSystemTerminalNo(entity);
+        if (strategy.cancelReasonRequired() && (StrUtil.isBlank(reason) || reason.length() > 100)) {
+            // 解绑原因必填且不超过 100 字
+            throw new OperationFailException(CommonCode.FAIL_CODE, "terminal.reason");
+        }
+        TerminalOperateResult result;
+        try {
+            result = strategy.cancel(entity, systemTerminalNo, StrUtil.trim(reason));
+        } catch (ChannelResultUnknownException e) {
+            result = TerminalOperateResult.pending(entity.getOutTerminalNo());
+        } catch (BizException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // 连接中断时上游可能已经解绑，保留原设备号用于复核。
+            log.warn("终端注销结果待核实: id={}", id, e);
+            result = TerminalOperateResult.pending(entity.getOutTerminalNo());
+        }
         this.applyOperateResult(entity, result);
     }
 
     /// 终端状态同步(调通道 API 回读实际状态与通道侧终端号)
     @Transactional(rollbackFor = Exception.class)
     public void sync(Long id) {
-        DeviceChannelTerminal entity = channelTerminalManager.findById(id)
+        DeviceChannelTerminal entity = channelTerminalManager.findForUpdate(id)
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
         AbsChannelTerminalStrategy strategy = PaymentStrategyFactory
@@ -314,7 +390,18 @@ public class ChannelTerminalManageSupport {
                 .orElseThrow(() -> new OperationFailException(CommonCode.FAIL_CODE,
                         "error.device.terminal.strategyNotFound"));
         TerminalOperateResult result = strategy.sync(entity, this.requireBoundSystemTerminalNo(entity));
+        if (!result.isSuccess() && !ChannelTerminalStatusEnum.PENDING.getCode().equals(result.getStatus())) {
+            // 查询异常不得把已报送或待核实改成允许再次发起的失败状态。
+            throw new OperationFailException(CommonCode.FAIL_CODE, "terminal.invalid");
+        }
         this.applyOperateResult(entity, result);
+    }
+
+    private void requireConfirmed(DeviceChannelTerminal entity) {
+        if (ChannelTerminalStatusEnum.PENDING.getCode().equals(entity.getStatus())) {
+            // 待核实记录只能同步或人工核实
+            throw new OperationFailException(CommonCode.FAIL_CODE, "terminal.pending");
+        }
     }
 
     /// 取报备锚点的商户终端号(绑定关系中的首个)
@@ -365,7 +452,13 @@ public class ChannelTerminalManageSupport {
 
     /// 回写报备操作结果: 成功落状态与通道侧终端号, 失败落错误状态与原因(不清既有终端号)
     private void applyOperateResult(DeviceChannelTerminal entity, TerminalOperateResult result) {
-        if (result.isSuccess()) {
+        if (ChannelTerminalStatusEnum.PENDING.getCode().equals(result.getStatus())) {
+            entity.setStatus(result.getStatus());
+            if (StrUtil.isNotBlank(result.getDeviceNo()) && result.getDeviceNo().length() <= 64) {
+                entity.setOutTerminalNo(result.getDeviceNo());
+            }
+            entity.setErrorMsg(result.getErrorMsg());
+        } else if (result.isSuccess()) {
             entity.setStatus(result.getStatus());
             if (StrUtil.isNotBlank(result.getDeviceNo())) {
                 entity.setOutTerminalNo(result.getDeviceNo());

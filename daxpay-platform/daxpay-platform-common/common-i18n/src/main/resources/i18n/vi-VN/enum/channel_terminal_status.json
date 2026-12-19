@@ -2,6 +2,7 @@
   "init": "Đã khởi tạo",
   "wait": "Không được báo cáo",
   "submit": "Đã báo cáo",
+  "pending": "Chờ xác minh",
   "logged": "Đã đăng xuất",
   "error": "Lỗi"
 }

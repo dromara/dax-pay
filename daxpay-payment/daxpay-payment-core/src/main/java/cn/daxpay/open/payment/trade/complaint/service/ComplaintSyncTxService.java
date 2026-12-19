@@ -16,6 +16,7 @@ import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
 import cn.daxpay.open.platform.core.code.CommonCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /// # 投诉本地落库事务服务
@@ -69,6 +71,12 @@ public class ComplaintSyncTxService {
         PayComplaint complaint;
         if (existing.isPresent()) {
             complaint = existing.get();
+            if (isAggregatedComplaint(complaint) && (!Objects.equals(complaint.getMchNo(), mchNo)
+                    || !Objects.equals(complaint.getChannelMchNo(), channelMchNo)
+                    || !Objects.equals(complaint.getProduct(), product))) {
+                // 投诉单不属于当前通道商户或产品
+                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.complaintExtension.owner");
+            }
         } else {
             complaint = new PayComplaint()
                     .setComplaintNo(TradeNoGenerateUtil.complaint())
@@ -329,15 +337,32 @@ public class ComplaintSyncTxService {
     /// 两个 Manager 方法均按当前租户隔离, 同步线程由调用方装入 mchNo 上下文。
     private Optional<PayTrade> lookupTrade(PayComplaint complaint) {
         if (StrUtil.isNotBlank(complaint.getOutOrderNo())) {
-            Optional<PayTrade> trade = payTradeManager.findByOutOrderNo(complaint.getOutOrderNo());
+            Optional<PayTrade> trade = payTradeManager.findByOutOrderNo(complaint.getOutOrderNo())
+                    .filter(item -> matchesTradeOwner(complaint, item));
             if (trade.isPresent()) {
                 return trade;
             }
         }
         if (StrUtil.isNotBlank(complaint.getOutTradeNo())) {
-            return payTradeManager.findByRelationOrderNo(complaint.getOutTradeNo());
+            return payTradeManager.findByRelationOrderNo(complaint.getOutTradeNo())
+                    .filter(item -> matchesTradeOwner(complaint, item))
+                    .or(() -> isAggregatedComplaint(complaint)
+                            ? payTradeManager.findByTradeNo(complaint.getOutTradeNo())
+                                    .filter(item -> matchesTradeOwner(complaint, item))
+                            : Optional.empty());
         }
         return Optional.empty();
+    }
+
+    private boolean matchesTradeOwner(PayComplaint complaint, PayTrade trade) {
+        return !isAggregatedComplaint(complaint) || (Objects.equals(complaint.getMchNo(), trade.getMchNo())
+                && Objects.equals(complaint.getChannel(), trade.getChannel())
+                && Objects.equals(complaint.getChannelMchNo(), trade.getChannelMchNo()));
+    }
+
+    private boolean isAggregatedComplaint(PayComplaint complaint) {
+        return ChannelEnum.HUIFU.getCode().equals(complaint.getChannel())
+                || ChannelEnum.YEE_PAY.getCode().equals(complaint.getChannel());
     }
 
     /// 落本地回复记录(通道回复已成功): 协商记录 + 回复次数+1 + 待处理→处理中

@@ -1,5 +1,9 @@
 package cn.daxpay.open.payment.admin.service.device;
 
+import cn.daxpay.open.payment.device.terminal.service.TerminalImportService;
+import cn.daxpay.open.payment.device.terminal.param.TerminalImportParam;
+import cn.daxpay.open.payment.device.terminal.result.TerminalImportResult;
+import cn.daxpay.open.payment.device.terminal.result.TerminalCapabilityResult;
 import cn.daxpay.open.payment.admin.param.device.ChannelTerminalParam;
 import cn.daxpay.open.payment.admin.param.device.ChannelTerminalRegisterParam;
 import cn.daxpay.open.payment.admin.param.device.ChannelTerminalReportParam;
@@ -34,6 +38,7 @@ import java.util.stream.Collectors;
 public class ChannelTerminalAdminService {
 
     private final ChannelTerminalManageSupport channelTerminalManageSupport;
+    private final TerminalImportService terminalImportService;
     private final ChannelTerminalQuerySupport channelTerminalQuerySupport;
     private final ChannelTerminalManager channelTerminalManager;
 
@@ -114,7 +119,12 @@ public class ChannelTerminalAdminService {
     /// 终端注销(自动通道调通道 API; 人工通道直接置已注销)
     @Transactional(rollbackFor = Exception.class)
     public void cancel(Long id) {
-        channelTerminalManageSupport.cancel(id);
+        cancel(id, null);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cancel(Long id, String reason) {
+        channelTerminalManageSupport.cancel(id, reason);
     }
 
     /// 终端状态同步(调通道 API 回读实际状态与通道侧终端号)
@@ -157,5 +167,17 @@ public class ChannelTerminalAdminService {
         return new ChannelTerminalBindParam()
                 .setSystemTerminalNo(param.getSystemTerminalNo())
                 .setChannelTerminalId(param.getChannelTerminalId());
+    }
+
+    public List<TerminalImportResult> importPreview(TerminalImportParam param) {
+        return terminalImportService.preview(param, null);
+    }
+
+    public void importConfirm(TerminalImportParam param) {
+        terminalImportService.confirm(param, null);
+    }
+
+    public TerminalCapabilityResult capabilities(String product) {
+        return channelTerminalManageSupport.capabilities(product);
     }
 }

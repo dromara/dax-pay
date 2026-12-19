@@ -11,6 +11,9 @@ import lombok.Data;
 public class LeshuaSdkCredential {
     /// 乐刷商户编号(merchant_id)
     private String lsMchNo;
+
+    /// 乐刷终端接口服务商号
+    private String lsIsvNo;
     /// 交易密钥(tradeKey, 交易/进件等所有服务商接口请求签名)
     private String tradeKey;
     /// 异步通知密钥(notifyKey, 异步通知回调验签)
