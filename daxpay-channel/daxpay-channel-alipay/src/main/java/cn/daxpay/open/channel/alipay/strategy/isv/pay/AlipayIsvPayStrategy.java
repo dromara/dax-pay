@@ -7,6 +7,12 @@ import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.strategy.pay.AbsNormalPayStrategy;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.GatewayOpenIdAuthStore;
+import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +28,7 @@ public class AlipayIsvPayStrategy extends AbsNormalPayStrategy {
 
     private final AlipayPayService alipayPayService;
     private final AlipayIsvConfigAssembler alipayIsvConfigAssembler;
+    private final GatewayOpenIdAuthStore authStore;
 
     @Override
     public ProductEnum getProduct() {
@@ -35,7 +42,23 @@ public class AlipayIsvPayStrategy extends AbsNormalPayStrategy {
         // 路由已落定通道商户号(直接指定/路由模式均回填), 凭证按该通道商户精确定位授权绑定
         AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
                 context.getPayParam().getMchNo(), context.getPayParam().getChannelMchNo());
+        resolveMiniAppId(context.getPayParam(), credential);
         context.setChannelConfig(credential);
+    }
+
+    /// 服务商应用负责签名，买家小程序 op_app_id 仅用于 JSAPI，不改变服务商身份。
+    void resolveMiniAppId(NormalPayParam param, AlipaySdkCredential credential) {
+        if (!PayMethodEnum.ALIPAY_JSAPI.getCode().equals(StrUtil.blankToDefault(param.getMethod(), param.getCapability()))) {
+            return;
+        }
+        String appId = param.getChannelAppId();
+        if (StrUtil.isBlank(appId)) {
+            appId = authStore.findAlipayMiniApp(param.getOpenId())
+                    // 未取得买家小程序应用，请显式指定 channelAppId
+                    .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                            "error.payment.alipayMini.missingAppId"));
+        }
+        credential.setMiniAppId(appId);
     }
 
     @Override

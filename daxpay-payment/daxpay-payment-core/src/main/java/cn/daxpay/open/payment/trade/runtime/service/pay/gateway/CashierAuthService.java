@@ -44,6 +44,7 @@ public class CashierAuthService {
     private final WechatMaAuthService wechatMaAuthService;
     private final AlipayAuthCapability alipayAuthCapability;
     private final DouyinMaAuthService douyinMaAuthService;
+    private final GatewayOpenIdAuthStore authStore;
 
     /// 收银台小程序认证: 用 authCode 换 openId/userId
     ///
@@ -88,6 +89,7 @@ public class CashierAuthService {
             // 支付宝: 获取用户标识失败
             throw new BizInfoException(CommonErrorCode.SYSTEM_ERROR, "error.alipay.authFailed", "userId is blank");
         }
+        authStore.rememberAlipayMiniApp(userId, config.getAppId());
         return new AuthResult()
                 .setOpenId(userId)
                 .setUserId(userId)

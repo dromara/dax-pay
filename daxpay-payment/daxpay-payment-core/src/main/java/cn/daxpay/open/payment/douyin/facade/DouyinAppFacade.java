@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.douyin.enums.DyAppTypeEnum;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
 
 /// # 抖音开放应用解析门面
 ///
@@ -19,6 +20,15 @@ public interface DouyinAppFacade {
     ///
     /// @param product 支付产品编码（PayProduct.code），平台默认绑按产品隔离
     DyAppView resolve(String mchNo, String channelMchNo, String capability, String channelAppId, String product);
+
+    /// 抖音直连支付及原交易回放只使用商户号级密钥，允许传入未登记的 app_id。
+    /// OAuth、转账和新增接收方仍按各自入口查本地档案，不得使用此无密钥视图。
+    default DyAppView resolveDirectPayment(String mchNo, String channelMchNo, String capability, String channelAppId) {
+        if (StrUtil.isNotBlank(channelAppId)) {
+            return new DyAppView(AppScopeEnum.MERCHANT, null, channelAppId, null, null, null);
+        }
+        return resolve(mchNo, channelMchNo, capability, null, ProductEnum.DOUYIN_PAY.getCode());
+    }
 
     /// 解析 ISV 双应用：platform(sp) + optional merchant(sub)
     ///

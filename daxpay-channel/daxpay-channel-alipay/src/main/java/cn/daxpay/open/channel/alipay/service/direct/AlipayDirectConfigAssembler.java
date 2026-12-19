@@ -8,6 +8,8 @@ import cn.daxpay.open.channel.alipay.entity.direct.AlipayDirectApp;
 import cn.daxpay.open.channel.alipay.entity.direct.AlipayDirectAppKeyConfig;
 import cn.daxpay.open.channel.alipay.entity.direct.AlipayDirectChannelMerchant;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
+import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.hutool.core.util.StrUtil;
@@ -40,6 +42,36 @@ public class AlipayDirectConfigAssembler {
     private final AlipayDirectAppKeyConfigService alipayDirectAppKeyConfigService;
     private final AlipayDirectAppCapabilityService alipayDirectAppCapabilityService;
     private final AlipayDirectAppManager alipayDirectAppManager;
+
+    /// 新单的请求 AppId 在 JSAPI 下也可表示未登记的买家小程序。签名使用本通道商户的已登记应用，
+    /// 未登记时按支付能力显式绑定选择，订单重入则始终锁定原签名应用。
+    public AlipaySdkCredential buildNewPayConfig(NormalPayParam param, String signingSnapshot) {
+        String method = StrUtil.blankToDefault(param.getMethod(), param.getCapability());
+        boolean jsapi = PayMethodEnum.ALIPAY_JSAPI.getCode().equals(method);
+        String requested = param.getChannelAppId();
+        String no = param.getChannelMchNo();
+        AlipayDirectApp signer;
+        if (jsapi && StrUtil.isBlank(signingSnapshot) && StrUtil.isNotBlank(requested)) {
+            signer = alipayDirectAppManager.findByChannelMchNoAndAliAppId(no, requested)
+                    .orElseGet(() -> resolveApp(param.getMchNo(), no, param.getCapability(), null));
+        } else {
+            signer = resolveApp(param.getMchNo(), no, param.getCapability(),
+                    StrUtil.blankToDefault(signingSnapshot, requested));
+        }
+        if (!Objects.equals(signer.getMchNo(), param.getMchNo()) || !Objects.equals(signer.getChannelMchNo(), no)) {
+            // 签名应用必须属于当前商户和通道商户
+            throw new DataNotExistException("error.channel.alipay.mchAppNotFound");
+        }
+        var credential = assembleCredential(no, signer);
+        if (jsapi && StrUtil.isNotBlank(requested)) {
+            credential.setMiniAppId(requested);
+        }
+        if (jsapi && StrUtil.isBlank(credential.getMiniAppId())) {
+            // 缺少买家小程序标识，禁止向通道提交空 op_app_id
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.payment.alipayMini.missingAppId");
+        }
+        return credential;
+    }
 
     /// 组装直连商户的通道调用凭证(下发给子应用)
     ///
@@ -118,7 +150,7 @@ public class AlipayDirectConfigAssembler {
     }
 
     /// 按通道商户与应用组装凭证(通道商户沙箱快照 + 应用级密钥)
-    private AlipaySdkCredential assembleCredential(String channelMchNo, AlipayDirectApp app) {
+    AlipaySdkCredential assembleCredential(String channelMchNo, AlipayDirectApp app) {
         AlipayDirectChannelMerchant channelMerchant = alipayDirectChannelMerchantManager.lambdaQuery()
                 .eq(AlipayDirectChannelMerchant::getChannelMchNo, channelMchNo)
                 .oneOpt()

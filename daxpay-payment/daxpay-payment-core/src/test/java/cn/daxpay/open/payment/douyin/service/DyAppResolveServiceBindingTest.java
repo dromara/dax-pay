@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
 
 class DyAppResolveServiceBindingTest {
@@ -23,6 +24,17 @@ class DyAppResolveServiceBindingTest {
     void unboundPaymentDoesNotPickFirstWebsite() {
         assertThrows(BizInfoException.class, () -> service.resolvePaymentWebApp("M", "C", "douyin_jsapi", null));
         verifyNoInteractions(apps, platform);
+    }
+
+    @Test
+    void directPaymentAcceptsExplicitAppWithoutRelaxingWebsiteAuth() {
+        var app = service.resolveDirectPayment("M", "C", "douyin_jsapi", "external");
+        assertEquals("external", app.douyinAppId());
+        assertNull(app.id());
+        assertNull(app.appSecret());
+        verifyNoInteractions(apps, platform, bindings);
+        assertThrows(BizInfoException.class, () -> service.resolvePaymentWebApp("M", "C", "douyin_jsapi", "external"));
+        verifyNoInteractions(platform, bindings);
     }
 
     @Test

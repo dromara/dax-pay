@@ -40,9 +40,8 @@ public class DouyinDirectConfigAssembler {
     ///                      保证关单/退款/同步/分账与下单使用同一应用, 不随能力绑定配置变更漂移)
     /// @return 抖音 SDK 凭证, 字段对齐子应用 DouyinSdkCredential
     public DouyinSdkCredential buildConfig(String mchNo, String channelMchNo, String capability, String channelAppId) {
-        // 1. 解析支付使用的应用(传直连产品标识, 激活 resolve 内商户档隔离: 仅商户表/能力绑 merchant 档/商户档 appType 推导)
-        DyAppView app = douyinAppFacade.resolve(mchNo, channelMchNo, capability, channelAppId,
-                ProductEnum.DOUYIN_PAY.getCode());
+        // 1. 原交易应用快照或请求显式指定优先，未传时仅按商户能力绑定解析
+        DyAppView app = douyinAppFacade.resolveDirectPayment(mchNo, channelMchNo, capability, channelAppId);
 
         // 2-4. 组装凭证
         return assembleCredential(app, channelMchNo);

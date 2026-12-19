@@ -1,0 +1,3 @@
+{
+  "missingAppId": "无法确定买家所在的支付宝小程序，请通过 channelAppId 指定小程序 AppId"
+}

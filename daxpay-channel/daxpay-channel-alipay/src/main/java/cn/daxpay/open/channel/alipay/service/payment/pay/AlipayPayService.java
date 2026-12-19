@@ -53,13 +53,13 @@ public class AlipayPayService {
         // 商品明细: 透传子应用映射支付宝 goods_detail(用于单品营销/电子发票), 空则不传
         req.setGoodsDetail(payParam.getGoodsDetail());
         // 将平台支付方式(PayMethodEnum code)映射为支付宝通道支付方式
-        AlipayPayMethod alipayMethod = mapMethod(payParam.getMethod());
+        AlipayPayMethod alipayMethod = mapMethod(StrUtil.blankToDefault(payParam.getMethod(), payParam.getCapability()));
         req.setMethod(alipayMethod);
         // 付款码(BARCODE) / 买家标识(JSAPI) 通道专属参数透传
         req.setAuthCode(payParam.getAuthCode());
         req.setOpenId(payParam.getOpenId());
         // 小程序应用ID(支付宝 op_app_id): JSAPI 支付必填, 指最终唤起收银台支付所在的小程序应用
-        // 由凭证按模式下发(直连=小程序类型应用的应用ID; 服务商模式暂无来源), 为空时子应用会拒绝下单并返回配置错误
+        // 由凭证按模式下发(直连=显式买家应用或签名小程序; 服务商=显式买家应用或收银台认证来源)
         if (alipayMethod == AlipayPayMethod.JSAPI) {
             req.setOpAppId(credential.getMiniAppId());
         }

@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.strategy.pay.AbsNormalPayStrategy;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,7 +36,7 @@ public class DouyinDirectPayStrategy extends AbsNormalPayStrategy {
         NormalPayParam payParam = context.getPayParam();
         DouyinSdkCredential credential = douyinDirectConfigAssembler.buildConfig(
                 payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                payParam.getChannelAppId());
+                StrUtil.blankToDefault(context.getChannelAppId(), payParam.getChannelAppId()));
         context.setChannelConfig(credential);
         // 回填实际使用的通道应用 AppId, 供建单落库为订单快照(关退同步分复用, 对齐微信范式)
         payParam.setChannelAppId(credential.getDouyinAppId());
