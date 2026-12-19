@@ -48,9 +48,8 @@ public class AppAdminAlipayIsvChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建支付宝服务商通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated AlipayIsvChannelMerchantCreateParam param) {
-        alipayIsvChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated AlipayIsvChannelMerchantCreateParam param) {
+        return Res.ok(alipayIsvChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

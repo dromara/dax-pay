@@ -42,8 +42,7 @@ public class AppAdminAlipayDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建支付宝直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated AlipayDirectChannelMerchantCreateParam param) {
-        alipayDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated AlipayDirectChannelMerchantCreateParam param) {
+        return Res.ok(alipayDirectChannelMerchantService.create(param));
     }
 }
