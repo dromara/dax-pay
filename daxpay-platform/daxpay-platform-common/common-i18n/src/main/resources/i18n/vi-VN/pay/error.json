@@ -39,6 +39,7 @@
     "illegalTransition": "Chuyển đổi trạng thái không hợp lệ: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "AppId của kênh khác với đơn hàng ban đầu",
     "typeMismatch": "Loại thứ tự cổng không khớp",
     "clientEnvNotSupport": "Môi trường máy khách không được hỗ trợ",
     "clientEnvNotConfigured": "Môi trường máy khách này chưa cấu hình phương thức thanh toán",

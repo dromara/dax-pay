@@ -40,6 +40,7 @@
     "illegalTransition": "Illegal status transition: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "Channel AppId differs from the original order",
     "amountMismatch": "This order no. already exists with a different amount; please use a new order no.",
     "productMismatch": "This order no. already exists with a different payment product; please use a new order no.",
     "typeMismatch": "Gateway order type mismatch",

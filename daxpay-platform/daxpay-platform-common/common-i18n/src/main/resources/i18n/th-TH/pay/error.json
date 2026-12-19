@@ -39,6 +39,7 @@
     "illegalTransition": "การเปลี่ยนสถานะไม่ถูกต้อง: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "AppId ของช่องทางไม่ตรงกับคำสั่งซื้อเดิม",
     "typeMismatch": "ประเภทคำสั่งเกตเวย์ไม่ตรงกัน",
     "clientEnvNotSupport": "ไม่รองรับสภาพแวดล้อมของไคลเอนต์นี้",
     "clientEnvNotConfigured": "สภาพแวดล้อมไคลเอนต์นี้ยังไม่ได้กำหนดวิธีการชำระเงิน",

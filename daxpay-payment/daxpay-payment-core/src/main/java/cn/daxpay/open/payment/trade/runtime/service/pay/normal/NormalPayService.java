@@ -195,8 +195,8 @@ public class NormalPayService {
     /// 付款码处理: 显式自动识别开关/虚拟方式校验 + method 回填/一致性校验
     ///
     /// 三条入口语义:
-    /// - `autoBarcode=true` 或 method 传 `auto_barcode`: 显式自动识别, 仅跟随通道路由可用,
-    ///   不可同时指定具体 method 或 channelMchNo;
+    /// - `autoBarcode=true` 或 method 传 `auto_barcode`: 显式自动识别, 可选通道商户号,
+    ///   不可同时指定具体 method;
     /// - method 空 + authCode 有值: 隐式识别(历史行为, 保持兼容);
     /// - method 有值 + authCode 有值: 分钱包方式校验前缀一致, 非付款码方式直接拒绝。
     /// 包内可见供单测直调([NormalPayAutoBarcodeTest])。
@@ -211,7 +211,7 @@ public class NormalPayService {
             return;
         }
         if (StrUtil.isBlank(payParam.getMethod())) {
-            payParam.setMethod(PayBarCodeUtil.resolveMethodCode(authCode));
+            fillBarcodeMethod(payParam, authCode);
             return;
         }
         PayBarCodeUtil.validateMethodMatchesAuthCode(payParam.getMethod(), authCode);
@@ -219,7 +219,7 @@ public class NormalPayService {
 
     /// 显式自动识别付款码: 互斥与必填校验后, 按前缀回填分钱包付款码方式
     ///
-    /// 自动识别依赖「method → provider → 通道商户」的路由链, 与直接指定(channelMchNo)天然冲突;
+    /// 自动识别可跟随通道路由，也可指定通道商户；
     /// 与具体 method 互斥, 避免调用方同时声明两种意图时出现「以谁为准」的歧义。
     private void resolveAutoBarcodeMethod(NormalPayParam payParam) {
         String method = payParam.getMethod();
@@ -228,18 +228,22 @@ public class NormalPayService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "pay.error.barcode.autoMethodConflict");
         }
-        if (StrUtil.isNotBlank(payParam.getChannelMchNo())) {
-            // 支付: 自动识别仅支持跟随通道路由
-            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                    "pay.error.barcode.autoChannelMchNotAllowed");
-        }
         String authCode = payParam.getAuthCode();
         if (StrUtil.isBlank(authCode)) {
             // 支付: 自动识别缺少付款码
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "pay.error.barcode.autoAuthCodeRequired");
         }
-        payParam.setMethod(PayBarCodeUtil.resolveMethodCode(authCode));
+        fillBarcodeMethod(payParam, authCode);
+    }
+
+    /// 仅在直接指定且能力为空时补齐同码能力；显式能力交给路由层校验
+    private void fillBarcodeMethod(NormalPayParam payParam, String authCode) {
+        String method = PayBarCodeUtil.resolveMethodCode(authCode);
+        payParam.setMethod(method);
+        if (StrUtil.isNotBlank(payParam.getChannelMchNo()) && StrUtil.isBlank(payParam.getCapability())) {
+            payParam.setCapability(method);
+        }
     }
 
     /// 终端校验与通道侧终端号解析

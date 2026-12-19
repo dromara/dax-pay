@@ -39,6 +39,7 @@
     "illegalTransition": "Transisi status ilegal: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "AppId kanal berbeda dari pesanan asli",
     "typeMismatch": "Jenis pesanan gateway tidak cocok",
     "clientEnvNotSupport": "Lingkungan klien tidak didukung",
     "clientEnvNotConfigured": "Metode pembayaran belum dikonfigurasi untuk lingkungan klien ini",

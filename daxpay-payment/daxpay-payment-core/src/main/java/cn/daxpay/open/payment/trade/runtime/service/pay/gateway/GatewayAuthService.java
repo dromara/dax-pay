@@ -161,7 +161,7 @@ public class GatewayAuthService {
                 routeParam.getProduct(),
                 routeParam.getChannelMchNo(),
                 routeParam.getCapability(),
-                null);
+                order.getChannelAppId());
     }
 
     /// 收银台: 按 itemId 解析 METHOD/DIRECT 后再路由(与 CashierPayService 同源)
@@ -235,7 +235,7 @@ public class GatewayAuthService {
                 routeParam.getProduct(),
                 routeParam.getChannelMchNo(),
                 routeParam.getCapability(),
-                null);
+                order.getChannelAppId());
     }
 
     /// 读取钉住的路由快照, 未命中返回 null

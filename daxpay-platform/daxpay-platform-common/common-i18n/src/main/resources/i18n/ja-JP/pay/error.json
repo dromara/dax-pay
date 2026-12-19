@@ -40,6 +40,7 @@
     "illegalTransition": "不正なステータス遷移: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "元の注文とチャネルのAppIdが異なります",
     "amountMismatch": "この注文番号は既に存在し、金額が異なります。新しい注文番号を使用してください",
     "productMismatch": "この注文番号は既に存在し、支払い製品が異なります。新しい注文番号を使用してください",
     "typeMismatch": "ゲートウェイ注文タイプの不一致",

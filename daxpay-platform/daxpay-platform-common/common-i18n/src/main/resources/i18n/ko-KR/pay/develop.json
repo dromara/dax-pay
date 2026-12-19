@@ -1,3 +1,3 @@
 {
-  "autoBarcodeDescription": "바코드 접두사로 채널을 식별합니다. 라우팅 경로 추종 모드에서만 지원됩니다"
+  "autoBarcodeDescription": "코드 앞자리로 식별합니다. 채널 가맹점 번호는 선택 사항입니다."
 }

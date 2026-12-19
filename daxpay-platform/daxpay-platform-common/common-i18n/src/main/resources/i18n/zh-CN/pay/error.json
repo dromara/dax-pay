@@ -40,6 +40,7 @@
     "illegalTransition": "非法状态转换: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "通道应用与原订单不一致",
     "amountMismatch": "该订单号已存在且金额不一致，请更换订单号",
     "productMismatch": "该订单号已存在且支付产品不一致，请更换订单号",
     "typeMismatch": "网关订单类型不匹配",

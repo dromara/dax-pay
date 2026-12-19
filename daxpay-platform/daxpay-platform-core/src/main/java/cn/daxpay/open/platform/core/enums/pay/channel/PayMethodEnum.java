@@ -94,7 +94,7 @@ public enum PayMethodEnum implements I18nSupport {
     ///
     /// 无渠道归属，不参与通道路由配置; 平台在路由前按付款码前两位前缀解析为
     /// [PayMethodEnum#WECHAT_BARCODE]/[PayMethodEnum#ALIPAY_BARCODE]/[PayMethodEnum#UNION_BARCODE] 之一并回填 method。
-    /// 仅支持跟随通道路由(不可指定通道商户号)。
+    /// 通道商户号可选，不传则跟随路由。
     AUTO_BARCODE("auto_barcode", null),
 
     /// 其他(无固定渠道归属)

@@ -99,7 +99,7 @@ public class NormalPayParam extends MerchantPaymentCommonParam {
     private String authCode;
 
     /// 付款码自动识别：置 true 时不传 method，由平台按付款码前缀识别为分钱包付款码方式
-    /// 仅跟随通道路由可用，不可与具体 method / channelMchNo 同时指定；为空按 false 处理
+    /// 可指定 channelMchNo，不可同时指定具体 method；为空按 false 处理
     /// （method 留空 + 有 authCode 时仍按历史行为隐式识别，本字段用于显式声明并可获得更准确的参数提示）
     @Schema(description = "付款码自动识别(true 时 method 留空, 由平台按前缀识别)")
     private Boolean autoBarcode;

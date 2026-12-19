@@ -39,6 +39,7 @@
     "illegalTransition": "Peralihan status tidak sah: {0} → {1}"
   },
   "gateway": {
+    "channelAppMismatch": "AppId saluran berbeza daripada pesanan asal",
     "typeMismatch": "Jenis pesanan gerbang tidak padan",
     "clientEnvNotSupport": "Persekitaran klien tidak disokong",
     "clientEnvNotConfigured": "Kaedah pembayaran belum dikonfigurasi untuk persekitaran klien ini",

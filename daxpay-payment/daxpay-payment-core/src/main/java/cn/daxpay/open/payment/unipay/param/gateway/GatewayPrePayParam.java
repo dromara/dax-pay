@@ -99,4 +99,8 @@ public class GatewayPrePayParam extends MerchantPaymentCommonParam {
     /// 是否分账订单(传 true 后资金冻结, 仅可通过发起分账拆分)
     @Schema(description = "是否分账订单")
     private Boolean allocation;
+
+    /// 显式指定的通道应用，省略时仍按原配置解析
+    @Size(max = 128, message = "{validation.field.channelAppId.size}")
+    private String channelAppId;
 }

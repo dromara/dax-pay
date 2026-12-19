@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 ///
 /// 锁定 [NormalPayParam#getAutoBarcode] 与平台虚拟方式 `auto_barcode` 的识别语义:
 /// 1. 微信/支付宝/银联前缀分别回填对应分钱包付款码方式;
-/// 2. 与具体 method、channelMchNo 互斥;
+/// 2. 与具体 method 互斥，支持指定 channelMchNo;
 /// 3. 缺付款码时给出针对性提示(而非笼统的「支付方式不能为空」);
 /// 4. 非付款码方式携带付款码直接拒绝(静默丢弃防护);
 /// 5. autoBarcode 为空/false 时保持历史隐式识别行为。
@@ -109,13 +109,34 @@ class NormalPayAutoBarcodeTest {
     }
 
     @Test
-    @DisplayName("autoBarcode=true 与直接指定互斥: 带通道商户号直接拒绝")
-    void autoBarcode_withChannelMchNo_shouldReject() {
+    @DisplayName("autoBarcode=true 带通道商户号时补齐付款码能力")
+    void autoBarcode_withChannelMchNo_shouldResolveCapability() {
         param.setAutoBarcode(Boolean.TRUE);
         param.setChannelMchNo("MOCKM99999");
         param.setAuthCode(WECHAT_CODE);
 
-        assertMessage("pay.error.barcode.autoChannelMchNotAllowed");
+        service.resolveBarcodeMethodIfNeeded(param);
+        assertEquals(PayMethodEnum.WECHAT_BARCODE.getCode(), param.getMethod());
+        assertEquals(param.getMethod(), param.getCapability());
+    }
+
+    @Test
+    void autoBarcode_shouldPreserveExplicitCapabilityForValidation() {
+        param.setMethod(PayMethodEnum.AUTO_BARCODE.getCode());
+        param.setChannelMchNo("MOCKM99999");
+        param.setCapability(PayMethodEnum.ALIPAY_BARCODE.getCode());
+        param.setAuthCode(WECHAT_CODE);
+        service.resolveBarcodeMethodIfNeeded(param);
+        assertEquals(PayMethodEnum.WECHAT_BARCODE.getCode(), param.getMethod());
+        assertEquals(PayMethodEnum.ALIPAY_BARCODE.getCode(), param.getCapability());
+    }
+
+    @Test
+    void implicitBarcode_shouldResolveDirectCapability() {
+        param.setChannelMchNo("MOCKM99999");
+        param.setAuthCode(ALIPAY_CODE);
+        service.resolveBarcodeMethodIfNeeded(param);
+        assertEquals(PayMethodEnum.ALIPAY_BARCODE.getCode(), param.getCapability());
     }
 
     @Test
