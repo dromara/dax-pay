@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.app.admin.controller.merchant.appinfo;
 
 import cn.daxpay.open.payment.app.admin.service.merchant.appinfo.AppAdminMchAppInfoService;
+import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoAllocationParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
 import cn.daxpay.open.payment.merchant.result.appinfo.MchAppInfoResult;
@@ -33,6 +34,14 @@ public class AppAdminMchAppInfoController {
 
     // Web 端同款核心服务, options 镜像端点直接复用; 运营端 mchNo 走入参(可空=跨商户)
     private final MchAppInfoService coreMchAppInfoService;
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "更新应用码牌默认分账开关")
+    @PostMapping("/update-allocation")
+    public Result<Void> updateAllocation(@RequestBody @Validated MchAppInfoAllocationParam param) {
+        coreMchAppInfoService.updateAllocation(param.getAppId(), param.getAllocation());
+        return Res.ok();
+    }
 
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "新增商户应用")

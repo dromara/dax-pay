@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.app.merchant.controller.info;
 
 import cn.daxpay.open.payment.app.merchant.service.info.AppMerchantAppInfoService;
 import cn.daxpay.open.payment.common.context.PaymentContext;
+import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoAllocationParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
 import cn.daxpay.open.payment.merchant.result.appinfo.MchAppInfoResult;
@@ -83,6 +84,14 @@ public class AppMerchantAppInfoController {
     @GetMapping("/get-by-app-id")
     public Result<MchAppInfoResult> findByAppId(@NotNull(message = "{validation.field.appId.notBlank}") String appId) {
         return Res.ok(appInfoService.findByAppId(appId));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "更新应用码牌默认分账开关")
+    @PostMapping("/update-allocation")
+    public Result<Void> updateAllocation(@RequestBody @Validated MchAppInfoAllocationParam param) {
+        coreMchAppInfoService.updateAllocation(param.getAppId(), param.getAllocation());
+        return Res.ok();
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
