@@ -60,6 +60,7 @@ public class PayCloseService {
     private final LockExecutor lockExecutor;
     private final PaymentContext paymentContext;
     private final CloseRetryService retries;
+    private final TimeoutCloseExecutor timeoutClose;
     private final PaySyncService syncService;
 
     /// 按容器ID关闭/撤销订单(含网关预下单未生成 Trade 的兜底)
@@ -226,22 +227,14 @@ public class PayCloseService {
                                 .setClientIp(info.clientIp());
                         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                                 info.product(), AbsPayCloseStrategy.class);
-                        strategy.doBeforeClose(context);
-                        strategy.doClose(context, false);
+                        timeoutClose.execute(strategy, context, info.bizOrderNo(), info.product(), info.channel());
                     } catch (Exception e) {
-                        log.error("超时关单调用通道关闭失败, 保持PROCESSING待同步确认, tradeNo={}", tradeNo, e);
-                        if (retry == null) {
-                            retries.firstFailure(trade);
-                        }
-                        // 通道关闭失败时不强关, 保持 PROCESSING 状态, 交由下一轮 PaySyncService 纠正;
-                        // 失败明细结构化留存 key/args, 查询时按请求语言重译
-                        this.saveRecord(trade, CloseTypeEnum.TIMEOUT, BizErrorMessageUtil.resolveDetail(e));
+                        log.error("超时关单或复查失败, 保持PROCESSING待同步确认, tradeNo={}", tradeNo, e);
+                        retries.failed(trade, retry, e);
                         return;
                     }
                     // 通道关闭成功才本地关单
                     payUniHandleService.payTimeout(trade);
-                    // 成功路径无错误明细, 显式选 String 重载
-                    this.saveRecord(trade, CloseTypeEnum.TIMEOUT, (String) null);
                 }))) {
             log.warn("超时关单获取锁失败(并发关单进行中), 交由兜底任务处理, tradeNo={}", tradeNo);
         }

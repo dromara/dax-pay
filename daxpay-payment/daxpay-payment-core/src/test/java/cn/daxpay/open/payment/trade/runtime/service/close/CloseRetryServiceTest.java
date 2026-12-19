@@ -4,6 +4,10 @@ import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
 import cn.daxpay.open.payment.trade.abnormal.entity.AbnormalOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
+import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
+import cn.daxpay.open.payment.trade.record.service.PayCloseRecordService;
+import cn.daxpay.open.platform.core.exception.config.ConfigNotExistException;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -19,6 +23,36 @@ class CloseRetryServiceTest {
     final ChannelMerchantManager merchants = mock(ChannelMerchantManager.class);
     final CloseRetryService service = new CloseRetryService(mapper, abnormal, merchants);
     final OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+
+    @Test
+    void configurationStopsRetriesButNetworkErrorsDoNot() {
+        var row = new CloseRetry();
+        row.setRetryStage(3);
+        service.failed(trade(), row, new RuntimeException(new java.io.IOException()));
+        verifyNoInteractions(mapper);
+        service.failed(trade(), row, new RuntimeException(new ConfigNotExistException("missing")));
+        verify(mapper).claim(row, 3, "paused_channel", null);
+        row.setStatus("paused_channel");
+        when(mapper.selectOne(any())).thenReturn(row);
+        assertTrue(service.channelPaused(trade()));
+    }
+
+    @Test
+    void onlyRemoteAttemptsCreateCloseRecords() {
+        var records = mock(PayCloseRecordService.class);
+        var executor = new TimeoutCloseExecutor(records);
+        var context = new PayStrategyContext().setTrade(trade());
+        var strategy = mock(AbsPayCloseStrategy.class);
+        doThrow(new IllegalStateException("prepare")).doNothing().when(strategy).doBeforeClose(context);
+        assertThrows(IllegalStateException.class, () -> executor.execute(strategy, context, "B", "P", "C"));
+        verifyNoInteractions(records);
+        executor.execute(strategy, context, "B", "P", "C");
+        verify(records).saveRecord(argThat(r -> r.isClosed() && "T1".equals(r.getTradeNo())
+                && "M1".equals(r.getMchNo()) && "timeout".equals(r.getCloseType())));
+        when(strategy.doClose(context, false)).thenThrow(new IllegalStateException("close"));
+        assertThrows(IllegalStateException.class, () -> executor.execute(strategy, context, "B", "P", "C"));
+        verify(records).saveRecord(argThat(r -> !r.isClosed() && "B".equals(r.getBizTradeNo())));
+    }
 
     @Test
     void readOnlySummaryHidesTerminalAndDoesNotAdoptHistory() {

@@ -1,5 +1,8 @@
 package cn.daxpay.open.payment.trade.runtime.service.sync;
 
+import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
+import cn.daxpay.open.payment.strategy.sync.AbsSyncPayOrderStrategy;
+import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.abnormal.service.AbnormalOrderService;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
@@ -72,6 +75,7 @@ class PaySyncServiceTest {
                 abnormalOrderService,
                 lockExecutor,
                 null,
+                null,
                 null
         );
     }
@@ -125,6 +129,25 @@ class PaySyncServiceTest {
         boolean needClose = invokeNeedRemoteClose(trade, syncResult, OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(30));
 
         assertFalse(needClose);
+    }
+
+    @Test
+    void retryQueryFailureWritesOnlySyncHistory() {
+        var trade = processingTrade().setContainerId(22L);
+        var order = new NormalPayOrder().setProduct("wechat_pay").setBizOrderNo("B22");
+        org.mockito.Mockito.when(payNormalOrderManager.findById(22L)).thenReturn(java.util.Optional.of(order));
+        var failure = new IllegalStateException("query");
+        try (var factory = org.mockito.Mockito.mockStatic(PaymentStrategyFactory.class)) {
+            factory.when(() -> PaymentStrategyFactory.createByProduct("wechat_pay", AbsSyncPayOrderStrategy.class))
+                    .thenThrow(failure);
+            var actual = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                    () -> service.retryLocked(trade, false));
+            org.junit.jupiter.api.Assertions.assertSame(failure, actual);
+        }
+        var record = ArgumentCaptor.forClass(PaySyncRecord.class);
+        verify(paySyncRecordService).saveRecord(record.capture());
+        assertEquals("CLOSE_RETRY_QUERY_FAILED", record.getValue().getErrorCode());
+        verifyNoInteractions(payUniHandleService);
     }
 
     private PayTrade processingTrade() {

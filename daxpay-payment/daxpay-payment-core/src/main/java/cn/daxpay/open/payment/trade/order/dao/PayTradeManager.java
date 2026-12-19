@@ -150,6 +150,9 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
     public List<PayTrade> findSyncTrades(String status, OffsetDateTime start, OffsetDateTime end) {
         return listLimit(500, q -> q
                 .eq(PayTrade::getStatus, status)
+                .notExists("processing".equals(status), "select 1 from pay_close_retry r "
+                        + "where r.trade_no=pay_trade.trade_no and r.mch_no=pay_trade.mch_no "
+                        + "and r.deleted=false and r.status='paused_channel'")
                 .ge(PayTrade::getCreateTime, start)
                 .le(PayTrade::getCreateTime, end)
                 .orderByAsc(PayTrade::getCreateTime));

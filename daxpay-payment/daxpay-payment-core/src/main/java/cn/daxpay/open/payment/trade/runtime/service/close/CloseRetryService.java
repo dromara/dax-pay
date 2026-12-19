@@ -4,6 +4,10 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult.RetryInfo;
 import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.exception.config.ConfigErrorException;
+import cn.daxpay.open.platform.core.exception.config.ConfigNotEnableException;
+import cn.daxpay.open.platform.core.exception.config.ConfigNotExistException;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +50,24 @@ public class CloseRetryService {
                 .eq(CloseRetry::getTradeNo, trade.getTradeNo()).eq(CloseRetry::getMchNo, trade.getMchNo()));
     }
 
+    public boolean channelPaused(PayTrade trade) {
+        var row = find(trade);
+        return row != null && "paused_channel".equals(row.getStatus());
+    }
+
+    static boolean configurationFailure(Throwable error) {
+        for (int depth = 0; error != null && depth < 16; depth++, error = error.getCause()) {
+            if (error instanceof ConfigNotExistException || error instanceof ConfigNotEnableException
+                    || error instanceof ConfigErrorException || error instanceof DataNotExistException) {
+                return true;
+            }
+            if (error instanceof java.io.IOException || error instanceof java.util.concurrent.TimeoutException) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     public boolean blocked(PayTrade trade, String channelMchNo) {
         return abnormal.findPendingByTradeNo(trade.getTradeNo()).isPresent()
                 || channelMchNo == null
@@ -78,9 +100,15 @@ public class CloseRetryService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void firstFailure(PayTrade trade) {
-        var now = OffsetDateTime.now(ZoneOffset.UTC);
-        create(trade, now, now);
+    public void failed(PayTrade trade, CloseRetry row, Throwable failure) {
+        boolean config = configurationFailure(failure);
+        if (row == null) {
+            var now = OffsetDateTime.now(ZoneOffset.UTC);
+            row = create(trade, now, now);
+        }
+        if (config) {
+            mapper.claim(row, row.getRetryStage(), "paused_channel", null);
+        }
     }
 
     private CloseRetry create(PayTrade trade, OffsetDateTime first, OffsetDateTime last) {

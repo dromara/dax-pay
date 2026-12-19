@@ -10,6 +10,7 @@ import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.strategy.sync.AbsSyncPayOrderStrategy;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
 import cn.daxpay.open.payment.trade.runtime.service.close.CloseRetryService;
+import cn.daxpay.open.payment.trade.runtime.service.close.TimeoutCloseExecutor;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
@@ -66,6 +67,7 @@ public class PaySyncService {
     private final AbnormalOrderService abnormalOrderService;
     private final LockExecutor lockExecutor;
     private final CloseRetryService retries;
+    private final TimeoutCloseExecutor timeoutClose;
 
     /// 自注入: 保证 [#doSyncPersist] 走 Spring 事务代理
     @Lazy
@@ -125,6 +127,11 @@ public class PaySyncService {
                         log.debug("支付同步跳过: 交易已支付成功, tradeNo={}", latest.getTradeNo());
                         return this.buildResult(latest, info, false);
                     }
+                    // 扫描后可能刚被暂停，锁内复核。仍允许人工查单。
+                    if (fromJob && PayFundStatusEnum.PROCESSING.getCode().equals(latest.getStatus())
+                            && retries.channelPaused(latest)) {
+                        return this.buildResult(latest, info, false);
+                    }
                     return syncLocked(latest, info, fromJob, false, false);
                 },
                 RepetitiveOperationException::new
@@ -144,10 +151,26 @@ public class PaySyncService {
                 .setCapability(info.capability())
                 .setChannelAppId(info.channelAppId())
                 .setClientIp(info.clientIp());
-        var syncStrategy = PaymentStrategyFactory.createByProduct(
-                info.product(), AbsSyncPayOrderStrategy.class);
-        // 通道查单 HTTP: 锁内、事务外
-        PaySyncResultBo syncResult = syncStrategy.doSync(context);
+        PaySyncResultBo syncResult;
+        try {
+            var syncStrategy = PaymentStrategyFactory.createByProduct(
+                    info.product(), AbsSyncPayOrderStrategy.class);
+            // 通道查单 HTTP: 锁内、事务外
+            syncResult = syncStrategy.doSync(context);
+        } catch (RuntimeException error) {
+            if (retry) {
+                // 重试查单尚未调用关单接口，仅记录同步失败，原异常供外层判断是否暂停。
+                var failure = new PaySyncResultBo().setSyncSuccess(false)
+                        .setSyncErrorCode("CLOSE_RETRY_QUERY_FAILED")
+                        .setSyncErrorMsg(error.getClass().getSimpleName());
+                try {
+                    saveRecord(latest, failure, false, info);
+                } catch (RuntimeException writeFailure) {
+                    error.addSuppressed(writeFailure);
+                }
+            }
+            throw error;
+        }
         syncResult.setFromJob(fromJob);
         // 支付中超时未付需要远程关单: 通道关单调用同样先于事务执行, 事务内仅做本地超时关闭
         if (!queryOnly && this.needRemoteClose(syncResult, latest, info)
@@ -157,7 +180,7 @@ public class PaySyncService {
                 this.closeRemoteChannel(latest, info);
             } catch (RuntimeException e) {
                 if (!retry) {
-                    retries.firstFailure(latest);
+                    retries.failed(latest, null, e);
                 }
                 throw e;
             }
@@ -223,7 +246,7 @@ public class PaySyncService {
                 && DateTimeUtil.le(info.expiredTime(), OffsetDateTime.now(ZoneOffset.UTC));
     }
 
-    /// 远程关单的通道调用(事务外执行, 不落库; 本地超时关闭由 [#adjustHandler] 内 payTimeout 完成)
+    /// 远程关单的通道调用(事务外执行, 关单流水独立保存; 本地超时关闭由 [#adjustHandler] 内 payTimeout 完成)
     private void closeRemoteChannel(PayTrade trade, ContainerInfo info) {
         var context = new PayStrategyContext()
                 .setTrade(trade)
@@ -233,8 +256,7 @@ public class PaySyncService {
                 .setClientIp(info.clientIp());
         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                 info.product(), AbsPayCloseStrategy.class);
-        strategy.doBeforeClose(context);
-        strategy.doClose(context, false);
+        timeoutClose.execute(strategy, context, info.bizOrderNo(), info.product(), info.channel());
     }
 
     /// 校验同步结果是否需要调整
