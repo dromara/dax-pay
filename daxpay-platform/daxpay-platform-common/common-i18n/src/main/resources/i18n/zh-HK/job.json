@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "付款查單 · 1–10 分鐘",
+      "payProc1H": "付款查單 · 10–60 分鐘",
+      "payProc1D": "付款查單 · 1–24 小時",
+      "payProc7D": "付款查單 · 1–7 天",
+      "refund10M": "退款查單 · 1–10 分鐘",
+      "refund1H": "退款查單 · 10–60 分鐘",
+      "refund1D": "退款查單 · 1–24 小時",
+      "refund7D": "退款查單 · 1–7 天",
+      "transfer10M": "轉賬查單 · 1–10 分鐘",
+      "transfer1H": "轉賬查單 · 10–60 分鐘",
+      "transfer1D": "轉賬查單 · 1–24 小時",
+      "transfer7D": "轉賬查單 · 1–7 天",
+      "alloc10M": "分賬查單 · 1–10 分鐘",
+      "alloc1H": "分賬查單 · 10–60 分鐘",
+      "alloc1D": "分賬查單 · 1–24 小時",
+      "alloc30D": "分賬查單 · 1–30 天",
+      "payFailFix": "失敗付款覆核",
+      "payCloseFix": "已關閉付款覆核",
+      "payCancelFix": "已撤銷付款覆核",
+      "payCloseLongTail": "歷史關閉與撤銷付款覆核",
+      "transferFailFix": "失敗轉賬覆核"
+    },
+    "normalPayTimeout": "普通付款逾時關單",
+    "gatewayTimeout": "網關付款逾時關單",
+    "noticeRetry": "商戶通知補發",
+    "complaintSync": {
+      "sync": "投訴增量同步",
+      "deep": "歷史投訴補查",
+      "overdue": "投訴時效巡檢",
+      "refresh": "未辦結投訴更新"
+    },
+    "abnormalOrder": {
+      "recheck": "異常訂單覆核"
+    },
+    "allocAutoTask": {
+      "resend": "自動分賬任務補發",
+      "unfreeze": "逾時分賬解凍"
+    },
+    "jobHealthCheck": "定時任務健康巡檢",
+    "jobRunCleanup": "任務執行記錄清理"
+  },
+  "error": {
+    "timeout": "外部調用逾時",
+    "database": "數據庫異常",
+    "io": "輸入輸出異常",
+    "argument": "參數異常",
+    "security": "安全驗證異常",
+    "failure": "任務執行失敗",
+    "expired": "執行超過鎖定及寬限時間"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "支付查单 · 1–10 分钟",
+      "payProc1H": "支付查单 · 10–60 分钟",
+      "payProc1D": "支付查单 · 1–24 小时",
+      "payProc7D": "支付查单 · 1–7 天",
+      "refund10M": "退款查单 · 1–10 分钟",
+      "refund1H": "退款查单 · 10–60 分钟",
+      "refund1D": "退款查单 · 1–24 小时",
+      "refund7D": "退款查单 · 1–7 天",
+      "transfer10M": "转账查单 · 1–10 分钟",
+      "transfer1H": "转账查单 · 10–60 分钟",
+      "transfer1D": "转账查单 · 1–24 小时",
+      "transfer7D": "转账查单 · 1–7 天",
+      "alloc10M": "分账查单 · 1–10 分钟",
+      "alloc1H": "分账查单 · 10–60 分钟",
+      "alloc1D": "分账查单 · 1–24 小时",
+      "alloc30D": "分账查单 · 1–30 天",
+      "payFailFix": "失败支付复核",
+      "payCloseFix": "已关闭支付复核",
+      "payCancelFix": "已撤销支付复核",
+      "payCloseLongTail": "历史关闭与撤销支付复核",
+      "transferFailFix": "失败转账复核"
+    },
+    "normalPayTimeout": "普通支付超时关单",
+    "gatewayTimeout": "网关支付超时关单",
+    "noticeRetry": "商户通知补投",
+    "complaintSync": {
+      "sync": "投诉增量同步",
+      "deep": "历史投诉补拉",
+      "overdue": "投诉时效巡检",
+      "refresh": "未办结投诉刷新"
+    },
+    "abnormalOrder": {
+      "recheck": "异常订单复核"
+    },
+    "allocAutoTask": {
+      "resend": "自动分账任务补发",
+      "unfreeze": "超时分账解冻"
+    },
+    "jobHealthCheck": "定时任务健康巡检",
+    "jobRunCleanup": "任务运行记录清理"
+  },
+  "error": {
+    "timeout": "外部调用超时",
+    "database": "数据库异常",
+    "io": "输入输出异常",
+    "argument": "参数异常",
+    "security": "安全校验异常",
+    "failure": "任务执行失败",
+    "expired": "执行超过锁租期及宽限时间"
+  }
+}

@@ -1,7 +1,9 @@
 package cn.daxpay.open.payment.admin.service.notify;
 
 import cn.daxpay.open.payment.admin.param.notify.NotifyMessageSendAdminParam;
+import cn.daxpay.open.payment.admin.result.notify.NotifyEventResult;
 import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
+import cn.daxpay.open.platform.capability.auth.exception.RouterCheckException;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
@@ -26,6 +28,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 /// 运营端手工站内消息服务
 ///
@@ -143,6 +149,50 @@ public class NotifyMessageAdminService {
                 "error.notify.message.systemRevokeUnsupported");
         }
         messageManager.revokeByBizNo(bizNo);
+    }
+
+    /// 只读事件目录，复用站内消息台账的事件名称及现行接收对象。
+    public List<NotifyEventResult> eventCatalog() {
+        requireAdminClient();
+        return Arrays.stream(NotifyEventEnum.values())
+            .map(event -> new NotifyEventResult(event.getCode(), toBizTypeDesc(event.getCode()),
+                event.getTargetType().getCode(), event.getSeverity().getCode(), event.getSource()))
+            .toList();
+    }
+
+    /// 按事件码查询站内消息实际收件人。业务单号可空，不能用它作为唯一关联条件。
+    public PageResult<NotifyEventResult.Delivery> eventDeliveryPage(PageParam pageParam, String eventCode,
+                                                                  String bizNo, Long userId, String readState) {
+        requireAdminClient();
+        var event = NotifyEventEnum.findByCode(eventCode);
+        if (event == null) {
+            // 只允许目录中的事件，拒绝手工消息及任意前缀。
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.common.validateParams", "eventCode");
+        }
+        if (readState != null && !Set.of("read", "unread", "unknown").contains(readState)) {
+            // 阅读状态非法
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.common.validateParams", "readState");
+        }
+        if (pageParam.getCurrent() < 1 || pageParam.getSize() < 1 || pageParam.getSize() > 200) {
+            // 限制单页读取量，负数不可绕过分页。
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.common.validateParams", "page");
+        }
+        var page = messageManager.pageEventDelivery(pageParam, event, StrUtil.trimToNull(bizNo), userId, readState);
+        var rows = page.getRecords().stream().map(row -> {
+            String state = row.getIsRead() == null ? "unknown" : row.getIsRead() ? "read" : "unread";
+            return new NotifyEventResult.Delivery(row.getId(), row.getBizNo(), row.getUserId(),
+                row.getClientCode(), row.getBizCount(), row.getCreateTime(), state,
+                Boolean.TRUE.equals(row.getIsRead()) ? row.getReadTime() : null, row.getRevoked());
+        }).toList();
+        return new PageResult<NotifyEventResult.Delivery>()
+            .setCurrent(page.getCurrent()).setSize(page.getSize()).setTotal(page.getTotal()).setRecords(rows);
+    }
+
+    /// 控制器要求用户通知查看权限，服务再校验会话身份域，禁止跨端访问。
+    private void requireAdminClient() {
+        if (!ClientEnum.ADMIN.getCode().equals(SecurityUtil.getUser().getClientCode())) {
+            throw new RouterCheckException();
+        }
     }
 
     /// 事件码转展示名: manual→手工发送, 已收录事件→当前语言名称, 未收录→回退原码

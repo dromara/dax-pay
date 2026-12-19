@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "Tra cứu thanh toán · 1–10 phút",
+      "payProc1H": "Tra cứu thanh toán · 10–60 phút",
+      "payProc1D": "Tra cứu thanh toán · 1–24 giờ",
+      "payProc7D": "Tra cứu thanh toán · 1–7 ngày",
+      "refund10M": "Tra cứu hoàn tiền · 1–10 phút",
+      "refund1H": "Tra cứu hoàn tiền · 10–60 phút",
+      "refund1D": "Tra cứu hoàn tiền · 1–24 giờ",
+      "refund7D": "Tra cứu hoàn tiền · 1–7 ngày",
+      "transfer10M": "Tra cứu chuyển tiền · 1–10 phút",
+      "transfer1H": "Tra cứu chuyển tiền · 10–60 phút",
+      "transfer1D": "Tra cứu chuyển tiền · 1–24 giờ",
+      "transfer7D": "Tra cứu chuyển tiền · 1–7 ngày",
+      "alloc10M": "Tra cứu chia doanh thu · 1–10 phút",
+      "alloc1H": "Tra cứu chia doanh thu · 10–60 phút",
+      "alloc1D": "Tra cứu chia doanh thu · 1–24 giờ",
+      "alloc30D": "Tra cứu chia doanh thu · 1–30 ngày",
+      "payFailFix": "Kiểm tra thanh toán thất bại",
+      "payCloseFix": "Kiểm tra thanh toán đã đóng",
+      "payCancelFix": "Kiểm tra thanh toán đã hủy",
+      "payCloseLongTail": "Kiểm tra thanh toán cũ đã đóng hoặc hủy",
+      "transferFailFix": "Kiểm tra chuyển tiền thất bại"
+    },
+    "normalPayTimeout": "Đóng thanh toán thường quá hạn",
+    "gatewayTimeout": "Đóng thanh toán qua cổng quá hạn",
+    "noticeRetry": "Gửi lại thông báo cho người bán",
+    "complaintSync": {
+      "sync": "Đồng bộ khiếu nại mới",
+      "deep": "Lấy lại khiếu nại cũ",
+      "overdue": "Kiểm tra hạn xử lý khiếu nại",
+      "refresh": "Cập nhật khiếu nại đang mở"
+    },
+    "abnormalOrder": {
+      "recheck": "Kiểm tra đơn hàng bất thường"
+    },
+    "allocAutoTask": {
+      "resend": "Gửi lại tác vụ chia doanh thu",
+      "unfreeze": "Giải tỏa số dư chia doanh thu quá hạn"
+    },
+    "jobHealthCheck": "Kiểm tra tác vụ định kỳ",
+    "jobRunCleanup": "Xóa lịch sử tác vụ cũ"
+  },
+  "error": {
+    "timeout": "Lệnh gọi bên ngoài quá hạn",
+    "database": "Lỗi cơ sở dữ liệu",
+    "io": "Lỗi vào ra",
+    "argument": "Đối số không hợp lệ",
+    "security": "Kiểm tra bảo mật thất bại",
+    "failure": "Tác vụ thất bại",
+    "expired": "Thời gian thực thi vượt quá thời hạn khóa và thời gian gia hạn"
+  }
+}

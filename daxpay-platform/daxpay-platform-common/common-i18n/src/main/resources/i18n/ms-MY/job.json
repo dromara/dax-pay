@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "Semak bayaran · 1–10 minit",
+      "payProc1H": "Semak bayaran · 10–60 minit",
+      "payProc1D": "Semak bayaran · 1–24 jam",
+      "payProc7D": "Semak bayaran · 1–7 hari",
+      "refund10M": "Semak bayaran balik · 1–10 minit",
+      "refund1H": "Semak bayaran balik · 10–60 minit",
+      "refund1D": "Semak bayaran balik · 1–24 jam",
+      "refund7D": "Semak bayaran balik · 1–7 hari",
+      "transfer10M": "Semak pindahan · 1–10 minit",
+      "transfer1H": "Semak pindahan · 10–60 minit",
+      "transfer1D": "Semak pindahan · 1–24 jam",
+      "transfer7D": "Semak pindahan · 1–7 hari",
+      "alloc10M": "Semak agihan hasil · 1–10 minit",
+      "alloc1H": "Semak agihan hasil · 10–60 minit",
+      "alloc1D": "Semak agihan hasil · 1–24 jam",
+      "alloc30D": "Semak agihan hasil · 1–30 hari",
+      "payFailFix": "Semak bayaran gagal",
+      "payCloseFix": "Semak bayaran ditutup",
+      "payCancelFix": "Semak bayaran dibatalkan",
+      "payCloseLongTail": "Semak bayaran lama yang ditutup atau dibatalkan",
+      "transferFailFix": "Semak pindahan gagal"
+    },
+    "normalPayTimeout": "Tutup bayaran biasa tamat tempoh",
+    "gatewayTimeout": "Tutup bayaran gerbang tamat tempoh",
+    "noticeRetry": "Hantar semula notis peniaga",
+    "complaintSync": {
+      "sync": "Segerakkan aduan terkini",
+      "deep": "Dapatkan aduan lama",
+      "overdue": "Semak tarikh akhir aduan",
+      "refresh": "Kemas kini aduan terbuka"
+    },
+    "abnormalOrder": {
+      "recheck": "Semak pesanan bermasalah"
+    },
+    "allocAutoTask": {
+      "resend": "Hantar semula tugas agihan hasil",
+      "unfreeze": "Lepaskan baki agihan hasil tertunggak"
+    },
+    "jobHealthCheck": "Semak kesihatan tugas berjadual",
+    "jobRunCleanup": "Padam sejarah tugas lama"
+  },
+  "error": {
+    "timeout": "Panggilan luar tamat masa",
+    "database": "Ralat pangkalan data",
+    "io": "Ralat I/O",
+    "argument": "Argumen tidak sah",
+    "security": "Semakan keselamatan gagal",
+    "failure": "Tugas gagal",
+    "expired": "Tempoh pelaksanaan melebihi tempoh kunci dan tempoh tangguh"
+  }
+}

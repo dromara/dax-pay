@@ -380,6 +380,11 @@ public interface PermCodes {
 
     /// 系统域
     interface System {
+        /// 定时任务监控
+        interface Job {
+            String MENU = "system:job";
+        }
+
         /// 字典（含字典项）menuCode=system:dict
         interface Dict {
             /// 菜单编码

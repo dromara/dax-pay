@@ -1,14 +1,14 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T05:22:34.671Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T09:36:47.329Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
--- 内容: [1] 表结构 181 张表（建表 / 主键 / 索引 / 注释）
+-- 内容: [1] 表结构 182 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
 -- 说明: 只建表不插数据；执行前库须为空，重复执行会主键冲突
 -- 警告: 构建产物，禁止手编；改表结构改 dev 库后重跑脚本
 -- ============================================================================
 
 -- ============================================================================
--- [1] 表结构（181 张表：建表 / 主键 / 索引 / 注释）
+-- [1] 表结构（182 张表：建表 / 主键 / 索引 / 注释）
 -- ============================================================================
 
 --
@@ -18794,6 +18794,75 @@ COMMENT ON COLUMN public.system_dict_item.deleted IS '删除标志';
 COMMENT ON COLUMN public.system_dict_item.i18n_key IS '国际化key';
 
 --
+-- Name: system_job_run; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.system_job_run (
+    id bigint NOT NULL,
+    job_code character varying(128) NOT NULL,
+    node character varying(128) NOT NULL,
+    status character varying(16) NOT NULL,
+    start_time timestamp(6) with time zone NOT NULL,
+    end_time timestamp(6) with time zone,
+    duration_ms bigint,
+    error_msg character varying(256)
+);
+
+--
+-- Name: TABLE system_job_run; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.system_job_run IS '定时任务运行台账';
+
+--
+-- Name: COLUMN system_job_run.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.id IS '运行记录主键';
+
+--
+-- Name: COLUMN system_job_run.job_code; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.job_code IS '任务编码';
+
+--
+-- Name: COLUMN system_job_run.node; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.node IS '执行节点';
+
+--
+-- Name: COLUMN system_job_run.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.status IS '运行状态';
+
+--
+-- Name: COLUMN system_job_run.start_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.start_time IS '开始时间';
+
+--
+-- Name: COLUMN system_job_run.end_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.end_time IS '结束时间';
+
+--
+-- Name: COLUMN system_job_run.duration_ms; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.duration_ms IS '耗时毫秒';
+
+--
+-- Name: COLUMN system_job_run.error_msg; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.system_job_run.error_msg IS '脱敏失败原因';
+
+--
 -- Name: system_platform_config; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -22912,6 +22981,13 @@ ALTER TABLE ONLY public.starter_platform_file_record
     ADD CONSTRAINT starter_platform_file_record_pkey PRIMARY KEY (id);
 
 --
+-- Name: system_job_run system_job_run_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.system_job_run
+    ADD CONSTRAINT system_job_run_pkey PRIMARY KEY (id);
+
+--
 -- Name: system_sensitive_word_hit system_sensitive_word_hit_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -24655,6 +24731,54 @@ CREATE INDEX idx_system_dict_item_dict_id ON public.system_dict_item USING btree
 --
 
 COMMENT ON INDEX public.idx_system_dict_item_dict_id IS '字典项按字典ID检索';
+
+--
+-- Name: idx_system_job_run_code_start; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_system_job_run_code_start ON public.system_job_run USING btree (job_code, start_time DESC, id DESC);
+
+--
+-- Name: INDEX idx_system_job_run_code_start; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_system_job_run_code_start IS '任务最近执行记录';
+
+--
+-- Name: idx_system_job_run_running; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_system_job_run_running ON public.system_job_run USING btree (start_time) WHERE ((status)::text = 'running'::text);
+
+--
+-- Name: INDEX idx_system_job_run_running; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_system_job_run_running IS '执行中任务巡检';
+
+--
+-- Name: idx_system_job_run_start; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_system_job_run_start ON public.system_job_run USING btree (start_time DESC, id DESC);
+
+--
+-- Name: INDEX idx_system_job_run_start; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_system_job_run_start IS '任务运行时间倒序';
+
+--
+-- Name: idx_system_job_run_success; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_system_job_run_success ON public.system_job_run USING btree (job_code, end_time DESC) WHERE ((status)::text = 'success'::text);
+
+--
+-- Name: INDEX idx_system_job_run_success; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_system_job_run_success IS '任务最近成功时间';
 
 --
 -- Name: idx_system_sensitive_word_hit_mch; Type: INDEX; Schema: public; Owner: -

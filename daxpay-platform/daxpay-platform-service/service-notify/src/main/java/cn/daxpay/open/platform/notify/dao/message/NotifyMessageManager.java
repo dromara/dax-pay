@@ -4,6 +4,7 @@ import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.notify.entity.message.NotifyMessage;
+import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
 import cn.daxpay.open.platform.notify.param.message.NotifyManualMessageQuery;
 import cn.daxpay.open.platform.notify.result.message.NotifyManualMessageResult;
 import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResult;
@@ -26,6 +27,25 @@ public class NotifyMessageManager extends BaseManager<NotifyMessageMapper, Notif
     public Page<NotifyNoticeBriefResult> pageForUser(PageParam pageParam, Long userId,
                                                      NotifyUserNoticeQuery query) {
         return baseMapper.pageForUser(MpUtil.getMpPage(pageParam), userId, query);
+    }
+
+    /// 运营事件中心按个人消息行分页，事件码来自服务端目录。仅取核对字段，不查正文、链接及幂等键。
+    public Page<NotifyMessage> pageEventDelivery(PageParam pageParam, NotifyEventEnum event, String bizNo,
+                                                 Long userId, String readState) {
+        return lambdaQuery()
+            .select(NotifyMessage::getId, NotifyMessage::getBizNo, NotifyMessage::getUserId,
+                NotifyMessage::getClientCode, NotifyMessage::getBizCount, NotifyMessage::getCreateTime,
+                NotifyMessage::getIsRead, NotifyMessage::getReadTime, NotifyMessage::getRevoked)
+            .eq(NotifyMessage::getBizType, event.getCode())
+            .isNull(NotifyMessage::getSenderId)
+            .isNull(NotifyMessage::getSenderClient)
+            .eq(bizNo != null, NotifyMessage::getBizNo, bizNo)
+            .eq(userId != null, NotifyMessage::getUserId, userId)
+            .eq("read".equals(readState), NotifyMessage::getIsRead, true)
+            .eq("unread".equals(readState), NotifyMessage::getIsRead, false)
+            .isNull("unknown".equals(readState), NotifyMessage::getIsRead)
+            .orderByDesc(NotifyMessage::getId)
+            .page(MpUtil.getMpPage(pageParam, NotifyMessage.class));
     }
 
     /// 统计用户未读个人消息数(SQL 端 count, 不拉全量行到内存取 size; 排除已撤回)

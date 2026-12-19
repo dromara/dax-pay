@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "決済照会 · 1～10分",
+      "payProc1H": "決済照会 · 10～60分",
+      "payProc1D": "決済照会 · 1～24時間",
+      "payProc7D": "決済照会 · 1～7日",
+      "refund10M": "返金照会 · 1～10分",
+      "refund1H": "返金照会 · 10～60分",
+      "refund1D": "返金照会 · 1～24時間",
+      "refund7D": "返金照会 · 1～7日",
+      "transfer10M": "送金照会 · 1～10分",
+      "transfer1H": "送金照会 · 10～60分",
+      "transfer1D": "送金照会 · 1～24時間",
+      "transfer7D": "送金照会 · 1～7日",
+      "alloc10M": "分配照会 · 1～10分",
+      "alloc1H": "分配照会 · 10～60分",
+      "alloc1D": "分配照会 · 1～24時間",
+      "alloc30D": "分配照会 · 1～30日",
+      "payFailFix": "失敗した決済の再確認",
+      "payCloseFix": "終了した決済の再確認",
+      "payCancelFix": "取り消した決済の再確認",
+      "payCloseLongTail": "過去の終了・取消決済の再確認",
+      "transferFailFix": "送金失敗の再確認"
+    },
+    "normalPayTimeout": "期限切れ通常決済の終了",
+    "gatewayTimeout": "期限切れゲートウェイ決済の終了",
+    "noticeRetry": "加盟店通知の再送",
+    "complaintSync": {
+      "sync": "新着苦情の同期",
+      "deep": "過去の苦情の取得",
+      "overdue": "苦情対応期限の確認",
+      "refresh": "未解決の苦情の更新"
+    },
+    "abnormalOrder": {
+      "recheck": "異常注文の再確認"
+    },
+    "allocAutoTask": {
+      "resend": "自動分配タスクの再送",
+      "unfreeze": "期限超過の分配残高の凍結解除"
+    },
+    "jobHealthCheck": "定期ジョブの稼働確認",
+    "jobRunCleanup": "古い実行履歴の削除"
+  },
+  "error": {
+    "timeout": "外部呼び出しがタイムアウトしました",
+    "database": "データベースエラー",
+    "io": "入出力エラー",
+    "argument": "引数エラー",
+    "security": "セキュリティ確認に失敗しました",
+    "failure": "ジョブに失敗しました",
+    "expired": "ロックの有効期間と猶予期間を超過しました"
+  }
+}

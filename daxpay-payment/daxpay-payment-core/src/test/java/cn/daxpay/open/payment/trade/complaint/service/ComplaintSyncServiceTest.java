@@ -187,7 +187,9 @@ class ComplaintSyncServiceTest {
         mockCreateTaskReturnsId();
         when(lockProvider.lock(any(LockConfiguration.class))).thenReturn(Optional.empty());
 
-        complaintSyncService.syncAll();
+        complaintSyncService.syncAll(task -> {
+            throw new AssertionError("未获得显式锁时不得启动任务运行台账");
+        });
 
         verify(complaintSyncRecordTxService).markSkipped(eq(TASK_ID), anyString());
         verify(complaintSyncRecordTxService, never()).finishTask(any(), anyString(), anyInt(), anyInt(),

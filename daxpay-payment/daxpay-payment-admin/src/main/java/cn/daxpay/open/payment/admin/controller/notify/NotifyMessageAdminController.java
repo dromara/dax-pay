@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.admin.controller.notify;
 
 import cn.daxpay.open.payment.admin.param.notify.NotifyMessageRevokeParam;
 import cn.daxpay.open.payment.admin.param.notify.NotifyMessageSendAdminParam;
+import cn.daxpay.open.payment.admin.result.notify.NotifyEventResult;
 import cn.daxpay.open.payment.admin.service.notify.NotifyMessageAdminService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
@@ -23,7 +24,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /// # 站内消息(运营端)
 ///
@@ -53,6 +57,22 @@ public class NotifyMessageAdminController {
     @GetMapping("/page")
     public Result<PageResult<NotifyManualMessageResult>> page(PageParam pageParam, NotifyManualMessageQuery query) {
         return Res.ok(messageAdminService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "站内通知事件目录")
+    @GetMapping("/event-catalog")
+    public Result<List<NotifyEventResult>> eventCatalog() {
+        return Res.ok(messageAdminService.eventCatalog());
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "站内通知事件的实际投递及阅读记录")
+    @GetMapping("/event-delivery-page")
+    public Result<PageResult<NotifyEventResult.Delivery>> eventDeliveryPage(
+            PageParam pageParam, @RequestParam String eventCode, @RequestParam(required = false) String bizNo,
+            @RequestParam(required = false) Long userId, @RequestParam(required = false) String readState) {
+        return Res.ok(messageAdminService.eventDeliveryPage(pageParam, eventCode, bizNo, userId, readState));
     }
 
     /// 收件人明细是台账的批次下钻: 已撤回批次照常可查(撤回只影响收件人侧可见性), 保证阅读率分母稳定.

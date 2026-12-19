@@ -45,6 +45,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.function.Consumer;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -150,9 +151,14 @@ public class ComplaintSyncService {
 
     /// 定时全量同步入口: 建 AUTO 任务后立即执行(锁在同一执行方法内)
     public void syncAll() {
+        syncAll(Runnable::run);
+    }
+
+    /// 定时任务将观察器传到获锁后的回调，抢锁失败不记执行。
+    public void syncAll(Consumer<Runnable> onLocked) {
         PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.AUTO, null, new ComplaintSyncParam());
         complaintSyncRecordTxService.createTask(task);
-        execute(task.getId());
+        execute(task.getId(), onLocked);
     }
 
     /// 定时深度补拉入口: 建 AUTO_DEEP 任务后立即执行(每日一次, 覆盖近 30 个自然日)
@@ -160,10 +166,14 @@ public class ComplaintSyncService {
     /// 常规轮询只拉近 7 天, 停机超过 7 天、新商户开通或凭证故障修复后, 更早的投诉永远不会被列表发现;
     /// 本任务用更长窗口全量重拉一次(幂等 upsert), 把可自愈的地平线从 7 天拉长到 30 天。
     public void deepSyncAll() {
+        deepSyncAll(Runnable::run);
+    }
+
+    public void deepSyncAll(Consumer<Runnable> onLocked) {
         PayComplaintSyncTask task = buildTask(ComplaintSyncTriggerEnum.AUTO_DEEP, null,
                 new ComplaintSyncParam(), DEEP_SYNC_WINDOW_DAYS);
         complaintSyncRecordTxService.createTask(task);
-        execute(task.getId());
+        execute(task.getId(), onLocked);
     }
 
     // ==================== 未完结单刷新 ====================
@@ -417,13 +427,17 @@ public class ComplaintSyncService {
 
     /// 任务执行核心: 显式抢锁, 拿不到锁把任务置 SKIPPED 后正常返回(不抛异常)
     public void execute(Long taskId) {
+        execute(taskId, Runnable::run);
+    }
+
+    private void execute(Long taskId, Consumer<Runnable> onLocked) {
         LockConfiguration lockConfig = new LockConfiguration(
                 Instant.now(), this.resolveLockName(taskId), LOCK_AT_MOST_FOR, LOCK_AT_LEAST_FOR);
         try {
             LockingTaskExecutor.TaskResult<Void> result = lockingTaskExecutor.executeWithLock(() -> {
                 // 锁执行器会吞掉回调异常(不向外抛), 必须在回调内自行兜底把任务收尾为 FAILED
                 try {
-                    doExecute(taskId);
+                    onLocked.accept(() -> doExecute(taskId));
                 } catch (Throwable e) {
                     log.error("投诉同步任务执行异常: taskId={}, error={}", taskId, e.getMessage(), e);
                     complaintSyncRecordTxService.finishTask(taskId, ComplaintSyncStatusEnum.FAILED.getCode(),

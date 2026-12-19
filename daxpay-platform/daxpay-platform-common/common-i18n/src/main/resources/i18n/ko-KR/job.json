@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "결제 조회 · 1~10분",
+      "payProc1H": "결제 조회 · 10~60분",
+      "payProc1D": "결제 조회 · 1~24시간",
+      "payProc7D": "결제 조회 · 1~7일",
+      "refund10M": "환불 조회 · 1~10분",
+      "refund1H": "환불 조회 · 10~60분",
+      "refund1D": "환불 조회 · 1~24시간",
+      "refund7D": "환불 조회 · 1~7일",
+      "transfer10M": "이체 조회 · 1~10분",
+      "transfer1H": "이체 조회 · 10~60분",
+      "transfer1D": "이체 조회 · 1~24시간",
+      "transfer7D": "이체 조회 · 1~7일",
+      "alloc10M": "수익 분배 조회 · 1~10분",
+      "alloc1H": "수익 분배 조회 · 10~60분",
+      "alloc1D": "수익 분배 조회 · 1~24시간",
+      "alloc30D": "수익 분배 조회 · 1~30일",
+      "payFailFix": "결제 실패 재확인",
+      "payCloseFix": "종료된 결제 재확인",
+      "payCancelFix": "취소된 결제 재확인",
+      "payCloseLongTail": "과거 종료 및 취소 결제 재확인",
+      "transferFailFix": "이체 실패 재확인"
+    },
+    "normalPayTimeout": "기한 만료 일반 결제 종료",
+    "gatewayTimeout": "기한 만료 게이트웨이 결제 종료",
+    "noticeRetry": "가맹점 알림 재전송",
+    "complaintSync": {
+      "sync": "신규 민원 동기화",
+      "deep": "과거 민원 가져오기",
+      "overdue": "민원 처리 기한 점검",
+      "refresh": "미처리 민원 업데이트"
+    },
+    "abnormalOrder": {
+      "recheck": "이상 주문 재확인"
+    },
+    "allocAutoTask": {
+      "resend": "자동 분배 작업 재전송",
+      "unfreeze": "기한 초과 분배 잔액 동결 해제"
+    },
+    "jobHealthCheck": "예약 작업 상태 점검",
+    "jobRunCleanup": "오래된 실행 기록 정리"
+  },
+  "error": {
+    "timeout": "외부 호출 시간 초과",
+    "database": "데이터베이스 오류",
+    "io": "입출력 오류",
+    "argument": "인수 오류",
+    "security": "보안 확인 실패",
+    "failure": "작업 실행 실패",
+    "expired": "실행 시간이 잠금 및 유예 기간을 초과했습니다"
+  }
+}

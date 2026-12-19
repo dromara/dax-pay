@@ -2,6 +2,8 @@ package cn.daxpay.open.payment.trade.complaint.job;
 
 import cn.daxpay.open.payment.trade.complaint.service.ComplaintService;
 import cn.daxpay.open.payment.trade.complaint.service.ComplaintSyncService;
+import cn.daxpay.open.platform.system.service.job.JobCatalog;
+import cn.daxpay.open.platform.system.service.job.JobRunRecorder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -29,6 +31,10 @@ public class ComplaintSyncJob {
 
     private final ComplaintSyncService complaintSyncService;
     private final ComplaintService complaintService;
+    private final JobRunRecorder recorder;
+
+    private static final String SYNC = "complaintSync:sync";
+    private static final String DEEP = "complaintSync:deep";
 
     /// 投诉增量轮询 tick(默认每 30 分钟, 偏移 40s)
     ///
@@ -36,8 +42,9 @@ public class ComplaintSyncJob {
     /// (未开回调商户按 pollInterval、已开回调商户按 callbackFallbackInterval)。
     /// 分布式锁在 [ComplaintSyncService#execute] 内显式获取, 定时与运营端手动触发共用同一把锁互斥
     @Scheduled(cron = "${daxpay.platform.config.complaint-sync-cron:40 */30 * * * ?}")
+    @JobCatalog.ExplicitLock(code = SYNC, lockAtMostFor = "25m")
     public void syncComplaints() {
-        complaintSyncService.syncAll();
+        complaintSyncService.syncAll(task -> recorder.recordLocked(SYNC, task));
     }
 
     /// 深度补拉: 每日低峰(默认 03:20:20)拉取近 30 个自然日
@@ -45,8 +52,9 @@ public class ComplaintSyncJob {
     /// 与常规轮询共用 `lock:complaintSync:sync` 锁, 执行期间到达的常规轮询任务记 SKIPPED 并在下一轮照常执行;
     /// 窗口与常规轮询分离, 避免把 30 分钟轮询的调用量放大。
     @Scheduled(cron = "${daxpay.platform.config.complaint-sync-deep-cron:20 20 3 * * ?}")
+    @JobCatalog.ExplicitLock(code = DEEP, lockAtMostFor = "25m")
     public void deepSyncComplaints() {
-        complaintSyncService.deepSyncAll();
+        complaintSyncService.deepSyncAll(task -> recorder.recordLocked(DEEP, task));
     }
 
     /// 超时/临期扫描: 每 30 分钟(偏移 10s, 避开同步任务)

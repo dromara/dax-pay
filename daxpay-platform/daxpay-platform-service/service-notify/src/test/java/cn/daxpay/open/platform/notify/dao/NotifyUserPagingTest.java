@@ -1,6 +1,10 @@
 package cn.daxpay.open.platform.notify.dao;
 
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.notify.dao.message.NotifyMessageManager;
 import cn.daxpay.open.platform.notify.dao.message.NotifyMessageMapper;
+import cn.daxpay.open.platform.notify.entity.message.NotifyMessage;
+import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
 import cn.daxpay.open.platform.notify.dao.notice.NotifyNoticeMapper;
 import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
 import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
@@ -88,6 +92,53 @@ class NotifyUserPagingTest {
         assertEquals(0, mapper.pageForUser(new Page<>(), 7L, query.setTitle("unknown")).getTotal());
         assertEquals(0, mapper.pageForUser(new Page<>(), 7L, query.setTitle(null).setLevel("normal")).getTotal());
         assertEquals(0, mapper.pageForUser(new Page<>(), 7L, query.setLevel(null).setBizTypePrefix("mch.")).getTotal());
+    }
+
+    @Test
+    void eventPagingRetainsEachRecipientAndExcludesManualOtherEventsAndDeletedRows() throws SQLException {
+        // H2 独立连接，逻辑删除字段取 MyBatis-Plus 默认值 0/1。
+        try (var statement = session.getConnection().createStatement()) {
+            statement.execute("""
+                    CREATE TABLE notify_message (
+                        id bigint primary key, user_id bigint, client_code varchar, biz_type varchar, biz_no varchar,
+                        is_read boolean, read_time timestamp with time zone, create_time timestamp with time zone,
+                        sender_id bigint, sender_client varchar, deleted int, revoked boolean, biz_count int)
+                    """);
+            statement.execute("""
+                    INSERT INTO notify_message (id,user_id,biz_type,biz_no,is_read,deleted,revoked,biz_count)
+                    SELECT x, 7, 'mch.enabled', 'M', x > 1, 0, false, 1 FROM system_range(1,101)
+                    """);
+            statement.execute("""
+                    INSERT INTO notify_message (id,user_id,biz_type,biz_no,is_read,deleted,sender_id,sender_client) VALUES
+                        (102, 8, 'mch.enabled', NULL, NULL, 0, NULL, NULL),
+                        (103, 7, 'mch.disabled', 'M', false, 0, NULL, NULL),
+                        (104, 7, 'mch.enabled', 'M', false, 1, NULL, NULL),
+                        (105, 7, 'manual', 'M', false, 0, 1, 'admin'),
+                        (106, 7, 'mch.enabled', 'M', false, 0, 1, NULL),
+                        (107, 7, 'mch.enabled', 'M', false, 0, NULL, 'admin')
+                    """);
+        }
+        var manager = new NotifyMessageManager() {
+            @Override
+            public NotifyMessageMapper getBaseMapper() {
+                return session.getMapper(NotifyMessageMapper.class);
+            }
+
+            @Override
+            public Class<NotifyMessage> getEntityClass() {
+                return NotifyMessage.class;
+            }
+        };
+        var event = NotifyEventEnum.mchEnabled;
+        var all = manager.pageEventDelivery(new PageParam(), event, null, null, null);
+        assertEquals(102, all.getTotal());
+        var filtered = manager.pageEventDelivery(new PageParam(11, 10), event, "M", 7L, null);
+        assertEquals(101, filtered.getTotal());
+        assertEquals(1L, filtered.getRecords().getFirst().getId());
+        assertEquals(1, manager.pageEventDelivery(new PageParam(), event, "M", 7L, "unread").getTotal());
+        assertEquals(100, manager.pageEventDelivery(new PageParam(), event, null, null, "read").getTotal());
+        assertEquals(1, manager.pageEventDelivery(new PageParam(), event, null, 8L, "unknown").getTotal());
+        assertEquals(0, manager.pageEventDelivery(new PageParam(), event, "M", 8L, null).getTotal());
     }
 
     @Test

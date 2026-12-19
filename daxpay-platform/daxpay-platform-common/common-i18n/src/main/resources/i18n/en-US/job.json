@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "Check payments · 1–10 min",
+      "payProc1H": "Check payments · 10–60 min",
+      "payProc1D": "Check payments · 1–24 h",
+      "payProc7D": "Check payments · 1–7 days",
+      "refund10M": "Check refunds · 1–10 min",
+      "refund1H": "Check refunds · 10–60 min",
+      "refund1D": "Check refunds · 1–24 h",
+      "refund7D": "Check refunds · 1–7 days",
+      "transfer10M": "Check transfers · 1–10 min",
+      "transfer1H": "Check transfers · 10–60 min",
+      "transfer1D": "Check transfers · 1–24 h",
+      "transfer7D": "Check transfers · 1–7 days",
+      "alloc10M": "Check revenue sharing · 1–10 min",
+      "alloc1H": "Check revenue sharing · 10–60 min",
+      "alloc1D": "Check revenue sharing · 1–24 h",
+      "alloc30D": "Check revenue sharing · 1–30 days",
+      "payFailFix": "Review failed payments",
+      "payCloseFix": "Review closed payments",
+      "payCancelFix": "Review reversed payments",
+      "payCloseLongTail": "Review older closed and reversed payments",
+      "transferFailFix": "Review failed transfers"
+    },
+    "normalPayTimeout": "Close expired standard payments",
+    "gatewayTimeout": "Close expired gateway payments",
+    "noticeRetry": "Retry merchant notifications",
+    "complaintSync": {
+      "sync": "Sync recent complaints",
+      "deep": "Backfill past complaints",
+      "overdue": "Check complaint deadlines",
+      "refresh": "Refresh open complaints"
+    },
+    "abnormalOrder": {
+      "recheck": "Review abnormal orders"
+    },
+    "allocAutoTask": {
+      "resend": "Resend revenue sharing tasks",
+      "unfreeze": "Release overdue revenue sharing balances"
+    },
+    "jobHealthCheck": "Check scheduled job health",
+    "jobRunCleanup": "Purge old job history"
+  },
+  "error": {
+    "timeout": "External call timed out",
+    "database": "Database error",
+    "io": "I/O error",
+    "argument": "Invalid argument",
+    "security": "Security check failed",
+    "failure": "Job failed",
+    "expired": "Execution exceeded the lock lease and grace period"
+  }
+}

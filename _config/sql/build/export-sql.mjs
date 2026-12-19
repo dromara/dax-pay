@@ -50,7 +50,7 @@ const devYml = join(repoDir, 'daxpay-start', 'src', 'main', 'resources', 'applic
 // 2026-11-28 商户产品授权下线删 mch_product_config 后为 170 张;
 // 2026-11-29 分账组/自动分账/交易投诉/投诉同步台账共增 8 张后为 178 张;
 // 2026-11-29 投诉回调配置/投诉回调记录再增 2 张后为 180 张）
-const EXPECT_TABLE_COUNT = 181
+const EXPECT_TABLE_COUNT = 182
 const MIN_COLUMN_COMMENTS = 2400
 
 // 演示菜单 id（Demos 6 条 {2,202,204,205,206,208}）：

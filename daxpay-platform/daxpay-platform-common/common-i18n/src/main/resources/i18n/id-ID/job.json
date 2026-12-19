@@ -1,0 +1,54 @@
+{
+  "name": {
+    "tradeSync": {
+      "payProc10M": "Periksa pembayaran · 1–10 menit",
+      "payProc1H": "Periksa pembayaran · 10–60 menit",
+      "payProc1D": "Periksa pembayaran · 1–24 jam",
+      "payProc7D": "Periksa pembayaran · 1–7 hari",
+      "refund10M": "Periksa pengembalian dana · 1–10 menit",
+      "refund1H": "Periksa pengembalian dana · 10–60 menit",
+      "refund1D": "Periksa pengembalian dana · 1–24 jam",
+      "refund7D": "Periksa pengembalian dana · 1–7 hari",
+      "transfer10M": "Periksa transfer · 1–10 menit",
+      "transfer1H": "Periksa transfer · 10–60 menit",
+      "transfer1D": "Periksa transfer · 1–24 jam",
+      "transfer7D": "Periksa transfer · 1–7 hari",
+      "alloc10M": "Periksa bagi hasil · 1–10 menit",
+      "alloc1H": "Periksa bagi hasil · 10–60 menit",
+      "alloc1D": "Periksa bagi hasil · 1–24 jam",
+      "alloc30D": "Periksa bagi hasil · 1–30 hari",
+      "payFailFix": "Tinjau pembayaran gagal",
+      "payCloseFix": "Tinjau pembayaran ditutup",
+      "payCancelFix": "Tinjau pembayaran dibatalkan",
+      "payCloseLongTail": "Tinjau pembayaran lama yang ditutup atau dibatalkan",
+      "transferFailFix": "Tinjau transfer gagal"
+    },
+    "normalPayTimeout": "Tutup pembayaran biasa yang kedaluwarsa",
+    "gatewayTimeout": "Tutup pembayaran gerbang yang kedaluwarsa",
+    "noticeRetry": "Kirim ulang notifikasi pedagang",
+    "complaintSync": {
+      "sync": "Sinkronkan keluhan baru",
+      "deep": "Ambil keluhan lama",
+      "overdue": "Periksa tenggat keluhan",
+      "refresh": "Perbarui keluhan terbuka"
+    },
+    "abnormalOrder": {
+      "recheck": "Tinjau pesanan bermasalah"
+    },
+    "allocAutoTask": {
+      "resend": "Kirim ulang tugas bagi hasil",
+      "unfreeze": "Lepaskan saldo bagi hasil yang jatuh tempo"
+    },
+    "jobHealthCheck": "Periksa kesehatan tugas terjadwal",
+    "jobRunCleanup": "Hapus riwayat tugas lama"
+  },
+  "error": {
+    "timeout": "Panggilan eksternal kehabisan waktu",
+    "database": "Kesalahan basis data",
+    "io": "Kesalahan I/O",
+    "argument": "Argumen tidak valid",
+    "security": "Pemeriksaan keamanan gagal",
+    "failure": "Tugas gagal",
+    "expired": "Durasi melebihi masa penguncian dan tenggang"
+  }
+}
