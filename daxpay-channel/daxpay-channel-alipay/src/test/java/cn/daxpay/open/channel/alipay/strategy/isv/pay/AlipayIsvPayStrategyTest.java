@@ -1,6 +1,8 @@
 package cn.daxpay.open.channel.alipay.strategy.isv.pay;
 
 import cn.daxpay.open.channel.alipay.client.credential.AlipaySdkCredential;
+import cn.daxpay.open.channel.alipay.service.isv.AlipayIsvConfigAssembler;
+import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.GatewayOpenIdAuthStore;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -13,12 +15,38 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AlipayIsvPayStrategyTest {
-    private final AlipayIsvPayStrategy strategy = new AlipayIsvPayStrategy(null, null, new GatewayOpenIdAuthStore(null) {
+    private final AlipayIsvConfigAssembler assembler = new AlipayIsvConfigAssembler(null, null, null, null) {
+        @Override
+        public AlipaySdkCredential buildConfig(String mchNo, String no) {
+            var credential = new AlipaySdkCredential();
+            credential.setAliAppId("isv");
+            return credential;
+        }
+    };
+
+    private final AlipayIsvPayStrategy strategy = new AlipayIsvPayStrategy(null, assembler, new GatewayOpenIdAuthStore(null) {
         @Override
         public Optional<String> findAlipayMiniApp(String openId) {
             return "known".equals(openId) ? Optional.of("cashier") : Optional.empty();
         }
     });
+
+    @Test
+    void retryLocksAuthenticatedBuyerAndChecksServiceSigner() {
+        var param = new NormalPayParam();
+        param.setCapability("alipay_jsapi");
+        param.setOpenId("known");
+        var ctx = new PayStrategyContext().setPayParam(param);
+        strategy.doBeforePay(ctx);
+        assertEquals("isv", ctx.getSpAppId());
+        assertEquals("cashier", ctx.getSubAppId());
+        assertEquals("cashier", param.getChannelAppId());
+        param.setChannelAppId("changed");
+        strategy.doBeforePay(ctx);
+        assertEquals("cashier", ctx.getChannelConfig(AlipaySdkCredential.class).getMiniAppId());
+        ctx.setSpAppId("changed");
+        assertThrows(BizInfoException.class, () -> strategy.doBeforePay(ctx));
+    }
 
     @Test
     void explicitBuyerWinsAndSigningAppIsUnchanged() {

@@ -33,7 +33,7 @@ public class WechatIsvSyncRefundStrategy extends AbsSyncRefundStrategy {
         // 组装服务商通道调用凭证
         WechatSdkCredential credential = wechatIsvConfigAssembler.buildConfig(
                 refundOrder.getMchNo(), refundOrder.getChannelMchNo(), refundOrder.getCapability(),
-                refundOrder.getChannelAppId());
+                refundOrder.getChannelAppId(), refundOrder.getSpAppId(), refundOrder.getSubAppId());
         return wechatIsvRefundSyncService.sync(refundOrder, credential);
     }
 }

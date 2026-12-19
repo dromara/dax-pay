@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T04:58:20.193Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T05:22:34.671Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 181 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -11422,7 +11422,10 @@ CREATE TABLE public.pay_alloc_order (
     finish_mode character varying(32) DEFAULT 'auto'::character varying NOT NULL,
     error_key character varying(128),
     error_args jsonb,
-    group_id bigint
+    group_id bigint,
+    request_channel_app_id character varying(128),
+    sp_app_id character varying(128),
+    sub_app_id character varying(128)
 );
 
 --
@@ -11664,6 +11667,24 @@ COMMENT ON COLUMN public.pay_alloc_order.error_args IS '错误消息参数';
 --
 
 COMMENT ON COLUMN public.pay_alloc_order.group_id IS '分账组ID';
+
+--
+-- Name: COLUMN pay_alloc_order.request_channel_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.request_channel_app_id IS '原支付请求通道应用标识';
+
+--
+-- Name: COLUMN pay_alloc_order.sp_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.sp_app_id IS '服务商应用标识快照';
+
+--
+-- Name: COLUMN pay_alloc_order.sub_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_alloc_order.sub_app_id IS '子商户应用标识快照';
 
 --
 -- Name: pay_blacklist; Type: TABLE; Schema: public; Owner: -
@@ -13532,7 +13553,9 @@ CREATE TABLE public.pay_gateway_order (
     allocation boolean,
     error_key character varying(128),
     error_args jsonb,
-    request_channel_app_id character varying(128)
+    request_channel_app_id character varying(128),
+    sp_app_id character varying(128),
+    sub_app_id character varying(128)
 );
 
 --
@@ -13858,6 +13881,18 @@ COMMENT ON COLUMN public.pay_gateway_order.error_args IS '错误消息参数';
 --
 
 COMMENT ON COLUMN public.pay_gateway_order.request_channel_app_id IS '预下单指定通道应用标识';
+
+--
+-- Name: COLUMN pay_gateway_order.sp_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_gateway_order.sp_app_id IS '服务商应用标识快照';
+
+--
+-- Name: COLUMN pay_gateway_order.sub_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_gateway_order.sub_app_id IS '子商户应用标识快照';
 
 --
 -- Name: pay_gateway_pay_client_env; Type: TABLE; Schema: public; Owner: -
@@ -14823,7 +14858,10 @@ CREATE TABLE public.pay_normal_order (
     out_terminal_no character varying(64),
     qr_code character varying(64),
     error_key character varying(128),
-    error_args jsonb
+    error_args jsonb,
+    request_channel_app_id character varying(128),
+    sp_app_id character varying(128),
+    sub_app_id character varying(128)
 );
 
 --
@@ -15151,6 +15189,24 @@ COMMENT ON COLUMN public.pay_normal_order.error_key IS '错误消息key';
 COMMENT ON COLUMN public.pay_normal_order.error_args IS '错误消息参数';
 
 --
+-- Name: COLUMN pay_normal_order.request_channel_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_normal_order.request_channel_app_id IS '原支付请求通道应用标识';
+
+--
+-- Name: COLUMN pay_normal_order.sp_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_normal_order.sp_app_id IS '服务商应用标识快照';
+
+--
+-- Name: COLUMN pay_normal_order.sub_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_normal_order.sub_app_id IS '子商户应用标识快照';
+
+--
 -- Name: pay_platform_mobile_app; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -15301,7 +15357,10 @@ CREATE TABLE public.pay_refund_order (
     trade_type character varying(32),
     relation_order_no character varying(150),
     error_key character varying(128),
-    error_args jsonb
+    error_args jsonb,
+    request_channel_app_id character varying(128),
+    sp_app_id character varying(128),
+    sub_app_id character varying(128)
 );
 
 --
@@ -15525,6 +15584,24 @@ COMMENT ON COLUMN public.pay_refund_order.error_key IS '错误消息key';
 --
 
 COMMENT ON COLUMN public.pay_refund_order.error_args IS '错误消息参数';
+
+--
+-- Name: COLUMN pay_refund_order.request_channel_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_refund_order.request_channel_app_id IS '原支付请求通道应用标识';
+
+--
+-- Name: COLUMN pay_refund_order.sp_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_refund_order.sp_app_id IS '服务商应用标识快照';
+
+--
+-- Name: COLUMN pay_refund_order.sub_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_refund_order.sub_app_id IS '子商户应用标识快照';
 
 --
 -- Name: pay_risk_hit; Type: TABLE; Schema: public; Owner: -

@@ -33,8 +33,8 @@ public class AlipayIsvSyncStrategy extends AbsSyncPayOrderStrategy {
     public PaySyncResultBo doSync(PayStrategyContext context) {
         PayTrade trade = context.getTrade();
         // 组装服务商模式通道调用凭证(含应用授权令牌), 按订单通道商户精确定位授权绑定
-        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
-                trade.getMchNo(), context.getChannelMchNo());
+        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildOrderConfig(
+                trade.getMchNo(), context.getChannelMchNo(), context.getSpAppId());
         return alipaySyncService.sync(trade, credential);
     }
 }

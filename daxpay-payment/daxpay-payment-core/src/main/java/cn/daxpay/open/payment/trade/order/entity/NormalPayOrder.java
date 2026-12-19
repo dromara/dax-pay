@@ -122,6 +122,23 @@ public class NormalPayOrder extends MchBaseEntity implements AllocatableContaine
     /// 通道应用 AppId（本笔交易实际使用的微信/通道侧 AppId 快照；解析后写入，关退同步复用）
     private String channelAppId;
 
+    /// 原始通道应用请求。历史记录为 null；新单未指定时存空串，不能用签名应用反推买家应用。
+    @TableField(insertStrategy = FieldStrategy.ALWAYS, updateStrategy = FieldStrategy.NEVER)
+    private String requestChannelAppId;
+
+    /// 服务商签名应用快照
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private String spAppId;
+
+    /// 子商户或买家应用快照
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private String subAppId;
+
+    /// 仅已有历史订单缺少独立请求快照时回退原通道应用字段
+    public String resolveRequestChannelAppId() {
+        return requestChannelAppId == null ? channelAppId : requestChannelAppId;
+    }
+
     // ===== 通道回执（支付成功/同步后写入）=====
 
     /// 支付渠道（微信/支付宝/银联等，三方通道透传时填）

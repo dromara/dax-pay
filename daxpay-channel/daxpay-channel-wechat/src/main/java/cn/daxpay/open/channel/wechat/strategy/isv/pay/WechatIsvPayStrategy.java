@@ -41,7 +41,10 @@ public class WechatIsvPayStrategy extends AbsNormalPayStrategy {
         boolean replay = StrUtil.isNotBlank(context.getChannelAppId());
         WechatSdkCredential credential = wechatIsvConfigAssembler.buildPayConfig(
                 payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                replay ? context.getChannelAppId() : payParam.getChannelAppId(), replay);
+                replay ? context.getChannelAppId() : payParam.getChannelAppId(), replay,
+                context.getSpAppId(), context.getSubAppId());
+        context.setSpAppId(credential.getWxAppId());
+        context.setSubAppId(credential.getSubAppId());
         context.setChannelConfig(credential);
         // 回填实际使用的通道应用: 优先 sub_appid(与 openId 绑定侧), 否则 sp_appid
         payParam.setChannelAppId(StrUtil.blankToDefault(

@@ -40,7 +40,7 @@ public class WechatIsvCloseStrategy extends AbsPayCloseStrategy {
         // 组装服务商通道调用凭证
         WechatSdkCredential credential = wechatIsvConfigAssembler.buildConfig(
                 trade.getMchNo(), context.getChannelMchNo(), context.getCapability(),
-                context.getChannelAppId());
+                context.getChannelAppId(), context.getSpAppId(), context.getSubAppId());
 
         return wechatIsvCloseService.close(trade, credential, useCancel);
     }

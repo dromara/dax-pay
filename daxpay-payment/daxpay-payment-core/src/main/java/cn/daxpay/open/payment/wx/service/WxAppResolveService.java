@@ -306,4 +306,13 @@ public class WxAppResolveService implements WxAppFacade {
         // 微信: 指定 AppId 未配置
         throw new DataNotExistException("error.payment.wx.channelAppIdNotFound", wxAppId);
     }
+
+    @Override
+    public WxAppView resolveSnapshotPayer(String mchNo, String spAppId, String subAppId) {
+        boolean sub = StrUtil.isNotBlank(subAppId);
+        String appId = sub ? subAppId : spAppId;
+        var app = sub ? wxMchAppManager.findByMchNoAndWxAppId(mchNo, appId).map(this::toMerchantView)
+                : wxPlatformAppManager.findByWxAppId(appId).map(this::toPlatformView);
+        return app.orElseThrow(() -> new DataNotExistException("error.payment.wx.channelAppIdNotRegistered", appId));
+    }
 }

@@ -61,9 +61,22 @@ class AlipayDirectConfigAssemblerTest {
         var context = new PayStrategyContext().setPayParam(param);
         new AlipayDirectPayStrategy(null, assembler).doBeforePay(context);
         var credential = context.getChannelConfig(AlipaySdkCredential.class);
+        assertEquals("external", context.getSubAppId());
         assertEquals("external", credential.getMiniAppId());
         assertEquals("bound", credential.getAliAppId());
         assertEquals("bound", param.getChannelAppId());
+    }
+
+    @Test
+    void retryRestoresBuyerWithoutChangingBlankRequest() {
+        var ctx = new PayStrategyContext().setPayParam(payment(null));
+        ctx.setRequestChannelAppId("");
+        ctx.setChannelAppId("A");
+        ctx.setSubAppId("external");
+        new AlipayDirectPayStrategy(null, assembler).doBeforePay(ctx);
+        assertEquals("", ctx.getRequestChannelAppId());
+        assertEquals("A", ctx.getPayParam().getChannelAppId());
+        assertEquals("external", ctx.getChannelConfig(AlipaySdkCredential.class).getMiniAppId());
     }
 
     @Test
@@ -77,10 +90,19 @@ class AlipayDirectConfigAssemblerTest {
     }
 
     @Test
+    void onlyLegacyMissingSignerFallsBackToBinding() {
+        assertEquals("bound", assembler.buildReplayConfig("M", "C", "alipay_jsapi", null, true).getAliAppId());
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "C", "alipay_jsapi", null, false));
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "C", "alipay_jsapi", "gone", false));
+    }
+
+    @Test
     void cannotBypassBindingOrOwnership() {
         var param = payment("external");
         param.setChannelMchNo("other");
         assertThrows(BizInfoException.class, () -> assembler.buildNewPayConfig(param, null));
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("other", "C", "alipay_jsapi", "A", false));
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "other", "alipay_jsapi", "A", false));
         var wrongOwner = payment("A");
         wrongOwner.setMchNo("other");
         assertThrows(DataNotExistException.class, () -> assembler.buildNewPayConfig(wrongOwner, null));

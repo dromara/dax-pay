@@ -1,3 +1,4 @@
 {
-  "missingAppId": "channelAppId에 구매자의 알리페이 미니 앱 ID를 지정하세요"
+  "missingAppId": "channelAppId에 구매자의 알리페이 미니 앱 ID를 지정하세요",
+  "signerChanged": "원래 거래와 알리페이 서비스 제공자 앱이 다릅니다. 가맹점 인증을 확인하세요."
 }

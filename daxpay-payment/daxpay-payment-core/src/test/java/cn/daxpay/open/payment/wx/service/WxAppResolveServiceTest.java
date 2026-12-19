@@ -22,8 +22,23 @@ class WxAppResolveServiceTest {
     private final WxChannelAppCapabilityManager bindings = Mockito.mock(WxChannelAppCapabilityManager.class);
     private final WxPlatformAppCapabilityManager defaults = Mockito.mock(WxPlatformAppCapabilityManager.class);
     private final WxPlatformAppManager apps = Mockito.mock(WxPlatformAppManager.class);
-    private final WxAppResolveService service = new WxAppResolveService(apps, Mockito.mock(WxMchAppManager.class),
+    private final WxMchAppManager merchants = Mockito.mock(WxMchAppManager.class);
+    private final WxAppResolveService service = new WxAppResolveService(apps, merchants,
             bindings, defaults);
+
+    @Test
+    void snapshotRetainsOriginalRoleEvenForSameAppId() {
+        var sp = new WxPlatformApp().setWxAppId("same");
+        sp.setId(1L);
+        var sub = new cn.daxpay.open.payment.wx.entity.merchant.WxMchApp();
+        sub.setWxAppId("same");
+        sub.setId(2L);
+        Mockito.when(apps.findByWxAppId("same")).thenReturn(Optional.of(sp));
+        Mockito.when(merchants.findByMchNoAndWxAppId("m", "same")).thenReturn(Optional.of(sub));
+        assertEquals(1L, service.resolveSnapshotPayer("m", "same", null).id());
+        assertEquals(2L, service.resolveSnapshotPayer("m", "same", "same").id());
+        Mockito.verifyNoInteractions(bindings, defaults);
+    }
 
     @Test
     void singleAndIsvUseProductDefaultWithoutLookingUpLegacyPlatformBindings() {

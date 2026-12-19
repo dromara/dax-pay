@@ -67,7 +67,7 @@ class NormalPayBarcodeAuthCodeTest {
         when(merchantContextLoader.resolveApp(MCH_NO, APP_ID))
                 .thenReturn(new MchAppInfoAccessInfo().setAppId(APP_ID));
         // 幂等重入快照预读: 无原单 → snapshot 为 null, 路由按首次下单口径解析
-        when(normalPayOrderManager.findByBizOrderNo(anyString())).thenReturn(Optional.empty());
+        when(normalPayOrderManager.findByBizOrderNoAndMch(anyString(), anyString())).thenReturn(Optional.empty());
         param = new NormalPayParam();
         param.setMchNo(MCH_NO);
         param.setAppId(APP_ID);

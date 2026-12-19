@@ -150,6 +150,8 @@ public class PaySyncService {
                 .setChannelMchNo(info.channelMchNo())
                 .setCapability(info.capability())
                 .setChannelAppId(info.channelAppId())
+                .setSpAppId(info.spAppId()).setSubAppId(info.subAppId())
+                .setLegacyAppSnapshot(info.legacyAppSnapshot())
                 .setClientIp(info.clientIp());
         PaySyncResultBo syncResult;
         try {
@@ -253,6 +255,8 @@ public class PaySyncService {
                 .setChannelMchNo(info.channelMchNo())
                 .setCapability(info.capability())
                 .setChannelAppId(info.channelAppId())
+                .setSpAppId(info.spAppId()).setSubAppId(info.subAppId())
+                .setLegacyAppSnapshot(info.legacyAppSnapshot())
                 .setClientIp(info.clientIp());
         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                 info.product(), AbsPayCloseStrategy.class);
@@ -366,7 +370,8 @@ public class PaySyncService {
                 return new ContainerInfo(
                         order.getOrderNo(), order.getBizOrderNo(), order.getProduct(), order.getChannel(),
                         order.getStatus(), order.getExpiredTime(), order.getChannelMchNo(),
-                        order.getCapability(), order.getChannelAppId(), order.getClientIp());
+                        order.getCapability(), order.getChannelAppId(), order.getClientIp(),
+                        order.getSpAppId(), order.getSubAppId(), order.getRequestChannelAppId() == null);
             }
         } else {
             NormalPayOrder order = payNormalOrderManager.findById(trade.getContainerId()).orElse(null);
@@ -374,7 +379,8 @@ public class PaySyncService {
                 return new ContainerInfo(
                         order.getOrderNo(), order.getBizOrderNo(), order.getProduct(), order.getChannel(),
                         order.getStatus(), order.getExpiredTime(), order.getChannelMchNo(),
-                        order.getCapability(), order.getChannelAppId(), order.getClientIp());
+                        order.getCapability(), order.getChannelAppId(), order.getClientIp(),
+                        order.getSpAppId(), order.getSubAppId(), order.getRequestChannelAppId() == null);
             }
         }
         // 支付: 支付订单不存在
@@ -385,5 +391,6 @@ public class PaySyncService {
     private record ContainerInfo(
             String orderNo, String bizOrderNo, String product, String channel, String containerStatus,
             OffsetDateTime expiredTime, String channelMchNo,
-            String capability, String channelAppId, String clientIp) {}
+            String capability, String channelAppId, String clientIp,
+            String spAppId, String subAppId, boolean legacyAppSnapshot) {}
 }

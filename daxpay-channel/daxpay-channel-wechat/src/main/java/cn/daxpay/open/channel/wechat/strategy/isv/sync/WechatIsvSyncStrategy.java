@@ -35,7 +35,7 @@ public class WechatIsvSyncStrategy extends AbsSyncPayOrderStrategy {
         // 组装服务商通道调用凭证
         WechatSdkCredential credential = wechatIsvConfigAssembler.buildConfig(
                 context.getTrade().getMchNo(), context.getChannelMchNo(), context.getCapability(),
-                context.getChannelAppId());
+                context.getChannelAppId(), context.getSpAppId(), context.getSubAppId());
 
         return wechatIsvSyncService.sync(context.getTrade(), credential);
     }

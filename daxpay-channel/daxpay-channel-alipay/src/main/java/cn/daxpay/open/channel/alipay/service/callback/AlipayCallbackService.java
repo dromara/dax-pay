@@ -376,10 +376,10 @@ public class AlipayCallbackService {
         String channelMchNo = StrUtil.blankToDefault(fields.channelMchNo(), pathChannelMchNo);
         if (ProductEnum.ALIPAY_ISV.getCode().equals(fields.product())) {
             // 服务商按订单通道商户快照精确定位授权绑定, 防多绑定时验签取到其他绑定的令牌
-            return alipayIsvConfigAssembler.buildConfig(trade.getMchNo(), channelMchNo);
+            return alipayIsvConfigAssembler.buildOrderConfig(trade.getMchNo(), channelMchNo, fields.spAppId());
         }
-        return alipayDirectConfigAssembler.buildConfig(
-                trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId());
+        return alipayDirectConfigAssembler.buildReplayConfig(
+                trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId(), fields.legacyAppSnapshot());
     }
 
     /// 未通过验签的报文摘要(保留排查所需最小信息, 不落全量表单)

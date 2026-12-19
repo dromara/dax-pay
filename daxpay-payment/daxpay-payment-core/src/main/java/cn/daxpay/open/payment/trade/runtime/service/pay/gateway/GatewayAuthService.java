@@ -97,7 +97,11 @@ public class GatewayAuthService {
             AuthRouteSnapshot route = resolveRoute(order, param);
             authParam.setChannelMchNo(route.channelMchNo());
             // 微信/抖音认证: 入口层 resolve 选定应用, 把档位+主键塞入 param 供策略查密钥
-            resolveChannelAppRef(order.getMchNo(), route, authParam, authType);
+            RouteSnapshot resolved = resolveChannelAppRef(order.getMchNo(), route, authParam, authType);
+            if (!route.replay() && !resolved.equals(route.pinned())) {
+                writePin(order, route.pinField(), resolved);
+                writePin(order, route.methodField(), resolved);
+            }
         }
         return unifiedAuthService.generateAuthUrl(authParam);
     }
@@ -115,7 +119,9 @@ public class GatewayAuthService {
                     order.getProduct(),
                     order.getChannelMchNo(),
                     order.getCapability(),
-                    order.getChannelAppId(), true);
+                    order.getChannelAppId(), true,
+                    new RouteSnapshot(order.getChannelMchNo(), order.getCapability(), order.getSpAppId(), order.getSubAppId()),
+                    null, null);
         }
 
         String gatewayType = order.getGatewayType();
@@ -156,13 +162,9 @@ public class GatewayAuthService {
             payRouteService.resolve(routeParam, pinned);
         } else {
             payRouteService.resolve(routeParam);
-            this.writePin(order, pinField, routeParam);
         }
-        return new AuthRouteSnapshot(
-                routeParam.getProduct(),
-                routeParam.getChannelMchNo(),
-                routeParam.getCapability(),
-                order.resolveRequestChannelAppId(), false);
+        return new AuthRouteSnapshot(routeParam.getProduct(), routeParam.getChannelMchNo(),
+                routeParam.getCapability(), order.resolveRequestChannelAppId(), false, pinned, pinField, null);
     }
 
     /// 收银台: 按 itemId 解析 METHOD/DIRECT 后再路由(与 CashierPayService 同源)
@@ -227,16 +229,10 @@ public class GatewayAuthService {
             payRouteService.resolve(routeParam);
             // 按支付项 ID 钉住; METHOD 模式再按支付方式钉住一份, 供拿不到支付项 ID 的下单入口读取
             // (DIRECT 模式的通道商户来自支付项本身, 不同支付项可能反推出同一支付方式, 按方式钉住会串单)
-            this.writePin(order, itemField, routeParam);
-            if (resolveMode == CashierItemResolveModeEnum.METHOD) {
-                this.writePin(order, routeParam.getMethod(), routeParam);
-            }
         }
-        return new AuthRouteSnapshot(
-                routeParam.getProduct(),
-                routeParam.getChannelMchNo(),
-                routeParam.getCapability(),
-                order.resolveRequestChannelAppId(), false);
+        return new AuthRouteSnapshot(routeParam.getProduct(), routeParam.getChannelMchNo(),
+                routeParam.getCapability(), order.resolveRequestChannelAppId(), false, pinned, itemField,
+                resolveMode == CashierItemResolveModeEnum.METHOD ? routeParam.getMethod() : null);
     }
 
     /// 读取钉住的路由快照, 未命中返回 null
@@ -248,12 +244,12 @@ public class GatewayAuthService {
     }
 
     /// 真实选路成功后钉住(随订单过期失效)
-    private void writePin(GatewayPayOrder order, String pinField, NormalPayParam routeParam) {
-        if (StrUtil.isBlank(pinField) || StrUtil.isBlank(routeParam.getChannelMchNo())) {
+    private void writePin(GatewayPayOrder order, String pinField, RouteSnapshot snapshot) {
+        if (StrUtil.isBlank(pinField) || StrUtil.isBlank(snapshot.channelMchNo())) {
             return;
         }
         gatewayRoutePinStore.put(order.getOrderNo(), pinField,
-                new RouteSnapshot(routeParam.getChannelMchNo(), routeParam.getCapability()),
+                snapshot,
                 GatewayRoutePinStore.resolveTtl(order.getExpiredTime()));
     }
 
@@ -322,20 +318,28 @@ public class GatewayAuthService {
 
     /// 通道认证: 入口层 resolve 选定应用, 把档位 + 主键塞入 param
     ///
-    /// 认证只取一个应用做 OAuth, 直连/服务商/聚合通道统一走单应用 resolve
-    /// (通道档优先、平台档兜底, 遵循"先查通道后查平台"原则), 不感知 sp/sub。
+    /// 认证只取一个应用做 OAuth。微信服务商使用双应用支付解析器，其余场景走单应用 resolve
+    /// (通道档优先、平台档兜底, 遵循"先查通道后查平台"原则)。
     /// 档位语义通道无关, 统一写入 appScope/appRefId:
     /// - **微信**: [WxAppFacade#resolve] 按 capability 选应用
     /// - **抖音**: [DouyinAppFacade#resolvePaymentWebApp] 固定选网站应用(web_app)
-    private void resolveChannelAppRef(String mchNo, AuthRouteSnapshot route,
+    private RouteSnapshot resolveChannelAppRef(String mchNo, AuthRouteSnapshot route,
                                       GenerateAuthUrlParam authParam, ChannelAuthTypeEnum authType) {
+        RouteSnapshot selected = route.pinned() != null ? route.pinned()
+                : new RouteSnapshot(route.channelMchNo(), route.capability());
         if (authType == ChannelAuthTypeEnum.WECHAT) {
             WxAppView app;
             if (ProductEnum.WECHAT_ISV.getCode().equals(route.product())) {
                 // 与服务商支付凭证完全同源：有子应用时授权给 sub，否则授权给 sp。
-                var pair = wxAppFacade.resolvePaymentPair(mchNo, route.channelMchNo(), route.capability(),
-                        route.channelAppId(), route.replay());
-                app = pair.merchant() == null ? pair.platform() : pair.merchant();
+                if (StrUtil.isNotBlank(selected.spAppId())) {
+                    app = wxAppFacade.resolveSnapshotPayer(mchNo, selected.spAppId(), selected.subAppId());
+                } else {
+                    var pair = wxAppFacade.resolvePaymentPair(mchNo, route.channelMchNo(), route.capability(),
+                            route.channelAppId(), route.replay());
+                    app = pair.merchant() == null ? pair.platform() : pair.merchant();
+                    selected = new RouteSnapshot(route.channelMchNo(), route.capability(), pair.platform().wxAppId(),
+                            pair.merchant() == null ? null : pair.merchant().wxAppId());
+                }
             } else {
                 app = wxAppFacade.resolve(mchNo, route.channelMchNo(), route.capability(),
                         route.channelAppId(), route.product());
@@ -354,10 +358,12 @@ public class GatewayAuthService {
             authParam.setAppScope(app.scope().getCode());
             authParam.setAppRefId(app.id());
         }
+        return selected;
     }
 
     /// 路由快照(供组装 GenerateAuthUrlParam; product/channelAppId 仅授权链路内部使用)
-    private record AuthRouteSnapshot(String product, String channelMchNo, String capability, String channelAppId, boolean replay) {
+    private record AuthRouteSnapshot(String product, String channelMchNo, String capability, String channelAppId,
+                                     boolean replay, RouteSnapshot pinned, String pinField, String methodField) {
     }
 
     /// 校验授权回跳 returnPath: 仅允许站内业务页相对路径, 禁止外链与伪协议

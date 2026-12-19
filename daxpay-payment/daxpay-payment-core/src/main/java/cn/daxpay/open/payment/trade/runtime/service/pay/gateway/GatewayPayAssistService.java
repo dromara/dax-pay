@@ -167,7 +167,7 @@ public class GatewayPayAssistService {
                 : CurrencyEnum.CNY.getCode());
         order.setClientIp(param.getClientIp());
         order.setGoodsDetail(param.getGoodsDetail());
-        order.setRequestChannelAppId(param.getChannelAppId());
+        order.setRequestChannelAppId(StrUtil.blankToDefault(param.getChannelAppId(), ""));
         order.setChannelAppId(param.getChannelAppId());
         // 门店号: 预下单写入(已 resolve 默认), 支付回填路由时不改
         order.setStoreNo(storeNo);

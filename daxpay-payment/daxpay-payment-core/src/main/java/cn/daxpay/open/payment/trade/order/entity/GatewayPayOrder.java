@@ -131,13 +131,21 @@ public class GatewayPayOrder extends MchBaseEntity implements AllocatableContain
     /// 通道应用 AppId（本笔交易实际使用的微信/通道侧 AppId 快照；解析后写入，关退同步复用）
     private String channelAppId;
 
-    /// 预下单原始指定值。买家小程序与实际签名应用可能不同，支付回填不能覆盖原值。
-    @TableField(updateStrategy = FieldStrategy.NEVER)
+    /// 原始通道应用请求。历史记录为 null；新单未指定时存空串，不能用签名应用反推买家应用。
+    @TableField(insertStrategy = FieldStrategy.ALWAYS, updateStrategy = FieldStrategy.NEVER)
     private String requestChannelAppId;
 
-    /// 老订单只有实际快照；未指定应用的新单也沿用已经选定的快照。
+    /// 服务商签名应用快照
+    @TableField(updateStrategy = FieldStrategy.NOT_NULL)
+    private String spAppId;
+
+    /// 子商户或买家应用快照
+    @TableField(updateStrategy = FieldStrategy.NOT_NULL)
+    private String subAppId;
+
+    /// 仅已有历史订单缺少独立请求快照时回退原通道应用字段
     public String resolveRequestChannelAppId() {
-        return requestChannelAppId == null || requestChannelAppId.isBlank() ? channelAppId : requestChannelAppId;
+        return requestChannelAppId == null ? channelAppId : requestChannelAppId;
     }
 
     // ===== 通道回执（支付成功/同步后写入）=====

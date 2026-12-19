@@ -73,6 +73,21 @@ public class AlipayDirectConfigAssembler {
         return credential;
     }
 
+    /// 已保存签名身份的订单不得在缺失快照时改用当前能力绑定。
+    public AlipaySdkCredential buildReplayConfig(String mchNo, String channelMchNo, String capability,
+                                                  String signingSnapshot, boolean legacy) {
+        if (!legacy && StrUtil.isBlank(signingSnapshot)) {
+            // 原交易缺失签名应用
+            throw new DataNotExistException("error.channel.alipay.mchAppNotFound");
+        }
+        var signer = resolveApp(mchNo, channelMchNo, capability, signingSnapshot);
+        if (!Objects.equals(signer.getMchNo(), mchNo) || !Objects.equals(signer.getChannelMchNo(), channelMchNo)) {
+            // 应用或通道商户迁移后，禁止在原单上使用其他商户的凭证
+            throw new DataNotExistException("error.channel.alipay.mchAppNotFound");
+        }
+        return assembleCredential(channelMchNo, signer);
+    }
+
     /// 组装直连商户的通道调用凭证(下发给子应用)
     ///
     /// @param mchNo         商户号(最终兜底定位应用)

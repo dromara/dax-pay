@@ -29,6 +29,13 @@ public class RefundOrderSnapshot {
     /// 通道应用 AppId（原支付单快照）
     private String channelAppId;
 
+    /// 原请求通道应用。历史订单为 null，新单未指定时为空串。
+    private String requestChannelAppId;
+
+    /// 原支付的服务商应用和子商户应用；不能根据当前绑定重新推断两者角色。
+    private String spAppId;
+    private String subAppId;
+
     /// 标题(继承自原支付单)
     private String title;
 

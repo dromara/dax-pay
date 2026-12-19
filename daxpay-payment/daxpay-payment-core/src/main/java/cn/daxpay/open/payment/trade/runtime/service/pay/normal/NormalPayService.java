@@ -22,6 +22,7 @@ import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayRiskAssistService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
+import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
@@ -136,7 +137,7 @@ public class NormalPayService {
         // 幂等重入路由快照: 预读原单(与 findAndCheckOrder 同口径), 首次下单已落定的通道商户/能力用于路由,
         // 避免重试时重新选路把结果回填进 payParam 后与第一笔的通道商户不一致;
         // 预读只读, 不写入订单实体, 原单状态校验与金额比对仍由 findAndCheckOrder 按既有语义完成
-        var original = normalPayOrderManager.findByBizOrderNo(payParam.getBizOrderNo());
+        var original = normalPayOrderManager.findByBizOrderNoAndMch(payParam.getBizOrderNo(), payParam.getMchNo());
         RouteSnapshot snapshot = original
                 .map(order -> new RouteSnapshot(order.getChannelMchNo(), order.getCapability()))
                 .orElse(null);
@@ -149,8 +150,7 @@ public class NormalPayService {
         var payStrategy = PaymentStrategyFactory.createByProduct(payParam.getProduct(), AbsNormalPayStrategy.class);
         // 支付前处理: 校验与通道配置组装(只依赖请求参数), 含微信 channelAppId 回填; 失败直接抛出不持久化
         var context = new PayStrategyContext().setPayParam(payParam);
-        // 只提供原单实际应用快照，不改请求值；供通道区分新单、续付和小程序签名身份。
-        original.ifPresent(order -> context.setChannelAppId(order.getChannelAppId()));
+        prepareAppSnapshot(context, original.orElse(null));
         payStrategy.doBeforePay(context);
         // 风控前置: 须在 doBeforePay 之后, 微信 openId 名单依赖已回填的 channelAppId 精确匹配
         payRiskAssistService.checkBeforePay(payParam, this.resolveRiskScene(entry));
@@ -309,5 +309,22 @@ public class NormalPayService {
             return "code";
         }
         return "api";
+    }
+
+    /// 保留商户请求和实际应用两个来源，避免续付重新按当前绑定选择应用。
+    static void prepareAppSnapshot(PayStrategyContext context, NormalPayOrder original) {
+        var param = context.getPayParam();
+        String requested = StrUtil.blankToDefault(param.getChannelAppId(), "");
+        if (original == null) {
+            context.setRequestChannelAppId(requested);
+            return;
+        }
+        String saved = original.resolveRequestChannelAppId();
+        if (!requested.isEmpty() && !Objects.equals(requested, saved)) {
+            // 同一商户订单号不能更换通道应用
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.gateway.channelAppMismatch");
+        }
+        context.restoreApps(original.getRequestChannelAppId(), original.getChannelAppId(),
+                original.getSpAppId(), original.getSubAppId());
     }
 }

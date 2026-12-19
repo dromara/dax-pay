@@ -158,6 +158,9 @@ public class AllocFinishService {
                 .setChannelMchNo(trade.getChannelMchNo())
                 .setCapability(container.getCapability())
                 .setChannelAppId(container.getChannelAppId())
+                .setRequestChannelAppId(container.getRequestChannelAppId())
+                .setSpAppId(container.getSpAppId())
+                .setSubAppId(container.getSubAppId())
                 .setNotifyUrl(param.getNotifyUrl())
                 .setAttach(param.getAttach())
                 .setAppId(container.getAppId());
@@ -171,6 +174,9 @@ public class AllocFinishService {
                 .setMchNo(mchNo)
                 .setChannelMchNo(finishOrder.getChannelMchNo())
                 .setChannelAppId(finishOrder.getChannelAppId())
+                .setLegacyAppSnapshot(finishOrder.getRequestChannelAppId() == null)
+                .setSpAppId(finishOrder.getSpAppId())
+                .setSubAppId(finishOrder.getSubAppId())
                 .setOutOrderNo(finishOrder.getOutOrderNo())
                 .setNotifyUrl(finishOrder.getNotifyUrl());
     }

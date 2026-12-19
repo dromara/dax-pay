@@ -74,6 +74,17 @@ public class AlipayIsvConfigAssembler {
         return assembleCredential(isvMerchant);
     }
 
+    /// 原交易已有服务商签名快照时，只允许使用同一服务商应用的有效授权。
+    /// 旧单未存服务商应用，保留按通道商户读取授权的历史行为。
+    public AlipaySdkCredential buildOrderConfig(String mchNo, String channelMchNo, String spAppId) {
+        var credential = buildConfig(mchNo, channelMchNo);
+        if (StrUtil.isNotBlank(spAppId) && !Objects.equals(spAppId, credential.getAliAppId())) {
+            // 服务商应用与原交易不一致，禁止切换签名身份
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.payment.alipayMini.signerChanged");
+        }
+        return credential;
+    }
+
     /// 按子商户授权绑定组装通道凭证
     private AlipaySdkCredential assembleCredential(AlipayIsvChannelMerchant isvMerchant) {
         // 服务商应用(appId 来源)

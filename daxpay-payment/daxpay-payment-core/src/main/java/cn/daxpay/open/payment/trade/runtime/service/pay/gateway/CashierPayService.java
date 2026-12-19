@@ -173,7 +173,7 @@ public class CashierPayService {
                 ? bucketClientEnv
                 : param.getClientEnv();
         return gatewayPayHandleService.handle(order, null, method, channelMchNo, capability,
-                param.getOpenId(), clientEnvForOrder, param.getDevice(), clientIp);
+                param.getOpenId(), clientEnvForOrder, param.getDevice(), clientIp, String.valueOf(item.getId()));
     }
 
     /// 加载支付项并校验归属与分桶

@@ -1,3 +1,4 @@
 {
-  "missingAppId": "无法确定买家所在的支付宝小程序，请通过 channelAppId 指定小程序 AppId"
+  "missingAppId": "无法确定买家所在的支付宝小程序，请通过 channelAppId 指定小程序 AppId",
+  "signerChanged": "支付宝服务商应用与原交易不一致，请核对通道商户授权"
 }

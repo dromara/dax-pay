@@ -9,5 +9,10 @@ package cn.daxpay.open.payment.route.service.model;
 ///
 /// @param channelMchNo 通道商户号(首次选路的资金落点)
 /// @param capability   支付能力编码(决定通道凭证与支付形态)
-public record RouteSnapshot(String channelMchNo, String capability) {
+/// @param spAppId 微信服务商授权时选定的平台应用，旧缓存为空
+/// @param subAppId 微信服务商授权时选定的子应用，空值表示使用平台身份
+public record RouteSnapshot(String channelMchNo, String capability, String spAppId, String subAppId) {
+    public RouteSnapshot(String channelMchNo, String capability) {
+        this(channelMchNo, capability, null, null);
+    }
 }

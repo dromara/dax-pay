@@ -36,9 +36,9 @@ public class AlipayDirectCloseStrategy extends AbsPayCloseStrategy {
         PayTrade trade = context.getTrade();
 
         // 组装通道调用凭证(channelAppId 为订单快照, 保证关单与下单同一应用)
-        AlipaySdkCredential credential = alipayDirectConfigAssembler.buildConfig(
+        AlipaySdkCredential credential = alipayDirectConfigAssembler.buildReplayConfig(
                 trade.getMchNo(), context.getChannelMchNo(), context.getCapability(),
-                context.getChannelAppId());
+                context.getChannelAppId(), context.isLegacyAppSnapshot());
 
         return alipayCloseService.close(trade, credential, useCancel);
     }

@@ -15,7 +15,9 @@ class WechatIsvPaySnapshotTest {
         var configs = new WechatIsvConfigAssembler(null, null, null) {
             @Override
             public WechatSdkCredential buildPayConfig(String mchNo, String channelMchNo, String capability,
-                                                       String channelAppId, boolean replay) {
+                                                       String channelAppId, boolean replay, String lockedSp, String lockedSub) {
+                assertEquals(replay ? "sp" : null, lockedSp);
+                assertEquals(null, lockedSub);
                 assertEquals(replay ? "sp" : "sub", channelAppId);
                 var credential = new WechatSdkCredential();
                 credential.setWxAppId("sp");
@@ -31,7 +33,10 @@ class WechatIsvPaySnapshotTest {
         var context = new PayStrategyContext().setPayParam(param);
         strategy.doBeforePay(context);
         assertEquals("sub", param.getChannelAppId());
-        context.setChannelAppId("sp");
+        assertEquals("sp", context.getSpAppId());
+        assertEquals("sub", context.getSubAppId());
+        // 另一个已锁定服务商身份的订单，不能继承调用方传来的子应用。
+        context = new PayStrategyContext().setPayParam(param).setChannelAppId("sp").setSpAppId("sp");
         strategy.doBeforePay(context);
         assertEquals("sp", param.getChannelAppId());
     }

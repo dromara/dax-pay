@@ -31,8 +31,8 @@ public class AlipayIsvRefundStrategy extends AbsRefundStrategy {
     @Override
     public RefundResultBo doRefund(RefundOrder refundOrder) {
         // 组装服务商模式通道调用凭证(含应用授权令牌), 按退款单通道商户快照精确定位授权绑定
-        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
-                refundOrder.getMchNo(), refundOrder.getChannelMchNo());
+        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildOrderConfig(
+                refundOrder.getMchNo(), refundOrder.getChannelMchNo(), refundOrder.getSpAppId());
         return alipayRefundService.refund(refundOrder, credential);
     }
 }

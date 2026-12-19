@@ -25,6 +25,12 @@ public interface AllocatableContainer {
     /// 通道应用 AppId(实际支付所用)
     String getChannelAppId();
 
+    String getRequestChannelAppId();
+
+    String getSpAppId();
+
+    String getSubAppId();
+
     /// 应用号
     String getAppId();
 

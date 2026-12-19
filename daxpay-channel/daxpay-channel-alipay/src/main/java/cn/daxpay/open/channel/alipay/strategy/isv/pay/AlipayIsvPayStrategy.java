@@ -40,9 +40,20 @@ public class AlipayIsvPayStrategy extends AbsNormalPayStrategy {
     @Override
     public void doBeforePay(PayStrategyContext context) {
         // 路由已落定通道商户号(直接指定/路由模式均回填), 凭证按该通道商户精确定位授权绑定
-        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildConfig(
-                context.getPayParam().getMchNo(), context.getPayParam().getChannelMchNo());
-        resolveMiniAppId(context.getPayParam(), credential);
+        AlipaySdkCredential credential = alipayIsvConfigAssembler.buildOrderConfig(
+                context.getPayParam().getMchNo(), context.getPayParam().getChannelMchNo(), context.getSpAppId());
+        // 续付优先原买家应用。历史服务商单仅在 channelAppId 保存过买家应用。
+        NormalPayParam param = context.getPayParam();
+        if (PayMethodEnum.ALIPAY_JSAPI.getCode().equals(StrUtil.blankToDefault(param.getMethod(), param.getCapability()))) {
+            String buyer = StrUtil.blankToDefault(context.getSubAppId(), context.getChannelAppId());
+            if (StrUtil.isNotBlank(buyer)) {
+                param.setChannelAppId(buyer);
+            }
+            resolveMiniAppId(param, credential);
+            param.setChannelAppId(credential.getMiniAppId());
+            context.setSubAppId(credential.getMiniAppId());
+        }
+        context.setSpAppId(credential.getAliAppId());
         context.setChannelConfig(credential);
     }
 

@@ -145,8 +145,8 @@ class GatewayChannelAppTest {
         var order = new GatewayPayOrder();
         order.setChannelAppId("legacy");
         assertEquals("legacy", order.resolveRequestChannelAppId());
-        order.setRequestChannelAppId(" ");
-        assertEquals("legacy", order.resolveRequestChannelAppId());
+        order.setRequestChannelAppId("");
+        assertEquals("", order.resolveRequestChannelAppId());
     }
 
     @Test

@@ -124,8 +124,9 @@ public class AlipayAllocStrategy extends AbsAllocStrategy {
     /// channelAppId 为分账单快照(继承原支付单), 存量订单为空时回退能力关联解析)
     private AlipaySdkCredential buildCredential(AllocStrategyContext context) {
         String capability = context.getAllocOrder().getCapability();
-        return alipayDirectConfigAssembler.buildConfig(
-                context.getMchNo(), context.getChannelMchNo(), capability, context.getChannelAppId());
+        return alipayDirectConfigAssembler.buildReplayConfig(
+                context.getMchNo(), context.getChannelMchNo(), capability, context.getChannelAppId(),
+                context.isLegacyAppSnapshot());
     }
 
     /// 构建分账明细信息(映射接收方类型为支付宝原生 userId / loginName)

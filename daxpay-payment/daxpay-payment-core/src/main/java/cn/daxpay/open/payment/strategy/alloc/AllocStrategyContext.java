@@ -33,6 +33,11 @@ public class AllocStrategyContext {
     /// 通道应用 AppId(凭证组装用)
     private String channelAppId;
 
+    /// 保留原支付应用身份，历史订单沿用原通道兼容规则。
+    private String spAppId;
+    private String subAppId;
+    private boolean legacyAppSnapshot;
+
     /// 原支付通道订单号(分账上送通道用)
     private String outOrderNo;
 

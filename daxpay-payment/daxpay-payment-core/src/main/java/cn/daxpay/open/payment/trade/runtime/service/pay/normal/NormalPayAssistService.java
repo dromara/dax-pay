@@ -79,6 +79,9 @@ public class NormalPayAssistService {
         this.tagAutoAllocIfNeeded(payParam);
 
         NormalPayOrder normalOrder = buildNormalOrder(payParam, entry, orderNo, expiredTime, source, storeNo);
+        normalOrder.setRequestChannelAppId(StrUtil.blankToDefault(context.getRequestChannelAppId(), ""));
+        normalOrder.setSpAppId(context.getSpAppId());
+        normalOrder.setSubAppId(context.getSubAppId());
         payNormalOrderManager.save(normalOrder);
 
         PayTrade trade = buildPayTrade(payParam, normalOrder, tradeNo, orderNo, source);
@@ -262,7 +265,8 @@ public class NormalPayAssistService {
     /// 查询已有订单并校验，结果填充到 context
     /// 订单不存在则 context 保持不变（调用方据此判断是否新建）
     public void findAndCheckOrder(String bizOrderNo, PayStrategyContext context) {
-        Optional<NormalPayOrder> normalOrderOpt = payNormalOrderManager.findByBizOrderNo(bizOrderNo);
+        Optional<NormalPayOrder> normalOrderOpt = payNormalOrderManager.findByBizOrderNoAndMch(
+                bizOrderNo, context.getPayParam().getMchNo());
         if (normalOrderOpt.isEmpty()) {
             return;
         }
@@ -274,6 +278,14 @@ public class NormalPayAssistService {
         this.checkOrder(normalOrder, trade);
         // 幂等重入参数校验: 同号重入必须与首次下单的金额与支付路由一致
         this.checkIdempotentConsistency(normalOrder, context.getPayParam());
+        // 两次读之间若出现并发建单，不允许用已解析的不同应用签名继续付款。
+        if (!Objects.equals(context.getRequestChannelAppId(), normalOrder.resolveRequestChannelAppId())
+                || (normalOrder.getRequestChannelAppId() != null
+                    && !context.matchesResolvedApps(normalOrder.getChannelAppId(),
+                            normalOrder.getSpAppId(), normalOrder.getSubAppId()))) {
+            // 同一商户订单号不能更换通道应用
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.gateway.channelAppMismatch");
+        }
         context.setTrade(trade);
         context.setNormalOrder(normalOrder);
     }

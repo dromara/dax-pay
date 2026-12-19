@@ -58,4 +58,7 @@ public interface WxAppFacade {
     /// @param mchNo 商户号(商户档查询条件)
     /// @param wxAppId 微信 AppId(真实值, 非复合格式)
     WxAppView resolveByWxAppId(String mchNo, String wxAppId);
+
+    /// 支付授权回放按原单的应用档位取密钥，不用当前绑定推断。同名应用不能跨档位替换。
+    WxAppView resolveSnapshotPayer(String mchNo, String spAppId, String subAppId);
 }

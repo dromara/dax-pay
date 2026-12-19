@@ -1,3 +1,4 @@
 {
-  "missingAppId": "購入者の Alipay ミニアプリの AppId を channelAppId に指定してください"
+  "missingAppId": "購入者の Alipay ミニアプリの AppId を channelAppId に指定してください",
+  "signerChanged": "元の取引と Alipay サービスプロバイダーのアプリが異なります。加盟店の認証を確認してください。"
 }

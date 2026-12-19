@@ -1,3 +1,4 @@
 {
-  "missingAppId": "Specify the buyer’s Alipay mini app ID in channelAppId."
+  "missingAppId": "Specify the buyer’s Alipay mini app ID in channelAppId.",
+  "signerChanged": "The Alipay service provider app differs from the original payment. Check the merchant authorization."
 }

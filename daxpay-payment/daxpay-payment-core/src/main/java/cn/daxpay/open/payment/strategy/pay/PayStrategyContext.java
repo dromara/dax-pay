@@ -3,9 +3,13 @@ package cn.daxpay.open.payment.strategy.pay;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+
+import java.util.Objects;
 
 /// # 支付策略执行上下文(请求级,显式传参)
 ///
@@ -43,6 +47,40 @@ public class PayStrategyContext {
 
     /// 通道应用 AppId(订单快照; close/sync 优先使用, 保证与下单同一 App)
     private String channelAppId;
+
+    /// 通道解析前的原请求应用标识；新单未指定时为空串
+    private String requestChannelAppId;
+
+    /// 服务商签名应用与子商户应用，首单由策略回填，重入时使用订单快照
+    private String spAppId;
+    private String subAppId;
+
+    /// 旧单缺少独立请求快照，需按历史规则解释 channelAppId
+    private boolean legacyAppSnapshot;
+
+    /// 通道预处理后再核对实际应用，禁止重新解析到其他应用后带着原订单继续支付。
+    public boolean matchesResolvedApps(String actual, String sp, String sub) {
+        return sameApp(payParam.getChannelAppId(), actual) && sameApp(spAppId, sp) && sameApp(subAppId, sub);
+    }
+
+    private static boolean sameApp(String left, String right) {
+        return Objects.equals(left, right) || (StrUtil.isBlank(left) && StrUtil.isBlank(right));
+    }
+
+    /// 续付时固定签名及买家应用。支付宝签名身份不等于小程序，不能将无显式请求的签名应用当作买家应用。
+    public void restoreApps(String requested, String actual, String sp, String sub) {
+        legacyAppSnapshot = requested == null;
+        requestChannelAppId = legacyAppSnapshot ? actual : requested;
+        channelAppId = actual;
+        spAppId = sp;
+        subAppId = sub;
+        String input = requestChannelAppId;
+        if (StrUtil.isBlank(input) && !ProductEnum.ALIPAY.getCode().equals(payParam.getProduct())
+                && !ProductEnum.ALIPAY_ISV.getCode().equals(payParam.getProduct())) {
+            input = actual;
+        }
+        payParam.setChannelAppId(StrUtil.isBlank(input) ? null : input);
+    }
 
     /// 客户端 IP(service 层从容器提取填入,供 close/sync 策略使用)
     private String clientIp;

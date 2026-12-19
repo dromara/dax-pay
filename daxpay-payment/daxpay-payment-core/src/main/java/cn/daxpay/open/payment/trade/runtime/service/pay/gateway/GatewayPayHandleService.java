@@ -79,6 +79,13 @@ public class GatewayPayHandleService {
     public NormalPayResult handle(GatewayPayOrder order, String product, String method,
                                   String channelMchNo, String capability,
                                   String openId, String clientEnv, String device, String clientIp) {
+        return handle(order, product, method, channelMchNo, capability, openId, clientEnv, device, clientIp, null);
+    }
+
+    /// 收银台以支付项 ID 读取授权时选定的通道和应用，聚合支付仍按支付方式匹配。
+    public NormalPayResult handle(GatewayPayOrder order, String product, String method,
+                                  String channelMchNo, String capability, String openId,
+                                  String clientEnv, String device, String clientIp, String itemPinField) {
         // 锁租期 60s 覆盖通道 HTTP 超时(40s), 等待 3s 让并发同号请求排队而非立即失败
         return lockExecutor.execute(
                 TradeLockKeys.gatewayPay(order.getOrderNo()),
@@ -130,6 +137,7 @@ public class GatewayPayHandleService {
 
                     // 组装路由用参数
                     NormalPayParam payParam = this.buildPayParam(current, product, method, channelMchNo, capability, openId, clientIp);
+                    RouteSnapshot authPin = null;
                     if (Objects.nonNull(existing)) {
                         // 已有交易未拉起支付: 沿用交易已落定的通道商户(资金落点不可中途变更), 不按策略重新选路;
                         // DIRECT 入参与交易不一致时同样以交易为准
@@ -137,7 +145,7 @@ public class GatewayPayHandleService {
                                 new RouteSnapshot(existing.getChannelMchNo(), current.getCapability()));
                     } else {
                         // 首次交易: 复用授权阶段钉住的快照, 未命中才真实选路并钉住结果
-                        this.resolveFirstRoute(current, payParam);
+                        authPin = this.resolveFirstRoute(current, payParam, itemPinField);
                     }
                     // 终端校验与门店默认终端回落(网关独立链路不经 NormalPayService, 与其 resolveTerminalIfNeeded 同口径)
                     this.resolveTerminalIfNeeded(payParam);
@@ -145,16 +153,21 @@ public class GatewayPayHandleService {
                     this.applyAllocCapability(current, payParam, Objects.isNull(existing));
                     var payStrategy = PaymentStrategyFactory.createByProduct(payParam.getProduct(), AbsNormalPayStrategy.class);
                     var context = new PayStrategyContext().setPayParam(payParam);
-                    if (existing != null) {
-                        // 重入时把实际应用快照交给通道，原请求应用仍留在 payParam 中。
-                        context.setChannelAppId(current.getChannelAppId());
-                    }
+                    prepareGatewayApps(context, current, existing != null, authPin);
                     // 通道预处理先回填 channelAppId, 再做风控, 保证微信 openId 名单可精确匹配
                     payStrategy.doBeforePay(context);
+                    if (existing != null && current.getRequestChannelAppId() != null
+                            && !context.matchesResolvedApps(current.getChannelAppId(), current.getSpAppId(), current.getSubAppId())) {
+                        // 续付不能改变实际调用应用或服务商与子商户的身份
+                        throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                                "pay.error.gateway.channelAppMismatch");
+                    }
                     payRiskAssistService.checkBeforePay(payParam, "gateway");
 
                     // 建 Trade(若无) + 回填容器
                     if (Objects.isNull(existing)) {
+                        current.setSpAppId(context.getSpAppId());
+                        current.setSubAppId(context.getSubAppId());
                         existing = self.createTrade(current, payParam, clientEnv, device);
                     } else {
                         // 回填路由结果到容器
@@ -192,21 +205,26 @@ public class GatewayPayHandleService {
 
     /// 首次选路: 未显式指定通道商户时复用授权阶段钉住的快照, 未命中才真实选路并钉住结果
     ///
-    /// - 请求已显式指定通道商户(收银台 DIRECT): 支付项自身即权威来源, 走直接指定, 不读也不写钉住
+    /// - 请求已显式指定通道商户(收银台 DIRECT): 支付项自身即权威来源, 走直接指定, 不以钉住值覆盖路由，仅微信服务商读取授权应用
     ///   (不同支付项可能由同一能力反推出同一支付方式, 按方式钉住会串单)
     /// - 跟随路由: 钉住字段为支付方式(DIRECT 且方式为空时由能力反推), 与授权入口的写入字段一致
-    private void resolveFirstRoute(GatewayPayOrder order, NormalPayParam payParam) {
+    RouteSnapshot resolveFirstRoute(GatewayPayOrder order, NormalPayParam payParam, String itemPinField) {
         if (StrUtil.isNotBlank(payParam.getChannelMchNo())) {
             payRouteService.resolve(payParam);
-            return;
+            // 直接指定不采用缓存选路，只在微信服务商的商户、能力都匹配时复用授权应用。
+            if (!ProductEnum.WECHAT_ISV.getCode().equals(payParam.getProduct())) {
+                return null;
+            }
+            String appField = StrUtil.isNotBlank(itemPinField) ? itemPinField : this.resolvePinField(payParam);
+            return StrUtil.isBlank(appField) ? null : gatewayRoutePinStore.get(order.getOrderNo(), appField).orElse(null);
         }
-        String pinField = this.resolvePinField(payParam);
+        String pinField = StrUtil.isNotBlank(itemPinField) ? itemPinField : this.resolvePinField(payParam);
         RouteSnapshot pinned = pinField == null
                 ? null
                 : gatewayRoutePinStore.get(order.getOrderNo(), pinField).orElse(null);
         if (pinned != null) {
             payRouteService.resolve(payParam, pinned);
-            return;
+            return pinned;
         }
         payRouteService.resolve(payParam);
         // 首次选路成功后钉住, 后续重试沿用同一通道商户; 随订单过期自动失效
@@ -215,6 +233,7 @@ public class GatewayPayHandleService {
                     new RouteSnapshot(payParam.getChannelMchNo(), payParam.getCapability()),
                     GatewayRoutePinStore.resolveTtl(order.getExpiredTime()));
         }
+        return null;
     }
 
     /// 钉住字段: 支付方式优先, DIRECT 且支付方式为空时由(通道商户, 能力)反推
@@ -275,6 +294,8 @@ public class GatewayPayHandleService {
         }
         payTradeManager.save(trade);
 
+        // doBeforePay 后 payParam.channelAppId 为实际解析值，仅首次交易落库。
+        order.setChannelAppId(payParam.getChannelAppId());
         this.fillRouteOnOrder(order, payParam, clientEnv, device);
         order.setStatus(GatewayOrderStatusEnum.PAYING.getCode());
         order.setChannel(channel);
@@ -313,8 +334,6 @@ public class GatewayPayHandleService {
     private void fillRouteOnOrder(GatewayPayOrder order, NormalPayParam payParam, String clientEnv, String device) {
         order.setChannelMchNo(payParam.getChannelMchNo());
         order.setCapability(payParam.getCapability());
-        // doBeforePay 后 payParam.channelAppId 为实际解析值
-        order.setChannelAppId(payParam.getChannelAppId());
         if (StrUtil.isNotBlank(clientEnv)) {
             order.setClientEnv(clientEnv);
         }
@@ -343,7 +362,7 @@ public class GatewayPayHandleService {
         payParam.setChannelMchNo(channelMchNo);
         payParam.setCapability(capability);
         // 已支付过则带上订单快照的通道应用
-        payParam.setChannelAppId(order.resolveRequestChannelAppId());
+        payParam.setChannelAppId(StrUtil.blankToDefault(order.resolveRequestChannelAppId(), null));
         payParam.setOpenId(openId);
         payParam.setNotifyUrl(order.getNotifyUrl());
         payParam.setReturnUrl(order.getReturnUrl());
@@ -466,4 +485,23 @@ public class GatewayPayHandleService {
                 .setPayBodyType(order.getPayBodyType());
     }
 
+
+    /// 授权钉住仅供首次支付使用，有交易时必须以原订单为准。
+    static void prepareGatewayApps(PayStrategyContext context, GatewayPayOrder order, boolean replay, RouteSnapshot pin) {
+        if (replay) {
+            context.restoreApps(order.getRequestChannelAppId(), order.getChannelAppId(),
+                    order.getSpAppId(), order.getSubAppId());
+            return;
+        }
+        context.setRequestChannelAppId(StrUtil.blankToDefault(order.resolveRequestChannelAppId(), ""));
+        if (pin != null && StrUtil.isNotBlank(pin.spAppId())) {
+            var param = context.getPayParam();
+            if (!Objects.equals(pin.channelMchNo(), param.getChannelMchNo())
+                    || !Objects.equals(pin.capability(), param.getCapability())) {
+                // 授权对应的支付项已更换商户或能力
+                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.channelLocked");
+            }
+            context.setSpAppId(pin.spAppId()).setSubAppId(pin.subAppId());
+        }
+    }
 }
