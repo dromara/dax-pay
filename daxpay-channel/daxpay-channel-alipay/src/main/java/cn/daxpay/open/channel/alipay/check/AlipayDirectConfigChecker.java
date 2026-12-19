@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 ///    懒建默认行 authType=公钥模式全空, **有行不等于已配置**, 逐字段判定
 /// 3. 能力: `alipay_direct_app_capability`(按通道商户号)至少一条, 空则报未绑定支付能力
 ///
-/// 多应用时任一应用密钥配置完整即视为应用块已配置; 全部不完整时取缺失项最少的应用报告其缺失清单。
+/// 逐一检查实际绑定的签名应用；未被使用的应用不抵消也不制造缺失项。
 /// 查询全部走 Manager 批量(lambdaQuery in), 只读无懒建副作用。
 @Component
 @RequiredArgsConstructor
@@ -77,18 +77,21 @@ public class AlipayDirectConfigChecker implements ChannelMerchantConfigChecker {
         Map<String, List<AlipayDirectAppCapability>> capsByChannel = alipayDirectAppCapabilityManager
                 .listByChannelMchNos(channelMchNos).stream()
                 .collect(Collectors.groupingBy(AlipayDirectAppCapability::getChannelMchNo));
-        List<Long> appIds = appsByChannel.values().stream()
-                .flatMap(List::stream)
-                .map(AlipayDirectApp::getId)
-                .toList();
-        // 双环境并存: 同一应用 sandbox/prod 各一行, 按商户沙箱标志取对应环境
-        Map<Long, AlipayDirectAppKeyConfig> keyByAppId = appIds.isEmpty() ? Map.of()
-                : alipayDirectAppKeyConfigManager.listByAppIdsAndSandbox(appIds, merchants.getFirst().isSandbox()).stream()
-                .collect(Collectors.toMap(AlipayDirectAppKeyConfig::getAlipayDirectAppId, Function.identity(), (a, b) -> a));
+        // 双环境并存，同一页可能同时包含生产和沙箱商户，按固化环境分组批量查询
+        Map<Long, AlipayDirectAppKeyConfig> keyByAppId = new HashMap<>();
+        merchants.stream().collect(Collectors.groupingBy(ChannelMerchantRef::isSandbox)).forEach((sandbox, refs) -> {
+            var ids = refs.stream()
+                    .flatMap(ref -> appsByChannel.getOrDefault(ref.getChannelMchNo(), List.of()).stream())
+                    .map(AlipayDirectApp::getId).distinct().toList();
+            if (!ids.isEmpty()) {
+                alipayDirectAppKeyConfigManager.listByAppIdsAndSandbox(ids, sandbox)
+                        .forEach(key -> keyByAppId.put(key.getAlipayDirectAppId(), key));
+            }
+        });
 
         Map<Long, ChannelMerchantConfigCheckResult> resultMap = new HashMap<>();
         for (ChannelMerchantRef ref : merchants) {
-            List<ChannelConfigFieldEnum> missing = new ArrayList<>();
+            Set<ChannelConfigFieldEnum> missing = new LinkedHashSet<>();
             AlipayDirectChannelMerchant binding = bindingMap.get(ref.getChannelMchNo());
             // 商户 PID
             if (Objects.isNull(binding) || StrUtil.isBlank(binding.getAlipayUserId())) {
@@ -98,39 +101,38 @@ public class AlipayDirectConfigChecker implements ChannelMerchantConfigChecker {
             if (apps.isEmpty()) {
                 // 未创建任何支付宝直连应用
                 missing.add(ChannelConfigFieldEnum.APP_ID);
-            } else {
-                // 任一应用密钥配置完整即视为应用块已配置; 全部不完整取缺失最少的应用报告
-                List<List<ChannelConfigFieldEnum>> appMissings = apps.stream()
-                        .map(app -> keyMissing(keyByAppId.get(app.getId())))
-                        .toList();
-                List<ChannelConfigFieldEnum> best = appMissings.stream()
-                        .filter(List::isEmpty)
-                        .findFirst()
-                        .orElseGet(() -> appMissings.stream()
-                                .min(Comparator.comparingInt(List::size))
-                                .orElse(List.of()));
-                missing.addAll(best);
             }
-            // 支付能力绑定
+            // 支付能力绑定：无绑定、失效引用、密钥不完整分别报告
             List<AlipayDirectAppCapability> caps = capsByChannel.getOrDefault(ref.getChannelMchNo(), List.of());
-            var byId = apps.stream().collect(Collectors.toMap(AlipayDirectApp::getId, Function.identity()));
-            var usable = caps.stream().filter(cap -> {
-                var app = byId.get(cap.getAlipayDirectAppId());
-                return app != null && Objects.equals(app.getMchNo(), ref.getMchNo())
-                        && AlipayDirectAppTypeCode.isCompatible(app.getAppType(), cap.getCapability())
-                        && keyMissing(keyByAppId.get(app.getId())).isEmpty();
-            }).map(AlipayDirectAppCapability::getCapability).distinct().toList();
-            if (usable.isEmpty()) {
+            if (caps.isEmpty()) {
                 missing.add(ChannelConfigFieldEnum.NO_CAPABILITY_BOUND);
-            } else if (caps.stream().anyMatch(c -> PayCapabilityEnum.ALIPAY_JSAPI.getCode().equals(c.getCapability()))
-                    && apps.stream().noneMatch(app -> AlipayDirectAppTypeCode.MINI_PROGRAM.equals(app.getAppType()))) {
-                // 已绑定 JSAPI 能力却无小程序类型应用: 下单时无法生成 op_app_id(唤起收银台的小程序应用ID)
-                missing.add(ChannelConfigFieldEnum.MINI_APP_ID);
+            }
+            var byId = apps.stream().collect(Collectors.toMap(AlipayDirectApp::getId, Function.identity()));
+            Set<String> usable = new LinkedHashSet<>();
+            for (var cap : caps) {
+                var app = byId.get(cap.getAlipayDirectAppId());
+                if (app == null || !Objects.equals(app.getMchNo(), ref.getMchNo()) || StrUtil.isBlank(app.getAliAppId())) {
+                    missing.add(ChannelConfigFieldEnum.APP_ID);
+                    continue;
+                }
+                if (AlipayDirectAppTypeCode.resolveCompatibleAppTypes(cap.getCapability()).isEmpty()
+                        || !AlipayDirectAppTypeCode.isCompatible(app.getAppType(), cap.getCapability())) {
+                    // JSAPI 的签名应用类型不兼容，不能凭商户名下另一个小程序判定可用
+                    missing.add(PayCapabilityEnum.ALIPAY_JSAPI.getCode().equals(cap.getCapability())
+                            ? ChannelConfigFieldEnum.MINI_APP_ID : ChannelConfigFieldEnum.NO_APP_BOUND);
+                    continue;
+                }
+                var fields = keyMissing(keyByAppId.get(app.getId()));
+                if (fields.isEmpty()) {
+                    usable.add(cap.getCapability());
+                } else {
+                    missing.addAll(fields);
+                }
             }
             resultMap.put(ref.getId(), missing.isEmpty()
                     ? ChannelMerchantConfigCheckResult.configured()
-                    : ChannelMerchantConfigCheckResult.unconfigured(missing));
-            resultMap.get(ref.getId()).setUsableCapabilities(usable)
+                    : ChannelMerchantConfigCheckResult.unconfigured(List.copyOf(missing)));
+            resultMap.get(ref.getId()).setUsableCapabilities(List.copyOf(usable))
                     .setUpstreamMchNo(binding == null ? null : binding.getAlipayUserId());
         }
         return resultMap;
