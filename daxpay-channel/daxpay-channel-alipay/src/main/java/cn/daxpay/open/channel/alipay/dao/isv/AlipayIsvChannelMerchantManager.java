@@ -21,14 +21,6 @@ public class AlipayIsvChannelMerchantManager extends BaseManager<AlipayIsvChanne
                 .exists();
     }
 
-    /// 根据平台商户号查询服务商通道商户绑定(单绑定场景, 按创建时间升序取第一条)
-    public Optional<AlipayIsvChannelMerchant> findByMchNo(String mchNo) {
-        return firstOpt(q -> q
-                .eq(AlipayIsvChannelMerchant::getMchNo, mchNo)
-                .orderByAsc(AlipayIsvChannelMerchant::getCreateTime)
-                .orderByAsc(AlipayIsvChannelMerchant::getId));
-    }
-
     /// 根据通道商户号查询服务商通道商户绑定(通道商户号全局唯一, 凭证精确定位用)
     public Optional<AlipayIsvChannelMerchant> findByChannelMchNo(String channelMchNo) {
         return lambdaQuery()

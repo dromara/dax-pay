@@ -41,29 +41,19 @@ public class AlipayIsvConfigAssembler {
     private final AlipayIsvAppKeyConfigService alipayIsvAppKeyConfigService;
     private final ChannelMerchantManager channelMerchantManager;
 
-    /// 组装服务商模式的通道调用凭证(下发给子应用)
-    ///
-    /// @param mchNo 平台商户号(定位子商户授权绑定)
-    /// @return 支付宝 SDK 凭证, 字段对齐子应用 AlipaySdkCredential
-    public AlipaySdkCredential buildConfig(String mchNo) {
-        // 子商户授权绑定(含 appAuthToken)
-        AlipayIsvChannelMerchant isvMerchant = alipayIsvChannelMerchantManager.findByMchNo(mchNo)
-                .orElseThrow(() -> new DataNotExistException("error.channel.alipay.mchAppNotFound"));
-        return assembleCredential(isvMerchant);
-    }
-
     /// 组装服务商模式的通道调用凭证(按通道商户精确定位绑定行)
     ///
     /// 同一平台商户可绑定多个服务商通道商户, 支付/退款/关单/同步/回调必须按订单或请求的通道商户号
     /// 定位授权绑定; 按商户号取首个绑定会把请求落到其他通道商户, 造成资金归属与对账归属错误。
-    /// 通道商户号为空时回落 [#buildConfig(String)](存量单/单绑定兼容)。
+    /// 历史订单同样必须提供通道商户号，禁止按平台商户号推断授权绑定。
     ///
     /// @param mchNo        平台商户号(归属校验)
-    /// @param channelMchNo 通道商户号(可空)
+    /// @param channelMchNo 通道商户号(必填)
     /// @return 支付宝 SDK 凭证, 字段对齐子应用 AlipaySdkCredential
     public AlipaySdkCredential buildConfig(String mchNo, String channelMchNo) {
         if (StrUtil.isBlank(channelMchNo)) {
-            return buildConfig(mchNo);
+            // 通道商户号不能为空
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.route.error.channelMchNoRequired");
         }
         AlipayIsvChannelMerchant isvMerchant = alipayIsvChannelMerchantManager.findByChannelMchNo(channelMchNo)
                 .orElseThrow(() -> new DataNotExistException("error.channel.alipay.mchAppNotFound"));
