@@ -1,6 +1,10 @@
 package cn.daxpay.open.payment.douyin.facade;
 
 import cn.daxpay.open.payment.auth.core.AppScopeEnum;
+import cn.daxpay.open.payment.douyin.enums.DyAppTypeEnum;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 
 /// # 抖音开放应用解析门面
 ///
@@ -21,7 +25,18 @@ public interface DouyinAppFacade {
     /// @param product 支付产品编码（PayProduct.code）
     DyIsvAppPair resolveIsvPair(String mchNo, String channelMchNo, String capability, String channelAppId, String product);
 
-    /// H5 silent_auth / JS-SDK 验签用网站应用解析(抖音特有)
+    /// 支付链路的 H5 授权与 JS-SDK 必须与下单选用同一网站应用，不能从应用列表中任选。
+    default DyAppView resolvePaymentWebApp(String mchNo, String channelMchNo, String capability, String channelAppId) {
+        DyAppView app = resolve(mchNo, channelMchNo, capability, channelAppId, ProductEnum.DOUYIN_PAY.getCode());
+        if (!DyAppTypeEnum.WEB_APP.getCode().equals(app.appType())) {
+            // 抖音静默授权仅支持网站应用
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                    "error.payment.douyin.appTypeCapabilityMismatch");
+        }
+        return app;
+    }
+
+    /// 无支付路由的独立开放认证仍使用原有网站应用解析(抖音特有)
     ///
     /// 抖音 H5 授权固定使用网站应用(web_app), 与支付能力按 capability 解析的小程序/移动应用不同。
     /// 优先级: channelAppId 显式 → 商户档 web_app 首个 → 平台档 web_app 唯一命中。

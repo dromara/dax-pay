@@ -253,8 +253,8 @@ public class CodePayAssistService {
         }
         else if (ChannelAuthTypeEnum.DOUYIN.getCode().equals(authType)) {
             // 抖音 H5 silent_auth 固定使用网站应用(web_app)
-            DyAppView app = douyinAppFacade.resolveWebAppForH5Auth(
-                    entity.getMchNo(), routeParam.getChannelMchNo(), routeParam.getChannelAppId());
+            DyAppView app = douyinAppFacade.resolvePaymentWebApp(
+                    entity.getMchNo(), routeParam.getChannelMchNo(), routeParam.getCapability(), routeParam.getChannelAppId());
             authParam.setAppScope(app.scope().getCode());
             authParam.setAppRefId(app.id());
         }

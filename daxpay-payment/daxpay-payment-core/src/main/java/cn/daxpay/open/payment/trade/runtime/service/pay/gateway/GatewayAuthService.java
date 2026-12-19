@@ -325,7 +325,7 @@ public class GatewayAuthService {
     /// (通道档优先、平台档兜底, 遵循"先查通道后查平台"原则), 不感知 sp/sub。
     /// 档位语义通道无关, 统一写入 appScope/appRefId:
     /// - **微信**: [WxAppFacade#resolve] 按 capability 选应用
-    /// - **抖音**: [DouyinAppFacade#resolveWebAppForH5Auth] 固定选网站应用(web_app)
+    /// - **抖音**: [DouyinAppFacade#resolvePaymentWebApp] 固定选网站应用(web_app)
     private void resolveChannelAppRef(String mchNo, AuthRouteSnapshot route,
                                       GenerateAuthUrlParam authParam, ChannelAuthTypeEnum authType) {
         if (authType == ChannelAuthTypeEnum.WECHAT) {
@@ -340,8 +340,8 @@ public class GatewayAuthService {
         }
         else if (authType == ChannelAuthTypeEnum.DOUYIN) {
             // 抖音 H5 silent_auth 固定使用网站应用(web_app)
-            DyAppView app = douyinAppFacade.resolveWebAppForH5Auth(
-                    mchNo, route.channelMchNo(), route.channelAppId());
+            DyAppView app = douyinAppFacade.resolvePaymentWebApp(
+                    mchNo, route.channelMchNo(), route.capability(), route.channelAppId());
             authParam.setAppScope(app.scope().getCode());
             authParam.setAppRefId(app.id());
         }

@@ -45,7 +45,7 @@ import java.util.Objects;
 ///
 /// 签名基于**商户/平台网站应用**的 clientKey/appSecret 换取的 jsapi_ticket,
 /// 与 H5 OAuth([cn.daxpay.open.payment.auth.channel.DouyinAuthStrategy]) 同源,
-/// 均通过 [DouyinAppFacade#resolveWebAppForH5Auth] 解析 web_app 应用。
+/// 均通过 [DouyinAppFacade#resolvePaymentWebApp] 解析 web_app 应用。
 ///
 /// 上下文三选一: orderNo(网关单) / code(码牌) / channelMchNo(+可选 capability)。
 @IgnoreAuth
@@ -73,8 +73,8 @@ public class DouyinJsapiController {
         ResolvedChannel ctx = resolveChannelContext(
                 param.getOrderNo(), param.getCode(),
                 param.getChannelMchNo(), param.getCapability(), param.getChannelAppId());
-        DyAppView app = douyinAppFacade.resolveWebAppForH5Auth(
-                ctx.mchNo(), ctx.channelMchNo(), ctx.channelAppId());
+        DyAppView app = douyinAppFacade.resolvePaymentWebApp(
+                ctx.mchNo(), ctx.channelMchNo(), ctx.capability(), ctx.channelAppId());
         if (StrUtil.isBlank(app.appSecret())) {
             // 抖音: 直连应用授权密钥未配置
             throw new BizInfoException(CommonErrorCode.SYSTEM_ERROR, "error.channel.douyin.appAuthSecretMissing");
@@ -130,7 +130,7 @@ public class DouyinJsapiController {
                 this.pinRoute(order.getOrderNo(), routeParam, GatewayRoutePinStore.resolveTtl(order.getExpiredTime()));
             }
         }
-        return new ResolvedChannel(order.getMchNo(), routeParam.getChannelMchNo(), routeParam.getCapability(), null);
+        return new ResolvedChannel(order.getMchNo(), routeParam.getChannelMchNo(), routeParam.getCapability(), order.getChannelAppId());
     }
 
     private ResolvedChannel resolveFromCodePay(String code) {
