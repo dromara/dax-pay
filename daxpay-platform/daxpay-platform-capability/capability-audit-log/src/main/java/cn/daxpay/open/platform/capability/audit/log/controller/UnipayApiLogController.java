@@ -2,6 +2,7 @@ package cn.daxpay.open.platform.capability.audit.log.controller;
 
 import cn.daxpay.open.platform.capability.audit.log.param.UnipayApiLogQuery;
 import cn.daxpay.open.platform.capability.audit.log.result.UnipayApiLogResult;
+import cn.daxpay.open.platform.capability.audit.log.result.UnipayApiLogSummary;
 import cn.daxpay.open.platform.capability.audit.log.service.log.UnipayApiLogService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
@@ -30,6 +31,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class UnipayApiLogController {
 
     private final UnipayApiLogService unipayApiLogService;
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "支付接口日志摘要分页")
+    @GetMapping("/summary-page")
+    public Result<PageResult<UnipayApiLogSummary>> summaryPage(PageParam pageParam, UnipayApiLogQuery query) {
+        var page = unipayApiLogService.page(pageParam, query);
+        return Res.ok(new PageResult<UnipayApiLogSummary>()
+                .setCurrent(page.getCurrent())
+                .setSize(page.getSize())
+                .setTotal(page.getTotal())
+                .setRecords(page.getRecords().stream().map(UnipayApiLogSummary::from).toList()));
+    }
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "分页")
