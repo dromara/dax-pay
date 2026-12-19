@@ -10,6 +10,7 @@ import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -69,11 +70,11 @@ public class HmpayIsvConfigAssembler {
 
     /// 尽力解析微信应用并回填 channelAppId(微信 JSAPI/小程序支付随单上送 mer_app_id)
     ///
-    /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(商户档优先, 平台档兜底) → 产品级平台默认绑,
+    /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 产品级平台默认绑,
     /// 与 [WxAppFacade#resolveOptional] 一致; 仅产品策略([HmpayProductStrategy#wxAppRequiredCapabilities])
     /// 声明需要应用的能力(JSAPI/小程序)解析, 其余能力(扫码/付款码/支付宝/聚合扫码)不解析。
     /// 河马付 mer_app_id 随单可选上送, 未命中不回填不阻断;
-    /// 调用方显式传入的 channelAppId 未命中应用表时保留原值透传, 与既有行为兼容。
+    /// 已指定的 channelAppId 直接使用，不查询应用档案。
     ///
     /// @param payParam 支付参数(channelAppId 回填后供子应用上送与订单落库)
     public void resolveWxAppIfRequired(NormalPayParam payParam) {
@@ -82,8 +83,11 @@ public class HmpayIsvConfigAssembler {
         if (Objects.isNull(cap) || !productStrategy.wxAppRequiredCapabilities().contains(cap)) {
             return;
         }
+        if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
+            return;
+        }
         wxAppFacade.resolveOptional(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                        payParam.getChannelAppId(), ProductEnum.HM_PAY.getCode())
+                        null, ProductEnum.HM_PAY.getCode())
                 .ifPresent(app -> payParam.setChannelAppId(app.wxAppId()));
     }
 }

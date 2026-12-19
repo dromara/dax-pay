@@ -94,7 +94,7 @@ public class AdapayTerminalStrategy extends AbsChannelTerminalStrategy {
     private AdapayTerminalOperateReq buildReq(DeviceChannelTerminal terminal) {
         return new AdapayTerminalOperateReq()
                 .setCredential(adapayDirectConfigAssembler.buildConfig(
-                        terminal.getMchNo(), terminal.getChannelMchNo(), null))
+                        terminal.getMchNo(), terminal.getChannelMchNo()))
                 .setType(terminal.getType())
                 .setOutTerminalNo(terminal.getOutTerminalNo())
                 .setExtra(this.parseExtra(terminal.getExtra()));
@@ -120,7 +120,7 @@ public class AdapayTerminalStrategy extends AbsChannelTerminalStrategy {
             // 必须指定钱包和费率组合
             throw new BizInfoException("terminal.invalid");
         }
-        var credential = adapayDirectConfigAssembler.buildConfig(mchNo, channelMchNo, null);
+        var credential = adapayDirectConfigAssembler.buildConfig(mchNo, channelMchNo);
         if (!StrUtil.isAllNotBlank(credential.getApiKey(), credential.getPrivateKey())) {
             // 直连凭证不完整
             throw new BizInfoException("terminal.invalid");

@@ -33,13 +33,19 @@ public class AlipayDirectAppKeyConfigService {
         var app = alipayDirectAppManager.findById(alipayDirectAppId)
                 // 支付宝: 直连商户应用不存在
                 .orElseThrow(() -> new DataNotExistException("error.channel.alipay.mchAppNotFound"));
-        var existing = alipayDirectAppKeyConfigManager.findByAlipayDirectAppIdAndSandbox(alipayDirectAppId, sandbox);
+        return findForResolvedApp(app, sandbox);
+    }
+
+    /// 组装凭证时复用已确认归属的签名应用，密钥仍按沙箱环境隔离。
+    @Transactional(rollbackFor = Exception.class)
+    AlipayDirectAppKeyConfig findForResolvedApp(AlipayDirectApp app, boolean sandbox) {
+        var existing = alipayDirectAppKeyConfigManager.findByAlipayDirectAppIdAndSandbox(app.getId(), sandbox);
         if (existing.isPresent()) {
             return existing.get();
         }
         var config = new AlipayDirectAppKeyConfig()
                 .setChannelMchNo(app.getChannelMchNo())
-                .setAlipayDirectAppId(alipayDirectAppId)
+                .setAlipayDirectAppId(app.getId())
                 .setAuthType(AlipayCode.AuthType.AUTH_TYPE_KEY)
                 .setSandbox(sandbox);
         config.setMchNo(app.getMchNo());

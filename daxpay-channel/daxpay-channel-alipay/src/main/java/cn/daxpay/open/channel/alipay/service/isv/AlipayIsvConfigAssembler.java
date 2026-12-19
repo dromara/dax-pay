@@ -80,7 +80,7 @@ public class AlipayIsvConfigAssembler {
         AlipayIsvApp isvApp = alipayIsvAppManager.findById(isvMerchant.getIsvAppId())
                 .orElseThrow(() -> new DataNotExistException("error.channel.alipay.appNotFound"));
         // 服务商应用密钥/证书配置
-        AlipayIsvAppKeyConfig keyConfig = alipayIsvAppKeyConfigService.findByAlipayIsvAppId(isvMerchant.getIsvAppId());
+        AlipayIsvAppKeyConfig keyConfig = alipayIsvAppKeyConfigService.findForResolvedApp(isvApp);
 
         var credential = new AlipaySdkCredential();
         credential.setAliAppId(isvApp.getAliAppId());

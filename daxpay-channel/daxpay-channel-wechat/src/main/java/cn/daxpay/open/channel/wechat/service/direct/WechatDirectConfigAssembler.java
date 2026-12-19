@@ -25,8 +25,8 @@ import java.util.Objects;
 /// 从通道商户扩展([WechatDirectChannelMerchant]) + 密钥([WechatDirectKeyConfig])
 /// + 主数据应用([WxAppFacade#resolve]) 组装为下发给子应用的通道调用凭证 [WechatSdkCredential]。
 ///
-/// 应用解析由 facade 统一完成(显式 channelAppId → 通道能力绑 → 平台默认),
-/// 直连场景期望解析到商户档([cn.daxpay.open.payment.auth.core.AppScopeEnum#MERCHANT])。
+/// 直连支付优先使用指定或原单记录的 channelAppId，缺省时由 [WxAppFacade#resolve]
+/// 按通道能力绑定解析商户档([AppScopeEnum#MERCHANT])应用。
 /// 密钥配置按通道商户号维度查询(一个商户号共享一套密钥/证书)。
 ///
 /// 供支付策略([WechatDirectPayStrategy])组装通道调用凭证。
@@ -47,12 +47,15 @@ public class WechatDirectConfigAssembler {
     /// @param channelAppId  通道应用 AppId(可选; 非空则强制使用, 未登记时按透传处理)
     /// @return 微信 SDK 凭证, 字段对齐子应用 WechatSdkCredential
     public WechatSdkCredential buildConfig(String mchNo, String channelMchNo, String capability, String channelAppId) {
-        // 主数据应用(直连期望 merchant 档；产品级平台默认绑兜底)
-        WxAppView app = wxAppFacade.resolve(mchNo, channelMchNo, capability, channelAppId,
-                ProductEnum.WECHAT_PAY.getCode());
+        // 直连凭证只需要 AppId，已有值时无需查询应用档案
+        String wxAppId = channelAppId;
+        if (StrUtil.isBlank(wxAppId)) {
+            wxAppId = wxAppFacade.resolve(mchNo, channelMchNo, capability, null,
+                    ProductEnum.WECHAT_PAY.getCode()).wxAppId();
+        }
         // 下单路径已认证(initMch/MchContextLocalFilter), mchNo 归属由认证+拦截器保证, 无需显式断言
         WechatDirectChannelMerchant channelMerchant = this.loadChannelMerchant(channelMchNo);
-        return this.assemble(app.wxAppId(), channelMchNo, channelMerchant);
+        return this.assemble(wxAppId, channelMchNo, channelMerchant);
     }
 
     /// 回调专用凭证组装(不解析应用)
@@ -109,10 +112,7 @@ public class WechatDirectConfigAssembler {
     /// @param channelAppId 绑定所用商户档微信应用 appid
     /// @return 微信 SDK 凭证, wxAppId 来自显式指定的商户档应用
     public WechatSdkCredential buildAllocReceiverConfig(String mchNo, String channelMchNo, String channelAppId) {
-        WxAppView app = wxAppFacade.resolve(mchNo, channelMchNo, null, channelAppId,
-                ProductEnum.WECHAT_PAY.getCode());
-        WechatDirectChannelMerchant channelMerchant = this.loadChannelMerchant(channelMchNo);
-        return this.assemble(app.wxAppId(), channelMchNo, channelMerchant);
+        return buildConfig(mchNo, channelMchNo, null, channelAppId);
     }
 
     /// 加载通道商户绑定(channelMchNo 是系统生成号, 不等于 wxMchId)

@@ -172,7 +172,7 @@ public class AlipayDirectConfigAssembler {
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
         // 沙箱标识直接读通道商户固化的快照(创建时按当时产品 activeEnv 写入), 据此查对应环境密钥
         boolean sandbox = channelMerchant.isSandbox();
-        AlipayDirectAppKeyConfig keyConfig = alipayDirectAppKeyConfigService.findByAlipayDirectAppId(app.getId(), sandbox);
+        AlipayDirectAppKeyConfig keyConfig = alipayDirectAppKeyConfigService.findForResolvedApp(app, sandbox);
 
         var credential = new AlipaySdkCredential();
         credential.setAliAppId(app.getAliAppId());

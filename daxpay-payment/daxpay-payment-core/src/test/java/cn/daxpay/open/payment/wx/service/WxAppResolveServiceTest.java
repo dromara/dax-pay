@@ -85,6 +85,17 @@ class WxAppResolveServiceTest {
     }
 
     @Test
+    void newPaymentCanResolveOnlyThePlatformWithoutLoadingAnySubApp() {
+        Mockito.when(defaults.findByProductAndCapability("wechat_isv", "wechat_jsapi"))
+                .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
+        Mockito.when(apps.findById(1L)).thenReturn(Optional.of(new WxPlatformApp().setWxAppId("sp")));
+        var pair = service.resolvePaymentPair("m", null, "wechat_jsapi", null, false);
+        assertEquals("sp", pair.platform().wxAppId());
+        assertNull(pair.merchant());
+        Mockito.verifyNoInteractions(bindings, merchants);
+    }
+
+    @Test
     void explicitPlatformAndHistoricalPlatformNeverInheritSubBinding() {
         var app = new WxPlatformApp().setWxAppId("sp");
         app.setId(1L);

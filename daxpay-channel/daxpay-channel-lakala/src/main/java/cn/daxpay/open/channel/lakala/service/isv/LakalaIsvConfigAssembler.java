@@ -84,11 +84,11 @@ public class LakalaIsvConfigAssembler {
 
     /// 尽力解析微信应用并回填 channelAppId(微信 JSAPI/小程序支付上送 sub_appid)
     ///
-    /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(商户档优先, 平台档兜底) → 产品级平台默认绑,
+    /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 产品级平台默认绑,
     /// 与 [WxAppFacade#resolveOptional] 一致; 仅产品策略([LakalaProductStrategy#wxAppRequiredCapabilities])
     /// 声明需要应用的能力(JSAPI/小程序)解析, 其余能力(条码/APP/支付宝/银联)不解析。
     /// 拉卡拉 sub_appid 可选(拉卡拉后台已绑定时可不传), 未命中不回填不阻断;
-    /// 调用方显式传入的 channelAppId 未命中应用表时保留原值透传, 与既有行为兼容。
+    /// 已指定的 channelAppId 直接使用，不查询应用档案。
     ///
     /// @param payParam 支付参数(channelAppId 回填后供子应用上送与订单落库)
     public void resolveWxAppIfRequired(NormalPayParam payParam) {
@@ -97,8 +97,11 @@ public class LakalaIsvConfigAssembler {
         if (Objects.isNull(cap) || !productStrategy.wxAppRequiredCapabilities().contains(cap)) {
             return;
         }
+        if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
+            return;
+        }
         wxAppFacade.resolveOptional(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                        payParam.getChannelAppId(), ProductEnum.LAKALA_PAY.getCode())
+                        null, ProductEnum.LAKALA_PAY.getCode())
                 .ifPresent(app -> payParam.setChannelAppId(app.wxAppId()));
     }
 }

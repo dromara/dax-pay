@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -65,8 +66,11 @@ public class FuyouInternetPayStrategy extends AbsNormalPayStrategy {
         if (Objects.isNull(cap) || !productStrategy.wxAppRequiredCapabilities().contains(cap)) {
             return;
         }
+        if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
+            return;
+        }
         wxAppFacade.resolveOptional(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                        payParam.getChannelAppId(), ProductEnum.FUYOU_INTERNET.getCode())
+                        null, ProductEnum.FUYOU_INTERNET.getCode())
                 .ifPresent(app -> payParam.setChannelAppId(app.wxAppId()));
     }
 }

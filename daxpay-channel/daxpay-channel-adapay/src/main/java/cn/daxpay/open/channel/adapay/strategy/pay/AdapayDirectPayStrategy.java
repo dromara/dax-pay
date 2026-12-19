@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,8 +36,12 @@ public class AdapayDirectPayStrategy extends AbsNormalPayStrategy {
     public void doBeforePay(PayStrategyContext context) {
         NormalPayParam payParam = context.getPayParam();
         AdapaySdkCredential credential = adapayDirectConfigAssembler.buildConfig(
-                payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability());
+                payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(), payParam.getChannelAppId());
         context.setChannelConfig(credential);
+        // 仅回填本次支付实际使用的微信应用，保留其他支付方式原有参数。
+        if (StrUtil.isNotBlank(credential.getWxAppId())) {
+            payParam.setChannelAppId(credential.getWxAppId());
+        }
     }
 
     @Override

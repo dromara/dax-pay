@@ -75,8 +75,8 @@ public class UmsPayService {
     /// 严格解析微信应用并回填 channelAppId(仅微信 JSAPI/小程序/收银台支付), 供 doBeforePay 在建单前校验绑定
     ///
     /// 银联商务的三种微信支付方式统一映射为 [UmsPayMethod#WECHAT_CASHIER], 均需上送 subAppId;
-    /// 解析顺序与 [WxAppFacade#resolve] 一致: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 服务商默认应用
-    /// (product 传交易真实产品码 ums_jsapi/ums_mini 等, 使服务商级默认应用参与解析)。
+    /// 解析顺序与 [WxAppFacade#resolve] 一致: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 产品级平台默认应用
+    /// (product 传交易真实产品码 ums_jsapi/ums_mini 等, 使产品级默认应用参与解析)。
     /// 两档均未命中时抛绑定指引异常, 保证「未绑定微信应用」在建单前失败(不再等到建单后调通道才报错)。
     /// 解析结果回填 [NormalPayParam#channelAppId], 供 doPay 上送子应用、订单落库与风控 openId 名单匹配。
     ///
@@ -85,9 +85,12 @@ public class UmsPayService {
         if (!isWechatCashierMethod(payParam.getMethod())) {
             return;
         }
+        if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
+            return;
+        }
         WxAppView wxApp = wxAppFacade.resolve(
                 payParam.getMchNo(), payParam.getChannelMchNo(),
-                payParam.getCapability(), payParam.getChannelAppId(), payParam.getProduct());
+                payParam.getCapability(), null, payParam.getProduct());
         payParam.setChannelAppId(wxApp.wxAppId());
     }
 

@@ -169,7 +169,7 @@ public class WechatDirectAllocReceiverService {
                     "error.channel.allocReceiverAlreadyBound");
         }
         if (StrUtil.isNotBlank(param.getChannelAppId())) {
-            // 新应用合法性由 doBind 凭证组装(wxAppFacade.resolve)校验, 失败留痕(fail + 原因)
+            // 绑定时使用指定的 AppId，通道拒绝时记录失败原因
             entity.setChannelAppId(param.getChannelAppId());
         }
         this.doBind(entity);

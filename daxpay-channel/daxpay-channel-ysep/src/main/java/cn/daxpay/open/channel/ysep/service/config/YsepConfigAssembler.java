@@ -72,7 +72,7 @@ public class YsepConfigAssembler {
     /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 产品级平台默认绑,
     /// 与 [WxAppFacade#resolve] 一致; 仅产品策略([YsepPayProductStrategy#wxAppRequiredCapabilities])
     /// 声明需要应用的能力(JSAPI/小程序)解析, 其余能力(扫码/H5/支付宝/银联)不解析。
-    /// 显式传入且未登记的 appId 按门面协议透传。
+    /// 已指定的 AppId 直接使用，不查询应用档案。
     ///
     /// 两产品所需能力集合一致，默认应用严格按执行策略的产品码隔离。
     ///
@@ -83,8 +83,11 @@ public class YsepConfigAssembler {
         if (Objects.isNull(cap) || !productStrategy.wxAppRequiredCapabilities().contains(cap)) {
             return;
         }
+        if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
+            return;
+        }
         var app = wxAppFacade.resolve(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                payParam.getChannelAppId(), product.getCode());
+                null, product.getCode());
         payParam.setChannelAppId(app.wxAppId());
     }
 }

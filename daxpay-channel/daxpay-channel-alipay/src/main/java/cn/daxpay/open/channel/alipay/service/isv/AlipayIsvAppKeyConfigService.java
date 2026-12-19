@@ -4,6 +4,7 @@ import cn.daxpay.open.channel.alipay.code.AlipayCode;
 import cn.daxpay.open.channel.alipay.convert.isv.AlipayIsvAppKeyConfigConvert;
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvAppManager;
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvAppKeyConfigManager;
+import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvApp;
 import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvAppKeyConfig;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvAppKeyConfigParam;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
@@ -33,6 +34,16 @@ public class AlipayIsvAppKeyConfigService {
             // 支付宝: 服务商应用不存在
             throw new DataNotExistException("error.channel.alipay.appNotFound");
         }
+        return loadOrCreate(alipayIsvAppId);
+    }
+
+    /// 组装凭证时服务商应用已经加载，直接按其主键取密钥。
+    @Transactional(rollbackFor = Exception.class)
+    AlipayIsvAppKeyConfig findForResolvedApp(AlipayIsvApp app) {
+        return loadOrCreate(app.getId());
+    }
+
+    private AlipayIsvAppKeyConfig loadOrCreate(Long alipayIsvAppId) {
         var existing = alipayIsvAppKeyConfigManager.findByAlipayIsvAppId(alipayIsvAppId);
         if (existing.isPresent()) {
             return existing.get();

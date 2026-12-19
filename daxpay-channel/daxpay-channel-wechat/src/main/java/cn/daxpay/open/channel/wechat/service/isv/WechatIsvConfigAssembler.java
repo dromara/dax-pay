@@ -5,7 +5,6 @@ import cn.daxpay.open.channel.wechat.dao.isv.WechatIsvChannelMerchantManager;
 import cn.daxpay.open.channel.wechat.entity.isv.WechatIsvChannelMerchant;
 import cn.daxpay.open.channel.wechat.entity.isv.WechatIsvKeyConfig;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
-import cn.daxpay.open.payment.wx.facade.WxAppView;
 import cn.daxpay.open.payment.wx.facade.WxIsvAppPair;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -28,7 +27,7 @@ import java.util.Objects;
 /// - sp_mchid ← [WechatIsvKeyConfig#getWxMchId] (服务商商户号, 全局唯一)
 /// - sp_appid ← pair.platform().wxAppId() (平台档应用, 按能力/channelAppId 解析)
 /// - sub_mchid ← [WechatIsvChannelMerchant#getSubMchId] (特约商户号)
-/// - sub_appid ← pair.merchant() optional (商户档应用, 未配置留空)
+/// - sub_appid ← 新单指定的子应用或能力绑定的商户应用，使用服务商身份时留空
 ///
 /// 供支付策略([cn.daxpay.open.channel.wechat.strategy.isv])组装通道调用凭证。
 @Slf4j
@@ -77,6 +76,11 @@ public class WechatIsvConfigAssembler {
         }
 
         // 主数据: platform(sp) 必填 + merchant(sub) 可选（产品级平台默认绑）
+        if (!replay && StrUtil.isNotBlank(channelAppId)) {
+            // 只按产品和能力取服务商应用，跳过子应用绑定及查档。授权仍须加载完整应用档案。
+            String spAppId = wxAppFacade.resolvePaymentPair(mchNo, null, capability, null, false).platform().wxAppId();
+            return assemble(spAppId, channelAppId.equals(spAppId) ? null : channelAppId, keyConfig, channelMerchant);
+        }
         WxIsvAppPair pair = wxAppFacade.resolvePaymentPair(mchNo, channelMchNo, capability, channelAppId, replay);
         String subAppId = Objects.nonNull(pair.merchant()) ? pair.merchant().wxAppId() : null;
         return this.assemble(pair.platform().wxAppId(), subAppId, keyConfig, channelMerchant);
@@ -130,7 +134,7 @@ public class WechatIsvConfigAssembler {
     /// 接收方绑定无支付能力维度, 微信 V3 服务商 receivers/add 要求 sp_appid(必填)
     /// 与 sub_appid(可选), 故由绑定记录显式指定:
     /// - spAppId: 经 [WxAppFacade#resolveIsvPair] 显式解析, 须命中平台档(服务商应用)
-    /// - subAppId: 可选, 借直连产品语义 [WxAppFacade#resolve] 严格商户档解析(PERSONAL_SUB_OPENID 必填)
+    /// - subAppId: 直接使用绑定记录中的子应用 AppId，PERSONAL_SUB_OPENID 必填
     ///
     /// @param mchNo        商户号(商户档应用隔离条件)
     /// @param channelMchNo 通道商户号(特约商户绑定定位)
@@ -148,13 +152,8 @@ public class WechatIsvConfigAssembler {
         // sp 应用: 显式解析, 须命中平台档(命中商户档时 platform 为空将报「未配置平台应用」)
         WxIsvAppPair pair = wxAppFacade.resolveIsvPair(mchNo, channelMchNo, null, spAppId,
                 ProductEnum.WECHAT_ISV.getCode());
-        // sub 应用: 可选, 借直连产品语义严格走商户档
-        String resolvedSubAppId = null;
-        if (StrUtil.isNotBlank(subAppId)) {
-            WxAppView subApp = wxAppFacade.resolve(mchNo, channelMchNo, null, subAppId,
-                    ProductEnum.WECHAT_PAY.getCode());
-            resolvedSubAppId = subApp.wxAppId();
-        }
+        // 保留绑定时的子应用，空白表示绑定时未指定子应用
+        String resolvedSubAppId = StrUtil.blankToDefault(subAppId, null);
         return this.assemble(pair.platform().wxAppId(), resolvedSubAppId, keyConfig, channelMerchant);
     }
 

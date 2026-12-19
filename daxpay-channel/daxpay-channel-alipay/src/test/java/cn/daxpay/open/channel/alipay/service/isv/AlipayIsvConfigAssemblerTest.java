@@ -1,6 +1,7 @@
 package cn.daxpay.open.channel.alipay.service.isv;
 
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvAppManager;
+import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvAppKeyConfigManager;
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvChannelMerchantManager;
 import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvApp;
 import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvAppKeyConfig;
@@ -32,17 +33,20 @@ class AlipayIsvConfigAssemblerTest {
     private final AlipayIsvAppManager apps = new AlipayIsvAppManager() {
         @Override
         public Optional<AlipayIsvApp> findById(Serializable id) {
-            return Optional.of(new AlipayIsvApp().setAliAppId("isv"));
+            var app = new AlipayIsvApp().setAliAppId("isv");
+            app.setId((Long) id);
+            return Optional.of(app);
         }
     };
 
     private final AlipayIsvConfigAssembler assembler = new AlipayIsvConfigAssembler(bindings, apps,
-            new AlipayIsvAppKeyConfigService(null, null) {
+            new AlipayIsvAppKeyConfigService(new AlipayIsvAppKeyConfigManager() {
                 @Override
-                public AlipayIsvAppKeyConfig findByAlipayIsvAppId(Long id) {
-                    return new AlipayIsvAppKeyConfig();
+                public Optional<AlipayIsvAppKeyConfig> findByAlipayIsvAppId(Long id) {
+                    assertEquals(1L, id);
+                    return Optional.of(new AlipayIsvAppKeyConfig());
                 }
-            }, new ChannelMerchantManager() {
+            }, null), new ChannelMerchantManager() {
                 @Override
                 public Optional<ChannelMerchant> findByChannelMchNo(String no) {
                     return Optional.empty();

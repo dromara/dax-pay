@@ -28,7 +28,7 @@ public class AdapayDirectSyncRefundStrategy extends AbsSyncRefundStrategy {
     @Override
     public RefundResultBo doSync(RefundOrder refundOrder) {
         AdapaySdkCredential credential = adapayDirectConfigAssembler.buildConfig(
-                refundOrder.getMchNo(), refundOrder.getChannelMchNo(), refundOrder.getCapability());
+                refundOrder.getMchNo(), refundOrder.getChannelMchNo());
         return adapayRefundSyncService.sync(refundOrder, credential);
     }
 }

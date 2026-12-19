@@ -84,8 +84,11 @@ public class LakalaMossConfigAssembler {
         if (Objects.isNull(cap) || !productStrategy.wxAppRequiredCapabilities().contains(cap)) {
             return;
         }
+        if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
+            return;
+        }
         wxAppFacade.resolveOptional(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                        payParam.getChannelAppId(), ProductEnum.LAKALA_MOSS.getCode())
+                        null, ProductEnum.LAKALA_MOSS.getCode())
                 .ifPresent(app -> payParam.setChannelAppId(app.wxAppId()));
     }
 }
