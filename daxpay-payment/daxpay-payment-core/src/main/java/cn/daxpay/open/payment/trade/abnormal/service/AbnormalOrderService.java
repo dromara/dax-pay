@@ -296,6 +296,7 @@ public class AbnormalOrderService {
                 .setEvent(NotifyEventEnum.abnormalOrderCreatedAdmin)
                 .setBizNo(abnormal.getTradeNo())
                 .setBizId(abnormal.getId())
+                .setDedupReference("abnormal:" + abnormal.getId())
                 .setVars(vars));
         // 成功后反向证据不通知商户, 避免已成功订单在商户侧引发误解
         if (!Objects.equals(type, AbnormalOrderTypeEnum.SUCCESS_CONFLICT)) {
@@ -305,6 +306,7 @@ public class AbnormalOrderService {
                     .setTargetNo(abnormal.getMchNo())
                     .setBizNo(abnormal.getTradeNo())
                     .setBizId(abnormal.getId())
+                    .setDedupReference("abnormal:" + abnormal.getId())
                     .setVars(vars));
         }
     }
@@ -325,6 +327,7 @@ public class AbnormalOrderService {
         notifyMessageFacade.notify(NotifyMessageSendParam.of(NotifyEventEnum.abnormalOrderHandledMerchant)
                 .target(NotifyTargetTypeEnum.mchAdmin, abnormal.getMchNo())
                 .biz(abnormal.getTradeNo(), abnormal.getId())
+                .setDedupReference("abnormal:" + abnormal.getId())
                 .setVars(vars)
                 .setLinkOverride(link));
     }

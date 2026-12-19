@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.complaint.bo.ComplaintSyncBo;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintManager;
 import cn.daxpay.open.payment.trade.complaint.dao.PayComplaintNegoManager;
 import cn.daxpay.open.payment.trade.complaint.entity.PayComplaint;
+import cn.daxpay.open.payment.trade.complaint.entity.PayComplaintNego;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintPlatformEnum;
 import cn.daxpay.open.payment.trade.complaint.enums.ComplaintStatusEnum;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
@@ -172,7 +173,7 @@ class ComplaintSyncTxServiceTest {
         assertEquals(ComplaintStatusEnum.FINISHED.getCode(), saved.getStatus(),
                 "宽限期内不回退本地完结状态");
         verify(complaintEventNotifier, never()).created(any());
-        verify(complaintEventNotifier, never()).messageAdded(any());
+        verify(complaintEventNotifier, never()).messageAdded(any(), any());
     }
 
     @Test
@@ -227,9 +228,15 @@ class ComplaintSyncTxServiceTest {
                 .setContent("补充说明")
                 .setNegoTime(OffsetDateTime.now().minusMinutes(5))));
 
+        when(payComplaintNegoManager.save(any(PayComplaintNego.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, PayComplaintNego.class).setId(123L);
+            return 1;
+        });
+        service.saveOrUpdateSync(MCH_NO, CHANNEL, CHANNEL_MCH_NO, PRODUCT, bo);
+        when(payComplaintNegoManager.findByChannelNegoId(2L, "NEGO-2")).thenReturn(new PayComplaintNego());
         service.saveOrUpdateSync(MCH_NO, CHANNEL, CHANNEL_MCH_NO, PRODUCT, bo);
 
-        verify(complaintEventNotifier).messageAdded(existing);
+        verify(complaintEventNotifier).messageAdded(existing, 123L);
         verify(payComplaintNegoManager).save(any());
     }
 

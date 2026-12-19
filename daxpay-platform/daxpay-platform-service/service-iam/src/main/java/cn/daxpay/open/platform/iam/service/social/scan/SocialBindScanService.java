@@ -6,6 +6,7 @@ import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.capability.social.justauth.SocialAuthConfig;
 import cn.daxpay.open.platform.capability.social.justauth.SocialSourceEnum;
 import cn.daxpay.open.platform.capability.social.justauth.model.AuthUser;
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.iam.enums.SocialAuthMode;
 import cn.daxpay.open.platform.iam.enums.SocialClientEnum;
@@ -87,10 +88,16 @@ public class SocialBindScanService {
     /// 授权回调直接落网关域名的扫码绑定回调页(不经透传页, 与登录/普通绑定回调互不干扰).
     public String buildBindScanAuthUrl(String ticket) {
         SocialBindScanStore.BindScanContext context = this.requireScanContext(ticket);
+        requirePending(context);
         SocialSourceEnum socialSource = SocialSourceEnum.of(context.getSource());
         String state = IdUtil.fastSimpleUUID();
         socialBindScanStore.saveState(state, ticket);
-        return socialAuthSupport.buildScanAuthorizeUrl(socialSource, context.getClientCode(), state, SCAN_BIND_CALLBACK_PATH);
+        try {
+            return socialAuthSupport.buildScanAuthorizeUrl(socialSource, context.getClientCode(), state, SCAN_BIND_CALLBACK_PATH);
+        } catch (RuntimeException e) {
+            socialBindScanStore.markFailed(ticket, context, "error.social.oauthFailed");
+            throw e;
+        }
     }
 
     /// 扫码绑定的授权码兑换(手机端回调页调用)
@@ -98,28 +105,40 @@ public class SocialBindScanService {
     /// state 一次性映射换取票据, 凭票据中的用户身份完成绑定(手机端无登录态);
     /// 兑换成功后将票据标记为 success, PC 端轮询到该状态后刷新绑定列表.
     public SocialExchangeResult exchangeBindScan(String code, String state) {
+        String ticket = socialBindScanStore.consumeTicketByState(state);
+        // state 映射或票据已过期
+        SocialBindScanStore.BindScanContext context = this.requireScanContext(ticket);
+        requirePending(context);
         try {
-            String ticket = socialBindScanStore.consumeTicketByState(state);
-            SocialBindScanStore.BindScanContext context = Objects.isNull(ticket) ? null : socialBindScanStore.get(ticket);
-            if (Objects.isNull(context)) {
-                // state 映射或票据已过期
-                throw new OperationFailException("error.social.bind.scanTicketInvalid");
+            if (StrUtil.isBlank(code)) {
+                // 手机拒绝授权，只消费对应的 state，不触发三方兑换
+                throw new OperationFailException("error.social.oauthFailed");
             }
             // 回调地址与发起侧保持一致(扫码绑定走网关独立回调路径)
             String redirectUri = socialAuthSupport.requireGatewayBase() + SCAN_BIND_CALLBACK_PATH;
             AuthUser authUser = socialAuthSupport.doExchange(code, state, context.getSource(),
                 SocialClientEnum.findByCode(context.getClientCode()).orElse(null), SocialAuthMode.BIND, redirectUri);
+            if (!socialBindScanStore.beginBinding(ticket, context)) {
+                throw new OperationFailException("error.social.bind.scanTicketInvalid");
+            }
             socialBindStore.saveBind(context.getUserId(), context.getClientCode(), authUser);
-            socialBindScanStore.markSuccess(ticket, context);
-            return new SocialExchangeResult().setResult("bind_success");
         }
         catch (OperationFailException e) {
+            // 仅保留明确的绑定冲突原因，不将第三方异常、用户标识或凭据带到轮询接口
+            String reason = switch (e.resolveMessageKey()) {
+                case "error.social.bind.alreadyBoundByOther", "error.social.bind.alreadyBoundPlatform" -> e.resolveMessageKey();
+                default -> "error.social.oauthFailed";
+            };
+            socialBindScanStore.markFailed(ticket, context, reason);
             throw e;
         }
         catch (Exception e) {
             log.error("扫码绑定失败: msg={}", e.getMessage(), e);
+            socialBindScanStore.markFailed(ticket, context, "error.social.oauthFailed");
             return new SocialExchangeResult().setError("oauth_failed");
         }
+        socialBindScanStore.markSuccess(ticket, context);
+        return new SocialExchangeResult().setResult("bind_success");
     }
 
     /// 查询扫码绑定结果(PC 端轮询, 需登录)
@@ -131,7 +150,15 @@ public class SocialBindScanService {
         String status = Objects.isNull(context) || !Objects.equals(userId, context.getUserId())
             ? SocialBindScanStatusResult.NOT_EXIST
             : context.getStatus();
-        return new SocialBindScanStatusResult().setStatus(status);
+        if (SocialBindScanStore.STATUS_BINDING.equals(status)) {
+            status = SocialBindScanStatusResult.SCANNED;
+        }
+        SocialBindScanStatusResult result = new SocialBindScanStatusResult().setStatus(status);
+        if (SocialBindScanStatusResult.FAILED.equals(status)) {
+            // 仅本人可以读取绑定失败原因，语言以轮询请求为准
+            result.setFailReason(I18nUtil.get(context.getFailReasonKey()));
+        }
+        return result;
     }
 
     /// 查询扫码绑定确认信息(手机端 H5 确认页调用, 匿名)
@@ -182,6 +209,14 @@ public class SocialBindScanService {
             return StrUtil.repeat('*', 4);
         }
         return account.charAt(0) + StrUtil.repeat('*', 4) + account.charAt(account.length() - 1);
+    }
+
+    /// 已结束或正在落库的票据不能再次发起授权
+    private void requirePending(SocialBindScanStore.BindScanContext context) {
+        if (!SocialBindScanStore.STATUS_WAITING.equals(context.getStatus())
+            && !SocialBindScanStore.STATUS_SCANNED.equals(context.getStatus())) {
+            throw new OperationFailException("error.social.bind.scanTicketInvalid");
+        }
     }
 
     /// 查询扫码票据上下文, 不存在或已过期抛业务异常

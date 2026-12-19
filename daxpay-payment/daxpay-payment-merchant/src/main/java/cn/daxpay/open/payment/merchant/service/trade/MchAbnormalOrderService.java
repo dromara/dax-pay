@@ -31,12 +31,14 @@ public class MchAbnormalOrderService {
     private final PaymentContext paymentContext;
     private final AbnormalOrderManager abnormalOrderManager;
     private final AbnormalOrderService abnormalOrderService;
+    private final MchPayCallbackRecordService callbackRecordService;
 
     /// 分页查询(强制当前商户)
     public PageResult<AbnormalOrderResult> page(PageParam pageParam, AbnormalOrderQuery query) {
         query.setMchNo(requireMchNo());
         Page<AbnormalOrder> page = abnormalOrderManager.page(pageParam, query);
-        var records = page.getRecords().stream().map(AbnormalOrderConvert.CONVERT::toResult).toList();
+        boolean viewable = !page.getRecords().isEmpty() && callbackRecordService.hasNotifyPermission();
+        var records = page.getRecords().stream().map(order -> toResult(order, viewable)).toList();
         return new PageResult<AbnormalOrderResult>()
                 .setRecords(records)
                 .setTotal(page.getTotal())
@@ -46,9 +48,18 @@ public class MchAbnormalOrderService {
 
     /// 详情
     public AbnormalOrderResult findById(Long id) {
-        AbnormalOrder abnormal = abnormalOrderManager.findById(id)
-                .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
-        return AbnormalOrderConvert.CONVERT.toResult(abnormal);
+        AbnormalOrder abnormal = requireOwned(id, requireMchNo());
+        return toResult(abnormal, callbackRecordService.hasNotifyPermission());
+    }
+
+    /// 历史快照可能没有回调记录 ID，直接按回调报文权限裁剪，独立于异常单处置权限
+    private AbnormalOrderResult toResult(AbnormalOrder order, boolean viewable) {
+        AbnormalOrderResult result = AbnormalOrderConvert.CONVERT.toResult(order);
+        result.setCallbackNotifyViewable(viewable);
+        if (!viewable) {
+            result.setCallbackNotifyInfo(null);
+        }
+        return result;
     }
 
     /// 确认成功(商户自助核实通道已收款, 订单翻转为 SUCCESS 并补发通知)
@@ -70,8 +81,8 @@ public class MchAbnormalOrderService {
     }
 
     /// 加载并断言异常单归属当前商户
-    private void requireOwned(Long id, String mchNo) {
-        abnormalOrderManager.findByIdAndMchNo(id, mchNo)
+    private AbnormalOrder requireOwned(Long id, String mchNo) {
+        return abnormalOrderManager.findByIdAndMchNo(id, mchNo)
                 .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
     }
 

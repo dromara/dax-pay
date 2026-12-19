@@ -12,6 +12,7 @@ import cn.daxpay.open.channel.alipay.param.direct.AlipayDirectAllocReceiverQuery
 import cn.daxpay.open.channel.alipay.result.direct.AlipayDirectAllocReceiverResult;
 import cn.daxpay.open.channel.alipay.service.payment.alloc.AlipayAllocReceiverChannelService;
 import cn.daxpay.open.payment.trade.alloc.AllocReceiverFailSupport;
+import cn.daxpay.open.payment.trade.alloc.AllocReceiverDeleteGuard;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
@@ -48,6 +49,7 @@ import java.util.Objects;
 public class AlipayDirectAllocReceiverService {
 
     private final AlipayDirectAllocReceiverManager allocReceiverManager;
+    private final AllocReceiverDeleteGuard allocReceiverDeleteGuard;
     private final AlipayDirectChannelMerchantManager channelMerchantManager;
     private final AlipayDirectConfigAssembler alipayDirectConfigAssembler;
     private final AlipayAllocReceiverChannelService alipayAllocReceiverChannelService;
@@ -208,6 +210,7 @@ public class AlipayDirectAllocReceiverService {
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.allocReceiverBoundCannotDelete");
         }
+        allocReceiverDeleteGuard.checkNotReferenced(id);
         allocReceiverManager.deleteById(id);
     }
 

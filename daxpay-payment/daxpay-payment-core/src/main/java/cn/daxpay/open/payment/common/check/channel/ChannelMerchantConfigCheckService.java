@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 /// - 结果 Map 中存在该项: `configured` 表达已配置/待配置(附缺失字段码)
 /// - 结果 Map 中不存在该项(无检查器实现或检查器异常降级): 未实现检查, 前端不渲染
 ///
-/// 查询为只读批量操作, 每个产品一次 `batchCheck`(内部再按表分批), 无 N+1。
+/// 查询为只读批量操作, 每个产品的每种环境一次 `batchCheck`(内部再按表分批), 无 N+1。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,7 +31,7 @@ public class ChannelMerchantConfigCheckService {
 
     /// 批量检查通道商户配置完整性
     ///
-    /// @param merchants 通道商户实体列表(分页/详情/商户全量均可, 内部按产品分组)
+    /// @param merchants 通道商户实体列表(分页/详情/商户全量均可, 内部按产品及环境分组)
     /// @return key=通道商户 id; 无检查器实现的产品的 id 不出现在结果中
     public Map<Long, ChannelMerchantConfigCheckResult> batchCheck(List<ChannelMerchant> merchants) {
         if (CollUtil.isEmpty(merchants)) {
@@ -48,11 +48,12 @@ public class ChannelMerchantConfigCheckService {
         if (CollUtil.isEmpty(refs)) {
             return resultMap;
         }
-        // 按产品分组路由, 每个检查器一次批量调用
-        Map<String, List<ChannelMerchantRef>> refsByProduct = refs.stream()
-                .collect(Collectors.groupingBy(ChannelMerchantRef::getProduct));
-        refsByProduct.forEach((product, productRefs) -> {
-            ChannelMerchantConfigChecker checker = findChecker(product);
+        // 同产品按环境分组，保证检查器一次批量查询只使用一种环境的密钥。
+        record Batch(String product, boolean sandbox) {}
+        var batches = refs.stream()
+                .collect(Collectors.groupingBy(ref -> new Batch(ref.getProduct(), ref.isSandbox())));
+        batches.forEach((batch, productRefs) -> {
+            ChannelMerchantConfigChecker checker = findChecker(batch.product());
             if (Objects.isNull(checker)) {
                 // 该产品无检查器实现(或 PROD 下 DEV-only 模块未装配): 不产出结果, 前端不渲染
                 return;
@@ -60,9 +61,9 @@ public class ChannelMerchantConfigCheckService {
             try {
                 resultMap.putAll(checker.batchCheck(productRefs));
             } catch (Exception e) {
-                // 单检查器异常降级: 该产品全部跳过, 不影响其他产品
-                log.warn("通道商户配置检查器执行失败 product={} checker={} error={}",
-                        product, checker.getClass().getSimpleName(), e.getMessage());
+                // 单检查器异常降级: 只跳过该产品的当前环境，不影响其他批次
+                log.warn("通道商户配置检查器执行失败 product={} sandbox={} checker={} error={}",
+                        batch.product(), batch.sandbox(), checker.getClass().getSimpleName(), e.getMessage());
             }
         });
         return resultMap;

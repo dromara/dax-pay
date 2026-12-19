@@ -12,6 +12,7 @@ import cn.daxpay.open.channel.wechat.param.isv.WechatIsvAllocReceiverQuery;
 import cn.daxpay.open.channel.wechat.result.isv.WechatIsvAllocReceiverResult;
 import cn.daxpay.open.channel.wechat.service.payment.alloc.WechatAllocReceiverChannelService;
 import cn.daxpay.open.payment.trade.alloc.AllocReceiverFailSupport;
+import cn.daxpay.open.payment.trade.alloc.AllocReceiverDeleteGuard;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocRelationTypeEnum;
@@ -51,6 +52,7 @@ import java.util.Objects;
 public class WechatIsvAllocReceiverService {
 
     private final WechatIsvAllocReceiverManager allocReceiverManager;
+    private final AllocReceiverDeleteGuard allocReceiverDeleteGuard;
     private final WechatIsvChannelMerchantManager wechatIsvChannelMerchantManager;
     private final WechatIsvConfigAssembler wechatIsvConfigAssembler;
     private final WechatAllocReceiverChannelService wechatAllocReceiverChannelService;
@@ -236,6 +238,7 @@ public class WechatIsvAllocReceiverService {
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.allocReceiverBoundCannotDelete");
         }
+        allocReceiverDeleteGuard.checkNotReferenced(id);
         allocReceiverManager.deleteById(id);
     }
 

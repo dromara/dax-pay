@@ -51,6 +51,7 @@ public class UnionChannelMerchantService {
         var keyConfig = new UnionKeyConfig()
                 .setChannelMchNo(channelMchNo)
                 .setMerId(param.getMerId())
+                .setSandbox(sandbox)
                 .setSignType(UnionCode.SIGN_TYPE_RSA2)
                 .setCertSign(true);
         // mchNo 继承自 MchBaseEntity, 链式返回父类型, 单独赋值

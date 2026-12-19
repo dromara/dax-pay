@@ -37,6 +37,9 @@ public class NotifyMessageSendParam {
     @Schema(description = "业务单号(幂等与反查用, 聚合事件可为空)")
     private String bizNo;
 
+    /// 普通事件的独立去重标识，如留言记录 ID。仅用于幂等，不替换查询和跳转用的业务单号。
+    private String dedupReference;
+
     @Schema(description = "业务主键ID")
     private Long bizId;
 

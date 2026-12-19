@@ -3,6 +3,7 @@ package cn.daxpay.open.platform.capability.file.controller;
 import cn.daxpay.open.platform.capability.file.param.PlatformFileRecordPageParam;
 import cn.daxpay.open.platform.capability.file.result.PlatformFileRecordResult;
 import cn.daxpay.open.platform.capability.file.service.PlatformFileRecordService;
+import cn.daxpay.open.platform.capability.file.service.PlatformFileService;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -25,6 +26,16 @@ import org.springframework.web.bind.annotation.*;
 public class PlatformFileRecordController {
 
     private final PlatformFileRecordService platformFileRecordService;
+
+    private final PlatformFileService platformFileService;
+
+    /// 运营文件台账查看权限独立于上传人的个人文件
+    @GetMapping("/access-url")
+    @PermCode(code = PermCodes.Action.VIEW)
+    public Result<String> accessUrl(@RequestParam String filename, @RequestParam boolean download) {
+        return Res.ok(download ? platformFileService.getDownloadUrlByFilename(filename, null, true)
+                : platformFileService.getAccessUrlByFilename(filename, null, true));
+    }
 
     @Operation(summary = "分页查询")
     @GetMapping("/page")

@@ -69,7 +69,7 @@ public class NotifyMessageRenderService {
             .setSource(event == null ? SOURCE_MANUAL : event.getSource())
             .setClientCode(clientCode)
             .setMchNo(mchNo)
-            .setDedupBase(event == null ? null : buildDedupBase(event, param.getBizNo(), mchNo))
+            .setDedupBase(event == null ? null : buildDedupBase(event, param, mchNo))
             .setAggregate(event != null && event.getAggregateMinutes() > 0)
             .setSenderId(param.getSenderId())
             .setSenderClient(param.getSenderClient());
@@ -133,15 +133,17 @@ public class NotifyMessageRenderService {
 
     /// 构造幂等键前缀
     ///
-    /// 普通事件按"业务单号"幂等: 同一单据重复触发只投一次(通道回调重放/逐单同步重跑/定时任务重跑).
+    /// 普通事件按独立记录标识或业务单号幂等: 同一单据重复触发只投一次(通道回调重放/逐单同步重跑/定时任务重跑).
     /// 聚合事件按"主体 + 时间窗"幂等: 每个命中单号都不同的高频事件不能按单号去重,
     /// 否则等于没去重; 时间窗内落一行并累加 biz_count.
-    private String buildDedupBase(NotifyEventEnum event, String bizNo, String mchNo) {
+    private String buildDedupBase(NotifyEventEnum event, NotifyMessageSendParam param, String mchNo) {
         if (event.getAggregateMinutes() > 0) {
             String scope = StrUtil.blankToDefault(mchNo, "all");
             long window = System.currentTimeMillis() / (event.getAggregateMinutes() * 60_000L);
             return event.getCode() + ":" + scope + ":" + window;
         }
+        // 记录 ID 已全局唯一，不再叠加最长 128 位业务单号，给 191 位幂等键保留收件人 ID 空间。
+        String bizNo = StrUtil.blankToDefault(param.getDedupReference(), param.getBizNo());
         if (StrUtil.isBlank(bizNo)) {
             return null;
         }

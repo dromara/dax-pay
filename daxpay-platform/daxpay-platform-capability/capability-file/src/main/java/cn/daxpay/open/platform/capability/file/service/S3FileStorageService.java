@@ -15,6 +15,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
@@ -207,6 +208,11 @@ public class S3FileStorageService {
     /// @param objectKey 对象Key
     /// @return true-存在，false-不存在
     public boolean exists(String bucket, String objectKey) {
+        return head(bucket, objectKey) != null;
+    }
+
+    /// 确认上传时同时读取存储端元数据
+    public HeadObjectResponse head(String bucket, String objectKey) {
         var s3Client = storageClientService.getS3Client();
 
         try {
@@ -215,11 +221,10 @@ public class S3FileStorageService {
                     .key(objectKey)
                     .build();
 
-            s3Client.headObject(request);
-            return true;
+            return s3Client.headObject(request);
         } catch (NoSuchKeyException e) {
-            // 对象确定不存在, 唯一合法的 false 语义
-            return false;
+            // 对象确定不存在, 唯一合法的空结果
+            return null;
         } catch (S3Exception | SdkClientException e) {
             // 凭证失效/网络故障/桶不存在等基础设施错误不能误判为"文件不存在":
             // 用户已通过预签名 URL 上传成功, 确认阶段误报"未上传"会诱导重试并产生孤儿记录

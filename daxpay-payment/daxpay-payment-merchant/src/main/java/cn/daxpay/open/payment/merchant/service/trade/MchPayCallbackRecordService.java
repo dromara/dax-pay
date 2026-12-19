@@ -58,6 +58,11 @@ public class MchPayCallbackRecordService {
         var sanitized = records.stream()
                 .map(this::sanitizeForMerchant)
                 .toList();
+        // 支付和退款详情也复用分页结果，批量回填权限标志，报文仍只通过独立接口返回
+        if (!sanitized.isEmpty()) {
+            boolean viewable = hasNotifyPermission();
+            sanitized.forEach(record -> record.setNotifyViewable(viewable));
+        }
         return new PageResult<PayCallbackRecordResult>()
                 .setRecords(sanitized)
                 .setTotal(page.getTotal())
@@ -95,7 +100,7 @@ public class MchPayCallbackRecordService {
     }
 
     /// 当前操作员是否持有商户端回调报文权限码
-    private boolean hasNotifyPermission() {
+    boolean hasNotifyPermission() {
         return SecurityUtil.getCurrentUser()
                 .map(UserDetail::getId)
                 .map(userRolePremService::findAllCodesByUser)

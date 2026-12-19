@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.abnormal.service;
 
 import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
+import cn.daxpay.open.platform.notify.param.message.NotifyMessageSendParam;
 import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
 import cn.daxpay.open.payment.trade.abnormal.entity.AbnormalOrder;
 import cn.daxpay.open.payment.trade.abnormal.enums.AbnormalHandleStatusEnum;
@@ -94,6 +95,10 @@ class AbnormalOrderServiceTest {
                 .setOutTradeNo("OUT1")
                 .setAmount(9000L);
 
+        when(abnormalOrderManager.save(any(AbnormalOrder.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, AbnormalOrder.class).setId(101L);
+            return 1;
+        });
         service.recordAmountMismatchFromCallback(trade, callbackData, PayFundStatusEnum.PROCESSING.getCode());
 
         ArgumentCaptor<AbnormalOrder> captor = ArgumentCaptor.forClass(AbnormalOrder.class);
@@ -106,7 +111,12 @@ class AbnormalOrderServiceTest {
         assertEquals(10000L, saved.getAmount());
         assertEquals(MCH_NO, saved.getMchNo());
         // 运营 + 商户各一条站内消息
-        verify(notifyMessageFacade, times(2)).notify(any());
+        var params = ArgumentCaptor.forClass(NotifyMessageSendParam.class);
+        verify(notifyMessageFacade, times(2)).notify(params.capture());
+        params.getAllValues().forEach(param -> {
+            assertEquals(TRADE_NO, param.getBizNo());
+            assertEquals("abnormal:101", param.getDedupReference());
+        });
     }
 
     @Test

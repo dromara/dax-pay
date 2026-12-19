@@ -1,5 +1,6 @@
 package cn.daxpay.open.platform.capability.file.service;
 
+import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.capability.file.code.FileUploadStatusEnum;
 import cn.daxpay.open.platform.capability.file.code.UploadAccessTypeEnum;
 import cn.daxpay.open.platform.capability.file.dao.PlatformFileRecordManager;
@@ -52,6 +53,31 @@ public class PlatformFileService {
     private final S3FileStorageService s3FileStorageService;
     private final PlatformFileRecordManager platformFileRecordManager;
 
+    static void verifyMetadata(PlatformFileRecord record, Long size, String type) {
+        boolean invalidSize = size == null || size < 0
+                || (record.getSize() != null && record.getSize() > 0 && !record.getSize().equals(size));
+        boolean invalidType = StrUtil.isNotBlank(record.getContentType())
+                && !record.getContentType().split(";", 2)[0].trim().equalsIgnoreCase(
+                        StrUtil.nullToEmpty(type).split(";", 2)[0].trim());
+        if (invalidSize || invalidType) {
+            // 上传文件与预签名声明不符
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.file.statusInvalidForConfirm");
+        }
+    }
+
+    static void requireUploader(PlatformFileRecord record, Long operator) {
+        if (operator == null || operator <= 0 || !operator.equals(record.getCreator())) {
+            // 不向其他用户披露文件是否存在
+            throw new DataNotExistException("error.file.recordNotExist");
+        }
+    }
+
+    static void checkRead(PlatformFileRecord record, Long operator, boolean monitor) {
+        if (!monitor && !UploadAccessTypeEnum.PUBLIC.getCode().equals(record.getAccessType())) {
+            requireUploader(record, operator);
+        }
+    }
+
     /// 获取上传预签名URL
     ///
     /// 生成S3预签名上传URL，同时创建待上传状态的文件记录。
@@ -91,6 +117,7 @@ public class PlatformFileService {
                 .setBizType(param.getBusinessType())
                 .setStatus(FileUploadStatusEnum.PENDING.getCode());
 
+        platformFileRecord.setCreator(SecurityUtil.getUserId());
         platformFileRecordManager.save(platformFileRecord);
 
         var result = new FileUploadPresignResult();
@@ -118,6 +145,7 @@ public class PlatformFileService {
                 // 文件: 文件记录不存在
                 .orElseThrow(() -> new DataNotExistException("error.file.recordNotExist"));
 
+        requireUploader(platformFileRecord, SecurityUtil.getUserId());
         if (!FileUploadStatusEnum.PENDING.getCode().equals(platformFileRecord.getStatus())) {
             // 文件: 文件状态不允许确认上传
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.file.statusInvalidForConfirm");
@@ -135,18 +163,15 @@ public class PlatformFileService {
 
         String bucket = selectBucket(storageConfig, platformFileRecord.getAccessType());
 
-        boolean exists = s3FileStorageService.exists(bucket, param.getObjectKey());
-        if (!exists) {
+        var metadata = s3FileStorageService.head(bucket, param.getObjectKey());
+        if (metadata == null) {
             // 文件: 文件未上传到存储
             throw new BizInfoException(DaxPayErrorCode.OPERATION_FAIL, "error.file.notUploadedToStorage");
         }
 
-        if (Objects.nonNull(param.getFileSize()) && param.getFileSize() > 0) {
-            platformFileRecord.setSize(param.getFileSize());
-        }
-        if (StrUtil.isNotBlank(param.getContentType())) {
-            platformFileRecord.setContentType(param.getContentType());
-        }
+        verifyMetadata(platformFileRecord, metadata.contentLength(), metadata.contentType());
+        platformFileRecord.setSize(metadata.contentLength());
+        platformFileRecord.setContentType(metadata.contentType());
 
         platformFileRecord.setStatus(FileUploadStatusEnum.UPLOADED.getCode());
 
@@ -164,10 +189,11 @@ public class PlatformFileService {
     /// @return 文件访问URL
     /// @throws DataNotExistException 文件记录不存在
     /// @throws IllegalStateException 文件未上传完成
-    public String getAccessUrlByFilename(String filename) {
+    public String getAccessUrlByFilename(String filename, Long operator, boolean monitor) {
         PlatformFileRecord platformFileRecord = platformFileRecordManager.findByFilename(filename)
                 // 文件: 文件记录不存在
                 .orElseThrow(() -> new DataNotExistException("error.file.recordNotExist"));
+        checkRead(platformFileRecord, operator, monitor);
 
         if (!FileUploadStatusEnum.UPLOADED.getCode().equals(platformFileRecord.getStatus())) {
             // 文件: 文件未上传无法访问
@@ -197,10 +223,11 @@ public class PlatformFileService {
     /// @return 文件下载URL
     /// @throws DataNotExistException 文件记录不存在
     /// @throws IllegalStateException 文件未上传完成
-    public String getDownloadUrlByFilename(String filename) {
+    public String getDownloadUrlByFilename(String filename, Long operator, boolean monitor) {
         PlatformFileRecord platformFileRecord = platformFileRecordManager.findByFilename(filename)
                 // 文件: 文件记录不存在
                 .orElseThrow(() -> new DataNotExistException("error.file.recordNotExist"));
+        checkRead(platformFileRecord, operator, monitor);
 
         if (!FileUploadStatusEnum.UPLOADED.getCode().equals(platformFileRecord.getStatus())) {
             // 文件: 文件未上传无法下载

@@ -21,6 +21,12 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
+import jakarta.validation.constraints.Size;
 
 /// # 平台文件控制器
 ///
@@ -52,6 +58,20 @@ public class PlatformFileController {
         return Res.ok();
     }
 
+    /// 批量解析当前上传人的附件，匿名路径只提供公开资源
+    @IgnoreAuth(login = true)
+    @PostMapping("/access-urls")
+    public Result<Map<String, String>> accessUrls(@RequestBody @Size(min = 1, max = 50) List<String> filenames,
+                                                  @RequestParam(defaultValue = "false") boolean download) {
+        Long operator = SecurityUtil.getUserId();
+        Map<String, String> urls = new LinkedHashMap<>();
+        for (String name : filenames) {
+            urls.put(name, download ? platformFileService.getDownloadUrlByFilename(name, operator, false)
+                    : platformFileService.getAccessUrlByFilename(name, operator, false));
+        }
+        return Res.ok(urls);
+    }
+
     /// 根据文件名访问文件（预览）
     /// 直接重定向到文件访问URL
     @IgnoreAuth
@@ -59,7 +79,7 @@ public class PlatformFileController {
     @GetMapping("/access/{filename}")
     public void accessByFilename(HttpServletResponse response, @PathVariable String filename) {
         try {
-            String accessUrl = platformFileService.getAccessUrlByFilename(filename);
+            String accessUrl = platformFileService.getAccessUrlByFilename(filename, null, false);
             response.sendRedirect(accessUrl);
         } catch (IOException e) {
             log.error("访问文件失败", e);
@@ -76,7 +96,7 @@ public class PlatformFileController {
     @GetMapping("/download/{filename}")
     public void downloadByFilename(HttpServletResponse response, @PathVariable String filename) {
         try {
-            String downloadUrl = platformFileService.getDownloadUrlByFilename(filename);
+            String downloadUrl = platformFileService.getDownloadUrlByFilename(filename, null, false);
             response.sendRedirect(downloadUrl);
         } catch (IOException e) {
             log.error("下载文件失败", e);

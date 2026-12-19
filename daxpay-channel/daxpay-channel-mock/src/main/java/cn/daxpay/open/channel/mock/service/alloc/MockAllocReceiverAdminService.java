@@ -12,6 +12,7 @@ import cn.daxpay.open.channel.mock.service.MockCredentialSupport;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.trade.alloc.AllocReceiverFailSupport;
+import cn.daxpay.open.payment.trade.alloc.AllocReceiverDeleteGuard;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
@@ -52,6 +53,7 @@ import java.util.Objects;
 public class MockAllocReceiverAdminService {
 
     private final MockAllocReceiverManager allocReceiverManager;
+    private final AllocReceiverDeleteGuard allocReceiverDeleteGuard;
     private final ChannelMerchantManager channelMerchantManager;
     private final MockCredentialSupport mockCredentialSupport;
     private final MockAllocReceiverService mockAllocReceiverService;
@@ -198,6 +200,7 @@ public class MockAllocReceiverAdminService {
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.allocReceiverBoundCannotDelete");
         }
+        allocReceiverDeleteGuard.checkNotReferenced(id);
         allocReceiverManager.deleteById(id);
     }
 

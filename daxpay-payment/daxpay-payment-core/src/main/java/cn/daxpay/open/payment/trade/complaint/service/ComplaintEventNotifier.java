@@ -32,7 +32,8 @@ public class ComplaintEventNotifier {
     private final NotifyMessageFacade notifyMessageFacade;
 
     /// 投递投诉事件(商户管理员 + 运营端全员)
-    public void notifyEvent(NotifyEventEnum event, PayComplaint complaint, Map<String, Object> vars) {
+    private void notifyEvent(NotifyEventEnum event, PayComplaint complaint, Map<String, Object> vars,
+                             String dedupReference) {
         if (complaint == null || event == null) {
             return;
         }
@@ -40,27 +41,29 @@ public class ComplaintEventNotifier {
         notifyMessageFacade.notify(NotifyMessageSendParam.of(event)
                 .target(NotifyTargetTypeEnum.mchAdmin, complaint.getMchNo())
                 .biz(complaint.getComplaintNo(), complaint.getId())
+                .setDedupReference(dedupReference)
                 .setVars(vars));
         // 运营端全部用户(按投诉查看权限收窄暂未实现, 与收件人解析器 adminPerm 现状一致)
         notifyMessageFacade.notify(NotifyMessageSendParam.of(event)
                 .target(NotifyTargetTypeEnum.adminAll, null)
                 .biz(complaint.getComplaintNo(), complaint.getId())
+                .setDedupReference(dedupReference)
                 .setVars(vars));
     }
 
     /// 新投诉产生
     public void created(PayComplaint complaint) {
-        this.notifyEvent(NotifyEventEnum.complaintCreatedMerchant, complaint, this.baseVars(complaint));
+        this.notifyEvent(NotifyEventEnum.complaintCreatedMerchant, complaint, this.baseVars(complaint), null);
     }
 
     /// 用户追加留言
-    public void messageAdded(PayComplaint complaint) {
-        this.notifyEvent(NotifyEventEnum.complaintMessageAddedMerchant, complaint, this.baseVars(complaint));
+    public void messageAdded(PayComplaint complaint, Long negoId) {
+        this.notifyEvent(NotifyEventEnum.complaintMessageAddedMerchant, complaint, this.baseVars(complaint), "nego:" + negoId);
     }
 
     /// 用户申请退款
     public void refundRequested(PayComplaint complaint) {
-        this.notifyEvent(NotifyEventEnum.complaintRefundRequestedMerchant, complaint, this.baseVars(complaint));
+        this.notifyEvent(NotifyEventEnum.complaintRefundRequestedMerchant, complaint, this.baseVars(complaint), null);
     }
 
     /// 投诉临期(首响/完结)
@@ -72,7 +75,8 @@ public class ComplaintEventNotifier {
         Map<String, Object> vars = this.baseVars(complaint);
         vars.put("deadlineType", this.deadlineTypeText(firstReply));
         vars.put("deadlineTime", DateTimeUtil.formatByZone(deadline, RequestContextHolder.getTimeZone()));
-        this.notifyEvent(NotifyEventEnum.complaintNearDeadlineMerchant, complaint, vars);
+        this.notifyEvent(NotifyEventEnum.complaintNearDeadlineMerchant, complaint, vars,
+                complaint.getComplaintNo() + (firstReply ? ":reply" : ":finish"));
     }
 
     /// 投诉超时(首响/完结)
@@ -82,7 +86,8 @@ public class ComplaintEventNotifier {
     public void overdue(PayComplaint complaint, boolean firstReply) {
         Map<String, Object> vars = this.baseVars(complaint);
         vars.put("deadlineType", this.deadlineTypeText(firstReply));
-        this.notifyEvent(NotifyEventEnum.complaintOverdueMerchant, complaint, vars);
+        this.notifyEvent(NotifyEventEnum.complaintOverdueMerchant, complaint, vars,
+                complaint.getComplaintNo() + (firstReply ? ":reply" : ":finish"));
     }
 
     /// 时限类型展示文案(按当前语言)

@@ -12,6 +12,7 @@ import cn.daxpay.open.channel.douyin.param.direct.DouyinDirectAllocReceiverQuery
 import cn.daxpay.open.channel.douyin.result.direct.DouyinDirectAllocReceiverResult;
 import cn.daxpay.open.channel.douyin.service.payment.alloc.DouyinAllocReceiverChannelService;
 import cn.daxpay.open.payment.trade.alloc.AllocReceiverFailSupport;
+import cn.daxpay.open.payment.trade.alloc.AllocReceiverDeleteGuard;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocRelationTypeEnum;
@@ -48,6 +49,7 @@ import java.util.Objects;
 public class DouyinDirectAllocReceiverService {
 
     private final DouyinDirectAllocReceiverManager allocReceiverManager;
+    private final AllocReceiverDeleteGuard allocReceiverDeleteGuard;
     private final DouyinDirectChannelMerchantManager channelMerchantManager;
     private final DouyinDirectConfigAssembler douyinDirectConfigAssembler;
     private final DouyinAllocReceiverChannelService douyinAllocReceiverChannelService;
@@ -207,6 +209,7 @@ public class DouyinDirectAllocReceiverService {
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.allocReceiverBoundCannotDelete");
         }
+        allocReceiverDeleteGuard.checkNotReferenced(id);
         allocReceiverManager.deleteById(id);
     }
 

@@ -14,8 +14,11 @@ import lombok.experimental.Accessors;
 @Schema(title = "扫码授权码兑换参数")
 public class SocialScanExchangeParam {
 
+    /// 扫码登录必须提供授权码；绑定拒绝授权时允许仅凭 state 结束对应票据
+    public interface Login extends jakarta.validation.groups.Default {}
+
     @Schema(description = "微信授权码")
-    @NotBlank(message = "{validation.field.oauthCode.notBlank}")
+    @NotBlank(groups = Login.class, message = "{validation.field.oauthCode.notBlank}")
     private String code;
 
     @Schema(description = "授权state(一次性映射, 换取绑定/登录票据)")

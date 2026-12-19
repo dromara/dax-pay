@@ -10,7 +10,9 @@ import cn.daxpay.open.channel.mock.service.MockAllocReceiverService;
 import cn.daxpay.open.channel.mock.service.MockCredentialSupport;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
+import cn.daxpay.open.payment.trade.alloc.AllocReceiverDeleteGuard;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
+import cn.daxpay.open.payment.trade.alloc.group.dao.AllocGroupMemberManager;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -42,6 +45,8 @@ class MockAllocReceiverAdminServiceTest {
     private static final String CHANNEL_MCH_NO = "MOCK-CM-001";
 
     @Mock
+    private AllocGroupMemberManager members;
+    @Mock
     private MockAllocReceiverManager allocReceiverManager;
     @Mock
     private ChannelMerchantManager channelMerchantManager;
@@ -51,7 +56,7 @@ class MockAllocReceiverAdminServiceTest {
     private MockAllocReceiverService mockAllocReceiverService;
 
     private MockAllocReceiverAdminService newService() {
-        return new MockAllocReceiverAdminService(allocReceiverManager, channelMerchantManager,
+        return new MockAllocReceiverAdminService(allocReceiverManager, new AllocReceiverDeleteGuard(members), channelMerchantManager,
                 mockCredentialSupport, mockAllocReceiverService);
     }
 
@@ -204,6 +209,22 @@ class MockAllocReceiverAdminServiceTest {
         assertNotNull(entity.getUnbindTime());
         assertNull(entity.getErrorMsg());
         verify(allocReceiverManager).updateById(entity);
+    }
+
+    @Test
+    @DisplayName("删除：先校验商户归属，解绑后仍有分账组引用时禁止删除")
+    void deleteChecksOwnershipAndGroupMembership() {
+        var entity = new MockAllocReceiver().setStatus(AllocReceiverStatusEnum.UNBOUND.getCode());
+        entity.setMchNo(MCH_NO);
+        when(allocReceiverManager.findById(4L)).thenReturn(Optional.of(entity));
+        assertThrows(BizInfoException.class, () -> newService().delete(4L, "OTHER"));
+        verify(members, never()).existedByField(any(), eq(4L));
+        when(members.existedByField(any(), eq(4L))).thenReturn(true, true, false);
+        assertThrows(BizInfoException.class, () -> newService().delete(4L, MCH_NO));
+        assertThrows(BizInfoException.class, () -> newService().delete(4L));
+        verify(allocReceiverManager, never()).deleteById(4L);
+        newService().delete(4L, MCH_NO);
+        verify(allocReceiverManager).deleteById(4L);
     }
 
     @Test

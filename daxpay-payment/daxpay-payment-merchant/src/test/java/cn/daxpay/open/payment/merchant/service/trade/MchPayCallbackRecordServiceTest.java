@@ -4,17 +4,23 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.trade.record.dao.PayCallbackRecordManager;
 import cn.daxpay.open.payment.trade.record.entity.PayCallbackRecord;
 import cn.daxpay.open.payment.trade.record.result.PayCallbackRecordResult;
+import cn.daxpay.open.payment.trade.record.param.PayCallbackRecordQuery;
 import cn.daxpay.open.platform.capability.auth.exception.RouterCheckException;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.entity.UserDetail;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.daxpay.open.platform.iam.service.upms.UserRolePremService;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -117,6 +123,35 @@ class MchPayCallbackRecordServiceTest {
         when(callbackRecordManager.findByIdAndMchNo(9L, MCH_NO)).thenReturn(Optional.of(this.record()));
 
         assertEquals(NOTIFY_JSON, service.getNotifyInfo(9L));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void pageShouldOnlyReturnPermissionFlag(boolean viewable) {
+        mockUser();
+        when(userRolePremService.findAllCodesByUser(1L)).thenReturn(viewable ? List.of(NOTIFY_PERM_CODE) : List.of());
+        var pageParam = new PageParam();
+        var query = new PayCallbackRecordQuery();
+        query.setMchNo("other");
+        var page = new Page<PayCallbackRecord>();
+        page.setRecords(List.of(record(), record()));
+        when(callbackRecordManager.page(pageParam, query)).thenReturn(page);
+
+        var rows = service.page(pageParam, query).getRecords();
+        assertEquals(MCH_NO, query.getMchNo());
+        assertEquals(2, rows.size());
+        for (var row : rows) {
+            assertEquals(Boolean.valueOf(viewable), row.getNotifyViewable());
+            assertNull(row.getNotifyInfo());
+        }
+    }
+
+    @Test
+    void notifyAcrossMerchantShouldBeRejected() {
+        mockUser();
+        when(userRolePremService.findAllCodesByUser(1L)).thenReturn(List.of(NOTIFY_PERM_CODE));
+        when(callbackRecordManager.findByIdAndMchNo(9L, MCH_NO)).thenReturn(Optional.empty());
+        assertThrows(DataNotExistException.class, () -> service.getNotifyInfo(9L));
     }
 
     /// 构造当前登录商户操作员

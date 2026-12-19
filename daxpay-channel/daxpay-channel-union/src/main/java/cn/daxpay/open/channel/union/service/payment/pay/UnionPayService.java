@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.union.client.enums.UnionPayBodyType;
 import cn.daxpay.open.channel.union.client.enums.UnionPayMethod;
 import cn.daxpay.open.channel.union.client.req.UnionPayReq;
 import cn.daxpay.open.channel.union.client.resp.UnionPayResp;
+import cn.daxpay.open.channel.union.code.UnionCode;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
@@ -60,7 +61,7 @@ public class UnionPayService {
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.union.payFailed", result.getMsg());
         }
-        return toPayResult(result.getData());
+        return toPayResult(req, result.getData());
     }
 
     /// 生成云闪付支付异步通知地址(银联→平台)
@@ -88,7 +89,10 @@ public class UnionPayService {
     }
 
     /// 解析子应用响应为支付结果 BO
-    private PayTradeResultBo toPayResult(UnionPayResp resp) {
+    static PayTradeResultBo toPayResult(UnionPayReq req, UnionPayResp resp) {
+        if (resp == null && req.getMethod() == UnionPayMethod.BARCODE) {
+            return new PayTradeResultBo();
+        }
         PayTradeResultBo bo = new PayTradeResultBo().setPayBody(resp.getPayBody());
         UnionPayBodyType bodyType = resp.getPayBodyType();
         if (Objects.nonNull(bodyType)) {
@@ -97,6 +101,12 @@ public class UnionPayService {
                 case LINK -> bo.setPayBodyType(PayBodyTypeEnum.LINK);
                 case FROM -> bo.setPayBodyType(PayBodyTypeEnum.FROM);
             }
+        }
+        // 旧版子应用缺少被扫状态及查询凭证时保持处理中。支付完成时间沿用支付主流程的缺省规则。
+        if (req.getMethod() == UnionPayMethod.BARCODE && UnionCode.TRADE_STATUS_SUCCESS.equals(resp.getTradeStatus())
+                && StrUtil.isNotBlank(resp.getQueryId()) && StrUtil.isNotBlank(req.getOutTradeNo())
+                && req.getOutTradeNo().equals(resp.getOutTradeNo())) {
+            bo.setOutOrderNo(resp.getQueryId()).setComplete(true);
         }
         return bo;
     }

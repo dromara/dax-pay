@@ -6,9 +6,11 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 
 /// # 公众号扫码绑定票据存储
@@ -43,6 +45,22 @@ public class SocialBindScanStore {
     /// 手机端用户在确认页点击取消, 拒绝本次绑定
     public static final String STATUS_CANCELLED = "cancelled";
 
+    /// 内部提交阶段，原子取得绑定资格后才可落库；对外仍显示已扫码
+    public static final String STATUS_BINDING = "binding";
+
+    public static final String STATUS_FAILED = "failed";
+
+    /// 仅允许指定前态变更，防止迟到的扫码、取消或授权响应覆盖终态或复活过期票据。
+    /// Lua 只读取状态，原样写入 Java 序列化的 JSON，避免大整数用户 ID 丢精度。
+    private static final DefaultRedisScript<Long> TRANSITION = new DefaultRedisScript<>("""
+        local raw = redis.call('GET', KEYS[1])
+        if not raw then return 0 end
+        local status = cjson.decode(raw).status
+        if status ~= ARGV[1] and status ~= ARGV[2] then return 0 end
+        redis.call('SET', KEYS[1], ARGV[3], 'EX', ARGV[4])
+        return 1
+        """, Long.class);
+
     private final StringRedisTemplate stringRedisTemplate;
 
     /// 票据上下文(userId 待绑定用户 / clientCode 身份域 / source 平台 / status 绑定状态)
@@ -57,6 +75,9 @@ public class SocialBindScanStore {
         private String source;
 
         private String status;
+
+        /// 仅保存可公开展示的消息键，轮询时按 PC 端语言翻译
+        private String failReasonKey;
     }
 
     /// 新建 waiting 状态票据(5 分钟过期)
@@ -81,20 +102,44 @@ public class SocialBindScanStore {
     /// 标记已扫码(手机端打开 H5 发起页, 仅 waiting 状态迁入, 终态不回退;
     /// TTL 重置 5 分钟, 用户已扫码后不应在确认操作中途过期)
     public void markScanned(String ticket, BindScanContext context) {
-        context.setStatus(STATUS_SCANNED);
-        stringRedisTemplate.opsForValue().set(TICKET_PREFIX + ticket, JSONUtil.toJsonStr(context), EXPIRE);
+        transition(ticket, context, STATUS_WAITING, STATUS_WAITING, STATUS_SCANNED);
+    }
+
+    /// 授权返回后再次确认未被取消、未过期，多个授权回调仅允许一个执行绑定
+    public boolean beginBinding(String ticket, BindScanContext context) {
+        return transition(ticket, context, STATUS_WAITING, STATUS_SCANNED, STATUS_BINDING);
+    }
+
+    /// 失败仅能结束当前阶段；其他并行授权不能覆盖已经开始落库的请求
+    public void markFailed(String ticket, BindScanContext context, String reasonKey) {
+        context.setFailReasonKey(reasonKey);
+        if (STATUS_BINDING.equals(context.getStatus())) {
+            transition(ticket, context, STATUS_BINDING, STATUS_BINDING, STATUS_FAILED);
+        } else {
+            transition(ticket, context, STATUS_WAITING, STATUS_SCANNED, STATUS_FAILED);
+        }
     }
 
     /// 标记绑定成功(TTL 重置 5 分钟, 保留 PC 轮询读取窗口)
     public void markSuccess(String ticket, BindScanContext context) {
-        context.setStatus(STATUS_SUCCESS);
-        stringRedisTemplate.opsForValue().set(TICKET_PREFIX + ticket, JSONUtil.toJsonStr(context), EXPIRE);
+        transition(ticket, context, STATUS_BINDING, STATUS_BINDING, STATUS_SUCCESS);
     }
 
     /// 标记已取消(手机端确认页拒绝本次绑定, PC 轮询到该状态后停止轮询)
     public void markCancelled(String ticket, BindScanContext context) {
-        context.setStatus(STATUS_CANCELLED);
-        stringRedisTemplate.opsForValue().set(TICKET_PREFIX + ticket, JSONUtil.toJsonStr(context), EXPIRE);
+        transition(ticket, context, STATUS_WAITING, STATUS_SCANNED, STATUS_CANCELLED);
+    }
+
+    private boolean transition(String ticket, BindScanContext context, String from, String alternative, String next) {
+        String previous = context.getStatus();
+        context.setStatus(next);
+        Long changed = stringRedisTemplate.execute(TRANSITION, List.of(TICKET_PREFIX + ticket),
+                from, alternative, JSONUtil.toJsonStr(context), Long.toString(EXPIRE.toSeconds()));
+        if (!Long.valueOf(1).equals(changed)) {
+            context.setStatus(previous);
+            return false;
+        }
+        return true;
     }
 
     /// 保存 state 到 ticket 的一次性映射(5 分钟过期)

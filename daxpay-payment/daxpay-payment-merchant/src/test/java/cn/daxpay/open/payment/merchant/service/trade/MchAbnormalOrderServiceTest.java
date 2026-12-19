@@ -4,20 +4,27 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
 import cn.daxpay.open.payment.trade.abnormal.entity.AbnormalOrder;
 import cn.daxpay.open.payment.trade.abnormal.service.AbnormalOrderService;
+import cn.daxpay.open.payment.trade.abnormal.param.AbnormalOrderQuery;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.core.entity.UserDetail;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -43,13 +50,17 @@ class MchAbnormalOrderServiceTest {
     @Mock
     private AbnormalOrderService abnormalOrderService;
 
+    @Mock
+    private MchPayCallbackRecordService callbackRecordService;
+
     private MchAbnormalOrderService service;
 
     private MockedStatic<SecurityUtil> securityUtilMock;
 
     @BeforeEach
     void setUp() {
-        service = new MchAbnormalOrderService(paymentContext, abnormalOrderManager, abnormalOrderService);
+        service = new MchAbnormalOrderService(paymentContext, abnormalOrderManager, abnormalOrderService,
+                callbackRecordService);
         securityUtilMock = mockStatic(SecurityUtil.class);
         when(paymentContext.getMchNo()).thenReturn(MCH_NO);
     }
@@ -99,6 +110,35 @@ class MchAbnormalOrderServiceTest {
         service.ignore(1L, "无需入账");
 
         verify(abnormalOrderService).ignore(1L, MCH_NO, "mchAdmin", "无需入账");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void pageAndDetailShouldApplyCallbackPermissionToSnapshot(boolean viewable) {
+        var order = abnormalOrder();
+        order.setCallbackNotifyInfo("snapshot");
+        var pageParam = new PageParam();
+        var query = new AbnormalOrderQuery();
+        query.setMchNo("other");
+        var page = new Page<AbnormalOrder>();
+        page.setRecords(List.of(order));
+        when(abnormalOrderManager.page(pageParam, query)).thenReturn(page);
+        when(abnormalOrderManager.findByIdAndMchNo(1L, MCH_NO)).thenReturn(Optional.of(order));
+        when(callbackRecordService.hasNotifyPermission()).thenReturn(viewable);
+
+        var row = service.page(pageParam, query).getRecords().getFirst();
+        assertEquals(MCH_NO, query.getMchNo());
+        for (var result : List.of(row, service.findById(1L))) {
+            assertEquals(Boolean.valueOf(viewable), result.getCallbackNotifyViewable());
+            assertEquals(viewable ? "snapshot" : null, result.getCallbackNotifyInfo());
+        }
+    }
+
+    @Test
+    void detailAcrossMerchantShouldBeRejected() {
+        when(abnormalOrderManager.findByIdAndMchNo(1L, MCH_NO)).thenReturn(Optional.empty());
+        assertThrows(DataNotExistException.class, () -> service.findById(1L));
+        verifyNoInteractions(callbackRecordService);
     }
 
     /// 构造当前登录商户操作员

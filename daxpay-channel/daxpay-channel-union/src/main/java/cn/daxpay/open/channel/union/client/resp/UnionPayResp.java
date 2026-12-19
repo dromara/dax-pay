@@ -17,4 +17,10 @@ public class UnionPayResp {
 
     /// 支付内容类型
     private UnionPayBodyType payBodyType;
+
+    /// 被扫同步结果，SUCCESS 或 PROGRESS。主扫、H5 和旧版通道响应为空。
+    private String tradeStatus;
+
+    /// 银联原交易查询凭证，成功后用于退款、关单。
+    private String queryId;
 }

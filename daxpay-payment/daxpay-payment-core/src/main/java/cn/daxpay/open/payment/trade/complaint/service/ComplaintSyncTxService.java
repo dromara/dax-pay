@@ -162,7 +162,8 @@ public class ComplaintSyncTxService {
         payComplaintManager.saveOrUpdate(complaint);
 
         // 协商记录增量落库(按 channelNegoId 幂等)
-        boolean newUserMessage = false;
+        // 每批新增用户留言通知一次。已存在的协商记录不会参与本批去重。
+        Long newUserNegoId = null;
         if (bo.getNegos() != null) {
             for (ComplaintNegoSyncBo negoBo : bo.getNegos()) {
                 // 图片凭证: 凭证 ID 与图片 URL 二选一按通道填充, 合并去重后落 JSON
@@ -227,13 +228,13 @@ public class ComplaintSyncTxService {
                 nego.setMchNo(complaint.getMchNo());
                 payComplaintNegoManager.save(nego);
                 if (ComplaintNegoDirectionEnum.USER.getCode().equals(negoBo.getDirection())) {
-                    newUserMessage = true;
+                    newUserNegoId = nego.getId();
                 }
             }
         }
 
         // 站内消息: 新投诉/用户追加留言/用户申请退款(历史老单补拉不重复轰炸)
-        this.notifyAfterSync(complaint, bo, isNew, newUserMessage);
+        this.notifyAfterSync(complaint, bo, isNew, newUserNegoId);
     }
 
     /// 首次回复时间: 通道协商记录里最早的商家回复; 无协商明细但通道已给回复次数时以本次同步时间兜底
@@ -294,7 +295,7 @@ public class ComplaintSyncTxService {
     }
 
     /// 同步后的站内消息(仅近 24 小时投诉, 避免首次深补拉把 30 天历史单全部推送)
-    private void notifyAfterSync(PayComplaint complaint, ComplaintSyncBo bo, boolean isNew, boolean newUserMessage) {
+    private void notifyAfterSync(PayComplaint complaint, ComplaintSyncBo bo, boolean isNew, Long newUserNegoId) {
         if (ComplaintStatusEnum.FINISHED.getCode().equals(complaint.getStatus())) {
             return;
         }
@@ -310,8 +311,8 @@ public class ComplaintSyncTxService {
             }
             return;
         }
-        if (newUserMessage) {
-            complaintEventNotifier.messageAdded(complaint);
+        if (newUserNegoId != null) {
+            complaintEventNotifier.messageAdded(complaint, newUserNegoId);
         }
     }
 

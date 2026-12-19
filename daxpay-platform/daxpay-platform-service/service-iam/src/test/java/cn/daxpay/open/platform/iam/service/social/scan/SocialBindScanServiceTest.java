@@ -11,6 +11,7 @@ import cn.daxpay.open.platform.capability.social.justauth.SocialSourceEnum;
 import cn.daxpay.open.platform.capability.social.justauth.model.AuthUser;
 import cn.daxpay.open.platform.capability.social.justauth.request.SocialAuthRequest;
 import cn.daxpay.open.platform.common.config.properties.PlatformStarterProperties;
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.core.exception.operation.OperationFailException;
 import cn.daxpay.open.platform.iam.entity.social.SocialLoginConfig;
 import cn.daxpay.open.platform.iam.result.social.SocialBindScanConfirmResult;
@@ -37,11 +38,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -228,9 +231,7 @@ class SocialBindScanServiceTest {
         assertTrue(exception.getMessage().contains("scanTicketInvalid"));
     }
 
-    @Test
-    @DisplayName("扫码绑定兑换: 凭票据绑定对应用户并标记成功")
-    void bindScanExchangeBindsTicketUser() {
+    private AuthUser stubScanExchange() {
         stubEnabled("weChat");
         when(socialBindScanStore.consumeTicketByState("state-1")).thenReturn("ticket-1");
         when(socialBindScanStore.get("ticket-1")).thenReturn(scanContext(1L));
@@ -239,6 +240,81 @@ class SocialBindScanServiceTest {
         when(socialAuthRequestFactory.create(any(SocialSourceEnum.class), any(SocialAuthConfig.class))).thenReturn(socialAuthRequest);
         AuthUser authUser = new AuthUser().setUuid("openid-1").setSource("weChat");
         when(socialAuthRequest.login(any())).thenReturn(authUser);
+        return authUser;
+    }
+
+    @Test
+    @DisplayName("扫码绑定兑换: 授权返回时已取消或过期，抢占失败不写绑定")
+    void lateExchangeCannotSaveBind() {
+        AuthUser authUser = stubScanExchange();
+        when(socialBindScanStore.beginBinding(eq("ticket-1"), any())).thenReturn(false);
+        assertThrows(OperationFailException.class, () -> bindScanService.exchangeBindScan("code-1", "state-1"));
+        verify(socialBindStore, never()).saveBind(1L, "admin", authUser);
+        verify(socialBindScanStore, never()).markSuccess(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("扫码绑定兑换: 第三方账号已被占用，保存可翻译的失败原因")
+    void duplicateBindingReportsFailure() {
+        AuthUser authUser = stubScanExchange();
+        when(socialBindScanStore.beginBinding(eq("ticket-1"), any())).thenReturn(true);
+        String reason = "error.social.bind.alreadyBoundByOther";
+        doThrow(new OperationFailException(reason)).when(socialBindStore).saveBind(1L, "admin", authUser);
+        assertThrows(OperationFailException.class, () -> bindScanService.exchangeBindScan("code-1", "state-1"));
+        verify(socialBindScanStore).markFailed(eq("ticket-1"), any(), eq(reason));
+        verify(socialBindScanStore, never()).markSuccess(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("扫码绑定兑换: 取消、成功、失败的票据不能重复授权")
+    void terminalTicketsCannotBindAgain() {
+        for (String status : List.of("cancelled", "success", "failed", "binding")) {
+            when(socialBindScanStore.consumeTicketByState(status)).thenReturn(status);
+            when(socialBindScanStore.get(status)).thenReturn(scanContext(1L).setStatus(status));
+            assertThrows(OperationFailException.class, () -> bindScanService.exchangeBindScan("code", status));
+            assertThrows(OperationFailException.class, () -> bindScanService.buildBindScanAuthUrl(status));
+        }
+        verify(socialBindScanStore, never()).markFailed(anyString(), any(), anyString());
+        verify(socialBindScanStore, never()).beginBinding(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("扫码绑定兑换: 拒绝授权未返回 code，PC 仍可获取失败状态")
+    void missingCodeMarksFailure() {
+        when(socialBindScanStore.consumeTicketByState("state-1")).thenReturn("ticket-1");
+        when(socialBindScanStore.get("ticket-1")).thenReturn(scanContext(1L));
+        assertThrows(OperationFailException.class, () -> bindScanService.exchangeBindScan("", "state-1"));
+        verify(socialBindScanStore).markFailed(eq("ticket-1"), any(), eq("error.social.oauthFailed"));
+    }
+
+    @Test
+    @DisplayName("扫码绑定状态: 仅本人的失败票据返回本地化原因，提交期间保持已扫码")
+    void failureReasonVisibleOnlyToOwner() {
+        String reason = "error.social.bind.alreadyBoundByOther";
+        var context = scanContext(1L).setStatus("failed").setFailReasonKey(reason);
+        when(socialBindScanStore.get("ticket-1")).thenReturn(context);
+        try (var security = mockStatic(SecurityUtil.class); var i18n = mockStatic(I18nUtil.class)) {
+            security.when(SecurityUtil::getUserId).thenReturn(1L);
+            i18n.when(() -> I18nUtil.get(reason)).thenReturn("账号已被绑定");
+            var result = bindScanService.queryBindScanStatus("ticket-1");
+            assertEquals("failed", result.getStatus());
+            assertEquals("账号已被绑定", result.getFailReason());
+            context.setUserId(2L);
+            result = bindScanService.queryBindScanStatus("ticket-1");
+            assertEquals("not_exist", result.getStatus());
+            assertNull(result.getFailReason());
+            context.setUserId(1L).setStatus("binding");
+            result = bindScanService.queryBindScanStatus("ticket-1");
+            assertEquals("scanned", result.getStatus());
+            assertNull(result.getFailReason());
+        }
+    }
+
+    @Test
+    @DisplayName("扫码绑定兑换: 凭票据绑定对应用户并标记成功")
+    void bindScanExchangeBindsTicketUser() {
+        AuthUser authUser = stubScanExchange();
+        when(socialBindScanStore.beginBinding(eq("ticket-1"), any())).thenReturn(true);
 
         SocialExchangeResult result = bindScanService.exchangeBindScan("code-1", "state-1");
 

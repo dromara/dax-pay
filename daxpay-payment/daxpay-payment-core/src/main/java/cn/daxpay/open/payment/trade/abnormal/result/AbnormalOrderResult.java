@@ -77,6 +77,9 @@ public class AbnormalOrderResult extends MchBaseResult {
     @Schema(description = "通道回调报文快照(JSON)")
     private String callbackNotifyInfo;
 
+    @Schema(description = "商户操作员是否可查看通道回调快照")
+    private Boolean callbackNotifyViewable;
+
     /// @see cn.daxpay.open.payment.trade.abnormal.enums.AbnormalHandleStatusEnum
     @Schema(description = "处理状态")
     private String handleStatus;

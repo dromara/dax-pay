@@ -194,7 +194,7 @@ public class SocialEndpoint {
     /// 授权微信未绑定账号时返回 error=unbind(不自动注册).
     @Operation(summary = "扫码登录授权码兑换")
     @PostMapping("/exchange-login-scan")
-    public Result<SocialExchangeResult> exchangeLoginScan(@RequestBody @Validated SocialScanExchangeParam param,
+    public Result<SocialExchangeResult> exchangeLoginScan(@RequestBody @Validated(SocialScanExchangeParam.Login.class) SocialScanExchangeParam param,
                                                           HttpServletRequest request,
                                                           HttpServletResponse response) {
         return Res.ok(socialLoginScanService.exchangeLoginScan(param.getCode(), param.getState(), request, response));
