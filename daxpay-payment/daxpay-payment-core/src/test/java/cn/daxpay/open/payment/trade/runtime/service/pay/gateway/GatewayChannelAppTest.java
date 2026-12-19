@@ -1,0 +1,136 @@
+package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
+
+import cn.daxpay.open.payment.auth.UnifiedAuthService;
+import cn.daxpay.open.payment.auth.core.AppScopeEnum;
+import cn.daxpay.open.payment.merchant.dao.gateway.GatewayCashierItemManager;
+import cn.daxpay.open.payment.merchant.entity.gateway.GatewayCashierItem;
+import cn.daxpay.open.payment.merchant.enums.ClientEnvEnum;
+import cn.daxpay.open.payment.merchant.service.gateway.GatewayPayConfigResolveService;
+import cn.daxpay.open.payment.merchant.service.store.MchStoreInfoService;
+import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
+import cn.daxpay.open.payment.testsupport.JacksonTestSupport;
+import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
+import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
+import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
+import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
+import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.support.GatewayRoutePinStore;
+import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalPayAssistService;
+import cn.daxpay.open.payment.unipay.param.assist.GenerateAuthUrlParam;
+import cn.daxpay.open.payment.unipay.param.gateway.GatewayAuthUrlParam;
+import cn.daxpay.open.payment.unipay.param.gateway.GatewayPrePayParam;
+import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
+import cn.daxpay.open.payment.wx.facade.WxAppFacade;
+import cn.daxpay.open.payment.wx.facade.WxAppView;
+import cn.daxpay.open.platform.common.artemis.service.ArtemisTemplateService;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.system.entity.config.platform.infra.PlatformUrlConfig;
+import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class GatewayChannelAppTest {
+
+    @Test
+    void prePayPersistsChannelAppAndRejectsSwitchOnRetry() {
+        JacksonTestSupport.init();
+        var orders = mock(GatewayPayOrderManager.class);
+        var urls = mock(PlatformUrlConfigService.class);
+        var url = mock(PlatformUrlConfig.class);
+        when(urls.getUrlConfig()).thenReturn(url);
+        when(url.getPaymentGatewayBaseUrl()).thenReturn("https://gateway.example.test");
+        var pay = mock(NormalPayAssistService.class);
+        when(pay.getExpiredTime(null)).thenReturn(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(10));
+        var service = new GatewayPayAssistService(orders, null, urls, mock(ArtemisTemplateService.class),
+                null, pay, mock(MchStoreInfoService.class), null);
+        var param = new GatewayPrePayParam();
+        param.setMchNo("M1");
+        param.setAppId("A1");
+        param.setBizOrderNo("B1");
+        param.setAmount(102L);
+        param.setChannelAppId("wx-first");
+        var type = GatewayPayTypeEnum.AGGREGATE;
+        var first = service.doPrePay(param, type);
+        var saved = ArgumentCaptor.forClass(GatewayPayOrder.class);
+        verify(orders).save(saved.capture());
+        assertEquals("wx-first", saved.getValue().getChannelAppId());
+        when(orders.findByBizOrderNoAndMch("B1", "M1")).thenReturn(Optional.of(saved.getValue()));
+
+        assertEquals(first.getOrderNo(), service.doPrePay(param, type).getOrderNo());
+        param.setChannelAppId(null);
+        assertEquals(first.getH5Url(), service.doPrePay(param, type).getH5Url());
+        param.setChannelAppId("wx-other");
+        var error = assertThrows(BizInfoException.class, () -> service.doPrePay(param, type));
+        assertEquals("pay.error.gateway.channelAppMismatch", error.getMessage());
+        assertEquals("wx-first", saved.getValue().getChannelAppId());
+        verify(orders).save(any(GatewayPayOrder.class));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GatewayPayTypeEnum.class, names = {"AGGREGATE", "CASHIER"})
+    void firstWechatAuthUsesThePreOrderChannelApp(GatewayPayTypeEnum type) {
+        var assist = mock(GatewayPayAssistService.class);
+        var auth = mock(UnifiedAuthService.class);
+        var config = mock(GatewayPayConfigResolveService.class);
+        var route = mock(PayRouteService.class);
+        var items = mock(GatewayCashierItemManager.class);
+        var wx = mock(WxAppFacade.class);
+        var service = new GatewayAuthService(assist, auth, config, route, items, wx, null, mock(GatewayRoutePinStore.class));
+        var order = new GatewayPayOrder();
+        order.setOrderNo("G1");
+        order.setAppId("A1");
+        order.setMchNo("M1");
+        order.setStatus(GatewayOrderStatusEnum.WAIT_PAY.getCode());
+        order.setGatewayType(type.getCode());
+        order.setChannelAppId("wx-first");
+        order.setExpiredTime(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(10));
+        when(assist.getOrderAndCheck("G1")).thenReturn(order);
+        var param = new GatewayAuthUrlParam();
+        param.setOrderNo("G1");
+        param.setAuthType("wechat");
+        param.setClientEnv("wechat");
+        if (type == GatewayPayTypeEnum.CASHIER) {
+            var item = new GatewayCashierItem();
+            item.setAppId("A1");
+            item.setCashierType("h5");
+            item.setClientEnv("wechat");
+            item.setMethod("wechat_jsapi");
+            item.setResolveMode("method");
+            when(items.findById(1L)).thenReturn(Optional.of(item));
+            param.setItemId(1L);
+            param.setCashierType("h5");
+        } else {
+            when(config.resolveRequired(eq("A1"), eq(ClientEnvEnum.WECHAT), any()))
+                    .thenReturn(new GatewayPayConfigResolveService.Resolved("wechat_jsapi", null, null));
+        }
+        doAnswer(invocation -> {
+            NormalPayParam pay = invocation.getArgument(0);
+            pay.setChannelMchNo("C1");
+            pay.setCapability("wechat_jsapi");
+            pay.setProduct("wechat_direct");
+            return null;
+        }).when(route).resolve(any(NormalPayParam.class));
+        when(wx.resolve("M1", "C1", "wechat_jsapi", "wx-first", "wechat_direct"))
+                .thenReturn(new WxAppView(AppScopeEnum.MERCHANT, 23L, "wx-first", "web_app", null, null));
+        service.generateAuthUrl(param);
+
+        var generated = ArgumentCaptor.forClass(GenerateAuthUrlParam.class);
+        verify(auth).generateAuthUrl(generated.capture());
+        assertEquals(23L, generated.getValue().getAppRefId());
+        assertEquals(AppScopeEnum.MERCHANT.getCode(), generated.getValue().getAppScope());
+    }
+}
