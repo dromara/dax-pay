@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.trade.record.result.PayCallbackRecordResult;
 import cn.daxpay.open.platform.capability.auth.exception.RouterCheckException;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
+import cn.daxpay.open.payment.trade.record.service.TradeBizLocator;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
@@ -23,6 +24,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 import java.util.Objects;
 
 /// # 通道入站回调记录(商户端)
@@ -43,6 +46,7 @@ public class MchPayCallbackRecordService {
     private final PaymentContext paymentContext;
     private final PayCallbackRecordManager callbackRecordManager;
     private final TransService transService;
+    private final TradeBizLocator tradeBizLocator;
     private final UserRolePremService userRolePremService;
 
     /// 分页查询
@@ -52,6 +56,7 @@ public class MchPayCallbackRecordService {
         var records = page.getRecords().stream()
                 .map(PayCallbackRecordConvert.CONVERT::toResultWithErrorMsg)
                 .toList();
+        tradeBizLocator.fillCallbacks(records);
         // 翻译通道商户名称等 @Trans 字段(与运营端对齐), 须在裁剪前执行
         transService.translate(records);
         // 原始报文/冗余字段裁剪, 异常状态错误信息受控化
@@ -76,6 +81,7 @@ public class MchPayCallbackRecordService {
         PayCallbackRecord record = callbackRecordManager.findByIdAndMchNo(id, mchNo)
                 .orElseThrow(() -> new DataNotExistException("error.payment.order.callbackRecordNotExist"));
         PayCallbackRecordResult result = PayCallbackRecordConvert.CONVERT.toResultWithErrorMsg(record);
+        tradeBizLocator.fillCallbacks(List.of(result));
         // 翻译通道商户名称等 @Trans 字段(与运营端对齐), 须在裁剪前执行
         transService.translate(result);
         PayCallbackRecordResult sanitized = sanitizeForMerchant(result);

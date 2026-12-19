@@ -3,6 +3,8 @@ package cn.daxpay.open.platform.notify.service.notice;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.common.mybatisplus.base.MpIdEntity;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.notify.convert.notice.NotifyNoticeConvert;
 import cn.daxpay.open.platform.notify.dao.message.NotifyMessageManager;
 import cn.daxpay.open.platform.notify.dao.notice.NotifyNoticeManager;
@@ -18,6 +20,7 @@ import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
 import cn.daxpay.open.platform.notify.result.notice.NotifyUnreadCountResult;
 import cn.daxpay.open.platform.notify.util.MarkdownRenderUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,6 +65,28 @@ public class NotifyUserNoticeService {
             .setTotal(noticeUnread + messageUnread);
     }
 
+    /// 服务端分页，按登录用户和当前端过滤可见公告
+    public PageResult<NotifyNoticeBriefResult> noticePage(PageParam pageParam, NotifyUserNoticeQuery query) {
+        return toPageResult(noticeManager.pageForUser(boundedPage(pageParam), SecurityUtil.getUserId(),
+                currentClientCode(), OffsetDateTime.now(), query));
+    }
+
+    /// 不复用旧版最近 100 条消息的铃铛列表，筛选条件在数据库分页之前应用
+    public PageResult<NotifyNoticeBriefResult> messagePage(PageParam pageParam, NotifyUserNoticeQuery query) {
+        return toPageResult(messageManager.pageForUser(boundedPage(pageParam), SecurityUtil.getUserId(), query));
+    }
+
+    /// 禁止负数页大小触发不分页查询
+    private PageParam boundedPage(PageParam pageParam) {
+        return new PageParam(Math.max(1, pageParam.getCurrent()), Math.clamp(pageParam.getSize(), 1, 100));
+    }
+
+    private PageResult<NotifyNoticeBriefResult> toPageResult(Page<NotifyNoticeBriefResult> page) {
+        return new PageResult<NotifyNoticeBriefResult>().setCurrent(page.getCurrent()).setSize(page.getSize())
+                .setTotal(page.getTotal()).setRecords(page.getRecords());
+    }
+
+    /// 保留旧客户端的数组契约
     /// 铃铛列表(可见公告 + 个人消息聚合)
     ///
     /// 支持按通知类型分桶查询: 为空返回公告与个人消息(公告在前), notice 只查公告, message 只查个人消息,

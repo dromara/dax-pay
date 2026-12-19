@@ -71,4 +71,19 @@ public class MchNoticeTaskResult extends MchBaseResult {
 
     @Schema(description = "最近一次错误摘要")
     private String errorMsg;
+
+    @Schema(description = "关联交易类型 normal/gateway/refund/transfer/alloc，无法定位时为空")
+    private String bizType;
+
+    /// 最后一轮失败时可能还保留已执行的排期，不能再当作待重试。
+    @Schema(description = "任务状态 success/retry/pending/fail")
+    public String getStatus() {
+        if (Boolean.TRUE.equals(success)) {
+            return "success";
+        }
+        if (nextTime != null && (latestTime == null || nextTime.isAfter(latestTime))) {
+            return "retry";
+        }
+        return latestTime == null && (sendCount == null || sendCount == 0) ? "pending" : "fail";
+    }
 }

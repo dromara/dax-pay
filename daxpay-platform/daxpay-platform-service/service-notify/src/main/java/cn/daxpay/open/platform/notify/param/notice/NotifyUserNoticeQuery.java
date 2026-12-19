@@ -13,6 +13,9 @@ public class NotifyUserNoticeQuery {
     @Schema(description = "通知类型(notice公告/message个人消息, 为空=全部)")
     private String type;
 
+    @Schema(description = "公告或消息标题关键字")
+    private String title;
+
     @Schema(description = "是否只看未读")
     private Boolean onlyUnread;
 

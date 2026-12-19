@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
+import java.time.OffsetDateTime;
+
 /// # 通道入站回调记录查询
 ///
 @Data
@@ -49,4 +51,12 @@ public class PayCallbackRecordQuery {
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
     @Schema(description = "回调处理状态")
     private String status;
+
+    @QueryParam(type = QueryParam.CompareTypeEnum.GE, fieldName = "create_time")
+    @Schema(description = "创建时间-开始")
+    private OffsetDateTime createTimeStart;
+
+    @QueryParam(type = QueryParam.CompareTypeEnum.LE, fieldName = "create_time")
+    @Schema(description = "创建时间-结束")
+    private OffsetDateTime createTimeEnd;
 }

@@ -1,5 +1,8 @@
 package cn.daxpay.open.payment.merchant.service.trade;
 
+import cn.daxpay.open.payment.common.context.PaymentContext;
+import cn.daxpay.open.platform.core.code.CommonCode;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.payment.trade.alloc.convert.AllocOrderConvert;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocDetailManager;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocOrderManager;
@@ -36,9 +39,21 @@ public class MchAllocService {
     private final AllocFinishService allocFinishService;
     private final AllocSyncService allocSyncService;
     private final TransService transService;
+    private final PaymentContext paymentContext;
+
+    /// 列表和导出均强制当前商户，租户拦截器额外兜底。
+    public String requireMchNo() {
+        String mchNo = paymentContext.getMchNo();
+        if (mchNo == null || mchNo.isBlank()) {
+            // 商户上下文缺失
+            throw new BizInfoException(CommonCode.FAIL_CODE, "error.payment.merchant.dataErrorNoMchNo");
+        }
+        return mchNo;
+    }
 
     /// 分账订单分页
     public PageResult<AllocOrderResult> page(PageParam pageParam, AllocOrderQuery query) {
+        query.setMchNo(requireMchNo());
         Page<AllocOrder> page = allocOrderManager.page(pageParam, query);
         // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
         PageResult<AllocOrderResult> pageResult = toPageResult(page, AllocOrderConvert.CONVERT::toResultWithErrorMsg);

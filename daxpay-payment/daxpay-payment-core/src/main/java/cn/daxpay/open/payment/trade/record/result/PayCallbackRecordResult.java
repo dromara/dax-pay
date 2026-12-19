@@ -63,4 +63,10 @@ public class PayCallbackRecordResult extends MchBaseResult {
 
     @Schema(description = "错误信息")
     private String errorMsg;
+
+    @Schema(description = "关联交易类型 normal/gateway/refund/transfer/alloc，无法定位时为空")
+    private String bizType;
+
+    @Schema(description = "关联交易主键")
+    private Long bizId;
 }

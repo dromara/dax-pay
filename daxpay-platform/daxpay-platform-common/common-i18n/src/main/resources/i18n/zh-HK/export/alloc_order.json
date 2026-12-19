@@ -1,0 +1,22 @@
+{
+  "fileName": "分賬訂單",
+  "allocNo": "分帳單號",
+  "bizAllocNo": "商戶分帳單號",
+  "outAllocNo": "通道分帳單號",
+  "mchNo": "商戶編號",
+  "mchName": "商戶名稱",
+  "appId": "應用編號",
+  "tradeNo": "資金交易號",
+  "bizOrderNo": "商戶訂單號",
+  "title": "訂單標題",
+  "allocType": "分帳類型",
+  "amount": "分賬金額",
+  "orderAmount": "訂單金額",
+  "currency": "幣種",
+  "status": "分帳狀態",
+  "channel": "支付通道",
+  "product": "支付產品",
+  "channelMchNo": "通道商戶號",
+  "createTime": "創建時間",
+  "finishTime": "完成時間"
+}

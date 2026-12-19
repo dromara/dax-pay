@@ -1,5 +1,8 @@
 package cn.daxpay.open.payment.trade.alloc.group.result;
 
+import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
+import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
+import cn.daxpay.open.platform.core.annotation.Trans;
 import cn.daxpay.open.platform.core.result.BaseResult;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -31,6 +34,18 @@ public class AllocGroupResult extends BaseResult {
     /// 通道商户号
     @Schema(description = "通道商户号")
     private String channelMchNo;
+
+    /// 所属商户名称
+    @Trans(entity = MerchantInfo.class, source = "mchNo", result = MerchantInfo.Fields.mchName)
+    private String mchName;
+
+    /// 通道商户名称
+    @Trans(entity = ChannelMerchant.class, source = "channelMchNo", result = ChannelMerchant.Fields.channelMerchantName)
+    private String channelMerchantName;
+
+    /// 支付产品
+    @Trans(entity = ChannelMerchant.class, source = "channelMchNo", result = ChannelMerchant.Fields.product)
+    private String product;
 
     /// 成员数
     @Schema(description = "成员数")

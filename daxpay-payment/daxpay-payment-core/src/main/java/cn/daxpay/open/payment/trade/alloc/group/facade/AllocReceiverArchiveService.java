@@ -1,5 +1,11 @@
 package cn.daxpay.open.payment.trade.alloc.group.facade;
 
+import cn.daxpay.open.payment.trade.alloc.group.dao.AllocReceiverLedgerMapper;
+import cn.daxpay.open.payment.trade.alloc.param.AllocReceiverLedgerQuery;
+import cn.daxpay.open.payment.trade.alloc.result.AllocReceiverLedgerResult;
+import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,6 +23,22 @@ public class AllocReceiverArchiveService {
 
     /// 各通道模块的档案门面实现(空判注入, 通道模块缺席时优雅降级)
     private final ObjectProvider<AllocReceiverArchiveFacade> facadeProvider;
+
+    private final AllocReceiverLedgerMapper ledgerMapper;
+
+    /// 跨产品只读分页。停用的通道模块不进入列表。
+    public PageResult<AllocReceiverLedgerResult> page(PageParam pageParam, AllocReceiverLedgerQuery query) {
+        var facades = facadeProvider.orderedStream().toList();
+        var products = java.util.Arrays.stream(ProductEnum.values())
+                .filter(product -> facades.stream().anyMatch(facade -> facade.supports(product)))
+                .map(ProductEnum::getCode).toList();
+        var page = MpUtil.<AllocReceiverLedgerResult>getMpPage(pageParam);
+        if (!products.isEmpty()) {
+            page = ledgerMapper.page(page, query, products);
+        }
+        return new PageResult<AllocReceiverLedgerResult>().setRecords(page.getRecords())
+                .setTotal(page.getTotal()).setCurrent(page.getCurrent()).setSize(page.getSize());
+    }
 
     /// 查询通道商户下的接收方档案(只读)
     ///

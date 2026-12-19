@@ -1,0 +1,22 @@
+{
+  "fileName": "Pesanan Pengasingan",
+  "allocNo": "No. Peruntukan",
+  "bizAllocNo": "No. Peruntukan Merchant",
+  "outAllocNo": "No. Peruntukan Saluran",
+  "mchNo": "No. merchant",
+  "mchName": "Nama merchant",
+  "appId": "ID Aplikasi",
+  "tradeNo": "No. Transaksi Dana",
+  "bizOrderNo": "No. Pesanan merchant",
+  "title": "Tajuk Pesanan",
+  "allocType": "Jenis Peruntukan",
+  "amount": "Amaun pembahagian",
+  "orderAmount": "Jumlah Pesanan",
+  "currency": "Mata Wang",
+  "status": "Status Peruntukan",
+  "channel": "Saluran Pembayaran",
+  "product": "Produk Pembayaran",
+  "channelMchNo": "No. merchant saluran",
+  "createTime": "Masa Dicipta",
+  "finishTime": "Masa selesai"
+}

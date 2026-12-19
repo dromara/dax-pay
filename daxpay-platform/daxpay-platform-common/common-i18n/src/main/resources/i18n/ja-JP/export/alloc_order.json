@@ -1,0 +1,22 @@
+{
+  "fileName": "精算注文",
+  "allocNo": "精算番号",
+  "bizAllocNo": "マーチャント精算番号",
+  "outAllocNo": "チャネル精算番号",
+  "mchNo": "マーチャント番号",
+  "mchName": "マーチャント名",
+  "appId": "アプリID",
+  "tradeNo": "資金取引番号",
+  "bizOrderNo": "マーチャント注文番号",
+  "title": "注文タイトル",
+  "allocType": "精算タイプ",
+  "amount": "分配金額",
+  "orderAmount": "注文金額",
+  "currency": "通貨",
+  "status": "精算状態",
+  "channel": "決済チャネル",
+  "product": "決済プロダクト",
+  "channelMchNo": "チャネルマーチャント番号",
+  "createTime": "作成日時",
+  "finishTime": "完了日時"
+}

@@ -1,0 +1,22 @@
+{
+  "fileName": "Allocation Orders",
+  "allocNo": "Allocation No",
+  "bizAllocNo": "Merchant Allocation No",
+  "outAllocNo": "Channel Allocation No",
+  "mchNo": "Merchant No.",
+  "mchName": "Merchant Name",
+  "appId": "App ID",
+  "tradeNo": "Fund Trade No.",
+  "bizOrderNo": "Merchant Order No.",
+  "title": "Order Title",
+  "allocType": "Allocation Type",
+  "amount": "Allocated amount",
+  "orderAmount": "Order Amount",
+  "currency": "Currency",
+  "status": "Allocation Status",
+  "channel": "Payment Channel",
+  "product": "Payment Product",
+  "channelMchNo": "Channel Merchant No.",
+  "createTime": "Created At",
+  "finishTime": "Completion time"
+}

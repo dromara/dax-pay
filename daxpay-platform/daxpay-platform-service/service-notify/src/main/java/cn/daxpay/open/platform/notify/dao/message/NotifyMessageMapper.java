@@ -7,6 +7,8 @@ import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResul
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Insert;
+import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -16,6 +18,26 @@ import java.util.List;
 /// 个人消息
 @Mapper
 public interface NotifyMessageMapper extends DaxJoinMapper<NotifyMessage> {
+
+    /// 仅返回当前用户未撤回的消息，先过滤未读等条件，再按 ID 倒序分页
+    @Select("""
+        <script>
+        SELECT m.id, 'message' AS type, m.title, left(m.content, 120) AS message, m.level,
+               m.link, m.create_time, m.biz_type, m.biz_no, m.biz_id, m.client_code, m.biz_count, m.is_read
+        FROM notify_message m
+        WHERE m.deleted = false AND m.revoked = false AND m.user_id = #{userId}
+          <if test="query.onlyUnread == true">AND m.is_read = false</if>
+          <if test="query.title != null and query.title != ''">AND m.title ILIKE CONCAT('%', #{query.title}, '%')</if>
+          <if test="query.level != null and query.level != ''">AND m.level = #{query.level}</if>
+          <if test="query.bizTypePrefix != null and query.bizTypePrefix != ''">
+              AND m.biz_type LIKE CONCAT(#{query.bizTypePrefix}, '%')
+          </if>
+        ORDER BY m.id DESC
+        </script>
+        """)
+    Page<NotifyNoticeBriefResult> pageForUser(Page<NotifyNoticeBriefResult> page,
+                                              @Param("userId") Long userId,
+                                              @Param("query") NotifyUserNoticeQuery query);
 
     /// 批量插入个人消息, 幂等键冲突的静默跳过(普通事件)
     ///

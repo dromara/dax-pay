@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantReferenceRe
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantReferenceService;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
+import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantVisibility;
 import cn.daxpay.open.payment.masterdata.result.channel.PayChannelResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.CommonCode;
@@ -69,7 +70,9 @@ public class MchChannelMerchantController {
     public Result<PageResult<ChannelMerchantResult>> page(PageParam pageParam, ChannelMerchantQuery query) {
         // 强制当前商户，忽略客户端传入的 mchNo
         query.setMchNo(requireMchNo());
-        return Res.ok(channelMerchantService.page(pageParam, query));
+        var page = channelMerchantService.page(pageParam, query);
+        page.getRecords().forEach(ChannelMerchantVisibility::forMerchant);
+        return Res.ok(page);
     }
 
     @PermCode(code = PermCodes.Action.VIEW)
@@ -78,6 +81,7 @@ public class MchChannelMerchantController {
     public Result<ChannelMerchantResult> findById(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         ChannelMerchantResult result = channelMerchantService.findById(id);
         this.assertOwned(result);
+        ChannelMerchantVisibility.forMerchant(result);
         return Res.ok(result);
     }
 
@@ -85,7 +89,9 @@ public class MchChannelMerchantController {
     @Operation(summary = "当前商户下全部通道商户")
     @GetMapping("/all")
     public Result<List<ChannelMerchantResult>> findAll() {
-        return Res.ok(channelMerchantService.findAllByMchNo(requireMchNo()));
+        var items = channelMerchantService.findAllByMchNo(requireMchNo());
+        items.forEach(ChannelMerchantVisibility::forMerchant);
+        return Res.ok(items);
     }
 
     /// 引用明细按 channelMchNo 直查(mch_channel_merchant 走 TenantLine 按 mchNo 行级隔离,

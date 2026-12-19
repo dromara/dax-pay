@@ -12,6 +12,7 @@ import cn.daxpay.open.payment.trade.notice.result.MchNoticeRecordResult;
 import cn.daxpay.open.payment.trade.notice.result.MchNoticeTaskResult;
 import cn.daxpay.open.payment.trade.notice.service.NoticeSendEngine;
 import cn.daxpay.open.payment.trade.notice.util.NoticeErrorMsgUtil;
+import cn.daxpay.open.payment.trade.record.service.TradeBizLocator;
 import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
@@ -20,6 +21,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /// # 商户出站通知管理服务
 ///
@@ -32,11 +35,13 @@ public class MchNoticeAdminService {
     private final MchNoticeRecordManager recordManager;
     private final NoticeSendEngine noticeSendEngine;
     private final TransService transService;
+    private final TradeBizLocator tradeBizLocator;
 
     /// 任务分页
     public PageResult<MchNoticeTaskResult> pageTask(PageParam pageParam, MchNoticeTaskQuery query) {
         Page<MchNoticeTask> page = taskManager.page(pageParam, query);
         var records = page.getRecords().stream().map(MchNoticeTaskConvert.CONVERT::toResult).toList();
+        tradeBizLocator.fillNotices(records);
         // 错误信息落库为 i18n messageKey, 查询时按当前请求语言翻译
         records.forEach(record -> record.setErrorMsg(NoticeErrorMsgUtil.translate(record.getErrorMsg())));
         PageResult<MchNoticeTaskResult> pageResult = new PageResult<MchNoticeTaskResult>()
@@ -53,6 +58,7 @@ public class MchNoticeAdminService {
         MchNoticeTask task = taskManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("error.payment.order.callbackTaskNotExist"));
         MchNoticeTaskResult result = MchNoticeTaskConvert.CONVERT.toResult(task);
+        tradeBizLocator.fillNotices(List.of(result));
         // 错误信息落库为 i18n messageKey, 查询时按当前请求语言翻译
         result.setErrorMsg(NoticeErrorMsgUtil.translate(result.getErrorMsg()));
         transService.translate(result);

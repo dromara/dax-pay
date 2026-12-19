@@ -9,6 +9,8 @@ import cn.daxpay.open.platform.notify.result.message.NotifyManualMessageResult;
 import cn.daxpay.open.platform.notify.result.message.NotifyMessageRecipientResult;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -19,6 +21,12 @@ import java.util.List;
 @Repository
 @AllArgsConstructor
 public class NotifyMessageManager extends BaseManager<NotifyMessageMapper, NotifyMessage> {
+
+    /// 通知中心分页，接收人取自登录上下文
+    public Page<NotifyNoticeBriefResult> pageForUser(PageParam pageParam, Long userId,
+                                                     NotifyUserNoticeQuery query) {
+        return baseMapper.pageForUser(MpUtil.getMpPage(pageParam), userId, query);
+    }
 
     /// 统计用户未读个人消息数(SQL 端 count, 不拉全量行到内存取 size; 排除已撤回)
     public long countByUserAndUnread(Long userId) {

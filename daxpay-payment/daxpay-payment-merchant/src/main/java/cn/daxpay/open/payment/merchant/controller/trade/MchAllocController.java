@@ -1,6 +1,14 @@
 package cn.daxpay.open.payment.merchant.controller.trade;
 
 import cn.daxpay.open.payment.merchant.service.trade.MchAllocService;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveService;
+import cn.daxpay.open.payment.trade.alloc.param.AllocReceiverLedgerQuery;
+import cn.daxpay.open.payment.trade.alloc.result.AllocReceiverLedgerResult;
+import cn.daxpay.open.payment.trade.alloc.result.export.AllocOrderExportResult;
+import cn.daxpay.open.platform.common.excel.ExcelUtils;
+import cn.daxpay.open.platform.core.annotation.OperateLog;
+import cn.daxpay.open.platform.core.enums.common.OperateLogType;
+import jakarta.servlet.http.HttpServletResponse;
 import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
@@ -38,6 +46,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class MchAllocController {
 
     private final MchAllocService mchAllocService;
+
+    private final AllocReceiverArchiveService receiverArchiveService;
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "分账接收方跨产品分页")
+    @GetMapping("/receiver-page")
+    public Result<PageResult<AllocReceiverLedgerResult>> receiverPage(PageParam pageParam, AllocReceiverLedgerQuery query) {
+        query.setMchNo(mchAllocService.requireMchNo());
+        return Res.ok(receiverArchiveService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.EXPORT)
+    @Operation(summary = "导出分账订单")
+    @OperateLog(title = "导出分账订单", businessType = OperateLogType.EXPORT, saveParam = false)
+    @PostMapping("/export")
+    public void export(HttpServletResponse response, AllocOrderQuery query) {
+        ExcelUtils.validateExportTimeRange(query.getCreateTimeStart(), query.getCreateTimeEnd());
+        // 分账订单。沿用列表的筛选和排序。
+        ExcelUtils.exportPaged(AllocOrderExportResult.class, "export.alloc_order.fileName", response,
+                (pageNo, size) -> mchAllocService.page(new PageParam(pageNo, size), query),
+                rows -> rows.stream().map(AllocOrderExportResult::from).toList());
+    }
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "分账订单分页")

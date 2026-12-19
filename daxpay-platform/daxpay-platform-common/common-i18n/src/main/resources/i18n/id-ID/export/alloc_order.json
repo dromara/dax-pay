@@ -1,0 +1,22 @@
+{
+  "fileName": "Pesanan Alokasi",
+  "allocNo": "No. Alokasi",
+  "bizAllocNo": "No. Alokasi Merchant",
+  "outAllocNo": "No. Alokasi Saluran",
+  "mchNo": "No. Merchant",
+  "mchName": "Nama Merchant",
+  "appId": "ID Aplikasi",
+  "tradeNo": "No. Transaksi Dana",
+  "bizOrderNo": "No. Pesanan Merchant",
+  "title": "Judul Pesanan",
+  "allocType": "Tipe Alokasi",
+  "amount": "Jumlah pembagian",
+  "orderAmount": "Jumlah Pesanan",
+  "currency": "Mata Uang",
+  "status": "Status Alokasi",
+  "channel": "Saluran Pembayaran",
+  "product": "Produk Pembayaran",
+  "channelMchNo": "No. Merchant Saluran",
+  "createTime": "Waktu Dibuat",
+  "finishTime": "Waktu selesai"
+}

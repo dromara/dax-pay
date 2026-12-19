@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.merchant.service.trade;
 
 import cn.daxpay.open.payment.common.context.PaymentContext;
+import cn.daxpay.open.payment.trade.record.service.TradeBizLocator;
 import cn.daxpay.open.payment.trade.record.dao.PayCallbackRecordManager;
 import cn.daxpay.open.payment.trade.record.entity.PayCallbackRecord;
 import cn.daxpay.open.payment.trade.record.result.PayCallbackRecordResult;
@@ -61,6 +62,9 @@ class MchPayCallbackRecordServiceTest {
     @Mock
     private UserRolePremService userRolePremService;
 
+    @Mock
+    private TradeBizLocator tradeBizLocator;
+
     private MchPayCallbackRecordService service;
 
     private MockedStatic<SecurityUtil> securityUtilMock;
@@ -68,7 +72,7 @@ class MchPayCallbackRecordServiceTest {
     @BeforeEach
     void setUp() {
         service = new MchPayCallbackRecordService(paymentContext, callbackRecordManager, transService,
-                userRolePremService);
+                tradeBizLocator, userRolePremService);
         securityUtilMock = mockStatic(SecurityUtil.class);
         when(paymentContext.getMchNo()).thenReturn(MCH_NO);
     }

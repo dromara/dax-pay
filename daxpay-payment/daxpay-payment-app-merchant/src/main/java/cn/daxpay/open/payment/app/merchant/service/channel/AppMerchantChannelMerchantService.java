@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantReferenceRe
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantReferenceService;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
+import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantVisibility;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.config.ConfigErrorException;
@@ -52,19 +53,24 @@ public class AppMerchantChannelMerchantService {
     public PageResult<ChannelMerchantResult> page(PageParam pageParam, ChannelMerchantQuery query) {
         // 强制当前商户，忽略客户端传入的 mchNo
         query.setMchNo(requireMchNo());
-        return channelMerchantService.page(pageParam, query);
+        var page = channelMerchantService.page(pageParam, query);
+        page.getRecords().forEach(ChannelMerchantVisibility::forMerchant);
+        return page;
     }
 
     /// 查询详情（显式校验归属）
     public ChannelMerchantResult findById(Long id) {
         ChannelMerchantResult result = channelMerchantService.findById(id);
         this.assertOwned(result);
+        ChannelMerchantVisibility.forMerchant(result);
         return result;
     }
 
     /// 查询当前商户全部通道商户（通道路由基础配置等选择弹层候选，不按渠道过滤）
     public List<ChannelMerchantResult> findAllOfCurrentMch() {
-        return channelMerchantService.findAllByMchNo(requireMchNo());
+        var items = channelMerchantService.findAllByMchNo(requireMchNo());
+        items.forEach(ChannelMerchantVisibility::forMerchant);
+        return items;
     }
 
     /// 引用明细查询(按应用分组, 停用影响面提示用)

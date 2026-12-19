@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.alloc.group.service;
 
+import cn.daxpay.open.platform.common.translate.service.TransService;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
@@ -78,6 +79,7 @@ public class AllocGroupService {
     private final ChannelMerchantManager channelMerchantManager;
     private final AllocCapabilityService allocCapabilityService;
     private final AllocReceiverArchiveService allocReceiverArchiveService;
+    private final TransService transService;
 
     // ===== 分账组 =====
 
@@ -372,6 +374,7 @@ public class AllocGroupService {
         Map<Long, Long> countMap = allocGroupMemberManager.findAllByGroupIds(groupIds).stream()
                 .collect(Collectors.groupingBy(AllocGroupMember::getGroupId, Collectors.counting()));
         records.forEach(record -> record.setMemberCount(countMap.getOrDefault(record.getId(), 0L).intValue()));
+        transService.translate(records);
         return new PageResult<AllocGroupResult>()
                 .setRecords(records)
                 .setTotal(page.getTotal())

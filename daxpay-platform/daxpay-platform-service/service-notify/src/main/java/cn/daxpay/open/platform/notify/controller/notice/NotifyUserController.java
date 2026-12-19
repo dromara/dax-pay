@@ -3,6 +3,8 @@ package cn.daxpay.open.platform.notify.controller.notice;
 import cn.daxpay.open.platform.capability.auth.util.SecurityUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreAuth;
 import cn.daxpay.open.platform.core.rest.Res;
+import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.platform.core.rest.result.PageResult;
 import cn.daxpay.open.platform.core.rest.result.Result;
 import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
 import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
@@ -49,6 +51,18 @@ public class NotifyUserController {
     @GetMapping("/page")
     public Result<List<NotifyNoticeBriefResult>> page(NotifyUserNoticeQuery query) {
         return Res.ok(userNoticeService.list(query));
+    }
+
+    @Operation(summary = "当前用户可见公告分页")
+    @GetMapping("/notice/page")
+    public Result<PageResult<NotifyNoticeBriefResult>> noticePage(PageParam pageParam, NotifyUserNoticeQuery query) {
+        return Res.ok(userNoticeService.noticePage(pageParam, query));
+    }
+
+    @Operation(summary = "当前用户个人消息分页")
+    @GetMapping("/message/page")
+    public Result<PageResult<NotifyNoticeBriefResult>> messagePage(PageParam pageParam, NotifyUserNoticeQuery query) {
+        return Res.ok(userNoticeService.messagePage(pageParam, query));
     }
 
     /// 查看单条详情(公告校验可见性, 个人消息校验归属)

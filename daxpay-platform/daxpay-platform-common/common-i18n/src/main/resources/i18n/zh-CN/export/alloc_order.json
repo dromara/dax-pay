@@ -1,0 +1,22 @@
+{
+  "fileName": "分账订单",
+  "allocNo": "分账单号",
+  "bizAllocNo": "商户分账单号",
+  "outAllocNo": "通道分账单号",
+  "mchNo": "商户编号",
+  "mchName": "商户名称",
+  "appId": "应用号",
+  "tradeNo": "资金交易号",
+  "bizOrderNo": "商户订单号",
+  "title": "订单标题",
+  "allocType": "分账类型",
+  "amount": "分账金额",
+  "orderAmount": "订单金额",
+  "currency": "币种",
+  "status": "分账状态",
+  "channel": "支付通道",
+  "product": "支付产品",
+  "channelMchNo": "通道商户号",
+  "createTime": "创建时间",
+  "finishTime": "完成时间"
+}

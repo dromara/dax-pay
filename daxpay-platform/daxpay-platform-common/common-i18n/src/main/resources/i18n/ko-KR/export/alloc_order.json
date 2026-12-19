@@ -1,0 +1,22 @@
+{
+  "fileName": "정산 주문",
+  "allocNo": "분할 번호",
+  "bizAllocNo": "머천트 분할 번호",
+  "outAllocNo": "채널 분할 번호",
+  "mchNo": "상점 번호",
+  "mchName": "상점 이름",
+  "appId": "앱 ID",
+  "tradeNo": "자금 거래 번호",
+  "bizOrderNo": "상점 주문 번호",
+  "title": "주문 제목",
+  "allocType": "분할 유형",
+  "amount": "분배 금액",
+  "orderAmount": "주문 금액",
+  "currency": "통화",
+  "status": "분할 상태",
+  "channel": "결제 채널",
+  "product": "결제 상품",
+  "channelMchNo": "채널 상점 번호",
+  "createTime": "생성 시간",
+  "finishTime": "완료 시간"
+}

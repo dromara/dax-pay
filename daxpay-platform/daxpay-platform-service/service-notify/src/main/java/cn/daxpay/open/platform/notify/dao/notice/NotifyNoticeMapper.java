@@ -2,6 +2,9 @@ package cn.daxpay.open.platform.notify.dao.notice;
 
 import cn.daxpay.open.platform.notify.entity.notice.NotifyNotice;
 import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
+import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -12,6 +15,29 @@ import java.util.List;
 /// 公告
 @Mapper
 public interface NotifyNoticeMapper extends DaxJoinMapper<NotifyNotice> {
+
+    /// 按当前端受众及时间窗筛选，单用户回执唯一，已读与未读判断均在分页前完成
+    @Select("""
+        <script>
+        SELECT n.id, 'notice' AS type, n.title, left(n.content, 120) AS message, n.severity,
+               n.severity AS level, n.is_top, n.create_time, (r.notice_id IS NOT NULL) AS is_read
+        FROM notify_notice n
+        LEFT JOIN notify_notice_read r ON r.notice_id = n.id AND r.user_id = #{userId}
+        WHERE n.deleted = false AND n.status = 'published'
+          AND (n.audience = 'ALL' OR n.audience = #{clientCode})
+          AND (n.effective_time IS NULL OR n.effective_time &lt;= #{now})
+          AND (n.expire_time IS NULL OR n.expire_time > #{now})
+          <if test="query.onlyUnread == true">AND r.notice_id IS NULL</if>
+          <if test="query.title != null and query.title != ''">AND n.title ILIKE CONCAT('%', #{query.title}, '%')</if>
+          <if test="query.level != null and query.level != ''">AND n.severity = #{query.level}</if>
+        ORDER BY n.is_top DESC, n.id DESC
+        </script>
+        """)
+    Page<NotifyNoticeBriefResult> pageForUser(Page<NotifyNoticeBriefResult> page,
+                                              @Param("userId") Long userId,
+                                              @Param("clientCode") String clientCode,
+                                              @Param("now") OffsetDateTime now,
+                                              @Param("query") NotifyUserNoticeQuery query);
 
     /// 统计用户未读的可见公告数
     ///

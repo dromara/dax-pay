@@ -26,8 +26,27 @@ public class MchNoticeTaskManager extends BaseManager<MchNoticeTaskMapper, MchNo
     public Page<MchNoticeTask> page(PageParam pageParam, MchNoticeTaskQuery query) {
         Page<MchNoticeTask> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<MchNoticeTask> wrapper = QueryGenerator.generator(query);
+        appendStatus(wrapper, query.getStatus());
         wrapper.lambda().orderByDesc(MchNoticeTask::getId);
         return this.page(mpPage, wrapper);
+    }
+
+    /// 与 MchNoticeTaskResult#getStatus 一致。已执行的 next_time 不算下一次重试。
+    static void appendStatus(QueryWrapper<MchNoticeTask> wrapper, String status) {
+        if (status == null || status.isBlank()) {
+            return;
+        }
+        switch (status) {
+            case "success" -> wrapper.eq("success", true);
+            case "retry" -> wrapper.eq("success", false).isNotNull("next_time")
+                    .and(w -> w.isNull("latest_time").or().apply("next_time > latest_time"));
+            case "pending" -> wrapper.eq("success", false).isNull("next_time").isNull("latest_time")
+                    .and(w -> w.isNull("send_count").or().eq("send_count", 0));
+            case "fail" -> wrapper.eq("success", false)
+                    .and(w -> w.isNull("next_time").or().apply("next_time <= latest_time"))
+                    .and(w -> w.isNotNull("latest_time").or().ne("send_count", 0));
+            default -> wrapper.apply("1 = 0");
+        }
     }
 
     /// 按幂等键查询已存在任务

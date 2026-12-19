@@ -1,0 +1,22 @@
+{
+  "fileName": "Đơn Phân Toán",
+  "allocNo": "Mã phân bổ",
+  "bizAllocNo": "Mã phân bổ merchant",
+  "outAllocNo": "Mã phân bổ kênh",
+  "mchNo": "Số merchant",
+  "mchName": "Tên merchant",
+  "appId": "ID ứng dụng",
+  "tradeNo": "Số giao dịch quỹ",
+  "bizOrderNo": "Số đơn hàng merchant",
+  "title": "Tiêu đề đơn hàng",
+  "allocType": "Loại phân bổ",
+  "amount": "Số tiền phân chia",
+  "orderAmount": "Số tiền đơn hàng",
+  "currency": "Loại tiền",
+  "status": "Trạng Thái Phân Bổ",
+  "channel": "Kênh thanh toán",
+  "product": "Sản phẩm thanh toán",
+  "channelMchNo": "Số merchant kênh",
+  "createTime": "Thời gian tạo",
+  "finishTime": "Thời gian hoàn tất"
+}

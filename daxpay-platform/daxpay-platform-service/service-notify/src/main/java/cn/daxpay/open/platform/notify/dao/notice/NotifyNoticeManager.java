@@ -11,6 +11,8 @@ import cn.daxpay.open.platform.notify.param.notice.NotifyNoticeQuery;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.daxpay.open.platform.notify.param.notice.NotifyUserNoticeQuery;
+import cn.daxpay.open.platform.notify.result.notice.NotifyNoticeBriefResult;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -22,6 +24,12 @@ import java.util.Optional;
 @Repository
 @AllArgsConstructor
 public class NotifyNoticeManager extends BaseManager<NotifyNoticeMapper, NotifyNotice> {
+
+    /// 通知中心分页，接收人取自登录上下文
+    public Page<NotifyNoticeBriefResult> pageForUser(PageParam pageParam, Long userId,
+                                                     String clientCode, OffsetDateTime now, NotifyUserNoticeQuery query) {
+        return baseMapper.pageForUser(MpUtil.getMpPage(pageParam), userId, NotifyAudienceEnum.normalize(clientCode), now, query);
+    }
 
     /// 统计用户未读的可见公告数(SQL 端 count + NOT EXISTS 反连接, 不拉正文与回执)
     public long countVisibleUnread(Long userId, String clientCode, OffsetDateTime now) {
