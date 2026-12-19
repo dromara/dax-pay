@@ -44,7 +44,8 @@ public class GatewayTimeoutService {
                 .contains(order.getStatus())) {
             return;
         }
-        if (!lockExecutor.tryRun(TradeLockKeys.gatewayTimeout(order.getId()), TradeLockKeys.SHORT_EXPIRE, TradeLockKeys.SHORT_WAIT, () -> {
+        // 与网关首付共享订单锁；锁内重读后才决定是否需要关闭通道交易。
+        if (!lockExecutor.tryRun(TradeLockKeys.gatewayPay(orderNo), TradeLockKeys.LONG_EXPIRE, TradeLockKeys.SHORT_WAIT, () -> {
             GatewayPayOrder current = gatewayPayOrderManager.findByOrderNoNotTenant(orderNo).orElse(null);
             if (Objects.isNull(current)
                     || !List.of(GatewayOrderStatusEnum.WAIT_PAY.getCode(), GatewayOrderStatusEnum.PAYING.getCode())
@@ -62,7 +63,7 @@ public class GatewayTimeoutService {
                         .orElse(null);
                 if (Objects.nonNull(trade)) {
                     // 有资金凭证: 走统一超时关单(含通道关闭)
-                    payCloseService.closeForTimeout(trade.getTradeNo());
+                    payCloseService.closeTradeForTimeout(trade);
                 } else {
                     // 仅容器: 直接过期
                     payUniHandleService.gatewayOrderTimeout(current);

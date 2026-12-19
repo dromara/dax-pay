@@ -175,7 +175,7 @@ public class GatewayPayHandleService {
                     } else {
                         // 回填路由结果到容器
                         this.fillRouteOnOrder(current, payParam, clientEnv, device);
-                        gatewayPayOrderManager.updateById(current);
+                        this.savePayingOrder(current);
                     }
                     context.setTrade(existing);
 
@@ -312,8 +312,20 @@ public class GatewayPayHandleService {
         order.setProduct(payParam.getProduct());
         // 与 Normal 对齐: 容器冗余 relationOrderNo, 供 PayTradeContainerFields / 管理展示
         order.setRelationOrderNo(order.getOrderNo());
-        gatewayPayOrderManager.updateById(order);
+        this.savePayingOrder(order);
         return trade;
+    }
+
+    /// 首付容器版本冲突须回滚同事务创建的资金凭证，续付冲突同样禁止调用通道。
+    private void savePayingOrder(GatewayPayOrder order) {
+        if (gatewayPayOrderManager.updateById(order) != 1) {
+            // 最新状态可能是已支付、超时或关闭，按现有网关规则返回具体错误。
+            GatewayPayOrder latest = gatewayPayOrderManager.findById(order.getId())
+                    .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
+            gatewayPayAssistService.checkPayable(latest);
+            // 支付: 订单状态已变更，请勿重复操作
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.pay.processing");
+        }
     }
 
     @Transactional(rollbackFor = Exception.class)

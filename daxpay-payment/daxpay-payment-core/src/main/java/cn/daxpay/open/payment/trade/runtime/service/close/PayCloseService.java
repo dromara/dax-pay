@@ -71,23 +71,32 @@ public class PayCloseService {
         if (Objects.equals(tradeType, PayTradeTypeEnum.GATEWAY.getCode())) {
             GatewayPayOrder order = gatewayPayOrderManager.findById(containerId)
                     .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
-            if (!List.of(GatewayOrderStatusEnum.WAIT_PAY.getCode(), GatewayOrderStatusEnum.PAYING.getCode())
-                    .contains(order.getStatus())) {
-                // 支付: 订单不是支付中, 无法进行关闭订单
-                throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
-            }
-            PayTrade trade = payTradeManager.findByContainerId(containerId, tradeType).orElse(null);
-            if (Objects.nonNull(trade)) {
-                this.closeOrder(trade, useCancel);
-            } else {
-                payUniHandleService.gatewayOrderClose(order);
-            }
+            this.closeGateway(order, useCancel);
             return;
         }
         // 普通支付等其他形态: 直接反查 Trade 关单
         PayTrade trade = payTradeManager.findByContainerId(containerId, tradeType)
                 .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
         this.closeOrder(trade, useCancel);
+    }
+
+    /// 先获取网关支付锁，再查凭证并获取交易锁，防止首付尚未提交时直接关闭容器。
+    private void closeGateway(GatewayPayOrder boot, boolean useCancel) {
+        lockExecutor.run(TradeLockKeys.gatewayPay(boot.getOrderNo()), TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT, () -> {
+            GatewayPayOrder order = gatewayPayOrderManager.findById(boot.getId())
+                    .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
+            if (!List.of(GatewayOrderStatusEnum.WAIT_PAY.getCode(), GatewayOrderStatusEnum.PAYING.getCode())
+                    .contains(order.getStatus())) {
+                // 支付: 订单不是支付中, 无法进行关闭订单
+                throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
+            }
+            PayTrade trade = payTradeManager.findByContainerId(order.getId(), PayTradeTypeEnum.GATEWAY.getCode()).orElse(null);
+            if (Objects.nonNull(trade)) {
+                this.closeOrder(trade, useCancel);
+            } else {
+                payUniHandleService.gatewayOrderClose(order);
+            }
+        }, () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.pay.closeProcessing"));
     }
 
     /// 关闭支付(商户 API)
@@ -100,14 +109,14 @@ public class PayCloseService {
         String mchNo = StrUtil.blankToDefault(param.getMchNo(), paymentContext.getMchNo());
         PayTradeLookupService.ContainerRef ref = payTradeLookupService.resolveContainer(
                 mchNo, param.getOrderNo(), param.getBizOrderNo(), null);
+        // 仅网关预下单未支付会出现「无资金交易」，有无凭证都在网关锁内重新判断
+        if (Objects.equals(ref.tradeType(), PayTradeTypeEnum.GATEWAY) && Objects.nonNull(ref.gateway())) {
+            this.closeGateway(ref.gateway(), useCancel);
+            return;
+        }
         // 已发起支付: 关资金交易
         if (Objects.nonNull(ref.trade())) {
             this.closeOrder(ref.trade(), useCancel);
-            return;
-        }
-        // 仅网关预下单未支付会出现「无资金交易」: 直接关容器(复用无 Trade 兜底)
-        if (Objects.equals(ref.tradeType(), PayTradeTypeEnum.GATEWAY) && Objects.nonNull(ref.gateway())) {
-            this.closeByContainer(ref.gateway().getId(), PayTradeTypeEnum.GATEWAY.getCode(), useCancel);
             return;
         }
         // 支付: 支付订单不存在
@@ -191,6 +200,21 @@ public class PayCloseService {
         if (Objects.isNull(boot)) {
             return;
         }
+        // 交易维度的兜底扫描可能绕过网关容器入口，也要与首付共用订单锁。
+        if (PayTradeTypeEnum.GATEWAY.getCode().equals(boot.getTradeType())) {
+            GatewayPayOrder order = gatewayPayOrderManager.findByIdNotTenant(boot.getContainerId()).orElse(null);
+            if (order != null) {
+                lockExecutor.tryRun(TradeLockKeys.gatewayPay(order.getOrderNo()), TradeLockKeys.LONG_EXPIRE,
+                        TradeLockKeys.SHORT_WAIT, () -> this.closeTradeForTimeout(boot));
+            }
+            return;
+        }
+        this.closeTradeForTimeout(boot);
+    }
+
+    /// 网关调用方已持有订单锁，只获取交易锁，避免重复抢锁。
+    void closeTradeForTimeout(PayTrade boot) {
+        String tradeNo = boot.getTradeNo();
         if (!Objects.equals(PayFundStatusEnum.PROCESSING.getCode(), boot.getStatus())) {
             return;
         }

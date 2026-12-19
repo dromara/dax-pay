@@ -283,7 +283,7 @@ public class PayUniHandleService {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         order.setStatus(GatewayOrderStatusEnum.EXPIRED.getCode());
         order.setCloseTime(now);
-        gatewayPayOrderManager.updateById(order);
+        this.saveClosedGateway(order);
     }
 
     /// 仅关闭网关容器(商户主动关单且尚无 Trade)
@@ -291,7 +291,14 @@ public class PayUniHandleService {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         order.setStatus(GatewayOrderStatusEnum.CLOSED.getCode());
         order.setCloseTime(now);
-        gatewayPayOrderManager.updateById(order);
+        this.saveClosedGateway(order);
+    }
+
+    private void saveClosedGateway(GatewayPayOrder order) {
+        if (gatewayPayOrderManager.updateById(order) != 1) {
+            // 支付: 容器状态发生变化，不能返回关单成功
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
+        }
     }
 
     /// 容器置已支付; 若已加载实体则复用, 避免重复查询, 并同步 provider 回填

@@ -122,7 +122,7 @@ public class TradeNoticeBridge {
         if (Objects.isNull(refundOrder) || Objects.isNull(event)) {
             return;
         }
-        String content = unipayJson.toJson(RefundOrderConvert.CONVERT.toResult(refundOrder));
+        String content = unipayJson.toJsonExclude(RefundOrderConvert.CONVERT.toResult(refundOrder), NOTICE_EXCLUDE_FIELDS);
         noticeDispatcher.dispatch(new NoticeDispatchCommand()
                 .setMchNo(refundOrder.getMchNo())
                 .setAppId(refundOrder.getAppId())
