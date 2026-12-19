@@ -859,9 +859,6 @@
     "appRefId": {
       "notNull": "Rujukan aplikasi Alipay tidak boleh kosong"
     },
-    "appScope": {
-      "notBlank": "Skop aplikasi tidak boleh kosong"
-    },
     "currency": {
       "size": "Mata wang tidak boleh melebihi 8 aksara"
     },

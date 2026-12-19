@@ -30,7 +30,6 @@ public class ShengRefundSyncService {
         ShengRefundSyncReq req = new ShengRefundSyncReq();
         req.setCredential(credential);
         req.setOutRefundNo(refundOrder.getRelationOrderNo());
-        req.setOriginTradeNo(refundOrder.getOutRefundNo());
 
         DaxResult<ShengRefundSyncResp> result = shengChannelClient.refundSync(req);
         RefundResultBo bo = new RefundResultBo();

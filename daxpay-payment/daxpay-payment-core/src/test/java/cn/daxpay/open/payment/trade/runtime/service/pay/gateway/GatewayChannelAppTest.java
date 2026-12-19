@@ -39,6 +39,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -75,7 +76,7 @@ class GatewayChannelAppTest {
         assertEquals("wx-first", saved.getValue().getRequestChannelAppId());
         // 通道回填了另一实际签名应用，重入仍按原始请求校验。
         saved.getValue().setChannelAppId("signer");
-        assertEquals("wx-first", saved.getValue().resolveRequestChannelAppId());
+        assertEquals("wx-first", saved.getValue().getRequestChannelAppId());
         when(orders.findByBizOrderNoAndMch("B1", "M1")).thenReturn(Optional.of(saved.getValue()));
 
         assertEquals(first.getOrderNo(), service.doPrePay(param, type).getOrderNo());
@@ -143,12 +144,12 @@ class GatewayChannelAppTest {
     }
 
     @Test
-    void omittedOrLegacyRequestFallsBackToLockedChannelApp() {
+    void missingRequestNeverInheritsTheSigner() {
         var order = new GatewayPayOrder();
         order.setChannelAppId("legacy");
-        assertEquals("legacy", order.resolveRequestChannelAppId());
+        assertNull(order.getRequestChannelAppId());
         order.setRequestChannelAppId("");
-        assertEquals("", order.resolveRequestChannelAppId());
+        assertEquals("", order.getRequestChannelAppId());
     }
 
     @Test

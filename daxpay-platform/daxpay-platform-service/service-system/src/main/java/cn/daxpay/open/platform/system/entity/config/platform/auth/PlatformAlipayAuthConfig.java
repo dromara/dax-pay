@@ -34,7 +34,4 @@ public class PlatformAlipayAuthConfig {
 
     /// 支付宝根证书内容(证书模式使用)
     private String alipayRootCert;
-
-    /// 是否沙箱环境
-    private Boolean sandbox;
 }

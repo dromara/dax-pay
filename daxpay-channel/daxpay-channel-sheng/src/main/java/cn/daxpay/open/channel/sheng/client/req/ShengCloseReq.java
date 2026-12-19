@@ -14,9 +14,6 @@ public class ShengCloseReq {
     /// 是否撤单(true=当日撤销 reverseOrder, false=关单 closeOrder)
     private boolean useCancel;
 
-    /// 原商户订单号(与 originTradeNo 二选一)
+    /// 原商户订单号
     private String originOutTradeNo;
-
-    /// 原盛付通交易号(与 originOutTradeNo 二选一)
-    private String originTradeNo;
 }

@@ -1,11 +1,9 @@
 package cn.daxpay.open.payment.douyin.service.platform;
 
 import cn.daxpay.open.payment.douyin.convert.platform.DyPlatformAppConvert;
-import cn.daxpay.open.payment.douyin.dao.channel.DyChannelAppCapabilityManager;
 import cn.daxpay.open.payment.douyin.dao.platform.DyPlatformAppCapabilityManager;
 import cn.daxpay.open.payment.douyin.dao.platform.DyPlatformAppManager;
 import cn.daxpay.open.payment.douyin.entity.platform.DyPlatformApp;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.douyin.enums.DyAppTypeEnum;
 import cn.daxpay.open.payment.douyin.param.platform.DyPlatformAppParam;
 import cn.daxpay.open.payment.douyin.result.platform.DyPlatformAppResult;
@@ -30,7 +28,6 @@ import java.util.Objects;
 public class DyPlatformAppService {
 
     private final DyPlatformAppManager dyPlatformAppManager;
-    private final DyChannelAppCapabilityManager dyChannelAppCapabilityManager;
     private final DyPlatformAppCapabilityManager dyPlatformAppCapabilityManager;
 
     /// 查询全部应用列表
@@ -78,8 +75,7 @@ public class DyPlatformAppService {
         // 应用类型变更: 旧 appType 下的能力绑定对新类型不再兼容, 清理后由用户重新配置
         if (!Objects.equals(oldAppType, param.getAppType())) {
             dyPlatformAppCapabilityManager.deleteByDyPlatformAppId(entity.getId());
-            dyChannelAppCapabilityManager.deleteByScopeAndRefId(AppScopeEnum.PLATFORM.getCode(), entity.getId());
-            log.warn("平台抖音应用[{}] appType 从[{}]变更为[{}], 已清理平台默认能力绑定与通道能力绑定",
+            log.warn("平台抖音应用[{}] appType 从[{}]变更为[{}], 已清理平台默认能力绑定",
                     entity.getId(), oldAppType, param.getAppType());
         }
     }
@@ -90,9 +86,8 @@ public class DyPlatformAppService {
         dyPlatformAppManager.findById(id)
                 // 抖音: 平台应用不存在
                 .orElseThrow(() -> new DataNotExistException("error.payment.douyin.appNotFound"));
-        // 通道绑定或平台默认能力绑定仍引用时拒删
-        if (dyChannelAppCapabilityManager.existsByScopeAndRefId(AppScopeEnum.PLATFORM.getCode(), id)
-                || dyPlatformAppCapabilityManager.existsByDyPlatformAppId(id)) {
+        // 平台默认能力绑定仍引用时拒删
+        if (dyPlatformAppCapabilityManager.existsByDyPlatformAppId(id)) {
             // 抖音: 应用仍被引用，不可删除
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.douyin.appInUse");
         }

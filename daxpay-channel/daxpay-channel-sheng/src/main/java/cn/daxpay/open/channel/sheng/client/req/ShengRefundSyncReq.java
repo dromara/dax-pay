@@ -9,9 +9,6 @@ public class ShengRefundSyncReq {
 
     private ShengSdkCredential credential;
 
-    /// 商户退款单号(与 originTradeNo 二选一)
+    /// 商户退款单号
     private String outRefundNo;
-
-    /// 原盛付通退款交易号(与 outRefundNo 二选一)
-    private String originTradeNo;
 }

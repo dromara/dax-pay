@@ -208,13 +208,12 @@ public class ChannelMerchantReferenceService {
         return base;
     }
 
-    /// 客户端环境编码 → 展示名(枚举 i18n; 未知编码回退原编码, 防脏数据中断查询; 兼容历史 wechat_pay)
+    /// 客户端环境编码 → 展示名(枚举 i18n; 未知编码回退原编码, 防脏数据中断查询)
     private String clientEnvZh(String clientEnv) {
-        String normalized = "wechat_pay".equals(clientEnv) ? ClientEnvEnum.WECHAT.getCode() : clientEnv;
         return java.util.Arrays.stream(ClientEnvEnum.values())
-                .filter(e -> Objects.equals(e.getCode(), normalized))
+                .filter(e -> Objects.equals(e.getCode(), clientEnv))
                 .map(I18nUtil::getEnumName)
-                .map(name -> StrUtil.blankToDefault(name, normalized))
+                .map(name -> StrUtil.blankToDefault(name, clientEnv))
                 .findFirst()
                 .orElse(StrUtil.blankToDefault(clientEnv, "-"));
     }

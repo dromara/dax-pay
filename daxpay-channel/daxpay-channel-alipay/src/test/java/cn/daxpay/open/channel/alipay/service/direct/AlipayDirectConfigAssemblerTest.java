@@ -90,10 +90,9 @@ class AlipayDirectConfigAssemblerTest {
     }
 
     @Test
-    void onlyLegacyMissingSignerFallsBackToBinding() {
-        assertEquals("bound", assembler.buildReplayConfig("M", "C", "alipay_jsapi", null, true).getAliAppId());
-        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "C", "alipay_jsapi", null, false));
-        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "C", "alipay_jsapi", "gone", false));
+    void missingSignerNeverFallsBackToBinding() {
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "C", "alipay_jsapi", null));
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "C", "alipay_jsapi", "gone"));
     }
 
     @Test
@@ -101,8 +100,8 @@ class AlipayDirectConfigAssemblerTest {
         var param = payment("external");
         param.setChannelMchNo("other");
         assertThrows(BizInfoException.class, () -> assembler.buildNewPayConfig(param, null));
-        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("other", "C", "alipay_jsapi", "A", false));
-        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "other", "alipay_jsapi", "A", false));
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("other", "C", "alipay_jsapi", "A"));
+        assertThrows(DataNotExistException.class, () -> assembler.buildReplayConfig("M", "other", "alipay_jsapi", "A"));
         var wrongOwner = payment("A");
         wrongOwner.setMchNo("other");
         assertThrows(DataNotExistException.class, () -> assembler.buildNewPayConfig(wrongOwner, null));

@@ -39,12 +39,11 @@ import org.springframework.web.bind.annotation.RestController;
 /// 设备录入、商户归属划拨、密钥重置属运营端能力; 商户号由 Service 从 PaymentContext 强制校验。
 /// 菜单码与权限码与运营端统一为 device:virtual, 两端仅端点前缀区分;
 /// 设备 APP 侧免登录协议仍为 `/client/device/audio`, 消息主题仍为 `daxpay/device/audio/{deviceNo}`, 不随菜单改名。
-/// 端点保留旧前缀 `/mch/device/audio` 作过渡兼容(存量小程序/浏览器书签), 待存量客户端全部升级后再移除。
 @PermCode(menuCode = PermCodes.Device.Virtual.MENU)
 @Validated
 @Tag(name = "虚拟设备管理(商户端)")
 @RestController
-@RequestMapping({"/mch/device/virtual", "/mch/device/audio"})
+@RequestMapping("/mch/device/virtual")
 @RequiredArgsConstructor
 public class MchVirtualDeviceController {
 

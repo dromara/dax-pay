@@ -169,7 +169,7 @@ class PaySyncServiceTest {
         ctor.setAccessible(true);
         return ctor.newInstance(
                 "O001", "B001", "wechat_pay", "wechat", "wait_pay",
-                expiredTime, "CM100", "wechat_qr", "wx1", "127.0.0.1", null, null, true);
+                expiredTime, "CM100", "wechat_qr", "wx1", "127.0.0.1", null, null);
     }
 
     private NormalPaySyncResult invokeDoSyncPersist(PayTrade trade, PaySyncResultBo syncResult,

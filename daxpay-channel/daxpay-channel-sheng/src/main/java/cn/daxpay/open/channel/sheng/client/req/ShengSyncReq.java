@@ -9,9 +9,6 @@ public class ShengSyncReq {
 
     private ShengSdkCredential credential;
 
-    /// 商户订单号(与 tradeNo 二选一)
+    /// 商户订单号
     private String outTradeNo;
-
-    /// 盛付通交易号(与 outTradeNo 二选一)
-    private String tradeNo;
 }

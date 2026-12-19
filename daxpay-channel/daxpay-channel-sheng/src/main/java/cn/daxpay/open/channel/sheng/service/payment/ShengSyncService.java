@@ -32,7 +32,6 @@ public class ShengSyncService {
         ShengSyncReq req = new ShengSyncReq();
         req.setCredential(credential);
         req.setOutTradeNo(order.getTradeNo());
-        req.setTradeNo(order.getOutOrderNo());
 
         DaxResult<ShengSyncResp> result = shengChannelClient.sync(req);
         PaySyncResultBo bo = new PaySyncResultBo();

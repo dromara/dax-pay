@@ -19,7 +19,6 @@ class NormalAppSnapshotTest {
         param.setChannelAppId("signer");
         assertEquals("buyer", context.getRequestChannelAppId());
         assertNull(context.getChannelAppId());
-        assertFalse(context.isLegacyAppSnapshot());
     }
 
     @Test
@@ -42,7 +41,7 @@ class NormalAppSnapshotTest {
     }
 
     @Test
-    void omittedInputIsNotALegacySnapshot() {
+    void omittedInputKeepsBuyerSeparateFromSigner() {
         var param = new NormalPayParam();
         param.setProduct("alipay");
         var context = new PayStrategyContext().setPayParam(param);
@@ -52,7 +51,6 @@ class NormalAppSnapshotTest {
         order.setRequestChannelAppId("");
         order.setChannelAppId("actual");
         NormalPayService.prepareAppSnapshot(context, order);
-        assertFalse(context.isLegacyAppSnapshot());
         assertNull(param.getChannelAppId());
         assertEquals("actual", context.getChannelAppId());
         param.setProduct("wechat_pay");
@@ -63,7 +61,6 @@ class NormalAppSnapshotTest {
         param.setChannelAppId(null);
         order.setRequestChannelAppId(null);
         NormalPayService.prepareAppSnapshot(context, order);
-        assertTrue(context.isLegacyAppSnapshot());
         assertEquals("actual", param.getChannelAppId());
     }
 }

@@ -14,9 +14,7 @@ public enum UserProtocolClientTypeEnum implements I18nSupport {
 
     /// Web端
     WEB("WEB"),
-    /// App端
-    APP("APP"),
-    /// 小程序端
+    /// 移动端（含 App、小程序和移动 H5）
     MINIAPP("MINIAPP");
 
     private final String code;

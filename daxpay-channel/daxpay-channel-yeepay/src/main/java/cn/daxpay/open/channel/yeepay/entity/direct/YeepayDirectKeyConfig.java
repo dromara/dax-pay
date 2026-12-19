@@ -14,8 +14,8 @@ import lombok.experimental.Accessors;
 
 /// # 易宝直连配置
 ///
-/// 直连商户维度的通道配置, 含商户身份(merchantNo/yopIsvNo)与 YOP SDK 密钥(appKey/privateKey/yopPublicKey),
-/// 敏感字段(私钥/appKey)加密存储。微信场景相关配置(wxAppId/wxAppSecret)可选。
+/// 直连商户维度的通道配置, 含商户身份(merchantNo/yopIsvNo)与 YOP SDK 密钥(appKey/privateKey),
+/// 敏感字段(私钥/appKey)加密存储。
 /// merchantNo/yopIsvNo 创建时录入不可修改, 密钥由密钥配置维护。
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -42,17 +42,6 @@ public class YeepayDirectKeyConfig extends MchBaseEntity implements ToResult<Yee
     /// 商户 RSA 私钥(PEM PKCS#8, SDK 签名用, 加密存储)
     @TableField(typeHandler = DataEncryptTypeHandler.class)
     private String privateKey;
-
-    /// 易宝平台 RSA 公钥(PEM, 预留字段, 当前验签走 SDK 内置平台证书, 加密存储)
-    @TableField(typeHandler = DataEncryptTypeHandler.class)
-    private String yopPublicKey;
-
-    /// 微信 AppId(微信 H5/JSAPI 场景用, 可空)
-    private String wxAppId;
-
-    /// 微信 AppSecret(微信场景用, 可空, 加密存储)
-    @TableField(typeHandler = DataEncryptTypeHandler.class)
-    private String wxAppSecret;
 
     /// 是否沙箱环境
     private Boolean sandbox;

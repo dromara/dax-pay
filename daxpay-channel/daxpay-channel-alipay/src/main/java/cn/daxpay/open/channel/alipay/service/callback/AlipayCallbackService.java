@@ -379,7 +379,7 @@ public class AlipayCallbackService {
         }
         String channelMchNo = StrUtil.blankToDefault(fields.channelMchNo(), pathChannelMchNo);
         return alipayDirectConfigAssembler.buildReplayConfig(
-                trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId(), fields.legacyAppSnapshot());
+                trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId());
     }
 
     /// 未通过验签的报文摘要(保留排查所需最小信息, 不落全量表单)

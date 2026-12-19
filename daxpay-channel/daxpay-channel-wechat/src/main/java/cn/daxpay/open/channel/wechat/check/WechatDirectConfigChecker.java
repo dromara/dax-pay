@@ -4,7 +4,6 @@ import cn.daxpay.open.channel.wechat.dao.direct.WechatDirectChannelMerchantManag
 import cn.daxpay.open.channel.wechat.dao.direct.WechatDirectKeyConfigManager;
 import cn.daxpay.open.channel.wechat.entity.direct.WechatDirectChannelMerchant;
 import cn.daxpay.open.channel.wechat.entity.direct.WechatDirectKeyConfig;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
 import cn.daxpay.open.payment.wx.entity.channel.WxChannelAppCapability;
@@ -71,10 +70,10 @@ public class WechatDirectConfigChecker implements ChannelMerchantConfigChecker {
                 .listByChannelMchNos(channelMchNos).stream()
                 .collect(Collectors.toMap(WechatDirectKeyConfig::getChannelMchNo, Function.identity(), (a, b) -> a));
 
-        // 只认可本商户兼容类型的显式绑定，历史平台应用不算可用
+        // 只认可本商户与支付能力类型匹配的显式绑定
         var caps = capabilityManager.lambdaQuery()
                 .in(WxChannelAppCapability::getChannelMchNo, channelMchNos)
-                .eq(WxChannelAppCapability::getAppScope, AppScopeEnum.MERCHANT.getCode()).list();
+                .list();
         var ids = caps.stream().map(WxChannelAppCapability::getWxAppRefId).filter(Objects::nonNull).distinct().toList();
         Map<Long, WxMchApp> apps = ids.isEmpty() ? Map.of() : appManager.lambdaQuery()
                 .in(WxMchApp::getId, ids).list().stream().collect(Collectors.toMap(WxMchApp::getId, Function.identity()));

@@ -73,16 +73,4 @@ public class PayBlacklistManager extends BaseManager<PayBlacklistMapper, PayBlac
         }
         return query.oneOpt();
     }
-
-    /// 是否存在有效的用户标识类黑名单（支付宝 / 微信）
-    public boolean hasActiveUserIdentityBlacklist() {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        return lambdaQuery()
-                .in(PayBlacklist::getType,
-                        PayBlacklistTypeEnum.ALIPAY_USER.getCode(),
-                        PayBlacklistTypeEnum.WECHAT_OPENID.getCode())
-                .eq(PayBlacklist::getStatus, PayBlacklistStatusEnum.ENABLE.getCode())
-                .and(w -> w.isNull(PayBlacklist::getExpireTime).or().gt(PayBlacklist::getExpireTime, now))
-                .exists();
-    }
 }

@@ -13,7 +13,7 @@ import lombok.experimental.Accessors;
 
 /// # 通道商户抖音应用能力绑定
 ///
-/// 通道商户 × 支付能力 × 档位 绑定主数据引用；同能力可按档位双绑 platform + merchant。
+/// 同一通道商户的每项支付能力只绑定一个商户应用。
 ///
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -30,12 +30,7 @@ public class DyChannelAppCapability extends MchBaseEntity implements ToResult<Dy
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private String capability;
 
-    /// 应用档位
-    /// @see cn.daxpay.open.payment.auth.core.AppScopeEnum
-    @TableField(updateStrategy = FieldStrategy.NEVER)
-    private String appScope;
-
-    /// 抖音应用主数据主键（由 appScope 决定指向平台或商户表；可换绑）
+    /// 抖音商户应用主键（可换绑）
     private Long dyAppRefId;
 
     /// 转换

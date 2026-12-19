@@ -54,10 +54,14 @@ class YsepWorkbenchTest {
 
     @Test
     void credentialsDoNotChangeIdentityOrOverwriteOmittedSecrets() {
-        var key = new YsepKeyConfig().setSponsorMchNo("a").setProduct("ysep_pay").setMerchantCertPassword("old");
-        var input = new YsepKeyConfigParam().setProduct("yseqt_pay").setSponsorMchNo("b").setMerchantCertPfx("new");
+        var key = new YsepKeyConfig().setChannelMchNo("c").setSponsorMchNo("a").setPayeeMchNo("b")
+                .setProduct("ysep_pay").setBusinessCode("01").setMerchantCertPassword("old");
+        var input = new YsepKeyConfigParam().setChannelMchNo("other").setMerchantCertPfx("new");
         YsepKeyConfigConvert.CONVERT.copy(input, key);
+        assertEquals("c", key.getChannelMchNo());
         assertEquals("a", key.getSponsorMchNo());
+        assertEquals("b", key.getPayeeMchNo());
+        assertEquals("01", key.getBusinessCode());
         assertEquals("ysep_pay", key.getProduct());
         assertEquals("old", key.getMerchantCertPassword());
         assertEquals("new", key.getMerchantCertPfx());

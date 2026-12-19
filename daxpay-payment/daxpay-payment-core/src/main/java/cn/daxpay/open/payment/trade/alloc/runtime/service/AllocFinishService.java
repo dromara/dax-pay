@@ -177,7 +177,6 @@ public class AllocFinishService {
                 .setMchNo(mchNo)
                 .setChannelMchNo(finishOrder.getChannelMchNo())
                 .setChannelAppId(finishOrder.getChannelAppId())
-                .setLegacyAppSnapshot(finishOrder.getRequestChannelAppId() == null)
                 .setSpAppId(finishOrder.getSpAppId())
                 .setSubAppId(finishOrder.getSubAppId())
                 .setOutOrderNo(finishOrder.getOutOrderNo())
@@ -235,7 +234,7 @@ public class AllocFinishService {
     /// 放行两种分账状态(2026-11-26 拍板):
     /// - none 待分账: 从未发起分账, 但资金已随下单冻结, 完结即解冻不需要分的资金;
     /// - allocated 已分账未完结: 多次分账(开放接口 manual 模式)遗留单据的收尾。
-    /// null(非分账订单)与 unsupported/finished/done/processing 一律拒绝, 文案按状态区分。
+    /// null(非分账订单)与 unsupported/finished/processing 一律拒绝, 文案按状态区分。
     /// 无历史分账单不影响完结: 完结单金额为 0 且无明细, 三通道完结均只按原支付单号发起解冻, 不依赖既往分录。
     private void validateFinishable(PayTrade trade) {
         // 原支付须成功
@@ -255,9 +254,8 @@ public class AllocFinishService {
         if (Objects.equals(allocStatus, TradeAllocStatusEnum.PROCESSING.getCode())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.allocProcessing");
         }
-        // 已完结拦截(单次模式 success 即 finished; 历史存量为 done)
-        if (TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)
-                || TradeAllocStatusEnum.DONE.getCode().equals(allocStatus)) {
+        // 已完结拦截(单次模式 success 即 finished)
+        if (TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.finishAlreadyFinished");
         }
         // 仅待分账(none)与已分账未完结(allocated)可发起完结(兜底未知取值)

@@ -859,9 +859,6 @@
     "appRefId": {
       "notNull": "Referensi aplikasi Alipay wajib diisi"
     },
-    "appScope": {
-      "notBlank": "Lingkup aplikasi wajib diisi"
-    },
     "currency": {
       "size": "Mata uang tidak boleh lebih dari 8 karakter"
     },

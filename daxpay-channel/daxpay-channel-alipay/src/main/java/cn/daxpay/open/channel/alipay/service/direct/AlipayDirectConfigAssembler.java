@@ -75,8 +75,8 @@ public class AlipayDirectConfigAssembler {
 
     /// 已保存签名身份的订单不得在缺失快照时改用当前能力绑定。
     public AlipaySdkCredential buildReplayConfig(String mchNo, String channelMchNo, String capability,
-                                                  String signingSnapshot, boolean legacy) {
-        if (!legacy && StrUtil.isBlank(signingSnapshot)) {
+                                                  String signingSnapshot) {
+        if (StrUtil.isBlank(signingSnapshot)) {
             // 原交易缺失签名应用
             throw new DataNotExistException("error.channel.alipay.mchAppNotFound");
         }

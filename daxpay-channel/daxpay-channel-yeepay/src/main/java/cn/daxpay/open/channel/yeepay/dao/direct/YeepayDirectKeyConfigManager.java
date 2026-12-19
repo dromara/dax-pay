@@ -47,8 +47,6 @@ public class YeepayDirectKeyConfigManager extends BaseManager<YeepayDirectKeyCon
         lambdaUpdate()
                 .set(YeepayDirectKeyConfig::getAppKey, null)
                 .set(YeepayDirectKeyConfig::getPrivateKey, null)
-                .set(YeepayDirectKeyConfig::getYopPublicKey, null)
-                .set(YeepayDirectKeyConfig::getWxAppSecret, null)
                 .eq(YeepayDirectKeyConfig::getChannelMchNo, channelMchNo)
                 .update();
     }

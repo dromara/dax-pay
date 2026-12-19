@@ -59,6 +59,7 @@ class AlipayIsvConfigAssemblerTest {
     void selectedMerchantUsesItsOwnAuthorizationEvenWhenSignerIsShared() {
         assertEquals("token-A", assembler.buildOrderConfig("M", "A", "isv").getAppAuthToken());
         assertEquals("token-B", assembler.buildOrderConfig("M", "B", "isv").getAppAuthToken());
+        assertThrows(BizInfoException.class, () -> assembler.buildOrderConfig("M", "B", null));
     }
 
     @Test

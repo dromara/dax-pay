@@ -19,7 +19,7 @@ import java.time.OffsetDateTime;
 /// 记录每笔分账交易(单表流水), 继承原支付通道快照, 禁止二次路由。
 /// 与原支付资金凭证通过 [tradeNo](= [PayTrade#getTradeNo]) 关联。
 /// 同一支付订单支持多次分账(每次一条记录), allocNo 唯一;
-/// [pay_trade.alloc_status] 在分账完成后标记为 done, 防止重复分账。
+/// [pay_trade.alloc_status] 在分账完成后标记为 finished, 防止重复分账。
 ///
 /// 号段三元组:
 /// - [allocNo] 平台身份(平台分账单号)
@@ -128,7 +128,7 @@ public class AllocOrder extends MchBaseEntity {
     /// 通道应用 AppId(继承自原支付单快照)
     private String channelAppId;
 
-    /// 原请求通道应用。历史订单为 null，新单未指定时为空串。
+    /// 原请求通道应用。未指定时为空串。
     @TableField(insertStrategy = FieldStrategy.ALWAYS, updateStrategy = FieldStrategy.NEVER)
     private String requestChannelAppId;
 

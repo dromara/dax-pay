@@ -22,10 +22,7 @@ public class DyChannelAppCapabilityResult extends MchBaseResult {
     @Schema(description = "支付能力编码")
     private String capability;
 
-    @Schema(description = "应用档位：platform/merchant")
-    private String appScope;
-
-    @Schema(description = "抖音应用主数据主键")
+    @Schema(description = "抖音商户应用主键")
     private Long dyAppRefId;
 
     @Schema(description = "应用名称(冗余展示)")

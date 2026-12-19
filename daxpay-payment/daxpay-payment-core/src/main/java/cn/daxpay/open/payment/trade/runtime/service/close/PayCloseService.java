@@ -163,7 +163,6 @@ public class PayCloseService {
                                     .setCapability(info.capability())
                                     .setChannelAppId(info.channelAppId())
                                     .setSpAppId(info.spAppId()).setSubAppId(info.subAppId())
-                                    .setLegacyAppSnapshot(info.legacyAppSnapshot())
                                     .setClientIp(info.clientIp());
                             AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                                     info.product(), AbsPayCloseStrategy.class);
@@ -251,7 +250,6 @@ public class PayCloseService {
                                 .setCapability(info.capability())
                                 .setChannelAppId(info.channelAppId())
                                 .setSpAppId(info.spAppId()).setSubAppId(info.subAppId())
-                                .setLegacyAppSnapshot(info.legacyAppSnapshot())
                                 .setClientIp(info.clientIp());
                         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                                 info.product(), AbsPayCloseStrategy.class);
@@ -303,7 +301,7 @@ public class PayCloseService {
                 return new ContainerInfo(
                         order.getProduct(), order.getChannel(), order.getBizOrderNo(),
                         order.getChannelMchNo(), order.getCapability(), order.getChannelAppId(), order.getClientIp(),
-                        order.getSpAppId(), order.getSubAppId(), order.getRequestChannelAppId() == null);
+                        order.getSpAppId(), order.getSubAppId());
             }
         } else {
             NormalPayOrder order = payNormalOrderManager.findById(trade.getContainerId()).orElse(null);
@@ -311,7 +309,7 @@ public class PayCloseService {
                 return new ContainerInfo(
                         order.getProduct(), order.getChannel(), order.getBizOrderNo(),
                         order.getChannelMchNo(), order.getCapability(), order.getChannelAppId(), order.getClientIp(),
-                        order.getSpAppId(), order.getSubAppId(), order.getRequestChannelAppId() == null);
+                        order.getSpAppId(), order.getSubAppId());
             }
         }
         throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist");
@@ -320,5 +318,5 @@ public class PayCloseService {
     private record ContainerInfo(
             String product, String channel, String bizOrderNo,
             String channelMchNo, String capability, String channelAppId, String clientIp,
-            String spAppId, String subAppId, boolean legacyAppSnapshot) {}
+            String spAppId, String subAppId) {}
 }

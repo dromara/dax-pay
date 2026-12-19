@@ -29,23 +29,9 @@ public class YeepayDirectKeyConfigResult {
     @SensitiveInfo(front = 24, end = 24, compact = true)
     private String privateKey;
 
-    /// 易宝平台 RSA 公钥(脱敏返回)
-    @SensitiveInfo(front = 24, end = 24, compact = true)
-    private String yopPublicKey;
-
-    /// 微信 AppId
-    private String wxAppId;
-
-    /// 微信 AppSecret(脱敏返回)
-    @SensitiveInfo(front = 6, end = 6)
-    private String wxAppSecret;
-
     /// AppKey 是否已配置
     private boolean appKeyConfigured;
 
     /// 私钥是否已配置
     private boolean privateKeyConfigured;
-
-    /// 公钥是否已配置
-    private boolean yopPublicKeyConfigured;
 }

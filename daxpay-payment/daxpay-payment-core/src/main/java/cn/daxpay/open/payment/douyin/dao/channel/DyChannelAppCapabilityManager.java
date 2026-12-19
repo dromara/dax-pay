@@ -25,13 +25,12 @@ public class DyChannelAppCapabilityManager extends BaseManager<DyChannelAppCapab
                 .list();
     }
 
-    /// 按通道商户号 + 能力 + 档位查询单条绑定
-    public Optional<DyChannelAppCapability> findByChannelMchNoAndCapabilityAndScope(
-            String channelMchNo, String capability, String appScope) {
+    /// 按通道商户号和支付能力查询商户应用绑定
+    public Optional<DyChannelAppCapability> findByChannelMchNoAndCapability(
+            String channelMchNo, String capability) {
         return lambdaQuery()
                 .eq(DyChannelAppCapability::getChannelMchNo, channelMchNo)
                 .eq(DyChannelAppCapability::getCapability, capability)
-                .eq(DyChannelAppCapability::getAppScope, appScope)
                 .oneOpt();
     }
 
@@ -43,18 +42,9 @@ public class DyChannelAppCapabilityManager extends BaseManager<DyChannelAppCapab
     }
 
     /// 是否存在指向该主数据的通道绑定
-    public boolean existsByScopeAndRefId(String appScope, Long dyAppRefId) {
+    public boolean existsByRefId(Long dyAppRefId) {
         return lambdaQuery()
-                .eq(DyChannelAppCapability::getAppScope, appScope)
                 .eq(DyChannelAppCapability::getDyAppRefId, dyAppRefId)
                 .exists();
-    }
-
-    /// 按档位与主数据主键删除绑定(主数据清理时用)
-    public void deleteByScopeAndRefId(String appScope, Long dyAppRefId) {
-        lambdaUpdate()
-                .eq(DyChannelAppCapability::getAppScope, appScope)
-                .eq(DyChannelAppCapability::getDyAppRefId, dyAppRefId)
-                .remove();
     }
 }

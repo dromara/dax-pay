@@ -164,7 +164,7 @@ public class GatewayAuthService {
             payRouteService.resolve(routeParam);
         }
         return new AuthRouteSnapshot(routeParam.getProduct(), routeParam.getChannelMchNo(),
-                routeParam.getCapability(), order.resolveRequestChannelAppId(), false, pinned, pinField, null);
+                routeParam.getCapability(), order.getRequestChannelAppId(), false, pinned, pinField, null);
     }
 
     /// 收银台: 按 itemId 解析 METHOD/DIRECT 后再路由(与 CashierPayService 同源)
@@ -231,7 +231,7 @@ public class GatewayAuthService {
             // (DIRECT 模式的通道商户来自支付项本身, 不同支付项可能反推出同一支付方式, 按方式钉住会串单)
         }
         return new AuthRouteSnapshot(routeParam.getProduct(), routeParam.getChannelMchNo(),
-                routeParam.getCapability(), order.resolveRequestChannelAppId(), false, pinned, itemField,
+                routeParam.getCapability(), order.getRequestChannelAppId(), false, pinned, itemField,
                 resolveMode == CashierItemResolveModeEnum.METHOD ? routeParam.getMethod() : null);
     }
 

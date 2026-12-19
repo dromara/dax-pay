@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -35,13 +34,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /// # 默认支付风控检查器测试
 ///
 /// 聚焦两条主路径:
 /// 1. 海外 IP 地域拦截(网段短路 / xdb 文本兜底 / 海外阻断) — 覆盖本次「私网 IP 误判海外」修复回归
-/// 2. 黑名单命中(IP / 支付宝 userId / 微信 openId) 与事前阻断 / 事后补录
+/// 2. 事前 IP 与省市名单拦截，以及开源版未开放的用户标识、事后补录边界
 ///
 /// 通过公共 SPI [DefaultPayRiskChecker#checkBeforePay] / [checkAfterPay] 验证,
 /// 不直接调用 private 方法, 保证测试的是真实调用链。
@@ -276,17 +276,6 @@ class DefaultPayRiskCheckerTest {
     }
 
     @Test
-    @DisplayName("海外检查: checkAfterPay 海外 IP 仅记录不阻断")
-    void overseasIp_afterPay_shouldRecordWithoutThrow() {
-        when(ipToRegionService.getRegionByIp("8.8.8.8"))
-                .thenReturn(region("美国", "Google"));
-
-        assertDoesNotThrow(() -> checker.checkAfterPay(overseasCtx("8.8.8.8")));
-
-        verify(payRiskHitService, times(1)).recordHit(any(), eq(OVERSEAS_IP_TYPE), eq("8.8.8.8"), eq(null));
-    }
-
-    @Test
     @DisplayName("海外检查: blockOverseasIp=null 时不触发海外命中")
     void overseasIp_switchNull_shouldNotTriggerOverseasCheck() {
         PayRiskCheckContext ctx = new PayRiskCheckContext()
@@ -382,60 +371,16 @@ class DefaultPayRiskCheckerTest {
     // ==================== 黑名单 - 用户标识 ====================
 
     @Test
-    @DisplayName("用户标识: 支付宝 openId 命中阻断")
-    void alipayUser_hit_shouldThrow() {
-        when(payBlacklistService.findActive(eq(ALIPAY_USER_TYPE), eq("uid-1"), eq(null)))
-                .thenReturn(Optional.of(bl(88L)));
-        PayRiskCheckContext ctx = noOverseasCtx()
-                .setChannel(ChannelEnum.ALIPAY.getCode())
-                .setOpenId("uid-1");
-
-        assertThrows(BizInfoException.class, () -> checker.checkBeforePay(ctx));
-
-        verify(payRiskHitService).recordHit(any(), eq(ALIPAY_USER_TYPE), eq("uid-1"), eq(88L));
-    }
-
-    @Test
-    @DisplayName("用户标识: 支付宝 openId 未命中放行")
-    void alipayUser_miss_shouldPass() {
-        PayRiskCheckContext ctx = noOverseasCtx()
-                .setChannel(ChannelEnum.ALIPAY.getCode())
-                .setOpenId("uid-1");
-
-        assertDoesNotThrow(() -> checker.checkBeforePay(ctx));
-
-        verify(payBlacklistService).findActive(eq(ALIPAY_USER_TYPE), eq("uid-1"), eq(null));
-        verify(payRiskHitService, never()).recordHit(any(), anyString(), anyString(), any());
-    }
-
-    @Test
-    @DisplayName("用户标识: 微信 openId 命中(带 channelAppId)阻断")
-    void wechatOpenId_hitWithAppId_shouldThrow() {
-        when(payBlacklistService.findActive(eq(WECHAT_OPENID_TYPE), eq("wx-oid"), eq("wx-app-123")))
-                .thenReturn(Optional.of(bl(77L)));
-        PayRiskCheckContext ctx = noOverseasCtx()
-                .setChannel(ChannelEnum.WECHAT.getCode())
-                .setOpenId("wx-oid")
-                .setChannelAppId("wx-app-123");
-
-        assertThrows(BizInfoException.class, () -> checker.checkBeforePay(ctx));
-
-        // recordHit 入参不含 wxAppId, 仅 findActive 查询时带
-        verify(payRiskHitService).recordHit(any(), eq(WECHAT_OPENID_TYPE), eq("wx-oid"), eq(77L));
-    }
-
-    @Test
-    @DisplayName("用户标识: 微信 openId 未命中放行")
-    void wechatOpenId_miss_shouldPass() {
-        PayRiskCheckContext ctx = noOverseasCtx()
-                .setChannel(ChannelEnum.WECHAT.getCode())
-                .setOpenId("wx-oid")
-                .setChannelAppId("wx-app-123");
-
-        assertDoesNotThrow(() -> checker.checkBeforePay(ctx));
-
-        verify(payBlacklistService).findActive(eq(WECHAT_OPENID_TYPE), eq("wx-oid"), eq("wx-app-123"));
-        verify(payRiskHitService, never()).recordHit(any(), anyString(), anyString(), any());
+    @DisplayName("开源版微信和支付宝支付只检查 IP，不查询用户标识")
+    void userIdentityDoesNotAffectIpChecks() {
+        for (var channel : new ChannelEnum[]{ChannelEnum.ALIPAY, ChannelEnum.WECHAT}) {
+            var ctx = noOverseasCtx().setChannel(channel.getCode()).setClientIp("1.2.3.4")
+                    .setRegionBlacklistEnabled(false).setOpenId("uid").setChannelAppId("app");
+            assertDoesNotThrow(() -> checker.checkBeforePay(ctx));
+        }
+        verify(payBlacklistService, times(2)).findActive(IP_TYPE, "1.2.3.4", null);
+        verifyNoMoreInteractions(payBlacklistService);
+        verifyNoInteractions(payRiskHitService);
     }
 
     @Test
@@ -457,32 +402,12 @@ class DefaultPayRiskCheckerTest {
     // ==================== 事后检查 checkAfterPay ====================
 
     @Test
-    @DisplayName("事后检查: IP 命中仅记录不阻断")
-    void afterPay_ipHit_shouldRecordOnly() {
-        when(payBlacklistService.findActive(eq(IP_TYPE), eq("1.2.3.4"), eq(null)))
-                .thenReturn(Optional.of(bl(99L)));
-        PayRiskCheckContext ctx = noOverseasCtx().setClientIp("1.2.3.4");
-
-        assertDoesNotThrow(() -> checker.checkAfterPay(ctx));
-
-        verify(payRiskHitService).recordHit(any(), eq(IP_TYPE), eq("1.2.3.4"), eq(99L));
-    }
-
-    @Test
-    @DisplayName("事后检查: buyerId≠openId 时补查 buyerId 命中并记录")
-    void afterPay_buyerIdDiff_shouldSupplementCheck() {
-        when(payBlacklistService.findActive(eq(ALIPAY_USER_TYPE), eq("uid-b"), eq(null)))
-                .thenReturn(Optional.of(bl(66L)));
-        PayRiskCheckContext ctx = noOverseasCtx()
-                .setChannel(ChannelEnum.ALIPAY.getCode())
-                .setOpenId("uid-a")
-                .setBuyerId("uid-b");
-
-        assertDoesNotThrow(() -> checker.checkAfterPay(ctx));
-
-        // openId 查一次(未命中) + buyerId 补查一次(命中), 共两次
-        verify(payRiskHitService).recordHit(any(), eq(ALIPAY_USER_TYPE), eq("uid-b"), eq(66L));
-        verify(payRiskHitService, never()).recordHit(any(), eq(ALIPAY_USER_TYPE), eq("uid-a"), any());
+    @DisplayName("开源版不在支付后重复查 IP、地区或买家身份")
+    void afterPayDoesNotSupplementRiskHits() {
+        var ctx = noOverseasCtx().setClientIp("8.8.8.8").setBlockOverseasIp(true)
+                .setChannel(ChannelEnum.ALIPAY.getCode()).setOpenId("uid-a").setBuyerId("uid-b");
+        checker.checkAfterPay(ctx);
+        verifyNoInteractions(payBlacklistService, payRiskHitService, ipToRegionService, regionCodeResolver);
     }
 
     // ==================== 地区黑名单（省级 + 市级, 合并开关） ====================
@@ -601,21 +526,6 @@ class DefaultPayRiskCheckerTest {
     }
 
     @Test
-    @DisplayName("地区拦截: checkAfterPay 事后补录仅记录不阻断")
-    void regionBlacklist_afterPay_shouldRecordOnly() {
-        when(ipToRegionService.getRegionByIp("114.114.114.114"))
-                .thenReturn(regionWithCity("中国", "广东省", "深圳市", "电信"));
-        when(regionCodeResolver.resolveProvinceCode("广东省")).thenReturn("44");
-        when(payBlacklistService.findActive(eq(PROVINCE_TYPE), eq("44"), eq(null)))
-                .thenReturn(Optional.of(bl(55L)));
-        PayRiskCheckContext ctx = noOverseasCtx().setClientIp("114.114.114.114");
-
-        assertDoesNotThrow(() -> checker.checkAfterPay(ctx));
-
-        verify(payRiskHitService).recordHit(any(), eq(PROVINCE_TYPE), eq("44"), eq(55L));
-    }
-
-    @Test
     @DisplayName("地区拦截: 非法 IP 格式(\"999.1.1.1\")不抛异常, fail-open 放行(本次修复回归)")
     void regionBlacklist_invalidFormat_shouldFailOpenWithoutThrow() {
         // 段超界的非法 IPv4 字面量原先触发 NetUtil.isInnerIP 抛异常击穿支付链路
@@ -627,29 +537,11 @@ class DefaultPayRiskCheckerTest {
         verify(payBlacklistService, never()).findActive(eq(CITY_TYPE), anyString(), any());
     }
 
-    // ==================== hasOpenIdBlacklist 缓存 ====================
-
     @Test
-    @DisplayName("缓存: 首次调用查 DB 返回结果")
-    void hasOpenIdBlacklist_firstCall_shouldQueryDb() {
-        when(payBlacklistService.hasActiveOpenIdBlacklist()).thenReturn(true);
-
-        assertTrue(checker.hasOpenIdBlacklist());
-
-        verify(payBlacklistService, times(1)).hasActiveOpenIdBlacklist();
-    }
-
-    @Test
-    @DisplayName("缓存: 30s 内再次调用走缓存, 不重复查 DB")
-    void hasOpenIdBlacklist_secondCallWithinTtl_shouldHitCache() {
-        when(payBlacklistService.hasActiveOpenIdBlacklist()).thenReturn(false);
-
-        checker.hasOpenIdBlacklist();
-        checker.hasOpenIdBlacklist();
-
-        // Caffeine 缓存命中, DB 查询仅一次
-        verify(payBlacklistService, times(1)).hasActiveOpenIdBlacklist();
+    @DisplayName("开源版不因用户标识名单触发网关 OAuth")
+    void userIdentityChecksStayDisabled() {
         assertFalse(checker.hasOpenIdBlacklist());
+        verifyNoInteractions(payBlacklistService);
     }
 
     // ==================== 公共夹具 ====================

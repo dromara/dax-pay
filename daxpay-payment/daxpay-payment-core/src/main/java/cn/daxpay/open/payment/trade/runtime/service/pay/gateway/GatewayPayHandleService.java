@@ -159,7 +159,7 @@ public class GatewayPayHandleService {
                     prepareGatewayApps(context, current, existing != null, authPin);
                     // 通道预处理先回填 channelAppId, 再做风控, 保证微信 openId 名单可精确匹配
                     payStrategy.doBeforePay(context);
-                    if (existing != null && current.getRequestChannelAppId() != null
+                    if (existing != null
                             && !context.matchesResolvedApps(current.getChannelAppId(), current.getSpAppId(), current.getSubAppId())) {
                         // 续付不能改变实际调用应用或服务商与子商户的身份
                         throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
@@ -262,15 +262,6 @@ public class GatewayPayHandleService {
         var productEnum = ProductEnum.findByCode(payParam.getProduct());
         String channel = productEnum.getChannel();
 
-        // 来源: 冗余自容器(预下单权威); 历史单无 source 时按 gatewayType 派生
-        String source = StrUtil.isNotBlank(order.getSource())
-                ? order.getSource()
-                : GatewayPayAssistService.resolveSourceByGatewayTypeCode(order.getGatewayType());
-        // 历史预下单可能未写容器 source, 建 trade 时回填
-        if (StrUtil.isBlank(order.getSource())) {
-            order.setSource(source);
-        }
-
         // 默认上送网关业务单号; 特殊通道返回后可覆盖
         // channelMchNo 取自路由后的 payParam; storeNo 冗余自预下单容器; provider 由 method 派生; channel 由 product 派生
         String provider = PayTradeProviderUtil.resolveProviderByMethod(payParam.getMethod());
@@ -282,7 +273,7 @@ public class GatewayPayHandleService {
                 order.getAmount(),
                 order.getCurrency(),
                 order.getOrderNo(),
-                source,
+                order.getSource(),
                 payParam.getChannelMchNo(),
                 order.getStoreNo(),
                 order.getTitle(),
@@ -378,7 +369,7 @@ public class GatewayPayHandleService {
         payParam.setChannelMchNo(channelMchNo);
         payParam.setCapability(capability);
         // 已支付过则带上订单快照的通道应用
-        payParam.setChannelAppId(StrUtil.blankToDefault(order.resolveRequestChannelAppId(), null));
+        payParam.setChannelAppId(StrUtil.blankToDefault(order.getRequestChannelAppId(), null));
         payParam.setOpenId(openId);
         payParam.setNotifyUrl(order.getNotifyUrl());
         payParam.setReturnUrl(order.getReturnUrl());
@@ -509,7 +500,7 @@ public class GatewayPayHandleService {
                     order.getSpAppId(), order.getSubAppId());
             return;
         }
-        context.setRequestChannelAppId(StrUtil.blankToDefault(order.resolveRequestChannelAppId(), ""));
+        context.setRequestChannelAppId(StrUtil.blankToDefault(order.getRequestChannelAppId(), ""));
         if (pin != null && StrUtil.isNotBlank(pin.spAppId())) {
             var param = context.getPayParam();
             if (!Objects.equals(pin.channelMchNo(), param.getChannelMchNo())

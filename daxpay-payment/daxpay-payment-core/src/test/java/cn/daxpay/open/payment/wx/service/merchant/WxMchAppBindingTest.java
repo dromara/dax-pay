@@ -1,6 +1,5 @@
 package cn.daxpay.open.payment.wx.service.merchant;
 
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
 import cn.daxpay.open.payment.wx.entity.merchant.WxMchApp;
@@ -31,14 +30,14 @@ class WxMchAppBindingTest {
         app.setMchNo("m1");
         app.setAppType("official_account");
         Mockito.when(apps.findById(1L)).thenReturn(Optional.of(app));
-        String scope = AppScopeEnum.MERCHANT.getCode();
-        Mockito.when(bindings.existsByScopeAndRefId(scope, 1L)).thenReturn(true);
+        Mockito.when(bindings.existsByRefId(1L)).thenReturn(true);
         var param = new WxMchAppParam();
         param.setId(1L);
         param.setWxAppId("wx1");
         param.setAppType("mini_program");
         assertThrows(BizInfoException.class, () -> service.update(param));
         assertEquals("official_account", app.getAppType());
-        Mockito.verify(bindings, Mockito.never()).deleteByScopeAndRefId(scope, 1L);
+        assertThrows(BizInfoException.class, () -> service.delete(1L));
+        Mockito.verify(apps, Mockito.never()).deleteById(1L);
     }
 }

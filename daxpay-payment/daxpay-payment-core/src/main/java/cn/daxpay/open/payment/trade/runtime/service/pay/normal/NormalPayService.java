@@ -326,7 +326,7 @@ public class NormalPayService {
             context.setRequestChannelAppId(requested);
             return;
         }
-        String saved = original.resolveRequestChannelAppId();
+        String saved = original.getRequestChannelAppId();
         if (!requested.isEmpty() && !Objects.equals(requested, saved)) {
             // 同一商户订单号不能更换通道应用
             throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.gateway.channelAppMismatch");

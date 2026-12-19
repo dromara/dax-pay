@@ -945,9 +945,6 @@
     "appRefId": {
       "notNull": "支付宝应用主键不可为空"
     },
-    "appScope": {
-      "notBlank": "应用档位不能为空"
-    },
     "currency": {
       "size": "币种不可超过8位"
     },

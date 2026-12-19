@@ -35,7 +35,6 @@ public class ShengCloseService {
         req.setCredential(credential);
         req.setUseCancel(useCancel);
         req.setOriginOutTradeNo(order.getTradeNo());
-        req.setOriginTradeNo(order.getOutOrderNo());
 
         DaxResult<ShengCloseResp> result = shengChannelClient.close(req);
         if (result.getCode() != 0) {

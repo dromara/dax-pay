@@ -76,7 +76,6 @@ public class AllocAssistService {
                 .setMchNo(allocOrder.getMchNo())
                 .setChannelMchNo(allocOrder.getChannelMchNo())
                 .setChannelAppId(allocOrder.getChannelAppId())
-                .setLegacyAppSnapshot(allocOrder.getRequestChannelAppId() == null)
                 .setSpAppId(allocOrder.getSpAppId())
                 .setSubAppId(allocOrder.getSubAppId())
                 .setOutOrderNo(allocOrder.getOutOrderNo())

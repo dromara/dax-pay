@@ -21,18 +21,6 @@ public class YsepKeyConfigParam {
     @Schema(description = "通道商户号")
     private String channelMchNo;
 
-    @Schema(description = "所属支付产品(ysep_pay 银盛支付 / yseqt_pay 银盛e企通)")
-    private String product;
-
-    @Schema(description = "发起方商户号(ysep_pay=partner_id / yseqt_pay=srcMerchantNo)")
-    private String sponsorMchNo;
-
-    @Schema(description = "收款商户号(ysep_pay=seller_id / yseqt_pay=payeeMerchantNo)")
-    private String payeeMchNo;
-
-    @Schema(description = "业务代码(ysep_pay 专用 business_code; yseqt_pay 不使用)")
-    private String businessCode;
-
     @JsonDeserialize(using = CredentialKeepWhenBlankDeserializer.class)
     @Schema(description = "商户私钥证书 pfx 内容(Base64, PKCS12)")
     private String merchantCertPfx;

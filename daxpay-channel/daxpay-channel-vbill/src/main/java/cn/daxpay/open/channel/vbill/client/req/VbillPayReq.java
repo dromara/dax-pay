@@ -1,7 +1,6 @@
 package cn.daxpay.open.channel.vbill.client.req;
 
 import cn.daxpay.open.channel.vbill.client.credential.VbillSdkCredential;
-import cn.daxpay.open.channel.vbill.client.enums.VbillPayBodyType;
 import cn.daxpay.open.channel.vbill.client.enums.VbillPayMethod;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,9 +32,6 @@ public class VbillPayReq {
     @NotBlank(message = "{validation.field.title.notBlank}")
     private String title;
 
-    /// 商品描述(随行付接口不使用, 仅 DTO 对称保留)
-    private String description;
-
     /// 支付方式
     @NotNull(message = "{validation.field.method.notNull}")
     private VbillPayMethod method;
@@ -66,7 +62,4 @@ public class VbillPayReq {
 
     /// 订单过期时间
     private OffsetDateTime expireTime;
-
-    /// 支付内容类型(主应用预先计算好, 子应用透传到响应)
-    private VbillPayBodyType payBodyType;
 }

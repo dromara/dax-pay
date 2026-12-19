@@ -22,10 +22,7 @@ public class WxChannelAppCapabilityResult extends MchBaseResult {
     @Schema(description = "支付能力编码")
     private String capability;
 
-    @Schema(description = "应用档位（merchant，历史 platform 已失效，发版前删除）", deprecated = true)
-    private String appScope;
-
-    @Schema(description = "微信应用主数据主键")
+    @Schema(description = "微信商户应用主键")
     private Long wxAppRefId;
 
     @Schema(description = "应用名称(冗余展示)")

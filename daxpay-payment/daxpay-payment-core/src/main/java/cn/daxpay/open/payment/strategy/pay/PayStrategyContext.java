@@ -55,9 +55,6 @@ public class PayStrategyContext {
     private String spAppId;
     private String subAppId;
 
-    /// 旧单缺少独立请求快照，需按历史规则解释 channelAppId
-    private boolean legacyAppSnapshot;
-
     /// 通道预处理后再核对实际应用，禁止重新解析到其他应用后带着原订单继续支付。
     public boolean matchesResolvedApps(String actual, String sp, String sub) {
         return sameApp(payParam.getChannelAppId(), actual) && sameApp(spAppId, sp) && sameApp(subAppId, sub);
@@ -69,8 +66,7 @@ public class PayStrategyContext {
 
     /// 续付时固定签名及买家应用。支付宝签名身份不等于小程序，不能将无显式请求的签名应用当作买家应用。
     public void restoreApps(String requested, String actual, String sp, String sub) {
-        legacyAppSnapshot = requested == null;
-        requestChannelAppId = legacyAppSnapshot ? actual : requested;
+        requestChannelAppId = requested;
         channelAppId = actual;
         spAppId = sp;
         subAppId = sub;

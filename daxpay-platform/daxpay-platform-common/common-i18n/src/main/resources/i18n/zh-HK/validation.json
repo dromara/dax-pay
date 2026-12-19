@@ -941,9 +941,6 @@
     "appRefId": {
       "notNull": "支付寶應用主鍵不可為空"
     },
-    "appScope": {
-      "notBlank": "應用檔位不能為空"
-    },
     "currency": {
       "size": "幣種不可超過8位"
     },

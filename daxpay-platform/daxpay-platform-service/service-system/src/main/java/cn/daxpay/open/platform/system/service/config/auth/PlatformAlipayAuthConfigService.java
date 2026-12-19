@@ -36,12 +36,10 @@ public class PlatformAlipayAuthConfigService {
     }
 
     /// 更新支付宝认证配置
-    /// 平台级配置不再支持沙箱, 保存时强制 sandbox=false
+    /// 平台级支付宝认证固定使用生产环境
     public void updateAlipayAuthConfig(PlatformAlipayAuthConfigParam param) {
         PlatformAlipayAuthConfig data = this.getAlipayAuthConfig();
         PlatformAlipayAuthConfigConvert.CONVERT.copy(param, data);
-        // 平台级支付宝认证固定生产环境
-        data.setSandbox(false);
         encryptConfigService.updateConfig(EncryptPlatformConfigTypeEnum.ALIPAY_AUTH, data);
     }
 

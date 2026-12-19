@@ -25,7 +25,7 @@ public enum ClientEnvEnum implements I18nSupport {
 
     /// 普通浏览器环境(仅收银台 H5 配置使用)
     BROWSER("browser"),
-    /// 微信环境(与 PayProviderEnum.WECHAT 同码; 历史值 wechat_pay 见 findByCode 兼容)
+    /// 微信环境(与 PayProviderEnum.WECHAT 同码)
     WECHAT("wechat"),
     /// 支付宝环境
     ALIPAY("alipay"),
@@ -43,10 +43,8 @@ public enum ClientEnvEnum implements I18nSupport {
     }
 
     public static ClientEnvEnum findByCode(String code) {
-        // 兼容历史 clientEnv=wechat_pay(现统一为 wechat, wechat_pay 仅作支付产品码)
-        String normalized = "wechat_pay".equals(code) ? WECHAT.getCode() : code;
         return Arrays.stream(values())
-                .filter(e -> e.getCode().equals(normalized))
+                .filter(e -> e.getCode().equals(code))
                 .findFirst()
                 .orElseThrow(() -> new DataNotExistException("error.common.clientEnvNotExist", code));
     }

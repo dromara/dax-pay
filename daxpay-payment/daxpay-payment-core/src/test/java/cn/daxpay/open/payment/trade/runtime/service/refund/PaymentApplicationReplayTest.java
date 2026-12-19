@@ -36,7 +36,6 @@ class PaymentApplicationReplayTest {
         assertEquals("signer", snapshot.getChannelAppId());
         var fields = callbacks.resolveCredentialFields(trade);
         assertEquals("signer", fields.channelAppId());
-        assertFalse(fields.legacyAppSnapshot());
     }
 
     @Test
@@ -50,19 +49,17 @@ class PaymentApplicationReplayTest {
         assertEquals("service", snapshot.getSpAppId());
         assertEquals("sub", snapshot.getSubAppId());
         var fields = callbacks.resolveCredentialFields(trade);
-        assertFalse(fields.legacyAppSnapshot());
         assertEquals("service", fields.spAppId());
         assertEquals("sub", fields.subAppId());
     }
 
     @Test
-    void legacyOrderDoesNotInventAnApplication() throws Exception {
+    void missingRequestDoesNotInventAnApplication() throws Exception {
         var order = new NormalPayOrder().setProduct("wechat_isv").setChannelAppId("old");
         when(normal.findById(13L)).thenReturn(Optional.of(order));
         var trade = new PayTrade().setTradeType(PayTradeTypeEnum.NORMAL.getCode()).setContainerId(13L);
         assertNull(readRefundSnapshot(trade).getRequestChannelAppId());
         var fields = callbacks.resolveCredentialFields(trade);
-        assertTrue(fields.legacyAppSnapshot());
         assertEquals("old", fields.channelAppId());
         assertNull(fields.spAppId());
         assertNull(fields.subAppId());

@@ -110,10 +110,9 @@ public class WxAppResolveService implements WxAppFacade {
         if (StrUtil.isNotBlank(channelAppId)) {
             return this.tryResolveByChannelAppId(mchNo, channelAppId, direct);
         }
-        // 2. 通道能力绑定（仅 merchant，历史 platform 绑定已失效）
+        // 2. 按通道商户和能力查询商户应用
         if (StrUtil.isNotBlank(channelMchNo) && StrUtil.isNotBlank(capability)) {
-            var merchantBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                    channelMchNo, capability, AppScopeEnum.MERCHANT.getCode());
+            var merchantBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapability(channelMchNo, capability);
             if (merchantBind.isPresent()) {
                 return Optional.of(this.getById(AppScopeEnum.MERCHANT, merchantBind.get().getWxAppRefId()));
             }
@@ -166,8 +165,7 @@ public class WxAppResolveService implements WxAppFacade {
         WxAppView merchant = null;
         // 通道商户只绑定子商户应用
         if (StrUtil.isNotBlank(channelMchNo) && StrUtil.isNotBlank(capability)) {
-            var merchantBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapabilityAndScope(
-                    channelMchNo, capability, AppScopeEnum.MERCHANT.getCode());
+            var merchantBind = wxChannelAppCapabilityManager.findByChannelMchNoAndCapability(channelMchNo, capability);
             if (merchantBind.isPresent()) {
                 merchant = this.getById(AppScopeEnum.MERCHANT, merchantBind.get().getWxAppRefId());
             }

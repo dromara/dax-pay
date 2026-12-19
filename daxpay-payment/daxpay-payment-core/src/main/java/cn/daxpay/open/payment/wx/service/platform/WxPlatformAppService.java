@@ -1,12 +1,10 @@
 package cn.daxpay.open.payment.wx.service.platform;
 
 import cn.daxpay.open.payment.wx.convert.platform.WxPlatformAppConvert;
-import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppManager;
 import cn.daxpay.open.payment.wx.entity.platform.WxPlatformApp;
 import cn.daxpay.open.payment.wx.facade.WxAllocReceiverFacade;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.wx.enums.WxAppTypeEnum;
 import cn.daxpay.open.payment.wx.param.platform.WxPlatformAppParam;
 import cn.daxpay.open.payment.wx.result.platform.WxPlatformAppResult;
@@ -31,7 +29,6 @@ import java.util.Objects;
 public class WxPlatformAppService {
 
     private final WxPlatformAppManager wxPlatformAppManager;
-    private final WxChannelAppCapabilityManager wxChannelAppCapabilityManager;
     private final WxPlatformAppCapabilityManager wxPlatformAppCapabilityManager;
     private final WxAllocReceiverFacade wxAllocReceiverFacade;
 
@@ -75,8 +72,7 @@ public class WxPlatformAppService {
         this.validateAppType(param.getAppType());
         // 与商户应用同样保护已绑定能力，避免服务商默认应用配置被静默解除
         if (!Objects.equals(entity.getAppType(), param.getAppType())
-                && (wxChannelAppCapabilityManager.existsByScopeAndRefId(AppScopeEnum.PLATFORM.getCode(), entity.getId())
-                || wxPlatformAppCapabilityManager.existsByWxPlatformAppId(entity.getId()))) {
+                && wxPlatformAppCapabilityManager.existsByWxPlatformAppId(entity.getId())) {
             // 请先解绑支付方式
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.appBinding.inUse");
         }
@@ -90,9 +86,8 @@ public class WxPlatformAppService {
         WxPlatformApp entity = wxPlatformAppManager.findById(id)
                 // 微信: 平台应用不存在
                 .orElseThrow(() -> new DataNotExistException("error.payment.wx.appNotFound"));
-        // 通道绑定或平台默认能力绑定仍引用时拒删
-        if (wxChannelAppCapabilityManager.existsByScopeAndRefId(AppScopeEnum.PLATFORM.getCode(), id)
-                || wxPlatformAppCapabilityManager.existsByWxPlatformAppId(id)) {
+        // 平台默认能力绑定仍引用时拒删
+        if (wxPlatformAppCapabilityManager.existsByWxPlatformAppId(id)) {
             // 微信: 应用仍被引用，不可删除
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.wx.appInUse");
         }

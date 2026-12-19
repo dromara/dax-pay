@@ -2,7 +2,6 @@ package cn.daxpay.open.channel.vbill.service.payment;
 
 import cn.daxpay.open.channel.vbill.client.VbillChannelClient;
 import cn.daxpay.open.channel.vbill.client.credential.VbillSdkCredential;
-import cn.daxpay.open.channel.vbill.client.enums.VbillPayBodyType;
 import cn.daxpay.open.channel.vbill.client.enums.VbillPayMethod;
 import cn.daxpay.open.channel.vbill.client.req.VbillPayReq;
 import cn.daxpay.open.channel.vbill.client.resp.VbillPayResp;
@@ -45,7 +44,7 @@ public class VbillPayService {
     /// @param credential 通道调用凭证(服务商密钥 + 天阙商户号)
     /// @return 支付结果
     public PayTradeResultBo pay(PayTrade order, NormalPayParam payParam, VbillSdkCredential credential) {
-        // 平台支付方式 → 随行付三要素(method + payType + payWay + bodyType)
+        // 平台支付方式 → 随行付三要素(method + payType + payWay)
         MethodMapping mapping = mapMethod(payParam.getMethod());
 
         // 构建请求
@@ -54,11 +53,9 @@ public class VbillPayService {
         req.setOutTradeNo(order.getTradeNo());
         req.setAmount(payParam.getAmount());
         req.setTitle(payParam.getTitle());
-        req.setDescription(payParam.getDescription());
         req.setMethod(mapping.method);
         req.setPayType(mapping.payType);
         req.setPayWay(mapping.payWay);
-        req.setPayBodyType(mapping.bodyType);
         // 通道专属参数透传
         req.setOpenId(payParam.getOpenId());
         req.setAuthCode(payParam.getAuthCode());
@@ -96,25 +93,25 @@ public class VbillPayService {
                 base, order.getMchNo(), channelMchNo);
     }
 
-    /// 平台支付方式([PayMethodEnum] code) → 随行付四要素
+    /// 平台支付方式([PayMethodEnum] code) → 随行付三要素
     ///
     private static MethodMapping mapMethod(String methodCode) {
         PayMethodEnum m = PayMethodEnum.findByCode(methodCode);
         return switch (m) {
             // 微信
-            case WECHAT_JSAPI -> new MethodMapping(VbillPayMethod.UNI_PAY, "WECHAT", "02", VbillPayBodyType.JSAPI);
-            case WECHAT_MINI -> new MethodMapping(VbillPayMethod.UNI_PAY, "WECHAT", "03", VbillPayBodyType.JSAPI);
-            case WECHAT_QR -> new MethodMapping(VbillPayMethod.QR_CODE, "WECHAT", null, VbillPayBodyType.QR_CODE);
-            case WECHAT_BARCODE -> new MethodMapping(VbillPayMethod.BAR_CODE, null, null, null);
-            case WECHAT_CASHIER -> new MethodMapping(VbillPayMethod.APPLET_CASHIER, null, null, VbillPayBodyType.JSAPI);
+            case WECHAT_JSAPI -> new MethodMapping(VbillPayMethod.UNI_PAY, "WECHAT", "02");
+            case WECHAT_MINI -> new MethodMapping(VbillPayMethod.UNI_PAY, "WECHAT", "03");
+            case WECHAT_QR -> new MethodMapping(VbillPayMethod.QR_CODE, "WECHAT", null);
+            case WECHAT_BARCODE -> new MethodMapping(VbillPayMethod.BAR_CODE, null, null);
+            case WECHAT_CASHIER -> new MethodMapping(VbillPayMethod.APPLET_CASHIER, null, null);
             // 支付宝
-            case ALIPAY_JSAPI -> new MethodMapping(VbillPayMethod.UNI_PAY, "ALIPAY", "02", VbillPayBodyType.IDENTIFIER);
-            case ALIPAY_QR -> new MethodMapping(VbillPayMethod.QR_CODE, "ALIPAY", null, VbillPayBodyType.QR_CODE);
-            case ALIPAY_BARCODE -> new MethodMapping(VbillPayMethod.BAR_CODE, null, null, null);
+            case ALIPAY_JSAPI -> new MethodMapping(VbillPayMethod.UNI_PAY, "ALIPAY", "02");
+            case ALIPAY_QR -> new MethodMapping(VbillPayMethod.QR_CODE, "ALIPAY", null);
+            case ALIPAY_BARCODE -> new MethodMapping(VbillPayMethod.BAR_CODE, null, null);
             // 银联
-            case UNION_JSAPI -> new MethodMapping(VbillPayMethod.UNI_PAY, "UNIONPAY", "02", VbillPayBodyType.LINK);
-            case UNION_QR -> new MethodMapping(VbillPayMethod.QR_CODE, "UNIONPAY", null, VbillPayBodyType.QR_CODE);
-            case UNION_BARCODE -> new MethodMapping(VbillPayMethod.BAR_CODE, null, null, null);
+            case UNION_JSAPI -> new MethodMapping(VbillPayMethod.UNI_PAY, "UNIONPAY", "02");
+            case UNION_QR -> new MethodMapping(VbillPayMethod.QR_CODE, "UNIONPAY", null);
+            case UNION_BARCODE -> new MethodMapping(VbillPayMethod.BAR_CODE, null, null);
             default -> throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.vbill.unsupportedPayMethod", methodCode);
         };
@@ -148,7 +145,6 @@ public class VbillPayService {
     }
 
     /// 支付方式映射内部封装
-    private record MethodMapping(VbillPayMethod method, String payType, String payWay,
-                                 VbillPayBodyType bodyType) {
+    private record MethodMapping(VbillPayMethod method, String payType, String payWay) {
     }
 }

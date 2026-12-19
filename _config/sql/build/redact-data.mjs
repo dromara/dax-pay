@@ -289,7 +289,7 @@ if (isMain) {
   main()
 }
 
-// 仅替换 Web、移动端原始种子版本的默认标题，不修改自定义标题、协议正文或历史 APP 版本。
+// 仅替换 Web、移动端原始种子版本的默认标题，不修改自定义标题和协议正文。
 export function templateProtocolTitle(stmt, { columns, tokens }) {
   const id = tokens[columns.indexOf('id')]?.raw
   const title = tokens[columns.indexOf('title')]

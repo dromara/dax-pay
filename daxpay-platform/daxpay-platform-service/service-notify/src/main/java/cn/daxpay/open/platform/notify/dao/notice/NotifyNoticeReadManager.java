@@ -12,7 +12,6 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,17 +26,6 @@ public class NotifyNoticeReadManager extends BaseManager<NotifyNoticeReadMapper,
             .eq(NotifyNoticeRead::getUserId, userId)
             .eq(NotifyNoticeRead::getNoticeId, noticeId)
             .oneOpt();
-    }
-
-    /// 查询用户对一批公告的已读记录(铃铛列表按当批可见公告 in 查询, 不再拉用户全量历史回执)
-    public List<NotifyNoticeRead> findAllByUserAndNoticeIds(Long userId, Collection<Long> noticeIds) {
-        if (noticeIds == null || noticeIds.isEmpty()) {
-            return List.of();
-        }
-        return lambdaQuery()
-            .eq(NotifyNoticeRead::getUserId, userId)
-            .in(NotifyNoticeRead::getNoticeId, noticeIds)
-            .list();
     }
 
     /// 插入或更新阅读记录(唯一约束兜底, 同用户多端并发标记已读幂等)

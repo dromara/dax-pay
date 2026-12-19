@@ -67,8 +67,7 @@ public class PlatformAiConfigService {
 
     /// 获取AI配置(不存在时创建默认配置)
     ///
-    /// 新装默认关闭总开关: AI 属可选增强能力, 需运营显式启用;
-    /// 存量配置缺 enabled 字段时按启用处理(见 [PlatformAiConfig#enabled] 注释).
+    /// AI 属可选增强能力，仅在运营显式启用后开放。
     public PlatformAiConfig getAiConfig() {
         return encryptConfigService.getOrCreateConfig(EncryptPlatformConfigTypeEnum.AI,
                 PlatformAiConfig.class,
@@ -115,9 +114,9 @@ public class PlatformAiConfigService {
         encryptConfigService.updateConfig(EncryptPlatformConfigTypeEnum.AI, data);
     }
 
-    /// 判断AI助手是否启用(总开关为空视为启用, 兼容存量配置)
+    /// 判断AI助手是否启用(仅显式启用生效)
     public boolean isEnabled(PlatformAiConfig config) {
-        return !Boolean.FALSE.equals(config.getEnabled());
+        return Boolean.TRUE.equals(config.getEnabled());
     }
 
     /// 判断AI助手是否启用(总开关)

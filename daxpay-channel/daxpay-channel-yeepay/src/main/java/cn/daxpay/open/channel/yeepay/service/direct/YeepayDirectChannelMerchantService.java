@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 ///
 /// 管理通道商户绑定的创建/删除。
 /// 商户身份(merchantNo/yopIsvNo)在创建时录入直连配置表,
-/// 密钥(appKey/privateKey/yopPublicKey/wxAppId/wxAppSecret)由密钥配置单独维护,
+/// 密钥(appKey/privateKey)由密钥配置单独维护,
 /// 沙箱环境运行时读取支付产品配置(pay_md_product_config.activeEnv)。
 ///
 /// 通道商户删除时的扩展数据清理由独立的策略类

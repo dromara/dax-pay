@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 ///
 /// 从通用通道商户主表([ChannelMerchant])读取 product 与固化 sandbox 标识,
 /// 从直连配置([YeepayDirectKeyConfig])读取商户身份(merchantNo/yopIsvNo) 与密钥
-/// (appKey/privateKey/yopPublicKey/wxAppId/wxAppSecret), 组装为下发给子应用的通道调用凭证 [YeepaySdkCredential]。
+/// (appKey/privateKey), 组装为下发给子应用的通道调用凭证 [YeepaySdkCredential]。
 ///
 /// 沙箱标识直接读通道商户固化的 [ChannelMerchant#isSandbox]
 /// (创建时按当时产品 activeEnv 写入, 不随产品切换改变), 据此选择对应环境的密钥与网关地址。
@@ -46,9 +46,6 @@ public class YeepayDirectConfigAssembler {
         credential.setYopIsvNo(keyConfig.getYopIsvNo());
         credential.setAppKey(keyConfig.getAppKey());
         credential.setPrivateKey(keyConfig.getPrivateKey());
-        credential.setYopPublicKey(keyConfig.getYopPublicKey());
-        credential.setWxAppId(keyConfig.getWxAppId());
-        credential.setWxAppSecret(keyConfig.getWxAppSecret());
         credential.setSandbox(sandbox);
         return credential;
     }

@@ -37,7 +37,6 @@ class GatewayAppSnapshotTest {
         GatewayPayHandleService.prepareGatewayApps(context, order, false, pin);
         assertEquals("sp", context.getSpAppId());
         assertEquals("sub", context.getSubAppId());
-        assertFalse(context.isLegacyAppSnapshot());
         assertNull(context.getChannelAppId());
         param.setChannelMchNo("C2");
         assertThrows(BizInfoException.class, () -> GatewayPayHandleService.prepareGatewayApps(context, order, false, pin));
@@ -59,14 +58,12 @@ class GatewayAppSnapshotTest {
         assertEquals("signer", context.getChannelAppId());
         assertEquals("sp", context.getSpAppId());
         assertEquals("sub", context.getSubAppId());
-        assertFalse(context.isLegacyAppSnapshot());
 
         order.setRequestChannelAppId("");
         GatewayPayHandleService.prepareGatewayApps(context, order, true, null);
         assertNull(param.getChannelAppId());
         order.setRequestChannelAppId(null);
         GatewayPayHandleService.prepareGatewayApps(context, order, true, null);
-        assertTrue(context.isLegacyAppSnapshot());
-        assertEquals("signer", param.getChannelAppId());
+        assertNull(param.getChannelAppId());
     }
 }

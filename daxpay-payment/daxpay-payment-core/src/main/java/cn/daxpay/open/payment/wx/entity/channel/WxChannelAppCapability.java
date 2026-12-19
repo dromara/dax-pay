@@ -13,7 +13,7 @@ import lombok.experimental.Accessors;
 
 /// # 通道商户微信应用能力绑定
 ///
-/// 通道商户 × 支付能力 × 档位 绑定主数据引用；同能力可按档位双绑 platform + merchant。
+/// 同一通道商户的每项支付能力只绑定一个商户应用。
 ///
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -30,13 +30,7 @@ public class WxChannelAppCapability extends MchBaseEntity implements ToResult<Wx
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private String capability;
 
-    /// 应用档位（仅 merchant，历史 platform 已失效）
-    /// TODO 发版前删除 wx_channel_app_capability.app_scope，同步调整唯一索引、查询条件及接口字段。
-    /// @see cn.daxpay.open.payment.auth.core.AppScopeEnum
-    @TableField(updateStrategy = FieldStrategy.NEVER)
-    private String appScope;
-
-    /// 微信应用主数据主键（由 appScope 决定指向平台或商户表；可换绑）
+    /// 微信商户应用主键（可换绑）
     private Long wxAppRefId;
 
     /// 转换

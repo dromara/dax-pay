@@ -945,9 +945,6 @@
     "appRefId": {
       "notNull": "Alipay app reference is required"
     },
-    "appScope": {
-      "notBlank": "App scope is required"
-    },
     "currency": {
       "size": "Currency cannot exceed 8 characters"
     },

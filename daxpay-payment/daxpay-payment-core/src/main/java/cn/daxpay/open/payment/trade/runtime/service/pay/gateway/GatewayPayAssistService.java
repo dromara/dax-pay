@@ -218,7 +218,7 @@ public class GatewayPayAssistService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.productMismatch");
         }
         if (StrUtil.isNotBlank(param.getChannelAppId())
-                && !Objects.equals(param.getChannelAppId(), order.resolveRequestChannelAppId())) {
+                && !Objects.equals(param.getChannelAppId(), order.getRequestChannelAppId())) {
             // 同一商户订单不能在重入时更换通道应用
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.channelAppMismatch");
         }
@@ -289,14 +289,6 @@ public class GatewayPayAssistService {
     /// 网关产品类型 → 交易来源
     public static String resolveSourceByGatewayType(GatewayPayTypeEnum typeEnum) {
         if (typeEnum == GatewayPayTypeEnum.CASHIER) {
-            return TradeSourceEnum.CASHIER.getCode();
-        }
-        return TradeSourceEnum.AGGRESS_PAY.getCode();
-    }
-
-    /// 网关产品类型编码 → 交易来源(缺省聚合)
-    public static String resolveSourceByGatewayTypeCode(String gatewayType) {
-        if (Objects.equals(gatewayType, GatewayPayTypeEnum.CASHIER.getCode())) {
             return TradeSourceEnum.CASHIER.getCode();
         }
         return TradeSourceEnum.AGGRESS_PAY.getCode();

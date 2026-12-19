@@ -4,7 +4,6 @@ import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectChannelMerchantManag
 import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectKeyConfigManager;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectChannelMerchant;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectKeyConfig;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.douyin.dao.channel.DyChannelAppCapabilityManager;
 import cn.daxpay.open.payment.douyin.dao.merchant.DyMchAppManager;
 import cn.daxpay.open.payment.douyin.entity.channel.DyChannelAppCapability;
@@ -72,10 +71,10 @@ public class DouyinConfigChecker implements ChannelMerchantConfigChecker {
                 .listByChannelMchNos(channelMchNos).stream()
                 .collect(Collectors.toMap(DouyinDirectKeyConfig::getChannelMchNo, Function.identity(), (a, b) -> a));
 
-        // 只认可本商户兼容类型的显式绑定，历史平台应用不算可用
+        // 只认可本商户与支付能力类型匹配的显式绑定
         var caps = capabilityManager.lambdaQuery()
                 .in(DyChannelAppCapability::getChannelMchNo, channelMchNos)
-                .eq(DyChannelAppCapability::getAppScope, AppScopeEnum.MERCHANT.getCode()).list();
+                .list();
         var ids = caps.stream().map(DyChannelAppCapability::getDyAppRefId).filter(Objects::nonNull).distinct().toList();
         Map<Long, DyMchApp> apps = ids.isEmpty() ? Map.of() : appManager.lambdaQuery()
                 .in(DyMchApp::getId, ids).list().stream().collect(Collectors.toMap(DyMchApp::getId, Function.identity()));

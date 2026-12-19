@@ -2,7 +2,6 @@ package cn.daxpay.open.plugin.ai.tool;
 
 import org.springframework.ai.chat.model.ToolContext;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -10,7 +9,7 @@ import java.util.function.Supplier;
 ///
 /// 轻量静态包装器(不用 AOP): 每个 `@Tool` 方法体用 [#wrap] 包一层,
 /// 从 [ToolContext] 取出 service 放入的 `toolCollector`([AiToolCallCollector])记录执行摘要并回调执行事件;
-/// 找不到 collector 时(如单测直调)直接执行不影响主流程, 兼容旧 `List&lt;[ToolCallSummary]&gt;` 形态(仅记摘要不发事件).
+/// 找不到 collector 时(如单测直调)直接执行不影响主流程。
 ///
 /// ## 线程纪律
 /// 收集器内部使用 [java.util.concurrent.CopyOnWriteArrayList], 工具在 Reactive IO 线程执行亦可安全追加。
@@ -35,10 +34,10 @@ public final class AiToolCallRecorder {
         }
         try {
             T result = body.get();
-            record(ctx, collector, toolName, System.currentTimeMillis() - start, true, null);
+            record(collector, toolName, System.currentTimeMillis() - start, true, null);
             return result;
         } catch (Exception e) {
-            record(ctx, collector, toolName, System.currentTimeMillis() - start, false, e.getMessage());
+            record(collector, toolName, System.currentTimeMillis() - start, false, e.getMessage());
             throw e;
         }
     }
@@ -56,23 +55,17 @@ public final class AiToolCallRecorder {
         return null;
     }
 
-    /// 追加一条摘要并回调结束事件(collector 缺失或记录失败均忽略, 不影响工具主流程);
-    /// 兼容旧 `List<ToolCallSummary>` 收集形态: 仅追加摘要, 不发执行事件
-    @SuppressWarnings("unchecked")
-    private static void record(ToolContext ctx, AiToolCallCollector collector, String toolName,
+    /// 追加一条摘要并回调结束事件(collector 缺失或记录失败均忽略, 不影响工具主流程)
+    private static void record(AiToolCallCollector collector, String toolName,
                                long costMs, boolean success, String error) {
+        if (Objects.isNull(collector)) {
+            return;
+        }
         try {
             String brief = Objects.isNull(error) ? null
                     : error.substring(0, Math.min(error.length(), ERROR_MAX_LENGTH));
             ToolCallSummary summary = new ToolCallSummary(toolName, costMs, success, brief);
-            if (Objects.nonNull(collector)) {
-                collector.onEnd(summary);
-                return;
-            }
-            Object value = Objects.isNull(ctx) ? null : ctx.getContext().get(COLLECTOR_KEY);
-            if (value instanceof List<?> list) {
-                ((List<ToolCallSummary>) list).add(summary);
-            }
+            collector.onEnd(summary);
         } catch (Exception ignore) {
             // 记录失败不影响工具结果
         }

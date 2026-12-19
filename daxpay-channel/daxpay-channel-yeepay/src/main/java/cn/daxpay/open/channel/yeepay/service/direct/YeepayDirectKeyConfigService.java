@@ -42,7 +42,7 @@ public class YeepayDirectKeyConfigService {
 
     /// 保存密钥配置(更新)
     ///
-    /// 以 channelMchNo 定位记录, 仅更新可编辑密钥字段(appKey/privateKey/yopPublicKey/wxAppId/wxAppSecret);
+    /// 以 channelMchNo 定位记录, 仅更新可编辑密钥字段(appKey/privateKey);
     /// merchantNo/yopIsvNo 为不可变身份字段, 由 findByChannelMchNo 从 DB 加载后保持不变。
     @Transactional(rollbackFor = Exception.class)
     public void save(YeepayDirectKeyConfigParam param) {

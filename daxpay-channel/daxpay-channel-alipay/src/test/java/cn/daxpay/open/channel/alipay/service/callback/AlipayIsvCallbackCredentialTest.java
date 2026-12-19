@@ -28,7 +28,7 @@ class AlipayIsvCallbackCredentialTest {
         var fields = new PayTradeContainerFields(null, null) {
             @Override
             public CredentialFields resolveCredentialFields(PayTrade trade) {
-                return new CredentialFields(ProductEnum.ALIPAY_ISV.getCode(), null, null, null);
+                return new CredentialFields(ProductEnum.ALIPAY_ISV.getCode(), null, null, null, null, null);
             }
         };
         var isv = new AlipayIsvConfigAssembler(null, null, null, null);

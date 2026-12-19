@@ -26,8 +26,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.List;
-
 /// 站内通知(用户端, 登录即可访问)
 @IgnoreAuth(login = true)
 @Validated
@@ -45,12 +43,6 @@ public class NotifyUserController {
     @GetMapping("/unread-count")
     public Result<NotifyUnreadCountResult> unreadCount() {
         return Res.ok(userNoticeService.unreadCount());
-    }
-
-    @Operation(summary = "铃铛通知列表")
-    @GetMapping("/page")
-    public Result<List<NotifyNoticeBriefResult>> page(NotifyUserNoticeQuery query) {
-        return Res.ok(userNoticeService.list(query));
     }
 
     @Operation(summary = "当前用户可见公告分页")

@@ -71,16 +71,6 @@ public class SocialLoginConfigController {
         return Res.ok();
     }
 
-    @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "切换平台启用状态(仅已配置平台可启停)")
-    @PostMapping("/update-enabled")
-    public Result<Void> updateEnabled(
-        @NotBlank(message = "{validation.field.source.notBlank}") String source,
-        Boolean enabled) {
-        socialLoginConfigService.updateEnabled(source, enabled);
-        return Res.ok();
-    }
-
     /// 应用内自动登录策略(按 admin/merchant 分端)
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "获取应用内社交自动登录配置")

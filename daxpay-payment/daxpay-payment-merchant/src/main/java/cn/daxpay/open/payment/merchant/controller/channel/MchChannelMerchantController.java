@@ -8,7 +8,6 @@ import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantReferenceService;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantVisibility;
-import cn.daxpay.open.payment.masterdata.result.channel.PayChannelResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
@@ -128,12 +127,5 @@ public class MchChannelMerchantController {
     @GetMapping("/dropdown")
     public Result<List<LabelValue>> dropdown(@NotBlank(message = "{validation.field.channel.notBlank}") String channel) {
         return Res.ok(channelMerchantService.dropdown(requireMchNo(), channel));
-    }
-
-    @PermCode(code = PermCodes.Action.VIEW)
-    @Operation(summary = "当前商户已开通通道下拉")
-    @GetMapping("/channel/dropdown")
-    public Result<List<PayChannelResult>> dropdownChannels() {
-        return Res.ok(channelMerchantService.dropdownByMchNo(requireMchNo()));
     }
 }

@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 ///
 /// 在通道商户删除时清理抖音直连相关的扩展数据：
 /// - 通道商户绑定(douyin_direct_channel_merchant)、密钥配置(douyin_direct_key_config)
-/// - 通道能力绑定(dy_channel_app_capability, 释放对商户/平台应用的引用)
+/// - 通道能力绑定(dy_channel_app_capability, 释放对商户应用的引用)
 /// - 转账配置(douyin_transfer_config, 释放转账发起应用引用)
 ///
 /// 注意：商户/平台级应用主数据(dy_mch_app / dy_platform_app)不在此清理 —— 它们可被多个通道商户引用，

@@ -117,7 +117,7 @@ public class RefundOrder extends MchBaseEntity {
     /// 通道应用 AppId（继承自原支付单快照，退款组装凭证用）
     private String channelAppId;
 
-    /// 原请求通道应用。历史订单为 null，新单未指定时为空串。
+    /// 原请求通道应用。未指定时为空串。
     @TableField(insertStrategy = FieldStrategy.ALWAYS, updateStrategy = FieldStrategy.NEVER)
     private String requestChannelAppId;
 
@@ -127,9 +127,6 @@ public class RefundOrder extends MchBaseEntity {
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private String subAppId;
 
-    public boolean isLegacyAppSnapshot() {
-        return requestChannelAppId == null;
-    }
 
     // ===== 商户出站 / 审计 =====
 

@@ -36,13 +36,10 @@ public class ShengRefundService {
         req.setOutRefundNo(refundOrder.getRelationOrderNo());
         // 原支付订单号(平台 tradeNo 作为原商户订单号)
         req.setOriginOutTradeNo(refundOrder.getTradeNo());
-        // 原通道交易号(首次退款时可能为空)
-        req.setOriginTradeNo(refundOrder.getOutOrderNo());
         req.setAmount(refundOrder.getAmount());
         req.setReason(refundOrder.getReason());
         // 退款异步通知地址(盛付通 → 平台退款回调端点)
         req.setNotifyUrl(this.buildRefundNotifyUrl(refundOrder));
-        req.setClientIp(refundOrder.getClientIp());
 
         DaxResult<ShengRefundResp> result = shengChannelClient.refund(req);
         // 子应用返回"结果未知"(上游通道连接中断/读超时): 保持 PROGRESS 交由退款同步查单纠正,

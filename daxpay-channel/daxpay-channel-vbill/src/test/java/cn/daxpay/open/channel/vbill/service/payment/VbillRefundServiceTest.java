@@ -25,8 +25,6 @@ class VbillRefundServiceTest {
     void mapsRefundState(String state, RefundOrderStatusEnum expected, boolean complete) {
         var response = new VbillRefundResp();
         response.setRefundStatus(state);
-        // 旧版 Two 在成功和失败时均可能仅返回 complete=true。
-        response.setComplete(state == null || "REFUNDSUC".equals(state));
         var client = (VbillChannelClient) Proxy.newProxyInstance(
                 VbillChannelClient.class.getClassLoader(), new Class<?>[]{VbillChannelClient.class},
                 (proxy, method, args) -> new DaxResult<>(0, response, null));

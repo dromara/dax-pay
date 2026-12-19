@@ -20,7 +20,7 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 @Schema(title = "平台AI模型配置参数")
 public class PlatformAiConfigParam {
 
-    /// 是否启用 AI 助手(为空视为启用)
+    /// 是否启用 AI 助手(默认关闭)
     @Schema(description = "是否启用 AI 助手")
     private Boolean enabled;
 

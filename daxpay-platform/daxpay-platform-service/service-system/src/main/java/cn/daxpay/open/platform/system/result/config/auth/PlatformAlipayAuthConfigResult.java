@@ -46,8 +46,4 @@ public class PlatformAlipayAuthConfigResult {
     @SensitiveInfo(front = 24, end = 24, compact = true)
     @Schema(description = "支付宝根证书内容(证书模式)")
     private String alipayRootCert;
-
-    /// 是否沙箱环境
-    @Schema(description = "是否沙箱环境")
-    private Boolean sandbox;
 }

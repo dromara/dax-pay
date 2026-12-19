@@ -16,9 +16,9 @@ public interface DouyinAppFacade {
     /// 按档位与主键加载应用视图(含 Auth)
     DyAppView getById(AppScopeEnum scope, Long id);
 
-    /// 解析单应用：显式 channelAppId → 通道能力绑 → 产品级平台默认能力绑
+    /// 解析单应用：显式 channelAppId → 通道商户的能力绑定
     ///
-    /// @param product 支付产品编码（PayProduct.code），平台默认绑按产品隔离
+    /// @param product 支付产品编码（PayProduct.code），直连产品只解析商户应用
     DyAppView resolve(String mchNo, String channelMchNo, String capability, String channelAppId, String product);
 
     /// 抖音直连支付及原交易回放只使用商户号级密钥，允许传入未登记的 app_id。
@@ -29,11 +29,6 @@ public interface DouyinAppFacade {
         }
         return resolve(mchNo, channelMchNo, capability, null, ProductEnum.DOUYIN_PAY.getCode());
     }
-
-    /// 解析 ISV 双应用：platform(sp) + optional merchant(sub)
-    ///
-    /// @param product 支付产品编码（PayProduct.code）
-    DyIsvAppPair resolveIsvPair(String mchNo, String channelMchNo, String capability, String channelAppId, String product);
 
     /// 支付链路的 H5 授权与 JS-SDK 必须与下单选用同一网站应用，不能从应用列表中任选。
     default DyAppView resolvePaymentWebApp(String mchNo, String channelMchNo, String capability, String channelAppId) {

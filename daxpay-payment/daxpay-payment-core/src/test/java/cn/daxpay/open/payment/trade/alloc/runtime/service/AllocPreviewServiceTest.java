@@ -166,7 +166,7 @@ class AllocPreviewServiceTest {
 
     @Test
     void rejectsHistoricalTerminalProcessingDuplicateAndOtherMerchant() {
-        for (var state : List.of("done", "finished", "processing")) {
+        for (var state : List.of("finished", "processing")) {
             trade.setAllocStatus(state);
             assertThrows(BizInfoException.class, () -> service.preview(param));
         }

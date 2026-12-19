@@ -151,7 +151,6 @@ public class PaySyncService {
                 .setCapability(info.capability())
                 .setChannelAppId(info.channelAppId())
                 .setSpAppId(info.spAppId()).setSubAppId(info.subAppId())
-                .setLegacyAppSnapshot(info.legacyAppSnapshot())
                 .setClientIp(info.clientIp());
         PaySyncResultBo syncResult;
         try {
@@ -256,7 +255,6 @@ public class PaySyncService {
                 .setCapability(info.capability())
                 .setChannelAppId(info.channelAppId())
                 .setSpAppId(info.spAppId()).setSubAppId(info.subAppId())
-                .setLegacyAppSnapshot(info.legacyAppSnapshot())
                 .setClientIp(info.clientIp());
         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                 info.product(), AbsPayCloseStrategy.class);
@@ -371,7 +369,7 @@ public class PaySyncService {
                         order.getOrderNo(), order.getBizOrderNo(), order.getProduct(), order.getChannel(),
                         order.getStatus(), order.getExpiredTime(), order.getChannelMchNo(),
                         order.getCapability(), order.getChannelAppId(), order.getClientIp(),
-                        order.getSpAppId(), order.getSubAppId(), order.getRequestChannelAppId() == null);
+                        order.getSpAppId(), order.getSubAppId());
             }
         } else {
             NormalPayOrder order = payNormalOrderManager.findById(trade.getContainerId()).orElse(null);
@@ -380,7 +378,7 @@ public class PaySyncService {
                         order.getOrderNo(), order.getBizOrderNo(), order.getProduct(), order.getChannel(),
                         order.getStatus(), order.getExpiredTime(), order.getChannelMchNo(),
                         order.getCapability(), order.getChannelAppId(), order.getClientIp(),
-                        order.getSpAppId(), order.getSubAppId(), order.getRequestChannelAppId() == null);
+                        order.getSpAppId(), order.getSubAppId());
             }
         }
         // 支付: 支付订单不存在
@@ -392,5 +390,5 @@ public class PaySyncService {
             String orderNo, String bizOrderNo, String product, String channel, String containerStatus,
             OffsetDateTime expiredTime, String channelMchNo,
             String capability, String channelAppId, String clientIp,
-            String spAppId, String subAppId, boolean legacyAppSnapshot) {}
+            String spAppId, String subAppId) {}
 }

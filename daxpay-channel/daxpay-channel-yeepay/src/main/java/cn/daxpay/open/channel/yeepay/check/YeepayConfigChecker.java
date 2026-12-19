@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 ///
 /// 检查项: `yeepay_direct_key_config`(按通道商户号+沙箱, 双环境并存)的
 /// 易宝商户号(merchantNo) / 通道应用 AppKey(appKey) / 商户私钥(privateKey);
-/// yopPublicKey(验签走 SDK 内置平台证书)/wxAppId/wxAppSecret 为可选项, 不参与判定。
+/// 回调验签使用 SDK 内置平台证书。
 ///
 /// 查询走 Manager 批量(lambdaQuery in + sandbox 条件), 只读无懒建副作用,
 /// 绕开 `YeepayDirectKeyConfigService.findByChannelMchNo` 的懒建(写库落空行)副作用。

@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T13:07:00.074Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T14:23:48.847Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 182 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -3742,7 +3742,6 @@ CREATE TABLE public.dy_channel_app_capability (
     mch_no character varying(64) NOT NULL,
     channel_mch_no character varying(64) NOT NULL,
     capability character varying(64) NOT NULL,
-    app_scope character varying(16) NOT NULL,
     dy_app_ref_id bigint NOT NULL
 );
 
@@ -3811,12 +3810,6 @@ COMMENT ON COLUMN public.dy_channel_app_capability.channel_mch_no IS '通道商�
 --
 
 COMMENT ON COLUMN public.dy_channel_app_capability.capability IS '支付能力编码';
-
---
--- Name: COLUMN dy_channel_app_capability.app_scope; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.dy_channel_app_capability.app_scope IS '应用档位';
 
 --
 -- Name: COLUMN dy_channel_app_capability.dy_app_ref_id; Type: COMMENT; Schema: public; Owner: -
@@ -13566,7 +13559,7 @@ CREATE TABLE public.pay_gateway_order (
     order_no character varying(100) NOT NULL,
     biz_order_no character varying(128),
     gateway_type character varying(32),
-    source character varying(32),
+    source character varying(32) NOT NULL,
     title character varying(100),
     description character varying(500),
     status character varying(32),
@@ -20777,7 +20770,6 @@ CREATE TABLE public.wx_channel_app_capability (
     mch_no character varying(64) NOT NULL,
     channel_mch_no character varying(64) NOT NULL,
     capability character varying(64) NOT NULL,
-    app_scope character varying(16) NOT NULL,
     wx_app_ref_id bigint NOT NULL
 );
 
@@ -20846,12 +20838,6 @@ COMMENT ON COLUMN public.wx_channel_app_capability.channel_mch_no IS '通道商�
 --
 
 COMMENT ON COLUMN public.wx_channel_app_capability.capability IS '支付能力编码';
-
---
--- Name: COLUMN wx_channel_app_capability.app_scope; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.wx_channel_app_capability.app_scope IS '应用档位';
 
 --
 -- Name: COLUMN wx_channel_app_capability.wx_app_ref_id; Type: COMMENT; Schema: public; Owner: -
@@ -21245,9 +21231,6 @@ CREATE TABLE public.yeepay_direct_key_config (
     yop_isv_no character varying(64),
     app_key text,
     private_key text,
-    yop_public_key text,
-    wx_app_id character varying(64),
-    wx_app_secret text,
     sandbox boolean DEFAULT false,
     creator bigint,
     create_time timestamp(6) with time zone,
@@ -21304,24 +21287,6 @@ COMMENT ON COLUMN public.yeepay_direct_key_config.app_key IS '通道应用 AppKe
 --
 
 COMMENT ON COLUMN public.yeepay_direct_key_config.private_key IS '商户 RSA 私钥';
-
---
--- Name: COLUMN yeepay_direct_key_config.yop_public_key; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.yeepay_direct_key_config.yop_public_key IS '易宝平台 RSA 公钥';
-
---
--- Name: COLUMN yeepay_direct_key_config.wx_app_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.yeepay_direct_key_config.wx_app_id IS '微信 AppId';
-
---
--- Name: COLUMN yeepay_direct_key_config.wx_app_secret; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.yeepay_direct_key_config.wx_app_secret IS '微信 AppSecret';
 
 --
 -- Name: COLUMN yeepay_direct_key_config.sandbox; Type: COMMENT; Schema: public; Owner: -
@@ -23393,13 +23358,13 @@ COMMENT ON INDEX public.idx_dy_channel_app_cap_mch IS '商户编号关联查询'
 -- Name: idx_dy_channel_app_cap_ref; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_dy_channel_app_cap_ref ON public.dy_channel_app_capability USING btree (app_scope, dy_app_ref_id);
+CREATE INDEX idx_dy_channel_app_cap_ref ON public.dy_channel_app_capability USING btree (dy_app_ref_id);
 
 --
 -- Name: INDEX idx_dy_channel_app_cap_ref; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON INDEX public.idx_dy_channel_app_cap_ref IS '按应用范围+应用引用查询能力';
+COMMENT ON INDEX public.idx_dy_channel_app_cap_ref IS '按商户应用查询通道绑定';
 
 --
 -- Name: idx_dy_mch_app_app_type; Type: INDEX; Schema: public; Owner: -
@@ -24989,13 +24954,13 @@ COMMENT ON INDEX public.idx_wx_channel_app_cap_mch IS '商户编号关联查询'
 -- Name: idx_wx_channel_app_cap_ref; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_wx_channel_app_cap_ref ON public.wx_channel_app_capability USING btree (app_scope, wx_app_ref_id);
+CREATE INDEX idx_wx_channel_app_cap_ref ON public.wx_channel_app_capability USING btree (wx_app_ref_id);
 
 --
 -- Name: INDEX idx_wx_channel_app_cap_ref; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON INDEX public.idx_wx_channel_app_cap_ref IS '按应用范围+应用引用查询能力';
+COMMENT ON INDEX public.idx_wx_channel_app_cap_ref IS '按商户应用查询通道绑定';
 
 --
 -- Name: idx_wx_mch_app_app_type; Type: INDEX; Schema: public; Owner: -
@@ -25379,13 +25344,13 @@ COMMENT ON INDEX public.uk_duolabao_direct_key_cmchno_sandbox IS '同一通道�
 -- Name: uk_dy_channel_app_cap; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX uk_dy_channel_app_cap ON public.dy_channel_app_capability USING btree (channel_mch_no, capability, app_scope) WHERE (deleted = false);
+CREATE UNIQUE INDEX uk_dy_channel_app_cap ON public.dy_channel_app_capability USING btree (channel_mch_no, capability) WHERE (deleted = false);
 
 --
 -- Name: INDEX uk_dy_channel_app_cap; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON INDEX public.uk_dy_channel_app_cap IS '通道商户+能力+应用范围唯一';
+COMMENT ON INDEX public.uk_dy_channel_app_cap IS '通道商户支付能力唯一';
 
 --
 -- Name: uk_dy_mch_app_mch_douyin; Type: INDEX; Schema: public; Owner: -
@@ -26945,13 +26910,13 @@ COMMENT ON INDEX public.uk_wechat_transfer_config IS '一个通道商户仅一�
 -- Name: uk_wx_channel_app_cap; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX uk_wx_channel_app_cap ON public.wx_channel_app_capability USING btree (channel_mch_no, capability, app_scope) WHERE (deleted = false);
+CREATE UNIQUE INDEX uk_wx_channel_app_cap ON public.wx_channel_app_capability USING btree (channel_mch_no, capability) WHERE (deleted = false);
 
 --
 -- Name: INDEX uk_wx_channel_app_cap; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON INDEX public.uk_wx_channel_app_cap IS '通道商户+能力+应用范围唯一';
+COMMENT ON INDEX public.uk_wx_channel_app_cap IS '通道商户支付能力唯一';
 
 --
 -- Name: uk_wx_mch_app_mch_wx; Type: INDEX; Schema: public; Owner: -

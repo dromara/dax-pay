@@ -5,11 +5,8 @@ import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
 import cn.daxpay.open.payment.wx.convert.channel.WxChannelAppCapabilityConvert;
 import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
-import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppManager;
 import cn.daxpay.open.payment.wx.entity.channel.WxChannelAppCapability;
 import cn.daxpay.open.payment.wx.entity.merchant.WxMchApp;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
-import cn.daxpay.open.payment.wx.entity.platform.WxPlatformApp;
 import cn.daxpay.open.payment.wx.enums.WxAppTypeEnum;
 import cn.daxpay.open.payment.wx.param.channel.WxChannelAppCapabilityParam;
 import cn.daxpay.open.payment.wx.result.channel.WxChannelAppCapabilityResult;
@@ -30,7 +27,7 @@ import java.util.Objects;
 
 /// # 通道商户微信应用能力绑定
 ///
-/// 管理通道商户 × 支付能力 × 档位 对主数据的引用；先删后插全量覆盖。
+/// 按通道商户和支付能力管理商户应用绑定；先删后插全量覆盖。
 ///
 @Slf4j
 @Service
@@ -38,7 +35,6 @@ import java.util.Objects;
 public class WxChannelAppCapabilityService {
 
     private final WxChannelAppCapabilityManager capabilityManager;
-    private final WxPlatformAppManager wxPlatformAppManager;
     private final WxMchAppManager wxMchAppManager;
     private final ChannelMerchantManager channelMerchantManager;
 
@@ -48,17 +44,12 @@ public class WxChannelAppCapabilityService {
         if (rels.isEmpty()) {
             return List.of();
         }
-
-        // 仅回显历史平台绑定，正常配置不加载平台应用。
-        Map<Long, WxPlatformApp> platformMap = rels.stream().anyMatch(rel -> AppScopeEnum.PLATFORM.getCode().equals(rel.getAppScope()))
-                ? wxPlatformAppManager.listAll().stream().collect(Collectors.toMap(WxPlatformApp::getId, Function.identity()))
-                : Map.of();
         // 通道绑定同属一商户，用首行 mchNo 批量加载商户应用
         String mchNo = rels.getFirst().getMchNo();
         Map<Long, WxMchApp> mchAppMap = wxMchAppManager.listByMchNo(mchNo).stream()
                 .collect(Collectors.toMap(WxMchApp::getId, Function.identity()));
         return rels.stream()
-                .map(rel -> fillResult(rel, platformMap, mchAppMap))
+                .map(rel -> fillResult(rel, mchAppMap))
                 .toList();
     }
 
@@ -91,12 +82,6 @@ public class WxChannelAppCapabilityService {
         // 每项能力只允许绑定一个商户应用
         HashSet<String> uniq = new HashSet<>();
         for (WxChannelAppCapabilityParam item : items) {
-            AppScopeEnum scope = AppScopeEnum.findByCode(item.getAppScope());
-            // 通道能力绑仅允许商户档；服务商应用走产品级默认绑
-            if (scope != AppScopeEnum.MERCHANT) {
-                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                        "error.payment.wx.scopeNotExist");
-            }
             if (!uniq.add(item.getCapability())) {
                 // 微信: 商户应用能力重复
                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
@@ -112,7 +97,6 @@ public class WxChannelAppCapabilityService {
             var entity = new WxChannelAppCapability()
                     .setChannelMchNo(channelMchNo)
                     .setCapability(item.getCapability())
-                    .setAppScope(scope.getCode())
                     .setWxAppRefId(item.getWxAppRefId());
             // 运营端写 MchBaseEntity 必须显式 setMchNo
             entity.setMchNo(mchNo);
@@ -138,24 +122,13 @@ public class WxChannelAppCapabilityService {
 
     /// 填充冗余展示字段
     private WxChannelAppCapabilityResult fillResult(WxChannelAppCapability rel,
-                                                    Map<Long, WxPlatformApp> platformMap,
                                                     Map<Long, WxMchApp> mchAppMap) {
         WxChannelAppCapabilityResult result = WxChannelAppCapabilityConvert.CONVERT.toResult(rel);
-        if (AppScopeEnum.PLATFORM.getCode().equals(rel.getAppScope())) {
-            WxPlatformApp app = platformMap.get(rel.getWxAppRefId());
-            if (Objects.nonNull(app)) {
-                result.setAppName(app.getAppName())
-                        .setWxAppId(app.getWxAppId())
-                        .setAppType(app.getAppType());
-            }
-        }
-        else {
-            WxMchApp app = mchAppMap.get(rel.getWxAppRefId());
-            if (Objects.nonNull(app)) {
-                result.setAppName(app.getAppName())
-                        .setWxAppId(app.getWxAppId())
-                        .setAppType(app.getAppType());
-            }
+        WxMchApp app = mchAppMap.get(rel.getWxAppRefId());
+        if (Objects.nonNull(app)) {
+            result.setAppName(app.getAppName())
+                    .setWxAppId(app.getWxAppId())
+                    .setAppType(app.getAppType());
         }
         return result;
     }

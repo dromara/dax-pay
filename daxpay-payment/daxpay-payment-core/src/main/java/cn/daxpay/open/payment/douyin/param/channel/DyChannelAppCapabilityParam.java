@@ -18,11 +18,7 @@ public class DyChannelAppCapabilityParam {
     @Schema(description = "支付能力编码")
     private String capability;
 
-    @NotBlank(message = "{validation.field.appScope.notBlank}")
-    @Schema(description = "应用档位：platform/merchant")
-    private String appScope;
-
     @NotNull(message = "{validation.field.dyAppRefId.notNull}")
-    @Schema(description = "抖音应用主数据主键")
+    @Schema(description = "抖音商户应用主键")
     private Long dyAppRefId;
 }

@@ -5,7 +5,6 @@ import cn.daxpay.open.payment.merchant.param.channel.ChannelMerchantQuery;
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantOptionResult;
 import cn.daxpay.open.payment.merchant.result.channel.ChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.service.channel.ChannelMerchantService;
-import cn.daxpay.open.payment.masterdata.result.channel.PayChannelResult;
 import cn.daxpay.open.platform.core.rest.dto.LabelValue;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
 import cn.daxpay.open.platform.core.rest.result.PageResult;
@@ -62,10 +61,5 @@ public class AppAdminChannelMerchantService {
     /// 通道商户下拉
     public List<LabelValue> dropdown(String mchNo, String channel) {
         return channelMerchantService.dropdown(mchNo, channel);
-    }
-
-    /// 按商户号通道下拉
-    public List<PayChannelResult> dropdownByMchNo(String mchNo) {
-        return channelMerchantService.dropdownByMchNo(mchNo);
     }
 }

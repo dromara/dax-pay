@@ -2,7 +2,6 @@ package cn.daxpay.open.channel.ysep.check;
 
 import cn.daxpay.open.channel.ysep.strategy.product.YsepPayProductStrategy;
 import cn.daxpay.open.channel.ysep.strategy.product.YseqtPayProductStrategy;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantRef;
 import cn.daxpay.open.payment.strategy.product.AbsProductStrategy;
 import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
@@ -39,7 +38,7 @@ public class YsepCapabilityResolver {
     public Map<Long, List<String>> resolve(List<ChannelMerchantRef> refs) {
         var caps = capabilityManager.lambdaQuery()
                 .in(WxChannelAppCapability::getChannelMchNo, refs.stream().map(ChannelMerchantRef::getChannelMchNo).toList())
-                .eq(WxChannelAppCapability::getAppScope, AppScopeEnum.MERCHANT.getCode()).list();
+                .list();
         var ids = caps.stream().map(WxChannelAppCapability::getWxAppRefId).filter(Objects::nonNull).distinct().toList();
         Map<Long, WxMchApp> apps = ids.isEmpty() ? Map.of() : appManager.lambdaQuery()
                 .select(WxMchApp::getId, WxMchApp::getMchNo, WxMchApp::getWxAppId, WxMchApp::getAppType)

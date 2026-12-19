@@ -15,9 +15,6 @@ public class ShengRefundReq {
     /// 原商户订单号(平台支付交易号)
     private String originOutTradeNo;
 
-    /// 原盛付通交易号(首次退款时可能为空)
-    private String originTradeNo;
-
     /// 退款金额(单位: 分)
     private Long amount;
 
@@ -26,7 +23,4 @@ public class ShengRefundReq {
 
     /// 退款异步通知地址(平台退款回调端点, 由子应用透传给盛付通)
     private String notifyUrl;
-
-    /// 客户端IP
-    private String clientIp;
 }

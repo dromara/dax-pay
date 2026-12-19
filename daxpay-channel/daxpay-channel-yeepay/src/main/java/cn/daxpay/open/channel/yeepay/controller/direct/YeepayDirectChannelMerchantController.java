@@ -25,7 +25,7 @@ import java.util.Objects;
 /// # 易宝直连通道商户管理
 ///
 /// 提供通道商户创建和密钥配置管理。
-/// 商户身份(merchantNo/yopIsvNo)创建时录入, 密钥(appKey/privateKey/yopPublicKey等)由密钥配置维护。
+/// 商户身份(merchantNo/yopIsvNo)创建时录入, 密钥(appKey/privateKey)由密钥配置维护。
 @PermCode(menuCode = PermCodes.Channel.Merchant.MENU)
 @Validated
 @Tag(name = "易宝直连通道商户管理")
@@ -55,7 +55,6 @@ public class YeepayDirectChannelMerchantController {
         var result = config.toResult();
         result.setAppKeyConfigured(Objects.nonNull(config.getAppKey()));
         result.setPrivateKeyConfigured(Objects.nonNull(config.getPrivateKey()));
-        result.setYopPublicKeyConfigured(Objects.nonNull(config.getYopPublicKey()));
         return Res.ok(result);
     }
 

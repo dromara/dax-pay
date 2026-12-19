@@ -325,7 +325,7 @@ public class RefundService {
     ///
     /// 规则:
     /// - 在途分账(交易标记 processing 或库中存在处理中的分账单/完结单) → 拒绝退款
-    /// - 非分账订单 / 待分账(none) / 已完结(finished/done) → 直接放行, 走既有退款规则
+    /// - 非分账订单 / 待分账(none) / 已完结(finished) → 直接放行, 走既有退款规则
     /// - 已分账未完结(allocated)且退款额未超未分冻结额 → 冻结资金足够出款, 直接放行
     /// - 已分账未完结且退款额超过未分冻结额 → 先发起完结解冻剩余资金, 完结同步成功才继续退款
     ///
@@ -345,7 +345,7 @@ public class RefundService {
                 || allocOrderManager.existsProcessingByTradeNoExcept(trade.getTradeNo(), null)) {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocProcessing");
         }
-        // 仅"已分账未完结"存在未分冻结额口径; 待分账(none)/降级(unsupported)/已完结(finished/done) 直接放行。
+        // 仅"已分账未完结"存在未分冻结额口径; 待分账(none)/降级(unsupported)/已完结(finished) 直接放行。
         // none 不在此处完结: 资金整笔冻结未动, 退款走通道原有规则(微信/抖音从冻结资金退款), 避免多解冻一次
         if (!Objects.equals(allocStatus, TradeAllocStatusEnum.ALLOCATED.getCode())) {
             return trade;
@@ -361,9 +361,9 @@ public class RefundService {
         }
         // 退款额超过未分冻结额: 先完结解冻剩余冻结资金, 再走退款
         this.finishAllocForRefund(trade);
-        // 完结已发起: 回读最新快照, 仅同步完结(finished/done)才继续退款, 处理中/结果未知一律拒绝本次退款
+        // 完结已发起: 回读最新快照, 仅同步完结(finished)才继续退款, 处理中/结果未知一律拒绝本次退款
         PayTrade latest = payTradeManager.findById(trade.getId()).orElse(trade);
-        if (!this.isAllocFinishedLike(latest.getAllocStatus())) {
+        if (!TradeAllocStatusEnum.FINISHED.getCode().equals(latest.getAllocStatus())) {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocFinishProcessing");
         }
         validateRefundable(latest, refundAmount);
@@ -395,7 +395,7 @@ public class RefundService {
                 // 并发路径已在完结或分账中: 结果未定, 拒绝本次退款
                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocFinishProcessing");
             }
-            if (this.isAllocFinishedLike(latest.getAllocStatus())) {
+            if (TradeAllocStatusEnum.FINISHED.getCode().equals(latest.getAllocStatus())) {
                 // 并发路径已完成完结: 资金已解冻, 继续退款流程
                 log.info("退款前分账完结命中并发完成: tradeNo={}", trade.getTradeNo());
                 return;
@@ -404,12 +404,6 @@ public class RefundService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                     "pay.error.refund.allocFinishFailed", BizErrorMessageUtil.resolve(e));
         }
-    }
-
-    /// 分账是否已完结语义(含历史存量 done)
-    private boolean isAllocFinishedLike(String allocStatus) {
-        return TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)
-                || TradeAllocStatusEnum.DONE.getCode().equals(allocStatus);
     }
 
     /// 预占余额 + 创建退款单（原子事务）

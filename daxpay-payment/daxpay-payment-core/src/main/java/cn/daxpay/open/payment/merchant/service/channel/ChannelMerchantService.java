@@ -12,8 +12,6 @@ import cn.daxpay.open.payment.common.check.channel.ChannelMerchantRef;
 import cn.daxpay.open.payment.device.terminal.dao.ChannelTerminalManager;
 import cn.daxpay.open.payment.device.terminal.dao.TerminalChannelBindManager;
 import cn.daxpay.open.payment.device.terminal.entity.DeviceChannelTerminal;
-import cn.daxpay.open.payment.masterdata.service.channel.PayChannelService;
-import cn.daxpay.open.payment.masterdata.result.channel.PayChannelResult;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.merchant.dao.gateway.GatewayCashierItemManager;
 import cn.daxpay.open.payment.merchant.dao.gateway.GatewayPayClientEnvManager;
@@ -59,7 +57,6 @@ public class ChannelMerchantService {
     private final UnsettledBusinessGuard unsettledBusinessGuard;
     private final ChannelMerchantManager channelMerchantManager;
     private final TransService transService;
-    private final PayChannelService payChannelService;
     private final ChannelMerchantConfigCheckService channelMerchantConfigCheckService;
 
     // === 删除通道商户所需的级联 Manager ===
@@ -137,11 +134,6 @@ public class ChannelMerchantService {
         // 翻译商户名称
         transService.translate(result);
         return result;
-    }
-
-    /// 根据商户号查询通道（开源版不按商户权限过滤，返回全部通道；mchNo 保留以兼容接口）
-    public List<PayChannelResult> dropdownByMchNo(String mchNo) {
-        return payChannelService.listAll();
     }
 
     /// 编辑

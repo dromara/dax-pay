@@ -48,7 +48,7 @@ public class VbillRefundService {
         }
 
         VbillRefundResp resp = result.getData();
-        // 旧版子应用对 REFUNDSUC/REFUNDFAIL 都返回 complete=true，缺少原始状态时交退款同步确认。
+        // 按随行付原始退款状态判断是否完结，缺失或未知时交退款同步确认。
         RefundOrderStatusEnum status = VbillRefundSyncService.mapRefundStatus(resp.getRefundStatus());
         return new RefundResultBo()
                 .setOutRefundNo(resp.getOutRefundOrderNo())

@@ -859,9 +859,6 @@
     "appRefId": {
       "notNull": "Tham chiếu ứng dụng Alipay không được để trống"
     },
-    "appScope": {
-      "notBlank": "Phạm vi ứng dụng không được để trống"
-    },
     "currency": {
       "size": "Loại tiền tệ không được vượt quá 8 ký tự"
     },

@@ -100,22 +100,14 @@ public class YsepKeyConfigService {
     @Transactional(rollbackFor = Exception.class)
     public void save(YsepKeyConfigParam param) {
         var config = findByChannelMchNo(param.getChannelMchNo());
-        // 允许旧客户端提交未变化的身份值，禁止用密钥接口更换上游身份或产品。
-        if (changed(param.getProduct(), config.getProduct())
-                || changed(param.getSponsorMchNo(), config.getSponsorMchNo())
-                || changed(param.getPayeeMchNo(), config.getPayeeMchNo())
-                || changed(param.getBusinessCode(), config.getBusinessCode())
-                || StrUtil.hasBlank(config.getSponsorMchNo(), config.getPayeeMchNo())
+        // 身份信息由基本信息维护，密钥配置只校验已建档的信息。
+        if (StrUtil.hasBlank(config.getSponsorMchNo(), config.getPayeeMchNo())
                 || (ProductEnum.YSEP_PAY.getCode().equals(config.getProduct()) && StrUtil.isBlank(config.getBusinessCode()))) {
             throw new BizInfoException("error.channel.ysep.invalidIdentity");
         }
         YsepKeyConfigConvert.CONVERT.copy(param, config);
         YsepCertificateValidator.validate(config);
         persist(config);
-    }
-
-    private boolean changed(String supplied, String saved) {
-        return StrUtil.isNotBlank(supplied) && !Objects.equals(supplied, saved);
     }
 
     /// 新增时已按通道商户主表设置 mchNo；已有记录使用实体版本号防止覆盖并发更新。

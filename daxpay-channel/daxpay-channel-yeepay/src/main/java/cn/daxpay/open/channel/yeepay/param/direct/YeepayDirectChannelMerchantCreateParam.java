@@ -8,7 +8,7 @@ import lombok.experimental.Accessors;
 /// # 易宝直连通道商户绑定创建参数
 ///
 /// 创建时仅录入商户身份(merchantNo/yopIsvNo)与商户名称,
-/// 密钥(appKey/privateKey/yopPublicKey/wxAppId/wxAppSecret)由密钥配置单独维护,
+/// 密钥(appKey/privateKey)由密钥配置单独维护,
 /// 沙箱环境由支付产品配置(pay_md_product_config.activeEnv)决定。
 @Data
 @Accessors(chain = true)

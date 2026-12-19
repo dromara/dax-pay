@@ -283,10 +283,9 @@ public class NormalPayAssistService {
         // 幂等重入参数校验: 同号重入必须与首次下单的金额与支付路由一致
         this.checkIdempotentConsistency(normalOrder, context.getPayParam());
         // 两次读之间若出现并发建单，不允许用已解析的不同应用签名继续付款。
-        if (!Objects.equals(context.getRequestChannelAppId(), normalOrder.resolveRequestChannelAppId())
-                || (normalOrder.getRequestChannelAppId() != null
-                    && !context.matchesResolvedApps(normalOrder.getChannelAppId(),
-                            normalOrder.getSpAppId(), normalOrder.getSubAppId()))) {
+        if (!Objects.equals(context.getRequestChannelAppId(), normalOrder.getRequestChannelAppId())
+                || !context.matchesResolvedApps(normalOrder.getChannelAppId(),
+                            normalOrder.getSpAppId(), normalOrder.getSubAppId())) {
             // 同一商户订单号不能更换通道应用
             throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.gateway.channelAppMismatch");
         }

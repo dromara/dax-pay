@@ -38,6 +38,8 @@ public class MchAppInfo extends MchBaseEntity implements ToResult<MchAppInfoResu
     private boolean defaultApp;
 
     /// 码牌扫码付默认分账(该应用下码牌未单独配置时生效; 产品不支持分账时下单自动降级)
+    // 只允许专用 updateAllocation 定向写入，普通编辑或设置默认应用不回写旧值。
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     private boolean allocation;
 
     @Override

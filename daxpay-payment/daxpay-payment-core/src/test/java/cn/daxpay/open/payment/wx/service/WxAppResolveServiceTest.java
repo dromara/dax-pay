@@ -5,6 +5,8 @@ import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
 import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.platform.WxPlatformAppManager;
+import cn.daxpay.open.payment.wx.entity.channel.WxChannelAppCapability;
+import cn.daxpay.open.payment.wx.entity.merchant.WxMchApp;
 import cn.daxpay.open.payment.wx.entity.platform.WxPlatformApp;
 import cn.daxpay.open.payment.wx.entity.platform.WxPlatformAppCapability;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -41,7 +43,7 @@ class WxAppResolveServiceTest {
     }
 
     @Test
-    void singleAndIsvUseProductDefaultWithoutLookingUpLegacyPlatformBindings() {
+    void singleAndIsvUseProductDefaultWhenMerchantBindingIsMissing() {
         var app = new WxPlatformApp().setWxAppId("wx-default");
         app.setId(1L);
         Mockito.when(defaults.findByProductAndCapability("wechat_isv", "jsapi"))
@@ -53,9 +55,27 @@ class WxAppResolveServiceTest {
         assertEquals("wx-default", single.wxAppId());
         assertEquals("wx-default", pair.platform().wxAppId());
         assertNull(pair.merchant());
-        Mockito.verify(bindings, Mockito.times(2)).findByChannelMchNoAndCapabilityAndScope(
-                "c", "jsapi", AppScopeEnum.MERCHANT.getCode());
+        Mockito.verify(bindings, Mockito.times(2)).findByChannelMchNoAndCapability("c", "jsapi");
         Mockito.verifyNoMoreInteractions(bindings);
+    }
+
+    @Test
+    void sameReferenceIdUsesMerchantBindingAndSeparateProductDefault() {
+        var sp = new WxPlatformApp().setWxAppId("sp");
+        sp.setId(1L);
+        var sub = new WxMchApp().setWxAppId("sub");
+        sub.setId(1L);
+        sub.setMchNo("m");
+        Mockito.when(bindings.findByChannelMchNoAndCapability("c", "wechat_jsapi"))
+                .thenReturn(Optional.of(new WxChannelAppCapability().setWxAppRefId(1L)));
+        Mockito.when(defaults.findByProductAndCapability("wechat_isv", "wechat_jsapi"))
+                .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
+        Mockito.when(apps.findById(1L)).thenReturn(Optional.of(sp));
+        Mockito.when(merchants.findById(1L)).thenReturn(Optional.of(sub));
+        var pair = service.resolveIsvPair("m", "c", "wechat_jsapi", null, "wechat_isv");
+        assertEquals("sp", pair.platform().wxAppId());
+        assertEquals("sub", pair.merchant().wxAppId());
+        assertEquals(AppScopeEnum.MERCHANT, service.resolve("m", "c", "wechat_jsapi", null, "wechat_pay").scope());
     }
 
     @Test

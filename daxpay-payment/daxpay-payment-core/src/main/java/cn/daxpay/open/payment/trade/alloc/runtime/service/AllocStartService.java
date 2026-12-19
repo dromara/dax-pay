@@ -228,7 +228,6 @@ public class AllocStartService {
                 .setMchNo(mchNo)
                 .setChannelMchNo(allocOrder.getChannelMchNo())
                 .setChannelAppId(allocOrder.getChannelAppId())
-                .setLegacyAppSnapshot(allocOrder.getRequestChannelAppId() == null)
                 .setSpAppId(allocOrder.getSpAppId())
                 .setSubAppId(allocOrder.getSubAppId())
                 .setOutOrderNo(allocOrder.getOutOrderNo())
@@ -392,9 +391,8 @@ public class AllocStartService {
         if (Objects.equals(allocStatus, TradeAllocStatusEnum.PROCESSING.getCode())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.allocProcessing");
         }
-        // 已完结拦截(单次模式 success 即 finished; 历史存量为 done)
-        if (TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)
-                || TradeAllocStatusEnum.DONE.getCode().equals(allocStatus)) {
+        // 已完结拦截(单次模式 success 即 finished)
+        if (TradeAllocStatusEnum.FINISHED.getCode().equals(allocStatus)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.alreadyFinished");
         }
         // 二次分账(allocated): 通道须声明多次分账能力, 否则单次即完结档拒绝

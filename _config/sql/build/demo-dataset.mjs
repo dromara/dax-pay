@@ -443,7 +443,6 @@ export function buildChannels(gen, ctx) {
       mch_no: mchNo,
       channel_mch_no: ANCHORS.mockChannelMchNo,
       capability,
-      app_scope: 'merchant',
       wx_app_ref_id: wxMchAppId,
     })
   })
@@ -1026,6 +1025,7 @@ export function buildTransactions(gen, ctx, seed = 20261115) {
       : null
 
     gen.add('pay_normal_order', {
+      request_channel_app_id: '',
       ...base(orderId, createTime),
       order_no: orderNo,
       biz_order_no: `BIZ${orderNo}`,
@@ -1179,6 +1179,7 @@ export function buildTransactions(gen, ctx, seed = 20261115) {
     const finishTime = status === 'success' ? addMinutes(createTime, 3) : null
 
     gen.add('pay_refund_order', {
+      request_channel_app_id: '',
       ...base(refundId, createTime),
       app_id: mch.appId,
       refund_no: refundNo,
@@ -1492,6 +1493,7 @@ export function buildGatewayOrders(gen, ctx, tx, seed = 20261116) {
     const title = p.type === 'cashier' ? `收银台收款 #${idx + 1}` : `聚合扫码收款 #${idx + 1}`
 
     gen.add('pay_gateway_order', {
+      request_channel_app_id: '',
       ...base(orderId, createTime),
       order_no: orderNo,
       biz_order_no: `BIZ${orderNo}`,

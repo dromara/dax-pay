@@ -48,9 +48,4 @@ public enum SocialClientEnum {
             .filter(e -> e.code.equalsIgnoreCase(code))
             .findFirst();
     }
-
-    /// 根据编码查找枚举, 无法识别时回退到 ADMIN(仅兼容旧调用)
-    public static SocialClientEnum of(String code) {
-        return findByCode(code).orElse(ADMIN);
-    }
 }

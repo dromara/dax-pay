@@ -5,7 +5,6 @@ import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
 import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
 import cn.daxpay.open.payment.wx.entity.merchant.WxMchApp;
 import cn.daxpay.open.payment.wx.facade.WxAllocReceiverFacade;
-import cn.daxpay.open.payment.auth.core.AppScopeEnum;
 import cn.daxpay.open.payment.wx.enums.WxAppTypeEnum;
 import cn.daxpay.open.payment.wx.param.merchant.WxMchAppParam;
 import cn.daxpay.open.payment.wx.result.merchant.WxMchAppResult;
@@ -80,7 +79,7 @@ public class WxMchAppService {
         this.validateAppType(param.getAppType());
         // 应用类型变更不能隐式解除已有支付绑定
         if (!Objects.equals(entity.getAppType(), param.getAppType())
-                && wxChannelAppCapabilityManager.existsByScopeAndRefId(AppScopeEnum.MERCHANT.getCode(), entity.getId())) {
+                && wxChannelAppCapabilityManager.existsByRefId(entity.getId())) {
             // 已绑定支付方式，需先解绑
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.appBinding.inUse");
         }
@@ -97,7 +96,7 @@ public class WxMchAppService {
                 // 微信: 商户应用不存在
                 .orElseThrow(() -> new DataNotExistException("error.payment.wx.mchAppNotFound"));
         // 通道绑定仍引用时拒删
-        if (wxChannelAppCapabilityManager.existsByScopeAndRefId(AppScopeEnum.MERCHANT.getCode(), id)) {
+        if (wxChannelAppCapabilityManager.existsByRefId(id)) {
             // 微信: 应用仍被引用，不可删除
             throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.wx.appInUse");
         }

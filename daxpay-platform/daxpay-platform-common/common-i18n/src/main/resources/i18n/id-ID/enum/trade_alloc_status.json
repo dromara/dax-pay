@@ -2,7 +2,6 @@
   "none": "Menunggu alokasi",
   "unsupported": "Alokasi tidak didukung",
   "processing": "Sedang mengalokasikan",
-  "done": "Teralokasi",
   "allocated": "Dialokasikan (belum selesai)",
   "finished": "Dialokasikan dan selesai"
 }

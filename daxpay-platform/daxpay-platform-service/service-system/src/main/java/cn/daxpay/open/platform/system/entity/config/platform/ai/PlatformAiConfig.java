@@ -10,7 +10,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class PlatformAiConfig {
 
-    /// 是否启用 AI 助手(总开关, 为空视为启用以兼容存量配置)
+    /// 是否启用 AI 助手(默认关闭)
     private Boolean enabled;
 
     /// 服务端点地址(OpenAI 兼容), 如智谱 https://open.bigmodel.cn/api/paas/v4

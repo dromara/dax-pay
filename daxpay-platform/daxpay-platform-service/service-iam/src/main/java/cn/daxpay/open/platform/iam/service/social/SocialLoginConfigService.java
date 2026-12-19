@@ -96,7 +96,7 @@ public class SocialLoginConfigService {
             throw new OperationFailException("error.social.unsupportedSource");
         }
         // 跳转型(SocialSourceEnum.isPlatformRedirect, 如 ALIPAY): 不校验/不写入 clientId, 只启停
-        if (this.isPlatformRedirectSource(socialSource)) {
+        if (socialSource.isPlatformRedirect()) {
             this.updatePlatformRedirect(param);
             return;
         }
@@ -111,33 +111,6 @@ public class SocialLoginConfigService {
         SocialLoginConfigConvert.CONVERT.copy(param, entity);
         // 保存配置即标记为已配置
         entity.setConfigured(true);
-        socialLoginConfigManager.updateById(entity);
-    }
-
-    /// 切换启用状态(按 source 查后更新, 仅已配置平台可启停)
-    /// 跳转型也可调用(与 update 同路径), 支付宝抽屉统一走 update, 本方法保留兼容。
-    public void updateEnabled(String source, Boolean enabled) {
-        SocialSourceEnum socialSource = SocialSourceEnum.of(source);
-        if (Objects.isNull(socialSource)) {
-            // 社交登录: 不支持的平台
-            throw new OperationFailException("error.social.unsupportedSource");
-        }
-        if (this.isPlatformRedirectSource(socialSource)) {
-            SocialLoginConfigParam param = new SocialLoginConfigParam()
-                    .setSource(source)
-                    .setEnabled(enabled);
-            this.updatePlatformRedirect(param);
-            return;
-        }
-        SocialLoginConfig entity = socialLoginConfigManager.findBySource(source)
-            // 社交登录: 平台配置不存在
-            .orElseThrow(() -> new OperationFailException("error.social.configNotExist"));
-        // 社交登录: 未配置平台不允许启停
-        if (!entity.isConfigured()) {
-            // 社交登录: 平台未配置, 请先填写 clientId
-            throw new OperationFailException("error.social.notConfigured");
-        }
-        entity.setEnabled(enabled);
         socialLoginConfigManager.updateById(entity);
     }
 
@@ -186,11 +159,6 @@ public class SocialLoginConfigService {
         // 不写入 clientId/clientSecret: 前端 '-' 仅为占位, 真实凭据在平台级配置
         entity.setConfigured(true);
         socialLoginConfigManager.updateById(entity);
-    }
-
-    /// 是否平台级跳转型(委托 [SocialSourceEnum#isPlatformRedirect], 如 [SocialSourceEnum#ALIPAY])
-    private boolean isPlatformRedirectSource(SocialSourceEnum socialSource) {
-        return Objects.nonNull(socialSource) && socialSource.isPlatformRedirect();
     }
 
     /// 创建并保存占位记录(configured=false), 业务字段留空

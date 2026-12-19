@@ -17,11 +17,7 @@ public class WxChannelAppCapabilityParam {
     @Schema(description = "支付能力编码")
     private String capability;
 
-    @NotBlank(message = "{validation.field.appScope.notBlank}")
-    @Schema(description = "应用档位（必填，仅允许 merchant，发版前删除）", deprecated = true)
-    private String appScope;
-
     @NotNull(message = "{validation.field.wxAppRefId.notNull}")
-    @Schema(description = "微信应用主数据主键")
+    @Schema(description = "微信商户应用主键")
     private Long wxAppRefId;
 }
