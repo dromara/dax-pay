@@ -51,6 +51,13 @@ class OrderListQueryTest {
         assertEquals(3, wrapper.getParamNameValuePairs().size());
     }
 
+    @Test
+    void normalOrderNumberFiltersTheBusinessContainer() {
+        var query = new NormalPayOrderQuery();
+        query.setOrderNo("P001");
+        assertTrue(sql(query).contains("order_no LIKE"));
+    }
+
     private String sql(OrderListQuery query) {
         return query.applyOrder(QueryGenerator.generator(query)).getCustomSqlSegment().trim();
     }
