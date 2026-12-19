@@ -110,8 +110,8 @@ public class AppMerchantChannelTerminalController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "终端注销(调通道API; 人工通道直接置已注销)")
     @PostMapping("/cancel")
-    public Result<Void> cancel(@NotNull(message = "{validation.field.id.notNull}") Long id) {
-        mchChannelTerminalService.cancel(id);
+    public Result<Void> cancel(@NotNull(message = "{validation.field.id.notNull}") Long id, String reason) {
+        mchChannelTerminalService.cancel(id, reason);
         return Res.ok();
     }
 

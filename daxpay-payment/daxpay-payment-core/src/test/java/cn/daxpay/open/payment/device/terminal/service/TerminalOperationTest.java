@@ -32,6 +32,27 @@ class TerminalOperationTest {
             terminals, binds, null, null, null, null, null, null);
 
     @Test
+    void missingStrategyCannotBypassPendingBeforeAdminVerification() {
+        var row = new DeviceChannelTerminal().setStatus("pending").setOutTerminalNo("D").setProduct("dougong_pay");
+        row.setId(1L);
+        when(terminals.findForUpdate(1L)).thenReturn(Optional.of(row));
+        try (var factory = mockStatic(PaymentStrategyFactory.class)) {
+            factory.when(() -> PaymentStrategyFactory.findOptionallyByProduct("dougong_pay", AbsChannelTerminalStrategy.class))
+                    .thenReturn(Optional.empty());
+            assertThrows(OperationFailException.class, () -> manage.cancel(1L, "更新设备"));
+            assertEquals("pending", row.getStatus());
+            verify(terminals, never()).updateById(row);
+
+            // 运营人工核实后可订正，原有人工通道注销流程保持可用。
+            manage.register(new ChannelTerminalRegisterParam().setId(1L).setStatus("submit"));
+            assertEquals("submit", row.getStatus());
+            manage.cancel(1L, null);
+            assertEquals("logged", row.getStatus());
+            assertEquals("D", row.getOutTerminalNo());
+        }
+    }
+
+    @Test
     void cancelRequiresReasonAndTimeoutBlocksBlindRetryUntilSync() {
         var row = new DeviceChannelTerminal().setStatus("submit").setOutTerminalNo("D").setProduct("dougong_pay");
         row.setId(1L);

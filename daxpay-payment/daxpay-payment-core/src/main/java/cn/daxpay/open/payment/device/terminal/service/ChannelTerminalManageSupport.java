@@ -344,6 +344,8 @@ public class ChannelTerminalManageSupport {
         DeviceChannelTerminal entity = channelTerminalManager.findForUpdate(id)
                 // 终端: 通道终端不存在
                 .orElseThrow(() -> new DataNotExistException("error.device.terminal.channelNotFound"));
+        // 原报备策略不可用时，仍须先核实此前的通道结果，不能按人工通道直接注销。
+        requireConfirmed(entity);
         AbsChannelTerminalStrategy strategy = PaymentStrategyFactory
                 .findOptionallyByProduct(entity.getProduct(), AbsChannelTerminalStrategy.class).orElse(null);
         if (strategy == null) {
@@ -355,7 +357,6 @@ public class ChannelTerminalManageSupport {
             }
             return;
         }
-        requireConfirmed(entity);
         if (ChannelTerminalStatusEnum.LOGGED.getCode().equals(entity.getStatus())) {
             return;
         }
