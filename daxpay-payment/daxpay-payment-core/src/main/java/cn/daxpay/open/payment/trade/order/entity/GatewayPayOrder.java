@@ -131,6 +131,15 @@ public class GatewayPayOrder extends MchBaseEntity implements AllocatableContain
     /// 通道应用 AppId（本笔交易实际使用的微信/通道侧 AppId 快照；解析后写入，关退同步复用）
     private String channelAppId;
 
+    /// 预下单原始指定值。买家小程序与实际签名应用可能不同，支付回填不能覆盖原值。
+    @TableField(updateStrategy = FieldStrategy.NEVER)
+    private String requestChannelAppId;
+
+    /// 老订单只有实际快照；未指定应用的新单也沿用已经选定的快照。
+    public String resolveRequestChannelAppId() {
+        return requestChannelAppId == null || requestChannelAppId.isBlank() ? channelAppId : requestChannelAppId;
+    }
+
     // ===== 通道回执（支付成功/同步后写入）=====
 
     /// 支付渠道（微信/支付宝/银联等，三方通道透传时填）

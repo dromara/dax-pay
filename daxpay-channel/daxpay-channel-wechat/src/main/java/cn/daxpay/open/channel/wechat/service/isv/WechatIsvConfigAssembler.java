@@ -45,9 +45,15 @@ public class WechatIsvConfigAssembler {
     /// @param mchNo         商户号(用于主数据商户档应用定位)
     /// @param channelMchNo  通道商户号(特约商户绑定主键)
     /// @param capability    支付能力编码(用于解析应用)
-    /// @param channelAppId  通道应用 AppId(可选; 非空则由 facade 校验预配并优先)
+    /// @param channelAppId  通道应用 AppId(可选; 非空则优先按原单快照解析)
     /// @return 微信 SDK 凭证(服务商模式, subMchId/subAppId 已填充)
     public WechatSdkCredential buildConfig(String mchNo, String channelMchNo, String capability, String channelAppId) {
+        // 查单、关单和退款使用订单快照。
+        return buildPayConfig(mchNo, channelMchNo, capability, channelAppId, true);
+    }
+
+    public WechatSdkCredential buildPayConfig(String mchNo, String channelMchNo, String capability,
+                                               String channelAppId, boolean replay) {
         // 服务商密钥(全局唯一, 含 sp_mchid 与证书; 缺失或关键字段为空时 fail-fast)
         WechatIsvKeyConfig keyConfig = wechatIsvKeyConfigService.getByProductForPay(ProductEnum.WECHAT_ISV.getCode());
         // 特约商户绑定(取 sub_mchid)
@@ -57,8 +63,7 @@ public class WechatIsvConfigAssembler {
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
 
         // 主数据: platform(sp) 必填 + merchant(sub) 可选（产品级平台默认绑）
-        WxIsvAppPair pair = wxAppFacade.resolveIsvPair(mchNo, channelMchNo, capability, channelAppId,
-                ProductEnum.WECHAT_ISV.getCode());
+        WxIsvAppPair pair = wxAppFacade.resolvePaymentPair(mchNo, channelMchNo, capability, channelAppId, replay);
         String subAppId = Objects.nonNull(pair.merchant()) ? pair.merchant().wxAppId() : null;
         return this.assemble(pair.platform().wxAppId(), subAppId, keyConfig, channelMerchant);
     }

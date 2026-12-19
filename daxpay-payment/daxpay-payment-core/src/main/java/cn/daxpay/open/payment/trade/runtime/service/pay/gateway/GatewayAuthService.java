@@ -24,6 +24,7 @@ import cn.daxpay.open.payment.wx.facade.WxAppView;
 import cn.daxpay.open.payment.douyin.facade.DouyinAppFacade;
 import cn.daxpay.open.payment.douyin.facade.DyAppView;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.unipay.ChannelAuthTypeEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
@@ -114,7 +115,7 @@ public class GatewayAuthService {
                     order.getProduct(),
                     order.getChannelMchNo(),
                     order.getCapability(),
-                    order.getChannelAppId());
+                    order.getChannelAppId(), true);
         }
 
         String gatewayType = order.getGatewayType();
@@ -161,7 +162,7 @@ public class GatewayAuthService {
                 routeParam.getProduct(),
                 routeParam.getChannelMchNo(),
                 routeParam.getCapability(),
-                order.getChannelAppId());
+                order.resolveRequestChannelAppId(), false);
     }
 
     /// 收银台: 按 itemId 解析 METHOD/DIRECT 后再路由(与 CashierPayService 同源)
@@ -235,7 +236,7 @@ public class GatewayAuthService {
                 routeParam.getProduct(),
                 routeParam.getChannelMchNo(),
                 routeParam.getCapability(),
-                order.getChannelAppId());
+                order.resolveRequestChannelAppId(), false);
     }
 
     /// 读取钉住的路由快照, 未命中返回 null
@@ -329,8 +330,16 @@ public class GatewayAuthService {
     private void resolveChannelAppRef(String mchNo, AuthRouteSnapshot route,
                                       GenerateAuthUrlParam authParam, ChannelAuthTypeEnum authType) {
         if (authType == ChannelAuthTypeEnum.WECHAT) {
-            WxAppView app = wxAppFacade.resolve(
-                    mchNo, route.channelMchNo(), route.capability(), route.channelAppId(), route.product());
+            WxAppView app;
+            if (ProductEnum.WECHAT_ISV.getCode().equals(route.product())) {
+                // 与服务商支付凭证完全同源：有子应用时授权给 sub，否则授权给 sp。
+                var pair = wxAppFacade.resolvePaymentPair(mchNo, route.channelMchNo(), route.capability(),
+                        route.channelAppId(), route.replay());
+                app = pair.merchant() == null ? pair.platform() : pair.merchant();
+            } else {
+                app = wxAppFacade.resolve(mchNo, route.channelMchNo(), route.capability(),
+                        route.channelAppId(), route.product());
+            }
             // 未登记应用透传视图无密钥档案, 平台承接的 OAuth 换不了 openid, 明确拦截
             if (app.id() == null) {
                 throw new DataNotExistException("error.payment.wx.channelAppIdNotRegistered", app.wxAppId());
@@ -348,7 +357,7 @@ public class GatewayAuthService {
     }
 
     /// 路由快照(供组装 GenerateAuthUrlParam; product/channelAppId 仅授权链路内部使用)
-    private record AuthRouteSnapshot(String product, String channelMchNo, String capability, String channelAppId) {
+    private record AuthRouteSnapshot(String product, String channelMchNo, String capability, String channelAppId, boolean replay) {
     }
 
     /// 校验授权回跳 returnPath: 仅允许站内业务页相对路径, 禁止外链与伪协议

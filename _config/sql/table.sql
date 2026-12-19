@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T02:55:27.123Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T04:58:20.193Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 181 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -13531,7 +13531,8 @@ CREATE TABLE public.pay_gateway_order (
     deleted boolean DEFAULT false NOT NULL,
     allocation boolean,
     error_key character varying(128),
-    error_args jsonb
+    error_args jsonb,
+    request_channel_app_id character varying(128)
 );
 
 --
@@ -13851,6 +13852,12 @@ COMMENT ON COLUMN public.pay_gateway_order.error_key IS '错误消息key';
 --
 
 COMMENT ON COLUMN public.pay_gateway_order.error_args IS '错误消息参数';
+
+--
+-- Name: COLUMN pay_gateway_order.request_channel_app_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_gateway_order.request_channel_app_id IS '预下单指定通道应用标识';
 
 --
 -- Name: pay_gateway_pay_client_env; Type: TABLE; Schema: public; Owner: -

@@ -167,6 +167,7 @@ public class GatewayPayAssistService {
                 : CurrencyEnum.CNY.getCode());
         order.setClientIp(param.getClientIp());
         order.setGoodsDetail(param.getGoodsDetail());
+        order.setRequestChannelAppId(param.getChannelAppId());
         order.setChannelAppId(param.getChannelAppId());
         // 门店号: 预下单写入(已 resolve 默认), 支付回填路由时不改
         order.setStoreNo(storeNo);
@@ -211,7 +212,7 @@ public class GatewayPayAssistService {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.productMismatch");
         }
         if (StrUtil.isNotBlank(param.getChannelAppId())
-                && !Objects.equals(param.getChannelAppId(), order.getChannelAppId())) {
+                && !Objects.equals(param.getChannelAppId(), order.resolveRequestChannelAppId())) {
             // 同一商户订单不能在重入时更换通道应用
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.channelAppMismatch");
         }

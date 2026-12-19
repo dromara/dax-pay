@@ -135,8 +135,9 @@ public class NormalPayService {
         this.resolveBarcodeMethodIfNeeded(payParam);
         // 幂等重入路由快照: 预读原单(与 findAndCheckOrder 同口径), 首次下单已落定的通道商户/能力用于路由,
         // 避免重试时重新选路把结果回填进 payParam 后与第一笔的通道商户不一致;
-        // 预读只读, 不写 context, 原单状态校验与金额比对仍由 findAndCheckOrder 按既有语义完成
-        RouteSnapshot snapshot = normalPayOrderManager.findByBizOrderNo(payParam.getBizOrderNo())
+        // 预读只读, 不写入订单实体, 原单状态校验与金额比对仍由 findAndCheckOrder 按既有语义完成
+        var original = normalPayOrderManager.findByBizOrderNo(payParam.getBizOrderNo());
+        RouteSnapshot snapshot = original
                 .map(order -> new RouteSnapshot(order.getChannelMchNo(), order.getCapability()))
                 .orElse(null);
         // 路由解析：快照优先(重入沿用原单)，直接指定(已传 channelMchNo)优先，否则按 appId+method 跟随通道路由匹配
@@ -148,6 +149,8 @@ public class NormalPayService {
         var payStrategy = PaymentStrategyFactory.createByProduct(payParam.getProduct(), AbsNormalPayStrategy.class);
         // 支付前处理: 校验与通道配置组装(只依赖请求参数), 含微信 channelAppId 回填; 失败直接抛出不持久化
         var context = new PayStrategyContext().setPayParam(payParam);
+        // 只提供原单实际应用快照，不改请求值；供通道区分新单、续付和小程序签名身份。
+        original.ifPresent(order -> context.setChannelAppId(order.getChannelAppId()));
         payStrategy.doBeforePay(context);
         // 风控前置: 须在 doBeforePay 之后, 微信 openId 名单依赖已回填的 channelAppId 精确匹配
         payRiskAssistService.checkBeforePay(payParam, this.resolveRiskScene(entry));

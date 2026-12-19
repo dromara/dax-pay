@@ -21,6 +21,8 @@ import cn.daxpay.open.payment.unipay.param.gateway.GatewayPrePayParam;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
 import cn.daxpay.open.payment.wx.facade.WxAppView;
+import cn.daxpay.open.payment.wx.facade.WxIsvAppPair;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.common.artemis.service.ArtemisTemplateService;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.system.entity.config.platform.infra.PlatformUrlConfig;
@@ -68,6 +70,10 @@ class GatewayChannelAppTest {
         var saved = ArgumentCaptor.forClass(GatewayPayOrder.class);
         verify(orders).save(saved.capture());
         assertEquals("wx-first", saved.getValue().getChannelAppId());
+        assertEquals("wx-first", saved.getValue().getRequestChannelAppId());
+        // 通道回填了另一实际签名应用，重入仍按原始请求校验。
+        saved.getValue().setChannelAppId("signer");
+        assertEquals("wx-first", saved.getValue().resolveRequestChannelAppId());
         when(orders.findByBizOrderNoAndMch("B1", "M1")).thenReturn(Optional.of(saved.getValue()));
 
         assertEquals(first.getOrderNo(), service.doPrePay(param, type).getOrderNo());
@@ -76,7 +82,7 @@ class GatewayChannelAppTest {
         param.setChannelAppId("wx-other");
         var error = assertThrows(BizInfoException.class, () -> service.doPrePay(param, type));
         assertEquals("pay.error.gateway.channelAppMismatch", error.getMessage());
-        assertEquals("wx-first", saved.getValue().getChannelAppId());
+        assertEquals("signer", saved.getValue().getChannelAppId());
         verify(orders).save(any(GatewayPayOrder.class));
     }
 
@@ -132,5 +138,49 @@ class GatewayChannelAppTest {
         verify(auth).generateAuthUrl(generated.capture());
         assertEquals(23L, generated.getValue().getAppRefId());
         assertEquals(AppScopeEnum.MERCHANT.getCode(), generated.getValue().getAppScope());
+    }
+
+    @Test
+    void omittedOrLegacyRequestFallsBackToLockedChannelApp() {
+        var order = new GatewayPayOrder();
+        order.setChannelAppId("legacy");
+        assertEquals("legacy", order.resolveRequestChannelAppId());
+        order.setRequestChannelAppId(" ");
+        assertEquals("legacy", order.resolveRequestChannelAppId());
+    }
+
+    @Test
+    void payingWechatIsvAuthUsesLockedPlatformAndRejectsUnregisteredSubApp() {
+        var assist = mock(GatewayPayAssistService.class);
+        var auth = mock(UnifiedAuthService.class);
+        var wx = mock(WxAppFacade.class);
+        var service = new GatewayAuthService(assist, auth, null, null, null, wx, null, null);
+        var order = new GatewayPayOrder();
+        order.setOrderNo("G1");
+        order.setMchNo("M1");
+        order.setStatus(GatewayOrderStatusEnum.PAYING.getCode());
+        order.setProduct("wechat_isv");
+        order.setCapability("wechat_jsapi");
+        order.setChannelMchNo("C1");
+        order.setChannelAppId("sp");
+        when(assist.getOrderAndCheck("G1")).thenReturn(order);
+        var param = new GatewayAuthUrlParam();
+        param.setOrderNo("G1");
+        param.setAuthType("wechat");
+        var sp = new WxAppView(AppScopeEnum.PLATFORM, 11L, "sp", "web_app", null, null);
+        when(wx.resolvePaymentPair("M1", "C1", "wechat_jsapi", "sp", true))
+                .thenReturn(new WxIsvAppPair(sp, null));
+        service.generateAuthUrl(param);
+        var generated = ArgumentCaptor.forClass(GenerateAuthUrlParam.class);
+        verify(auth).generateAuthUrl(generated.capture());
+        assertEquals(11L, generated.getValue().getAppRefId());
+        assertEquals(AppScopeEnum.PLATFORM.getCode(), generated.getValue().getAppScope());
+
+        order.setChannelAppId("unknown");
+        var unknown = new WxAppView(AppScopeEnum.MERCHANT, null, "unknown", null, null, null);
+        when(wx.resolvePaymentPair("M1", "C1", "wechat_jsapi", "unknown", true))
+                .thenReturn(new WxIsvAppPair(sp, unknown));
+        assertThrows(DataNotExistException.class, () -> service.generateAuthUrl(param));
+        verify(auth).generateAuthUrl(any());
     }
 }

@@ -128,6 +128,37 @@ public class WxAppResolveService implements WxAppFacade {
         return Optional.empty();
     }
 
+    @Override
+    public WxIsvAppPair resolvePaymentPair(String mchNo, String channelMchNo, String capability,
+                                           String channelAppId, boolean replay) {
+        String product = ProductEnum.WECHAT_ISV.getCode();
+        if (StrUtil.isBlank(channelAppId)) {
+            // 未指定时保留商户能力绑定和平台按产品、能力配置的默认值。
+            return resolveIsvPair(mchNo, channelMchNo, capability, null, product);
+        }
+        if (replay) {
+            // 老单无 sub 时快照即 sp。之后即使换绑平台或新增商户绑定，也不能补入当前 sub。
+            var historical = wxPlatformAppManager.findByWxAppId(channelAppId);
+            if (historical.isPresent()) {
+                return new WxIsvAppPair(toPlatformView(historical.get()), null);
+            }
+        }
+        WxAppView platform = resolveProductDefault(product, capability);
+        if (platform == null) {
+            // 微信服务商平台应用未配置，禁止用外部传入值替换 sp。
+            throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
+                    "error.payment.wx.appNotConfigured", capability);
+        }
+        if (channelAppId.equals(platform.wxAppId())) {
+            return new WxIsvAppPair(platform, null);
+        }
+        // 商户自取 openId 可传未登记子应用；平台 OAuth 仍会拒绝缺少应用档案的视图。
+        var merchant = wxMchAppManager.findByMchNoAndWxAppId(mchNo, channelAppId)
+                .map(this::toMerchantView)
+                .orElseGet(() -> passthroughView(mchNo, channelAppId));
+        return new WxIsvAppPair(platform, merchant);
+    }
+
     /// 解析 ISV 双应用：platform(sp) 必填 + merchant(sub) 可选
     @Override
     public WxIsvAppPair resolveIsvPair(String mchNo, String channelMchNo, String capability, String channelAppId,

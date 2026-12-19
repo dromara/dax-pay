@@ -145,6 +145,10 @@ public class GatewayPayHandleService {
                     this.applyAllocCapability(current, payParam, Objects.isNull(existing));
                     var payStrategy = PaymentStrategyFactory.createByProduct(payParam.getProduct(), AbsNormalPayStrategy.class);
                     var context = new PayStrategyContext().setPayParam(payParam);
+                    if (existing != null) {
+                        // 重入时把实际应用快照交给通道，原请求应用仍留在 payParam 中。
+                        context.setChannelAppId(current.getChannelAppId());
+                    }
                     // 通道预处理先回填 channelAppId, 再做风控, 保证微信 openId 名单可精确匹配
                     payStrategy.doBeforePay(context);
                     payRiskAssistService.checkBeforePay(payParam, "gateway");
@@ -339,7 +343,7 @@ public class GatewayPayHandleService {
         payParam.setChannelMchNo(channelMchNo);
         payParam.setCapability(capability);
         // 已支付过则带上订单快照的通道应用
-        payParam.setChannelAppId(order.getChannelAppId());
+        payParam.setChannelAppId(order.resolveRequestChannelAppId());
         payParam.setOpenId(openId);
         payParam.setNotifyUrl(order.getNotifyUrl());
         payParam.setReturnUrl(order.getReturnUrl());

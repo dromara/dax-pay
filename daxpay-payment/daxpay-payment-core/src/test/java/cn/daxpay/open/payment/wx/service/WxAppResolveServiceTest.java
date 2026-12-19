@@ -48,4 +48,40 @@ class WxAppResolveServiceTest {
         assertTrue(service.resolveOptional("m", "c", "jsapi", null, ProductEnum.WECHAT_PAY.getCode()).isEmpty());
         Mockito.verifyNoInteractions(defaults, apps);
     }
+
+    @Test
+    void explicitPlatformAndHistoricalPlatformNeverInheritSubBinding() {
+        var app = new WxPlatformApp().setWxAppId("sp");
+        app.setId(1L);
+        Mockito.when(defaults.findByProductAndCapability("wechat_isv", "jsapi"))
+                .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
+        Mockito.when(apps.findById(1L)).thenReturn(Optional.of(app));
+        var current = service.resolvePaymentPair("m", "c", "jsapi", "sp", false);
+        assertEquals("sp", current.platform().wxAppId());
+        assertNull(current.merchant());
+
+        var old = new WxPlatformApp().setWxAppId("previous");
+        old.setId(2L);
+        Mockito.when(apps.findByWxAppId("previous")).thenReturn(Optional.of(old));
+        var replay = service.resolvePaymentPair("m", "c", "jsapi", "previous", true);
+        assertEquals("previous", replay.platform().wxAppId());
+        assertNull(replay.merchant());
+        Mockito.verifyNoInteractions(bindings);
+    }
+
+    @Test
+    void unregisteredSubAppCanPayAndReplayButCannotReplacePlatform() {
+        var app = new WxPlatformApp().setWxAppId("sp");
+        app.setId(1L);
+        Mockito.when(defaults.findByProductAndCapability("wechat_isv", "jsapi"))
+                .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
+        Mockito.when(apps.findById(1L)).thenReturn(Optional.of(app));
+        for (boolean replay : new boolean[]{false, true}) {
+            var pair = service.resolvePaymentPair("m", "c", "jsapi", "sub", replay);
+            assertEquals("sp", pair.platform().wxAppId());
+            assertEquals("sub", pair.merchant().wxAppId());
+            assertNull(pair.merchant().id());
+        }
+        Mockito.verifyNoInteractions(bindings);
+    }
 }
