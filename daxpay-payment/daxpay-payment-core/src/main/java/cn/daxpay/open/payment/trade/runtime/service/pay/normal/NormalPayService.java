@@ -53,6 +53,7 @@ import java.util.Objects;
 public class NormalPayService {
 
     private final NormalPayAssistService payAssistService;
+    private final NormalShortSync shortSync;
     private final PayUniHandleService payUniHandleService;
     private final LockExecutor lockExecutor;
     private final PayRouteService payRouteService;
@@ -183,6 +184,7 @@ public class NormalPayService {
             // 避免误判 FAIL 导致"资金已动但订单失败"悬挂; 仅记录错误信息到容器, 不改资金态/不通知
             log.warn("通道结果未知, 保持处理中交由同步纠正: tradeNo={}", trade.getTradeNo(), e);
             payAssistService.recordPayError(context, BizErrorMessageUtil.resolveDetail(e));
+            shortSync.schedule(trade.getTradeNo());
             throw e;
         } catch (Exception e) {
             log.error("支付出现异常", e);
@@ -192,7 +194,10 @@ public class NormalPayService {
             throw e;
         }
         // 事后风控在 payAfterHandel(SUCCESS) 内统一补录
-        return self.paySuccess(trade, result);
+        var execution = self.paySuccess(trade, result);
+        // 等待用户主动支付的二维码、网页等正常发起状态无需短周期轮询
+        shortSync.scheduleBarcode(trade.getTradeNo(), payParam.getMethod(), result.isComplete());
+        return execution;
     }
 
     /// 付款码处理: 显式自动识别开关/虚拟方式校验 + method 回填/一致性校验

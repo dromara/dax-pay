@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.trade.alloc.entity.AllocOrder;
 import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.result.AllocCreateResult;
+import cn.daxpay.open.payment.trade.alloc.result.AllocPreviewResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocDetailResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocFinishService;
@@ -68,6 +69,15 @@ public class AllocAdminService {
         // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)
         return AllocOrderConvert.CONVERT.toDetailResultsWithErrorMsg(
                 allocDetailManager.findAllByAllocNo(allocNo));
+    }
+
+    /// 只读预览，执行与发起相同的商户身份校验。
+    public AllocPreviewResult preview(AllocParam param) {
+        if (StrUtil.isBlank(param.getMchNo())) {
+            // 运营端代发必须指定商户号
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "validation.field.mchNo.notBlank");
+        }
+        return allocStartService.preview(param);
     }
 
     /// 发起分账(运营端代发, mchNo 必传)

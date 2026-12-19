@@ -142,6 +142,8 @@ daxpay:
       sandbox-enabled: ${SANDBOX_ENABLED:false}
       # 交易定时同步开关(生产环境开启; installer 表单可管理)
       trade-sync-enabled: ${TRADE_SYNC_ENABLED:true}
+      # 付款码处理中或通道结果未知时，5、15、30 秒补查
+      trade-short-sync-enabled: ${TRADE_SHORT_SYNC_ENABLED:true}
       # 终态异常发现窗口(分钟, FAIL/CLOSE/CANCEL 查通道发现收款证据)
       trade-terminal-discover-minutes: ${TRADE_TERMINAL_DISCOVER_MINUTES:60}
       # 关单/撤销后长尾复查天数(默认 0 关闭; 聚合通道关单异步时按需开启)

@@ -5,8 +5,11 @@ import cn.daxpay.open.channel.alipay.entity.direct.AlipayDirectAllocReceiver;
 import cn.daxpay.open.channel.alipay.param.direct.AlipayDirectAllocReceiverBindParam;
 import cn.daxpay.open.channel.alipay.param.direct.AlipayDirectAllocReceiverCreateParam;
 import cn.daxpay.open.channel.alipay.param.direct.AlipayDirectAllocReceiverQuery;
+import cn.daxpay.open.channel.alipay.param.direct.AlipayDirectAllocReceiverSyncParam;
 import cn.daxpay.open.channel.alipay.result.direct.AlipayDirectAllocReceiverResult;
+import cn.daxpay.open.channel.alipay.result.direct.AlipayDirectAllocReceiverSyncResult;
 import cn.daxpay.open.channel.alipay.service.direct.AlipayDirectAllocReceiverService;
+import cn.daxpay.open.channel.alipay.service.direct.AlipayDirectAllocReceiverSyncService;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -48,6 +51,7 @@ import java.util.Objects;
 public class MchAlipayDirectAllocReceiverController {
 
     private final AlipayDirectAllocReceiverService allocReceiverService;
+    private final AlipayDirectAllocReceiverSyncService syncService;
     private final AlipayDirectAllocReceiverManager allocReceiverManager;
     private final PaymentContext paymentContext;
 
@@ -92,6 +96,24 @@ public class MchAlipayDirectAllocReceiverController {
             @RequestParam(required = false) String keyword) {
         // 商户号强制取自上下文，服务内校验通道商户归属当前商户
         return Res.ok(allocReceiverService.options(requireMchNo(), channelMchNo, keyword));
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "预览选定应用的通道分账接收方差异")
+    @GetMapping("/sync-preview")
+    public Result<List<AlipayDirectAllocReceiverSyncResult.Item>> syncPreview(
+            @RequestParam @NotBlank(message = "{validation.field.channelMchNo.notBlank}") String channelMchNo,
+            @RequestParam @NotNull(message = "{validation.field.appRefId.notNull}") Long appRefId) {
+        return Res.ok(syncService.preview(requireMchNo(), channelMchNo, appRefId));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "确认同步选定的分账接收方差异")
+    @PostMapping("/sync-apply")
+    public Result<AlipayDirectAllocReceiverSyncResult> syncApply(
+            @RequestBody @Validated AlipayDirectAllocReceiverSyncParam param) {
+        param.setMchNo(requireMchNo());
+        return Res.ok(syncService.apply(param));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

@@ -1,4 +1,5 @@
 {
+  "allocReceiverQueryFailed": "支付寶分帳關係查詢失敗或結果不完整，請重試",
   "invalidQrProductCode": "不支援的支付寶掃碼支付產品",
   "closeFailed": "支付寶關閉訂單異常: {0}",
   "payFailed": "支付寶支付異常: {0}",

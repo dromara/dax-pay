@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.alloc.group.bo;
 
 import cn.daxpay.open.payment.trade.alloc.group.entity.AllocGroup;
+import cn.daxpay.open.payment.trade.alloc.group.entity.AllocGroupMember;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -19,4 +20,9 @@ public class AllocGroupAllocBo {
 
     /// 有效分账明细(已剔除不可用成员与 0 金额成员)
     private List<AllocGroupAllocItemBo> items = new ArrayList<>();
+
+    /// 只用于预览说明，不参与分账入账。
+    private List<Skipped> skipped = new ArrayList<>();
+
+    public record Skipped(AllocGroupMember member, String reason) {}
 }

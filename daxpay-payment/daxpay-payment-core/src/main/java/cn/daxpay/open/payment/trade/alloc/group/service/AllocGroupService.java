@@ -289,16 +289,19 @@ public class AllocGroupService {
                 .listByChannelMchNo(channelMchNo, product).stream()
                 .collect(Collectors.toMap(AllocReceiverArchiveView::getId, Function.identity(), (a, b) -> a));
         List<AllocGroupAllocItemBo> items = new ArrayList<>();
+        List<AllocGroupAllocBo.Skipped> skipped = new ArrayList<>();
         for (AllocGroupMember member : members) {
             // 档案已不是已绑定(含档案已删除)不参与
             AllocReceiverArchiveView archive = archiveMap.get(member.getReceiverRefId());
             if (archive == null || !Objects.equals(archive.getStatus(), AllocReceiverStatusEnum.BOUND.getCode())) {
+                skipped.add(new AllocGroupAllocBo.Skipped(member, "not_bound"));
                 log.info("分账组成员档案非已绑定, 本次跳过: groupNo={}, receiverRefId={}",
                         group.getGroupNo(), member.getReceiverRefId());
                 continue;
             }
             // 个人类型且绑定了应用时须与订单支付应用一致(商户类型恒通过)
             if (this.hasAppDimension(member) && !Objects.equals(member.getChannelAppId(), orderChannelAppId)) {
+                skipped.add(new AllocGroupAllocBo.Skipped(member, "app_mismatch"));
                 log.info("分账组成员绑定应用与订单支付应用不一致, 本次跳过: groupNo={}, receiverRefId={}",
                         group.getGroupNo(), member.getReceiverRefId());
                 continue;
@@ -306,6 +309,7 @@ public class AllocGroupService {
             int ratio = member.getRatio() == null ? 0 : member.getRatio();
             long amount = allocatableAmount * ratio / RATIO_BASE;
             if (amount <= 0) {
+                skipped.add(new AllocGroupAllocBo.Skipped(member, ratio == 0 ? "zero_ratio" : "rounded_zero"));
                 continue;
             }
             items.add(new AllocGroupAllocItemBo()
@@ -320,7 +324,7 @@ public class AllocGroupService {
         if (items.isEmpty()) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.groupNoReceiverAvailable");
         }
-        return new AllocGroupAllocBo().setGroup(group).setItems(items);
+        return new AllocGroupAllocBo().setGroup(group).setItems(items).setSkipped(skipped);
     }
 
     // ===== 内部方法 =====

@@ -6,6 +6,7 @@ import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
 import cn.daxpay.open.payment.trade.order.param.RefundOrderQuery;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -77,6 +78,16 @@ public class RefundOrderManager extends BaseManager<RefundOrderMapper, RefundOrd
                 .eq(RefundOrder::getTradeNo, tradeNo)
                 .eq(RefundOrder::getStatus, "progress")
                 .exists();
+    }
+
+    /// 分账预览只区分已退和在途，实际额度仍以资金交易上的可退余额为准。
+    public long sumProcessingAmount(String tradeNo, String mchNo) {
+        return lambdaQuery()
+                .select(RefundOrder::getAmount)
+                .eq(RefundOrder::getTradeNo, tradeNo)
+                .eq(RefundOrder::getMchNo, mchNo)
+                .eq(RefundOrder::getStatus, RefundOrderStatusEnum.PROGRESS.getCode())
+                .list().stream().mapToLong(RefundOrder::getAmount).sum();
     }
 
     /// 根据实际上送串查询(回调容错: 特殊通道仅回传变形号)

@@ -1,4 +1,5 @@
 {
+  "allocReceiverQueryFailed": "Kueri penerima Alipay gagal atau data tidak lengkap. Coba lagi.",
   "invalidQrProductCode": "Produk pembayaran QR Alipay tidak didukung",
   "closeFailed": "Kesalahan penutupan pesanan Alipay: {0}",
   "payFailed": "Kesalahan pembayaran Alipay: {0}",

@@ -32,6 +32,10 @@ public class AllocParam {
     @Schema(description = "商户分账单号")
     private String bizAllocNo;
 
+    /// Web 分账预览摘要，提交时重算校验。原开放接口及自动分账不传。
+    @Schema(description = "分账预览版本")
+    private String previewVersion;
+
     /// 原支付资金交易号(tradeNo 与 bizOrderNo 二选一, tradeNo 优先)
     @Size(max = 100, message = "{validation.field.tradeNo.size}")
     @Schema(description = "原支付资金交易号")
@@ -89,6 +93,10 @@ public class AllocParam {
     @Accessors(chain = true)
     @Schema(title = "分账接收方参数")
     public static class AllocReceiverParam {
+
+        /// Web 选择已绑定档案时提交，手填账号不传。
+        @Schema(description = "接收方档案ID")
+        private Long receiverRefId;
 
         /// 接收方类型
         /// @see cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum

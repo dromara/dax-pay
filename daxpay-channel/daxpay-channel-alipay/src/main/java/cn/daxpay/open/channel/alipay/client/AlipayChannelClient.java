@@ -15,6 +15,7 @@ import cn.daxpay.open.channel.alipay.client.req.AlipaySyncReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayTransferReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayAllocReq;
 import cn.daxpay.open.channel.alipay.client.req.AlipayAllocReceiverReq;
+import cn.daxpay.open.channel.alipay.client.req.AlipayAllocReceiverQueryReq;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayAppAuthTokenResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayCallbackParseResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayTransferCallbackParseResp;
@@ -29,11 +30,14 @@ import cn.daxpay.open.channel.alipay.client.resp.AlipaySyncResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayTransferResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayAllocResp;
 import cn.daxpay.open.channel.alipay.client.resp.AlipayAllocReceiverResp;
+import cn.daxpay.open.channel.alipay.client.resp.AlipayAllocReceiverQueryResp;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
+
+import java.util.List;
 
 /// # 支付宝通道客户端
 ///
@@ -76,6 +80,10 @@ public interface AlipayChannelClient {
     /// 分账同步(alipay.trade.order.settle.query)
     @PostExchange("/channel/alipay/alloc-sync")
     DaxResult<AlipayAllocResp> allocSync(@RequestBody AlipayAllocReq req);
+
+    /// 查询支付宝直连应用下的全部分账关系
+    @PostExchange("/channel/alipay/alloc-receiver/query")
+    DaxResult<List<AlipayAllocReceiverQueryResp>> allocReceiverQuery(@RequestBody AlipayAllocReceiverQueryReq req);
 
     /// 绑定分账接收方(alipay.trade.royalty.relation.bind, 直连/服务商共用端点)
     @PostExchange("/channel/alipay/alloc-receiver/bind")

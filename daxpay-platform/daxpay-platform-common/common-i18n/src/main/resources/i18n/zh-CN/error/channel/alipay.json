@@ -1,4 +1,5 @@
 {
+  "allocReceiverQueryFailed": "支付宝分账关系查询失败或结果不完整，请重试",
   "invalidQrProductCode": "不支持的支付宝扫码支付产品",
   "closeFailed": "支付宝关闭订单异常: {0}",
   "payFailed": "支付宝支付异常: {0}",

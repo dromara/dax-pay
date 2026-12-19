@@ -1,4 +1,5 @@
 {
+  "allocReceiverQueryFailed": "Không thể truy vấn người nhận Alipay hoặc kết quả không đầy đủ. Vui lòng thử lại.",
   "invalidQrProductCode": "Sản phẩm thanh toán QR Alipay không được hỗ trợ",
   "closeFailed": "Lỗi đóng lệnh của Alipay: {0}",
   "payFailed": "Lỗi thanh toán Alipay: {0}",

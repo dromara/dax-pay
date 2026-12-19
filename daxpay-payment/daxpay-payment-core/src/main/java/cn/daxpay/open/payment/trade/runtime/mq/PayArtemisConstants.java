@@ -19,6 +19,9 @@ public interface PayArtemisConstants {
     /// [NormalPayTimeoutConsumer] 消费触发自动关单。
     String NORMAL_TIMEOUT_QUEUE = "pay.normal.timeout";
 
+    /// 普通支付付款码处理中、通道结果未知时的首分钟查单
+    String NORMAL_SHORT_SYNC_QUEUE = "pay.normal.short-sync";
+
     /// 网关支付超时关单队列 address
     /// 预下单时按容器过期时间投递，到期后由 [GatewayTimeoutConsumer] 消费。
     String GATEWAY_TIMEOUT_QUEUE = "pay.gateway.timeout";

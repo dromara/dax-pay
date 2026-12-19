@@ -39,6 +39,9 @@ public class PlatformConfigProperties {
     /// 交易订单定时同步任务全局开关(关闭后交易状态纠正定时任务不生效, 默认开启)
     private boolean tradeSyncEnabled = true;
 
+    /// 普通支付结果未知或付款码处理中，在 5、15、30 秒补查，受交易定时同步总开关约束
+    private boolean tradeShortSyncEnabled = true;
+
     /// 终态异常发现窗口(分钟; FAIL/CLOSE/CANCEL 单在此窗口内查通道发现收款证据, 默认 60)
     private int tradeTerminalDiscoverMinutes = 60;
 

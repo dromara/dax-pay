@@ -12,12 +12,17 @@ import cn.daxpay.open.payment.trade.alloc.enums.AllocDetailResultEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocFinishModeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverStatusEnum;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocReceiverTypeEnum;
 import cn.daxpay.open.payment.trade.alloc.enums.TradeAllocStatusEnum;
 import cn.daxpay.open.payment.trade.alloc.group.bo.AllocGroupAllocBo;
 import cn.daxpay.open.payment.trade.alloc.group.bo.AllocGroupAllocItemBo;
 import cn.daxpay.open.payment.trade.alloc.group.entity.AllocGroup;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveService;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveView;
 import cn.daxpay.open.payment.trade.alloc.group.service.AllocGroupService;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
+import cn.daxpay.open.payment.trade.alloc.result.AllocPreviewResult;
 import cn.daxpay.open.payment.trade.alloc.runtime.bo.AllocatableContainer;
 import cn.daxpay.open.payment.trade.alloc.runtime.mq.AllocSyncMessage;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
@@ -25,6 +30,7 @@ import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
+import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -78,6 +84,8 @@ public class AllocStartService {
     private final AllocCapabilityService capabilityService;
     private final AllocGroupService allocGroupService;
     private final AllocOrderManager allocOrderManager;
+    private final RefundOrderManager refundOrderManager;
+    private final AllocReceiverArchiveService receiverArchiveService;
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager normalPayOrderManager;
     private final GatewayPayOrderManager gatewayPayOrderManager;
@@ -112,8 +120,14 @@ public class AllocStartService {
         );
     }
 
-    /// 锁内编排(无事务): 幂等查重 → 订单维度锁 → 锁内建单+发起
-    public String startHandle(AllocParam param) {
+    /// 预览不预占额度、不生成分账单号、不发起通道请求。提交仍在原订单锁内重算。
+    public AllocPreviewResult preview(AllocParam param) {
+        merchantContextLoader.initMch(param.getMchNo());
+        this.checkDuplicate(param);
+        return this.prepare(param, true).preview();
+    }
+
+    private void checkDuplicate(AllocParam param) {
         String mchNo = paymentContext.getMchNo();
         // 幂等查重: bizAllocNo + mchNo
         Optional<AllocOrder> existOpt = assistService.findByBizAllocNo(param.getBizAllocNo(), mchNo);
@@ -121,6 +135,11 @@ public class AllocStartService {
             // 幂等键已存在(分账单与完结单共用 bizAllocNo 维度), 直接拒绝
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.noDuplicate");
         }
+    }
+
+    /// 锁内编排(无事务): 幂等查重 → 订单维度锁 → 锁内建单+发起
+    public String startHandle(AllocParam param) {
+        this.checkDuplicate(param);
         // 解析原支付 tradeNo(只读, 提前到锁外用于构造订单维度锁 key)
         String tradeNo = this.resolveTradeNo(param);
         // 订单维度锁: 防同一订单被不同商户分账单号并发分账(与退款 payment:refund:trade:{tradeNo} 同模式)。
@@ -146,13 +165,27 @@ public class AllocStartService {
     /// 建单(事务内: 校验原支付 + 建分账单+明细)
     @Transactional(rollbackFor = Exception.class)
     public AllocStrategyContext createOrder(AllocParam param) {
+        Prepared prepared = this.prepare(param, false);
+        if (param.getPreviewVersion() != null
+                && !param.getPreviewVersion().equals(prepared.preview().getPreviewVersion())) {
+            // 可分余额或分账明细已变化，请重新预览。
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.alloc.previewChanged");
+        }
+        AllocStrategyContext context = prepared.context();
+        // 持久化
+        assistService.createOrder(context.getAllocOrder(), context.getDetails());
+        return context;
+    }
+
+    private record Prepared(AllocStrategyContext context, AllocPreviewResult preview) {}
+
+    /// 只执行本地校验、金额折算及快照组装。两条路径共用相同的接收方和分账额度。
+    private Prepared prepare(AllocParam param, boolean previewOnly) {
         String mchNo = paymentContext.getMchNo();
         // 明细来源二选一: 接收方列表 / 分账组
         this.validateReceiverOrGroup(param);
         // 定位原支付资金凭证
         PayTrade trade = resolveTrade(param);
-        // 校验可分账
-        validateAllocatable(trade, param);
         // 装配通道凭证快照(按交易形态分发容器)
         AllocatableContainer container = this.resolveContainer(trade);
         if (Objects.isNull(container)) {
@@ -162,17 +195,21 @@ public class AllocStartService {
         if (!Objects.equals(container.getMchNo(), mchNo)) {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.orderNotBelong");
         }
+        // 校验可分账
+        long pendingAlloc = allocOrderManager.sumProcessingAmountByTradeNo(trade.getTradeNo());
+        long available = this.resolveAllocatableAmount(trade, pendingAlloc);
+        validateAllocatable(trade, param, container, available);
         // 通道策略校验
         AbsAllocStrategy strategy = AllocStrategyFactory.create(trade.getChannel());
         // 按组分账: 解析组成员并按比例折算明细(手工路径返回 null, 组不存在/无可用成员直接拒绝)
-        AllocGroupAllocBo groupAlloc = this.resolveGroupAlloc(param, trade, container);
+        AllocGroupAllocBo groupAlloc = this.resolveGroupAlloc(param, trade, container, available);
         // 通道能力上限校验(单次接收方条数/支付后最小间隔)
         int receiverCount = Objects.nonNull(groupAlloc)
                 ? groupAlloc.getItems().size()
                 : (Objects.isNull(param.getReceivers()) ? 0 : param.getReceivers().size());
         this.validateChannelLimits(trade, receiverCount, strategy);
         // 生成分账单号
-        String allocNo = TradeNoGenerateUtil.alloc();
+        String allocNo = previewOnly ? null : TradeNoGenerateUtil.alloc();
         // 构建主单(按组时记录分账组ID)
         AllocGroup allocGroup = Objects.nonNull(groupAlloc) ? groupAlloc.getGroup() : null;
         AllocOrder allocOrder = buildAllocOrder(param, trade, container, allocNo, mchNo, allocGroup);
@@ -183,8 +220,6 @@ public class AllocStartService {
         // 计算总分账金额
         long totalAmount = details.stream().mapToLong(AllocDetail::getAmount).sum();
         allocOrder.setAmount(totalAmount);
-        // 持久化
-        assistService.createOrder(allocOrder, details);
         // 装配策略上下文
         AllocStrategyContext strategyContext = new AllocStrategyContext()
                 .setAllocOrder(allocOrder)
@@ -200,7 +235,14 @@ public class AllocStartService {
                 .setNotifyUrl(allocOrder.getNotifyUrl());
         // 通道策略发起前校验(接收方类型/姓名等通道差异约束, 校验失败回滚建单事务)
         strategy.doValidateParam(strategyContext);
-        return strategyContext;
+        // 旧调用方未使用预览，无需额外查询退款单。
+        AllocPreviewResult preview = null;
+        if (previewOnly || param.getPreviewVersion() != null) {
+            long pendingRefund = refundOrderManager.sumProcessingAmount(trade.getTradeNo(), mchNo);
+            preview = AllocPreviewResult.from(strategyContext, param, groupAlloc, available, pendingAlloc,
+                    pendingRefund, Objects.requireNonNullElse(trade.getAllocatedAmount(), 0L));
+        }
+        return new Prepared(strategyContext, preview);
     }
 
     /// 通道发起(事务外, 远程调用不占事务)
@@ -289,7 +331,7 @@ public class AllocStartService {
     /// 定位原支付资金凭证(锁内二次读, 保证读到最新 alloc_status 状态)
     private PayTrade resolveTrade(AllocParam param) {
         String tradeNo = this.resolveTradeNo(param);
-        return payTradeManager.findByTradeNo(tradeNo)
+        return payTradeManager.findByTradeNoAndMch(tradeNo, paymentContext.getMchNo())
                 .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotFound"));
     }
 
@@ -326,7 +368,8 @@ public class AllocStartService {
     }
 
     /// 校验原支付可分账(多次分账语义)
-    private void validateAllocatable(PayTrade trade, AllocParam param) {
+    private void validateAllocatable(PayTrade trade, AllocParam param, AllocatableContainer container,
+                                     long available) {
         // 原支付须成功
         if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.orderNotSuccess");
@@ -351,8 +394,7 @@ public class AllocStartService {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.singleOnly");
         }
         // 原支付容器须声明为分账订单
-        AllocatableContainer container = this.resolveContainer(trade);
-        if (Objects.isNull(container) || !Boolean.TRUE.equals(container.getAllocation())) {
+        if (!Boolean.TRUE.equals(container.getAllocation())) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.notAllocOrder");
         }
         // 接收方列表路径的接收方校验(按组路径的明细由组成员比例折算, 金额天然不超过可分基数)
@@ -374,19 +416,46 @@ public class AllocStartService {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.unsupported");
         }
         // 分账额度校验(多次分账累计口径): 本次申请额 ≤ 当前可分额度(扣已退与在途退款)
-        // 金额入参已是分, 直接汇总
+        // 金额入参已是分，逐项扣减避免直接汇总溢出。
         if (this.hasReceivers(param)) {
-            long totalAmount = param.getReceivers().stream()
-                    .mapToLong(AllocParam.AllocReceiverParam::getAmount)
-                    .sum();
-            if (totalAmount > this.resolveAllocatableAmount(trade)) {
-                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.amountExceed");
+            long remaining = available;
+            for (var receiver : param.getReceivers()) {
+                if (receiver.getAmount() > remaining) {
+                    throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.amountExceed");
+                }
+                remaining -= receiver.getAmount();
             }
+            this.validateArchives(param, trade.getChannelMchNo(), productEnum, container.getChannelAppId());
         }
         // 多次分账模式(manual)须通道具备多次能力, 否则该笔分账即解冻剩余不可追加
         if (AllocFinishModeEnum.MANUAL == this.resolveFinishMode(param)
                 && !capabilityService.supports(trade.getChannel(), AllocCapabilityEnum.MULTI)) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.singleOnly");
+        }
+    }
+
+    /// Web 已绑定档案在预览和建单时均核验最新状态，手工输入仍按通道原规则校验。
+    private void validateArchives(AllocParam param, String channelMchNo, ProductEnum product, String appId) {
+        var selected = param.getReceivers().stream().filter(item -> item.getReceiverRefId() != null).toList();
+        if (selected.isEmpty()) {
+            return;
+        }
+        List<AllocReceiverArchiveView> archives = receiverArchiveService.listByChannelMchNo(channelMchNo, product);
+        for (var receiver : selected) {
+            boolean bound = archives.stream().anyMatch(archive ->
+                    receiver.getReceiverRefId().equals(archive.getId())
+                    && AllocReceiverStatusEnum.BOUND.getCode().equals(archive.getStatus())
+                    && Objects.equals(archive.getReceiverType(), receiver.getReceiverType())
+                    && Objects.equals(archive.getReceiverAccount(), receiver.getReceiverAccount())
+                    && Objects.toString(archive.getReceiverName(), "").trim()
+                            .equals(Objects.toString(receiver.getReceiverName(), "").trim())
+                    && (AllocReceiverTypeEnum.MERCHANT_ID.getCode().equals(archive.getReceiverType())
+                        || archive.getChannelAppId() == null || archive.getChannelAppId().isBlank()
+                        || Objects.equals(archive.getChannelAppId(), appId)));
+            if (!bound) {
+                // 已选接收方档案发生变化，请重新预览。
+                throw new BizInfoException(CommonCode.FAIL_CODE, "pay.alloc.previewChanged");
+            }
         }
     }
 
@@ -420,12 +489,18 @@ public class AllocStartService {
     ///
     /// 组成员按比例折算金额, 组须属于订单的通道商户; 档案非已绑定/应用不一致/折算金额为零的成员会被剔除,
     /// 剔除后无可用成员由组服务抛 `pay.error.alloc.groupNoReceiverAvailable`。
-    private AllocGroupAllocBo resolveGroupAlloc(AllocParam param, PayTrade trade, AllocatableContainer container) {
+    private AllocGroupAllocBo resolveGroupAlloc(AllocParam param, PayTrade trade, AllocatableContainer container,
+                                                long available) {
         if (!this.hasGroupNo(param)) {
             return null;
         }
-        return allocGroupService.resolveForAlloc(param.getGroupNo(), trade.getChannelMchNo(),
-                container.getChannelAppId(), this.resolveAllocatableAmount(trade));
+        AllocGroupAllocBo group = allocGroupService.resolveForAlloc(param.getGroupNo(), trade.getChannelMchNo(),
+                container.getChannelAppId(), available);
+        if (!Objects.equals(group.getGroup().getMchNo(), container.getMchNo())) {
+            // 分账组必须归属于订单商户。
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.groupChannelMchMismatch");
+        }
+        return group;
     }
 
     /// 构建按分账组折算后的明细(落成员比例快照)
@@ -451,8 +526,11 @@ public class AllocStartService {
     /// 退款发起即预占扣减(成功退款与在途退款均已扣除, 失败/关闭回滚), 故无需再单独累加在途退款单金额。
     /// 后续自动分账执行前也按本口径预估可分基数(判断"可分金额不足"), 故公开给编排层复用。
     public long resolveAllocatableAmount(PayTrade trade) {
+        return resolveAllocatableAmount(trade, allocOrderManager.sumProcessingAmountByTradeNo(trade.getTradeNo()));
+    }
+
+    private long resolveAllocatableAmount(PayTrade trade, long processing) {
         long allocated = Objects.nonNull(trade.getAllocatedAmount()) ? trade.getAllocatedAmount() : 0L;
-        long processing = allocOrderManager.sumProcessingAmountByTradeNo(trade.getTradeNo());
         // 存量交易可退金额为空时回退订单金额(与退款校验口径一致)
         long refundable = Objects.nonNull(trade.getRefundableBalance())
                 ? trade.getRefundableBalance()

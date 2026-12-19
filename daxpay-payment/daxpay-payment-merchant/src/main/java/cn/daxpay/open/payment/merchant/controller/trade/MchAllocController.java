@@ -13,6 +13,7 @@ import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
 import cn.daxpay.open.payment.trade.alloc.result.AllocCreateResult;
+import cn.daxpay.open.payment.trade.alloc.result.AllocPreviewResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocDetailResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
 import cn.daxpay.open.platform.core.annotation.PermCode;
@@ -90,6 +91,13 @@ public class MchAllocController {
     public Result<java.util.List<AllocDetailResult>> details(
             @NotBlank(message = "{validation.field.allocNo.notBlank}") String allocNo) {
         return Res.ok(mchAllocService.details(allocNo));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "分账预览")
+    @PostMapping("/preview")
+    public Result<AllocPreviewResult> preview(@Valid @RequestBody AllocParam param) {
+        return Res.ok(mchAllocService.preview(param));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
