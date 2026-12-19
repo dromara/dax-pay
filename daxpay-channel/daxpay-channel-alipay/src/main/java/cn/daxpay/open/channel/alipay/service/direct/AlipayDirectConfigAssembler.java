@@ -26,7 +26,7 @@ import java.util.Optional;
 /// 沙箱标识直接读通道商户固化的 [AlipayDirectChannelMerchant#isSandbox]
 /// (创建时按当时产品 activeEnv 写入, 不随产品切换改变), 据此选择对应环境的密钥与网关地址。
 ///
-/// 支付应用解析优先级：能力关联(显式配置 > appType 唯一推导) > 未命中报错(拒绝首个兜底);
+/// 支付应用解析优先级：能力关联(仅显式绑定) > 未命中报错(拒绝首个兜底);
 /// 转账不走能力关联, 由转账配置([cn.daxpay.open.channel.alipay.entity.direct.AlipayTransferConfig])
 /// 显式指定转出应用, 见 [#buildTransferConfig]。
 ///
@@ -150,7 +150,7 @@ public class AlipayDirectConfigAssembler {
     }
 
     /// 解析支付使用的应用（须已装载 mchNo，租户内）
-    /// 优先级：显式 channelAppId（订单快照）> 能力关联（显式配置 > appType 唯一推导）> 未命中报错（不再首个兜底）
+    /// 优先级：显式 channelAppId（订单快照）> 能力关联（仅显式绑定）> 未命中报错（不再首个兜底）
     private AlipayDirectApp resolveApp(String mchNo, String channelMchNo, String capability, String channelAppId) {
         // 显式 appid 定位(订单快照/调用方指定, 同通道商户下 aliAppId 唯一)
         if (StrUtil.isNotBlank(channelAppId)) {
@@ -158,7 +158,7 @@ public class AlipayDirectConfigAssembler {
                     // 支付宝: 指定 AppId 未配置
                     .orElseThrow(() -> new DataNotExistException("error.channel.alipay.channelAppIdNotFound", channelAppId));
         }
-        // 能力关联解析(显式配置 > appType 唯一推导)
+        // 能力关联解析(仅显式绑定)
         Optional<AlipayDirectApp> resolved = alipayDirectAppCapabilityService.resolveApp(channelMchNo, capability);
         if (resolved.isPresent()) {
             return resolved.get();

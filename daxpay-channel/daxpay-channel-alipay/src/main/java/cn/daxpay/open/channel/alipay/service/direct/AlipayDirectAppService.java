@@ -71,23 +71,26 @@ public class AlipayDirectAppService {
                 .orElseThrow(() -> new DataNotExistException("error.channel.alipay.mchAppNotFound"));
         this.assertScopeMatch(entity, param.getMchNo(), param.getChannelMchNo());
         this.assertAliAppIdUnique(entity.getMchNo(), entity.getChannelMchNo(), param.getAliAppId(), param.getId());
-        // 记录原始应用类型, 用于判断是否需要联动清理支付能力绑定
-        String oldAppType = entity.getAppType();
+        // 应用类型变更不能隐式解除已有支付绑定
+        if (!Objects.equals(entity.getAppType(), param.getAppType())
+                && alipayDirectAppCapabilityService.isBound(entity.getId())) {
+            // 已绑定支付方式，需先解绑
+            throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.appBinding.inUse");
+        }
         AlipayDirectAppConvert.CONVERT.copy(param, entity);
         alipayDirectAppManager.updateById(entity);
-        // 应用类型变更: 旧 appType 下的能力绑定对新类型不再兼容, 清理后由用户重新配置
-        if (!Objects.equals(oldAppType, param.getAppType())) {
-            alipayDirectAppCapabilityService.deleteByAlipayDirectAppId(entity.getId());
-            log.warn("支付宝直连商户应用[{}] appType 从[{}]变更为[{}], 已清理能力绑定",
-                    entity.getId(), oldAppType, param.getAppType());
-        }
     }
 
-    /// 删除应用（被分账接收方引用时拒删；级联删除密钥配置与能力关联）
+    /// 删除应用（被支付方式或分账接收方引用时拒删；级联删除密钥配置）
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         alipayDirectAppManager.findById(id)
                 // 支付宝: 直连商户应用不存在
                 .orElseThrow(() -> new DataNotExistException("error.channel.alipay.mchAppNotFound"));
+        if (alipayDirectAppCapabilityService.isBound(id)) {
+            // 已绑定支付方式，需先解绑
+            throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.appBinding.inUse");
+        }
         // 分账接收方记录仍引用(directAppRefId)时拒删, 避免接收方重绑时应用悬空
         if (alipayDirectAllocReceiverManager.existsByDirectAppRefId(id)) {
             // 支付宝: 应用被分账接收方记录引用, 不可删除
@@ -95,8 +98,6 @@ public class AlipayDirectAppService {
                     "error.channel.alipay.appRefByAllocReceiver");
         }
         alipayDirectAppKeyConfigService.deleteByAlipayDirectAppId(id);
-        // 级联清理能力关联，避免悬空引用
-        alipayDirectAppCapabilityService.deleteByAlipayDirectAppId(id);
         alipayDirectAppManager.deleteById(id);
     }
 

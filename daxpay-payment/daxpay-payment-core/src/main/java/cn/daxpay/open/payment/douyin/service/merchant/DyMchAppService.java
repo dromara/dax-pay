@@ -78,18 +78,16 @@ public class DyMchAppService {
         String mchNo = entity.getMchNo();
         this.assertDouyinAppIdUnique(mchNo, param.getDouyinAppId(), param.getId());
         this.validateAppType(param.getAppType());
-        // 记录原始应用类型, 用于判断是否需要联动清理支付能力绑定
-        String oldAppType = entity.getAppType();
+        // 应用类型变更不能隐式解除已有支付绑定
+        if (!Objects.equals(entity.getAppType(), param.getAppType())
+                && dyChannelAppCapabilityManager.existsByScopeAndRefId(AppScopeEnum.MERCHANT.getCode(), entity.getId())) {
+            // 已绑定支付方式，需先解绑
+            throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE, "error.payment.appBinding.inUse");
+        }
         DyMchAppConvert.CONVERT.copy(param, entity);
         // 保持主表商户号不变
         entity.setMchNo(mchNo);
         dyMchAppManager.updateById(entity);
-        // 应用类型变更: 旧 appType 下的能力绑定对新类型不再兼容, 清理后由用户重新配置
-        if (!Objects.equals(oldAppType, param.getAppType())) {
-            dyChannelAppCapabilityManager.deleteByScopeAndRefId(AppScopeEnum.MERCHANT.getCode(), entity.getId());
-            log.warn("商户抖音应用[{}] appType 从[{}]变更为[{}], 已清理通道能力绑定",
-                    entity.getId(), oldAppType, param.getAppType());
-        }
     }
 
     /// 删除应用（被通道能力绑定或分账接收方引用时拒删；级联删除授权认证配置）

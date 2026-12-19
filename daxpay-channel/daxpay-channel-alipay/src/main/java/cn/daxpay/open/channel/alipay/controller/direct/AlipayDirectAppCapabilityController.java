@@ -44,6 +44,15 @@ public class AlipayDirectAppCapabilityController {
         return Res.ok(alipayDirectAppCapabilityService.listByChannelMchNo(mchNo, channelMchNo));
     }
 
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "查询扫码支付产品")
+    @GetMapping("/qr-product-code")
+    public Result<String> qrProductCode(
+            @NotBlank(message = "{validation.field.mchNo.notBlank}") String mchNo,
+            @NotBlank(message = "{validation.field.channelMerchantNo.notBlank}") String channelMchNo) {
+        return Res.ok(alipayDirectAppCapabilityService.qrProductCode(mchNo, channelMchNo));
+    }
+
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "全量保存能力应用关联")
     @PostMapping("/save-batch")

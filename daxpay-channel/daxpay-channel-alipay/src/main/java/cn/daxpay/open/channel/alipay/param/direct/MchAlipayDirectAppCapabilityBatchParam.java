@@ -24,6 +24,9 @@ public class MchAlipayDirectAppCapabilityBatchParam {
     @Schema(description = "通道商户号")
     private String channelMchNo;
 
+    @Schema(description = "扫码支付产品，未提交保留原值，空串恢复当面付")
+    private String qrProductCode;
+
     @Valid
     @Schema(description = "支付能力关联应用列表")
     private List<AlipayDirectAppCapabilityItem> items;

@@ -1,6 +1,10 @@
 package cn.daxpay.open.channel.alipay.service.direct;
 
 import cn.daxpay.open.channel.alipay.code.AlipayDirectAppTypeCode;
+import cn.daxpay.open.channel.alipay.code.AlipayQrProductCode;
+import cn.daxpay.open.channel.alipay.dao.direct.AlipayDirectChannelMerchantManager;
+import cn.daxpay.open.channel.alipay.entity.direct.AlipayDirectChannelMerchant;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.channel.alipay.convert.direct.AlipayDirectAppCapabilityConvert;
 import cn.daxpay.open.channel.alipay.dao.direct.AlipayDirectAppCapabilityManager;
 import cn.daxpay.open.channel.alipay.dao.direct.AlipayDirectAppManager;
@@ -15,7 +19,6 @@ import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
-import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.product.AbsProductStrategy;
 import cn.hutool.core.collection.CollUtil;
@@ -36,13 +39,14 @@ import java.util.Objects;
 /// # 支付宝直连商户应用支付能力关联
 ///
 /// 管理通道商户维度下「支付能力 → 应用」的绑定关系。
-/// 支付时通过 [#resolveApp] 解析当前能力对应的应用：显式配置 > appType自动推导。
+/// 支付时通过 [#resolveApp] 解析当前能力对应的应用：仅显式绑定。
 ///
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AlipayDirectAppCapabilityService {
 
+    private final AlipayDirectChannelMerchantManager merchantManager;
     private final AlipayDirectAppCapabilityManager capabilityManager;
     private final AlipayDirectAppManager alipayDirectAppManager;
 
@@ -61,12 +65,38 @@ public class AlipayDirectAppCapabilityService {
                 .toList();
     }
 
+    private AlipayDirectChannelMerchant requireMerchant(String mchNo, String channelMchNo) {
+        return merchantManager.lambdaQuery()
+                .eq(AlipayDirectChannelMerchant::getMchNo, mchNo)
+                .eq(AlipayDirectChannelMerchant::getChannelMchNo, channelMchNo)
+                .oneOpt()
+                // 支付宝直连通道商户不存在
+                .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
+    }
+
+    public String qrProductCode(String mchNo, String channelMchNo) {
+        return StrUtil.nullToEmpty(requireMerchant(mchNo, channelMchNo).getQrProductCode());
+    }
+
     /// 全量保存能力关联(先清后插)，校验应用归属与能力唯一
     @Transactional(rollbackFor = Exception.class)
     public void saveBatch(AlipayDirectAppCapabilityBatchParam param) {
         String mchNo = param.getMchNo();
         String channelMchNo = param.getChannelMchNo();
         List<AlipayDirectAppCapabilityItem> items = param.getItems();
+        // 清空绑定时也须校验归属，扫码产品和绑定在同一事务内保存
+        var merchant = requireMerchant(mchNo, channelMchNo);
+        String code = param.getQrProductCode();
+        if (code != null) {
+            if (!AlipayQrProductCode.isValid(code)) {
+                // 不支持的扫码产品
+                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.channel.alipay.invalidQrProductCode");
+            }
+            merchantManager.lambdaUpdate()
+                    .eq(AlipayDirectChannelMerchant::getId, merchant.getId())
+                    .set(AlipayDirectChannelMerchant::getQrProductCode, AlipayQrProductCode.normalize(code))
+                    .update();
+        }
         // 先清空旧关联
         capabilityManager.deleteByChannelMchNo(channelMchNo);
         if (CollUtil.isEmpty(items)) {
@@ -106,36 +136,20 @@ public class AlipayDirectAppCapabilityService {
         }
     }
 
-    /// 应用被删除时级联清理关联，避免悬空引用
-    public void deleteByAlipayDirectAppId(Long alipayDirectAppId) {
-        capabilityManager.deleteByAlipayDirectAppId(alipayDirectAppId);
+    /// 检查应用引用，不在改类型或删除应用时自动解绑
+    public boolean isBound(Long appId) {
+        return capabilityManager.lambdaQuery()
+                .eq(AlipayDirectAppCapability::getAlipayDirectAppId, appId)
+                .exists();
     }
 
-    /// 支付/回调解析应用：显式配置 > appType 自动推导（须已装载 mchNo，租户内）
-    ///
-    /// appType 推导：遍历兼容类型(按优先级), 该通道商户下首个唯一命中即返回：
-    /// - 某类型恰好 1 个：返回该应用
-    /// - 某类型多个/无：跳过, 继续下一个兼容类型
-    /// - 全部兼容类型均未唯一命中：返回 empty, 由调用方走最终报错
-    ///
-    /// 认证无上下文请用 [#resolveAppNotTenant]。
+    /// 支付与回调仅接受显式绑定；应用类型只用于配置时推荐
     public Optional<AlipayDirectApp> resolveApp(String channelMchNo, String capability) {
         if (StrUtil.hasBlank(channelMchNo, capability)) {
             return Optional.empty();
         }
-        // 1. 显式配置优先
-        var rel = capabilityManager.findOne(channelMchNo, capability);
-        if (rel.isPresent()) {
-            return alipayDirectAppManager.findById(rel.get().getAlipayDirectAppId());
-        }
-        // 2. appType 推导：遍历兼容类型(按优先级), 该通道商户下首个唯一命中即返回; 多个则跳过
-        for (String appType : AlipayDirectAppTypeCode.resolveCompatibleAppTypes(capability)) {
-            List<AlipayDirectApp> apps = alipayDirectAppManager.listByChannelMchNoAndAppType(channelMchNo, appType);
-            if (apps.size() == 1) {
-                return Optional.of(apps.getFirst());
-            }
-        }
-        return Optional.empty();
+        return capabilityManager.findOne(channelMchNo, capability)
+                .flatMap(rel -> alipayDirectAppManager.findById(rel.getAlipayDirectAppId()));
     }
 
     /// 查询支付宝直连产品支持的支付能力候选列表(含国际化名称)
