@@ -95,6 +95,7 @@ public class AbnormalOrderManager extends BaseManager<AbnormalOrderMapper, Abnor
     }
 
     /// 推进复查时间(复查失败也推进, 避免长期占用单轮名额)
+    @IgnoreTenant // 仅供跨商户复查任务使用，主键来自 findPendingForRecheck
     public void markRechecked(Long id, OffsetDateTime time) {
         lambdaUpdate()
                 .eq(AbnormalOrder::getId, id)

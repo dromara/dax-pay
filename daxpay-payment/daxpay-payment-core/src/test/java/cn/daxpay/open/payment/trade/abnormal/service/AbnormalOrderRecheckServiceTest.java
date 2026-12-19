@@ -70,6 +70,18 @@ class AbnormalOrderRecheckServiceTest {
         verifyNoInteractions(abnormalOrderManager, tradeSyncService);
     }
 
+    @Test
+    @DisplayName("复查时间写入失败时继续后续订单")
+    void continuesWhenTimestampUpdateFails() {
+        when(abnormalOrderManager.findPendingForRecheck(2))
+                .thenReturn(List.of(order(1L, "T-1"), order(2L, "T-2")));
+        doThrow(new IllegalStateException("更新失败")).when(abnormalOrderManager).markRechecked(eq(1L), any());
+        doNothing().when(abnormalOrderManager).markRechecked(eq(2L), any());
+        assertEquals(2, service.recheckPending(2));
+        verify(tradeSyncService).syncPayTrade("T-2");
+        verify(abnormalOrderManager).markRechecked(eq(2L), any());
+    }
+
     /// 构造待处理异常单
     private AbnormalOrder order(Long id, String tradeNo) {
         AbnormalOrder order = new AbnormalOrder().setTradeNo(tradeNo);

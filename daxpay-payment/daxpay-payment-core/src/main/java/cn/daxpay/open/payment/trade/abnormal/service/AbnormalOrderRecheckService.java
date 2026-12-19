@@ -44,7 +44,11 @@ public class AbnormalOrderRecheckService {
             } catch (Exception e) {
                 log.warn("异常单自动复查失败: tradeNo={}", abnormal.getTradeNo(), e);
             } finally {
-                abnormalOrderManager.markRechecked(abnormal.getId(), OffsetDateTime.now(ZoneOffset.UTC));
+                try {
+                    abnormalOrderManager.markRechecked(abnormal.getId(), OffsetDateTime.now(ZoneOffset.UTC));
+                } catch (Exception e) {
+                    log.warn("推进异常单复查时间失败, tradeNo={}", abnormal.getTradeNo(), e);
+                }
             }
         }
         return count;
