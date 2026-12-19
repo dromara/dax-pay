@@ -67,6 +67,7 @@ public class YsepPayService {
 
         // 调用子应用
         DaxResult<YsepPayResp> result = ysepChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 银盛支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.ysep.payFailed", result.getMsg());

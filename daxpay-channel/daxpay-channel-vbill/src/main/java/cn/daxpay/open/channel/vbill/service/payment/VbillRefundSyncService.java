@@ -51,7 +51,7 @@ public class VbillRefundSyncService {
     }
 
     /// 随行付退款状态 → 平台退款状态
-    private RefundOrderStatusEnum mapRefundStatus(String refundStatus) {
+    static RefundOrderStatusEnum mapRefundStatus(String refundStatus) {
         if (Objects.equals(refundStatus, "REFUNDSUC")) {
             return RefundOrderStatusEnum.SUCCESS;
         }

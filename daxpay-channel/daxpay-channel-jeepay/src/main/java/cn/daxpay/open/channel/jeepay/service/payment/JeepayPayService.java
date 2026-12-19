@@ -72,6 +72,7 @@ public class JeepayPayService {
 
         // 调用子应用
         DaxResult<JeepayPayResp> result = jeepayChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // Jeepay 支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.jeepay.payFailed", result.getMsg());

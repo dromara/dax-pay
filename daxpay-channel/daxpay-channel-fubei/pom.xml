@@ -13,4 +13,12 @@
     <artifactId>daxpay-channel-fubei</artifactId>
     <packaging>jar</packaging>
     <description>付呗聚合支付通道</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

@@ -106,6 +106,7 @@ public class DougongRefundCallbackService {
         // 4. 构建退款回调数据, 交框架更新退款单状态
         RefundCallbackData callbackData = new RefundCallbackData();
         // out_trade_no = 平台退款号(下单时透传), trade_no = 汇付流水号
+        callbackData.setRefundAmount(resp.getAmount());
         callbackData.setRefundNo(resp.getOutTradeNo());
         callbackData.setOutRefundNo(resp.getTradeNo());
         if (REFUND_STATUS_SUCCESS.equals(resp.getTradeStatus())) {

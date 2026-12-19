@@ -34,6 +34,7 @@ public class ShouqianbaRefundService {
         req.setCredential(credential);
 
         DaxResult<ShouqianbaRefundResp> result = shouqianbaChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("收钱吧通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

@@ -40,12 +40,17 @@ public class HmpayRefundSyncService {
         }
 
         HmpayRefundSyncResp resp = result.getData();
+        bo.setRefundAmount(resp.getAmount());
         bo.setOutRefundNo(resp.getTradeNo())
                 .setFinishTime(resp.getFinishTime());
         // 退款状态: SUCCESS→SUCCESS, FAIL→FAIL, 其他→PROGRESS
-        boolean success = Objects.equals(resp.getRefundState(), "SUCCESS");
-        bo.setStatus(success ? RefundOrderStatusEnum.SUCCESS : RefundOrderStatusEnum.PROGRESS);
-        bo.setComplete(success);
+        if (Objects.equals(resp.getRefundState(), "SUCCESS")) {
+            bo.setStatus(RefundOrderStatusEnum.SUCCESS).setComplete(true);
+        } else if (Objects.equals(resp.getRefundState(), "FAIL")) {
+            bo.setStatus(RefundOrderStatusEnum.FAIL).setComplete(true);
+        } else {
+            bo.setStatus(RefundOrderStatusEnum.PROGRESS).setComplete(false);
+        }
         return bo;
     }
 }

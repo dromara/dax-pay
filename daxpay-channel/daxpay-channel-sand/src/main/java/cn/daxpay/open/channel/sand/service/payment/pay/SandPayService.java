@@ -54,6 +54,7 @@ public class SandPayService {
 
         // 调用子应用
         DaxResult<SandPayResp> result = sandChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.sand.payFailed", result.getMsg());
         }

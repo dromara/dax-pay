@@ -47,6 +47,7 @@ public class YizhifubjRefundService {
         }
 
         DaxResult<YizhifubjRefundResp> result = yizhifubjChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("一直付通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

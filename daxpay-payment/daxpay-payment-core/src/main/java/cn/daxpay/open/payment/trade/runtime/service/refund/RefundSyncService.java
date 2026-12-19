@@ -54,6 +54,11 @@ public class RefundSyncService {
         }
 
         if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
+            if (result.getRefundAmount() != null && !result.getRefundAmount().equals(refundOrder.getAmount())) {
+                log.error("退款查询金额不符，保留预占: refundNo={}, expected={}, actual={}",
+                        refundOrder.getRefundNo(), refundOrder.getAmount(), result.getRefundAmount());
+                return refundOrder;
+            }
             refundSettleService.settleSuccess(
                     refundOrder.getId(), result.getFinishTime(),
                     result.getOutRefundNo(), result.getRelationOrderNo());

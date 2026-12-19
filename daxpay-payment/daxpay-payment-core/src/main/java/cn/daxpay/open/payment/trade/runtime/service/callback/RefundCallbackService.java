@@ -123,6 +123,13 @@ public class RefundCallbackService {
 
     /// 退款成功: 仅改态(余额已在发起时预占)
     private void success(RefundOrder refundOrder, RefundCallbackData callbackData) {
+        if (callbackData.getRefundAmount() != null && !callbackData.getRefundAmount().equals(refundOrder.getAmount())) {
+            // 退款金额冲突时保留预占，记录异常供人工核实
+            callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
+                    .setCallbackError("error.payment.callback.payAmountMismatch",
+                            refundOrder.getAmount(), callbackData.getRefundAmount());
+            return;
+        }
         boolean settled = refundSettleService.settleSuccess(
                 refundOrder.getId(),
                 callbackData.getFinishTime(),

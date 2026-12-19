@@ -48,14 +48,12 @@ public class VbillRefundService {
         }
 
         VbillRefundResp resp = result.getData();
-        RefundResultBo bo = new RefundResultBo()
+        // 旧版子应用对 REFUNDSUC/REFUNDFAIL 都返回 complete=true，缺少原始状态时交退款同步确认。
+        RefundOrderStatusEnum status = VbillRefundSyncService.mapRefundStatus(resp.getRefundStatus());
+        return new RefundResultBo()
                 .setOutRefundNo(resp.getOutRefundOrderNo())
                 .setFinishTime(resp.getFinishTime())
-                .setComplete(Boolean.TRUE.equals(resp.getComplete()));
-        // complete=true 表示已终态(REFUNDSUC/REFUNDFAIL), complete=false 表示处理中(REFUNDING)
-        bo.setStatus(Boolean.TRUE.equals(resp.getComplete())
-                ? RefundOrderStatusEnum.SUCCESS
-                : RefundOrderStatusEnum.PROGRESS);
-        return bo;
+                .setStatus(status)
+                .setComplete(status != RefundOrderStatusEnum.PROGRESS);
     }
 }

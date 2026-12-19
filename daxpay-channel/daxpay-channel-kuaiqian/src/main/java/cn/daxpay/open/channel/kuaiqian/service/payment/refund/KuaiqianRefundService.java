@@ -39,6 +39,7 @@ public class KuaiqianRefundService {
         req.setCredential(credential);
 
         DaxResult<KuaiqianRefundResp> result = kuaiqianChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("快钱通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

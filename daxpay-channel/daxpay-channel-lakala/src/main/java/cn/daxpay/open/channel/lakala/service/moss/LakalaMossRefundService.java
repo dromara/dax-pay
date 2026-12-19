@@ -37,6 +37,7 @@ public class LakalaMossRefundService {
         req.setClientIp(refundOrder.getClientIp());
 
         DaxResult<MossRefundResp> result = lakalaChannelClient.mossRefund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.lakala.refundFailed", result.getMsg());
         }

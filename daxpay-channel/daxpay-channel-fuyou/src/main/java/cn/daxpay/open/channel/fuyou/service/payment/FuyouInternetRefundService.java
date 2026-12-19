@@ -54,6 +54,7 @@ public class FuyouInternetRefundService {
         req.setOriginOrderTime(originOrder.getCreateTime());
 
         DaxResult<FuyouRefundResp> result = fuyouInternetChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.fuyou.refundFailed", result.getMsg());
         }

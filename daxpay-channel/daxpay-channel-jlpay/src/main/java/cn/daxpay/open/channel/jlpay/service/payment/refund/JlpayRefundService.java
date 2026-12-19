@@ -46,6 +46,7 @@ public class JlpayRefundService {
         req.setCredential(credential);
 
         DaxResult<JlpayRefundResp> result = jlpayChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("嘉联通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

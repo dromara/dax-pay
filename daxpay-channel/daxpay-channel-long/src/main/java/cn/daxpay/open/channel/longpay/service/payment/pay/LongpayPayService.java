@@ -52,6 +52,7 @@ public class LongpayPayService {
 
         // 调用子应用
         DaxResult<LongpayPayResp> result = longpayChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.long.payFailed", result.getMsg());
         }

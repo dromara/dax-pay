@@ -64,6 +64,7 @@ public class HelipayPayService {
 
         // 调用子应用
         DaxResult<HelipayPayResp> result = helipayChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 合利宝支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.helipay.payFailed", result.getMsg());

@@ -59,6 +59,7 @@ public class LlianpayPayService {
 
         // 调用子应用
         DaxResult<LlianpayPayResp> result = llianpayChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 连连支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.llianpay.payFailed", result.getMsg());

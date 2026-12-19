@@ -68,10 +68,10 @@ public class DuolabaoPayCallbackService {
 
         // 3. 构建框架回调数据
         DuolabaoCallbackParseResp resp = result.getData();
-        CallbackData callbackData = this.buildCallbackData(resp);
+        CallbackData callbackData = buildCallbackData(resp);
         callbackData.setCallbackData(notify);
         try {
-            payCallbackService.payCallback(callbackData);
+            payCallbackService.payCallbackIfFinal(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让哆啦宝重发(应答成功会让本次回调被丢弃)
             log.warn("哆啦宝支付回调正在处理中, 应答失败等待哆啦宝重发: tradeNo={}", callbackData.getTradeNo());
@@ -89,7 +89,7 @@ public class DuolabaoPayCallbackService {
     }
 
     /// 构建框架回调数据
-    private CallbackData buildCallbackData(DuolabaoCallbackParseResp resp) {
+    static CallbackData buildCallbackData(DuolabaoCallbackParseResp resp) {
         CallbackData data = new CallbackData();
         // resp.outTradeNo 是支付时上送的 requestNum = 平台 tradeNo
         data.setTradeNo(resp.getOutTradeNo());
@@ -101,7 +101,10 @@ public class DuolabaoPayCallbackService {
         // 买家标识
         data.setBuyerId(resp.getBuyerId());
         // 交易状态(子应用已标准化: SUCCESS/FAIL)
-        data.setTradeStatus(resp.getTradeStatus());
+        // 子应用把所有非成功值合并为 FAIL，保留待查，避免把支付中误判成失败。
+        if (DuolabaoCode.TRADE_STATUS_SUCCESS.equals(resp.getTradeStatus())) {
+            data.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
+        }
         return data;
     }
 }

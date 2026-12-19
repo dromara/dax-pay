@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 /// # Jeepay退款执行业务服务
 ///
 /// 通过 [JeepayChannelClient] 调用子应用完成 Jeepay 退款(`/api/refund/refundOrder`)。
-/// Jeepay 退款为异步受理模式, 受理即成功(PHP 参考语义, 最终态由退款查询兜底)。
+/// Jeepay 退款为异步受理模式, 受理后等待明确成功，未确认的结果由退款查询兜底。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -38,6 +38,7 @@ public class JeepayRefundService {
         req.setAmount(refundOrder.getAmount());
 
         DaxResult<JeepayRefundResp> result = jeepayChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // Jeepay 退款异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.jeepay.refundFailed", result.getMsg());
@@ -47,7 +48,7 @@ public class JeepayRefundService {
         RefundResultBo bo = new RefundResultBo()
                 .setOutRefundNo(resp.getTradeNo())
                 .setComplete(Boolean.TRUE.equals(resp.getComplete()));
-        // Jeepay 退款受理即成功(最终态由退款查询兜底)
+        // Jeepay 退款受理后仅明确成功才结算，其余由退款查询确认
         bo.setStatus(Boolean.TRUE.equals(resp.getComplete())
                 ? RefundOrderStatusEnum.SUCCESS
                 : RefundOrderStatusEnum.PROGRESS);

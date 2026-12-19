@@ -13,4 +13,12 @@
     <artifactId>daxpay-channel-duolabao</artifactId>
     <packaging>jar</packaging>
     <description>哆啦宝支付通道</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

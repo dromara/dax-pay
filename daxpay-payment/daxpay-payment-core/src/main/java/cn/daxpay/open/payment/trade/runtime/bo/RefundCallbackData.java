@@ -30,6 +30,9 @@ public class RefundCallbackData {
     /// 通道退款流水号(三方通道返回的退款流水号)
     private String outRefundNo;
 
+    /// 通道返回的本次退款金额(分)，缺失时不作金额断言
+    private Long refundAmount;
+
     /// 退款交易状态(抽象态, success 表示退款成功)
     /// @see CallbackStatusEnum
     private String tradeStatus;

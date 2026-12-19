@@ -60,6 +60,7 @@ public class EpaylinksPayService {
 
         // 调用子应用
         DaxResult<EpaylinksPayResp> result = epaylinksChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 易票联支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.epaylinks.payFailed", result.getMsg());

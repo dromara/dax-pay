@@ -33,6 +33,7 @@ public class YishengRefundService {
         req.setCredential(credential);
 
         DaxResult<YishengRefundResp> result = yishengChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("易生通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

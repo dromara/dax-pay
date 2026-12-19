@@ -38,6 +38,7 @@ public class CpcnRefundService {
         req.setCredential(credential);
 
         DaxResult<CpcnRefundResp> result = cpcnChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("中金通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

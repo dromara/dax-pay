@@ -37,6 +37,7 @@ public class HelipayRefundService {
         req.setAmount(refundOrder.getAmount());
 
         DaxResult<HelipayRefundResp> result = helipayChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 合利宝退款异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.helipay.refundFailed", result.getMsg());

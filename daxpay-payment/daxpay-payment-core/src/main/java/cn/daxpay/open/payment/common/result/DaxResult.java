@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.common.result;
 
 import cn.daxpay.open.payment.common.json.UnipayTimeFormat;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -39,6 +40,13 @@ public class DaxResult<T>{
     /// 请求ID（回显入参 reqId）
     @Schema(description = "请求ID")
     private String reqId;
+
+    /// 仅支付与退款发起时调用。通道结果待核实，不能按普通业务失败回滚。
+    public void throwIfChannelResultUnknown() {
+        if (code == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown", new RuntimeException(msg));
+        }
+    }
 
     public DaxResult(int successCode, T data, String msg) {
         this.code = successCode;

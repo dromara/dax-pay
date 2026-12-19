@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,7 +30,7 @@ public class JeepayCallbackController {
 
     /// Jeepay 支付回调
     @Operation(summary = "Jeepay支付回调")
-    @PostMapping("/pay")
+    @RequestMapping(value = "/pay", method = {RequestMethod.GET, RequestMethod.POST})
     public String payNotify(@PathVariable("mchNo") String mchNo,
                             @PathVariable("channelMchNo") String channelMchNo,
                             HttpServletRequest request) {

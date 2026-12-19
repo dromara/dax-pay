@@ -41,6 +41,7 @@ public class XingyiRefundService {
         req.setTag(this.mapTag(refundOrder.getCapability()));
 
         DaxResult<XingyiRefundResp> result = xingyiChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 星驿付退款异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.xingyi.refundFailed", result.getMsg());

@@ -37,6 +37,7 @@ public class YouzanRefundService {
         req.setCredential(credential);
 
         DaxResult<YouzanRefundResp> result = youzanChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("有赞通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

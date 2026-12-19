@@ -85,6 +85,7 @@ public class HmpayRefundCallbackService {
 
         // 4. 构建退款回调数据, 交框架更新退款单状态
         RefundCallbackData callbackData = new RefundCallbackData();
+        callbackData.setRefundAmount(resp.getAmount());
         callbackData.setRefundNo(resp.getOutTradeNo());
         callbackData.setOutRefundNo(resp.getTradeNo());
         if (Objects.equals("SUCCESS", resp.getTradeStatus())) {

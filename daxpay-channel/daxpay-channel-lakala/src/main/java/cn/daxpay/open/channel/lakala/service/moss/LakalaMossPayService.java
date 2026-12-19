@@ -74,6 +74,7 @@ public class LakalaMossPayService {
 
         // 调用子应用
         DaxResult<MossPayResp> result = lakalaChannelClient.mossPay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.lakala.payFailed", result.getMsg());
         }

@@ -43,6 +43,7 @@ public class ShengRefundSyncService {
 
         ShengRefundSyncResp resp = result.getData();
         bo.setSyncSuccess(true);
+        bo.setRefundAmount(resp.getRefundAmount());
         bo.setOutRefundNo(resp.getTradeNo());
         bo.setFinishTime(resp.getFinishTime());
         bo.setStatus(mapRefundStatus(resp.getRefundStatus()));

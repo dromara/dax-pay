@@ -64,6 +64,7 @@ public class CpcnRefundCallbackService {
         CpcnCallbackParseResp resp = result.getData();
         RefundCallbackData callbackData = new RefundCallbackData();
         // resp.outTradeNo 为退款时上送的 TxSN = 平台退款关联号
+        callbackData.setRefundAmount(resp.getAmount());
         callbackData.setRefundNo(resp.getOutTradeNo());
         callbackData.setFinishTime(resp.getFinishTime());
         if (Objects.equals(CpcnCode.TRADE_STATUS_REFUND_SUCCESS, resp.getTradeStatus())) {

@@ -36,6 +36,7 @@ public class SandRefundService {
         req.setCredential(credential);
 
         DaxResult<SandRefundResp> result = sandChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("杉德通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

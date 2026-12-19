@@ -62,10 +62,10 @@ public class CpcnPayCallbackService {
 
         // 3. 构建回调数据交由框架处理
         CpcnCallbackParseResp resp = result.getData();
-        CallbackData callbackData = this.buildCallbackData(resp);
+        CallbackData callbackData = buildCallbackData(resp);
         callbackData.setCallbackData(notify);
         try {
-            payCallbackService.payCallback(callbackData);
+            payCallbackService.payCallbackIfFinal(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让中金重发(应答成功会让本次回调被丢弃)
             log.warn("中金支付回调正在处理中, 应答失败等待中金重发: tradeNo={}", callbackData.getTradeNo());
@@ -83,7 +83,7 @@ public class CpcnPayCallbackService {
     }
 
     /// 构建框架回调数据
-    private CallbackData buildCallbackData(CpcnCallbackParseResp resp) {
+    static CallbackData buildCallbackData(CpcnCallbackParseResp resp) {
         CallbackData data = new CallbackData();
         // resp.outTradeNo 是支付时上送的 TxSN = 平台 tradeNo
         data.setTradeNo(resp.getOutTradeNo());
@@ -93,12 +93,12 @@ public class CpcnPayCallbackService {
         // 完成时间(子应用已解析为 OffsetDateTime)
         data.setFinishTime(resp.getFinishTime());
         // 交易状态映射(Status: 30 成功 / 40 失败 / 其他处理中)
-        data.setTradeStatus(this.mapStatus(resp.getTradeStatus()));
+        data.setTradeStatus(mapStatus(resp.getTradeStatus()));
         return data;
     }
 
     /// 中金交易状态码 → CallbackStatusEnum
-    private String mapStatus(String tradeStatus) {
+    private static String mapStatus(String tradeStatus) {
         if (CpcnCode.TRADE_STATUS_SUCCESS.equals(tradeStatus)) {
             return CallbackStatusEnum.SUCCESS.getCode();
         }

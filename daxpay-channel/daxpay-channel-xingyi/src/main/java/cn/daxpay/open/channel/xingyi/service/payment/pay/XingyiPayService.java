@@ -64,6 +64,7 @@ public class XingyiPayService {
 
         // 调用子应用
         DaxResult<XingyiPayResp> result = xingyiChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 星驿付支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.xingyi.payFailed", result.getMsg());

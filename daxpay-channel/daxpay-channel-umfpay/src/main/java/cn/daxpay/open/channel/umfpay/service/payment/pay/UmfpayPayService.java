@@ -55,6 +55,7 @@ public class UmfpayPayService {
 
         // 调用子应用
         DaxResult<UmfpayPayResp> result = umfpayChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 联动优势支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.umfpay.payFailed", result.getMsg());

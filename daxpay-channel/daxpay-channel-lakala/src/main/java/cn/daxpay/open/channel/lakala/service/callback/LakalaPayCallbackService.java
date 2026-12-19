@@ -100,6 +100,9 @@ public class LakalaPayCallbackService {
         if (Objects.equals(resp.getTradeStatus(), "SUCCESS")) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         } else {
+            if ("FAIL".equals(resp.getTradeStatus()) || "CLOSED".equals(resp.getTradeStatus())) {
+                callbackData.setTradeStatus(CallbackStatusEnum.FAIL.getCode());
+            }
             callbackData.setCallbackErrorMsg("拉卡拉回调状态非成功: " + resp.getTradeStatus());
         }
         callbackData.setFinishTime(resp.getFinishTime());
@@ -108,7 +111,7 @@ public class LakalaPayCallbackService {
         notify.put("tradeStatus", resp.getTradeStatus());
         callbackData.setCallbackData(notify);
         try {
-            payCallbackService.payCallback(callbackData);
+            payCallbackService.payCallbackIfFinal(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让拉卡拉重发(应答成功会让本次回调被丢弃)
             log.warn("拉卡拉支付回调正在处理中, 应答失败等待拉卡拉重发: tradeNo={}", callbackData.getTradeNo());

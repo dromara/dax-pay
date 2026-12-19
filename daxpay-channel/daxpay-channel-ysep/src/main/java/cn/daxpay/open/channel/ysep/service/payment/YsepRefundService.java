@@ -43,6 +43,7 @@ public class YsepRefundService {
         req.setReason(refundOrder.getReason());
 
         DaxResult<YsepRefundResp> result = ysepChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             // 银盛退款异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.ysep.refundFailed", result.getMsg());

@@ -56,6 +56,7 @@ public class YishengPayService {
 
         // 调用子应用
         DaxResult<YishengPayResp> result = yishengChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.yisheng.payFailed", result.getMsg());
         }

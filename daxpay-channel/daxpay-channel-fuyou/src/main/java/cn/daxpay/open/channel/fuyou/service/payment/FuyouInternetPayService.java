@@ -56,6 +56,7 @@ public class FuyouInternetPayService {
         req.setCredential(credential);
 
         DaxResult<FuyouPayResp> result = fuyouInternetChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.fuyou.payFailed", result.getMsg());
         }

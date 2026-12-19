@@ -71,6 +71,7 @@ public class YizhifubjPayService {
 
         // 调用子应用
         DaxResult<YizhifubjPayResp> result = yizhifubjChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.yizhifubj.payFailed", result.getMsg());
         }

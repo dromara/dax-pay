@@ -61,6 +61,7 @@ public class UmfpayRefundService {
         req.setReason(refundOrder.getReason());
 
         DaxResult<UmfpayRefundResp> result = umfpayChannelClient.refund(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             log.error("联动优势通道退款失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             return new RefundResultBo()

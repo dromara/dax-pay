@@ -43,12 +43,17 @@ public class DougongRefundSyncService {
         }
 
         DougongRefundSyncResp resp = result.getData();
+        bo.setRefundAmount(resp.getAmount());
         bo.setOutRefundNo(resp.getTradeNo())
                 .setFinishTime(resp.getFinishTime());
-        // 退款状态: S→SUCCESS, 其他→PROGRESS
-        boolean success = Objects.equals(resp.getRefundState(), "S");
-        bo.setStatus(success ? RefundOrderStatusEnum.SUCCESS : RefundOrderStatusEnum.PROGRESS);
-        bo.setComplete(success);
+        // 退款状态: S→SUCCESS, F→FAIL, 其他→PROGRESS
+        if (Objects.equals(resp.getRefundState(), "S")) {
+            bo.setStatus(RefundOrderStatusEnum.SUCCESS).setComplete(true);
+        } else if (Objects.equals(resp.getRefundState(), "F")) {
+            bo.setStatus(RefundOrderStatusEnum.FAIL).setComplete(true);
+        } else {
+            bo.setStatus(RefundOrderStatusEnum.PROGRESS).setComplete(false);
+        }
         return bo;
     }
 }

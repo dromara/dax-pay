@@ -53,6 +53,16 @@ public class PayCallbackService {
     @Lazy
     private final PayCallbackService self;
 
+    /// 已区分终态的通道使用此入口。非终态只记录通知，不触发失败结算。
+    public void payCallbackIfFinal(CallbackData data) {
+        if (CallbackStatusEnum.SUCCESS.getCode().equals(data.getTradeStatus())
+                || CallbackStatusEnum.FAIL.getCode().equals(data.getTradeStatus())) {
+            payCallback(data);
+        } else {
+            data.setCallbackStatus(CallbackStatusEnum.IGNORE);
+        }
+    }
+
     /// 支付统一回调处理（锁外层，无事务），返回支付产品编码
     ///
     /// 先查 trade 获取 tradeId 作为统一锁键, 与同步/关单路径互斥。

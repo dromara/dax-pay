@@ -17,6 +17,7 @@ import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
 import cn.daxpay.open.platform.core.enums.unipay.PayBodyTypeEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.hutool.core.util.StrUtil;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -66,6 +67,11 @@ public class DuolabaoPayService {
 
         // 调用子应用
         DaxResult<DuolabaoPayResp> result = duolabaoChannelClient.pay(req);
+        // 上游传输异常保留处理中状态，避免误判失败后重复发起交易
+        if (result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
+                    new RuntimeException(result.getMsg()));
+        }
         if (result.getCode() != 0) {
             // 哆啦宝支付异常
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.duolabao.payFailed", result.getMsg());

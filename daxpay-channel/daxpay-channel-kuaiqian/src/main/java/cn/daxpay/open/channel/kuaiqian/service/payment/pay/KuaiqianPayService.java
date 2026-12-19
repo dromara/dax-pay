@@ -50,6 +50,7 @@ public class KuaiqianPayService {
 
         // 调用子应用
         DaxResult<KuaiqianPayResp> result = kuaiqianChannelClient.pay(req);
+        result.throwIfChannelResultUnknown();
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.kuaiqian.payFailed", result.getMsg());
         }

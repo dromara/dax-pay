@@ -66,6 +66,7 @@ public class ShengRefundCallbackService {
 
         RefundCallbackData callbackData = new RefundCallbackData();
         // outRefundNo = 平台退款关联单号(退款时上送的 refundOrderNo)
+        callbackData.setRefundAmount(resp.getAmount());
         callbackData.setRefundNo(resp.getOutRefundNo());
         // tradeNo = 盛付通退款交易号(通道退款流水 refundId)
         callbackData.setOutRefundNo(resp.getTradeNo());

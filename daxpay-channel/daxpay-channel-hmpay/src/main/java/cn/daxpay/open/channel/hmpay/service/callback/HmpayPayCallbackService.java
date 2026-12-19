@@ -48,7 +48,7 @@ public class HmpayPayCallbackService {
     /// 支付回调处理
     public String payHandle(String channelMchNo, HttpServletRequest request) {
         // 1. 提取回调原始报文(杉德回调为 form 表单)
-        String body = JakartaServletUtil.getBody(request);
+        String body = "GET".equals(request.getMethod()) ? request.getQueryString() : JakartaServletUtil.getBody(request);
         Map<String, Object> notify = new HashMap<>();
         notify.put("body", body);
 

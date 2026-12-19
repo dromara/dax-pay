@@ -10,6 +10,7 @@ public class HkrtCloseReq {
     private HkrtSdkCredential credential;
 
     /// 原商户订单号(与 originTradeNo 二选一)
+    @com.fasterxml.jackson.annotation.JsonProperty("outTradeNo")
     private String originOutTradeNo;
 
     /// 原海科融通交易号(与 originOutTradeNo 二选一)
