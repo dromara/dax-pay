@@ -36,11 +36,8 @@ public class YsepPayStrategy extends AbsNormalPayStrategy {
     @Override
     public void doBeforePay(PayStrategyContext context) {
         NormalPayParam payParam = context.getPayParam();
-        YsepSdkCredential credential = ysepConfigAssembler.buildConfig(
-                payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability());
-        context.setChannelConfig(credential);
-        // 微信 JSAPI/小程序: 尽力解析微信应用回填 channelAppId(未命中不阻断)
-        ysepConfigAssembler.resolveWxAppIfRequired(payParam);
+        // 微信 JSAPI/小程序使用当前产品的默认应用
+        context.setChannelConfig(ysepConfigAssembler.preparePayment(payParam, getProduct()));
     }
 
     @Override

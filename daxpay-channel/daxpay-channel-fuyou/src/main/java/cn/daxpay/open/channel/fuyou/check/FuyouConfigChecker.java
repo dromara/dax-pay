@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 ///
 /// 按产品分派到不同的配置形态(通道 fuyou_pay 承载全部五个产品):
 /// 1. 服务商(pay/partner): 绑定 `fuyou_isv_channel_merchant` 的富友商户号(fuyouMchNo)/终端号(termNo)
-///    + 产品级 `fuyou_isv_key_config`(按 product+沙箱双环境并存)的应用编号(fyAppId)/私钥/公钥/订单前缀(orderPrefix)
+///    + 产品级 `fuyou_isv_key_config`(按 product+沙箱双环境并存)的应用编号(fyAppId)/私钥/公钥，订单前缀(orderPrefix)可选
 /// 2. 商户前置(direct): `fuyou_direct_key_config`(按通道商户号一行)的商户号(mchntCd)/商户密钥(mchntKey)/终端号(termNo)
 /// 3. 互联网直连与 H5 聚合收银台(internet/h5): 共用 `fuyou_rsa_key_config`(按通道商户号一行)的
 ///    商户号(mchntCd)/商户私钥(privateKey)/富友平台公钥(publicKey)
@@ -156,10 +156,7 @@ public class FuyouConfigChecker implements ChannelMerchantConfigChecker {
         if (Objects.isNull(key) || StrUtil.isBlank(key.getPublicKey())) {
             missing.add(ChannelConfigFieldEnum.PUBLIC_KEY);
         }
-        // 订单前缀(回调凭 mchnt_order_no 反查平台订单)
-        if (Objects.isNull(key) || StrUtil.isBlank(key.getOrderPrefix())) {
-            missing.add(ChannelConfigFieldEnum.ORDER_PREFIX);
-        }
+        // 订单前缀可空，子应用仍会生成完整的 mchnt_order_no 供回调反查平台订单。
     }
 
     /// 商户前置形态(direct): 单行密钥逐字段判定

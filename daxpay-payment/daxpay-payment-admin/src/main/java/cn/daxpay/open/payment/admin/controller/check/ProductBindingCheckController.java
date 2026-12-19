@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /// # 产品绑定检查(运营端)
@@ -32,7 +33,8 @@ public class ProductBindingCheckController {
     @Operation(summary = "检查产品绑定完整性")
     @GetMapping("/check")
     public Result<ProductBindingCheckResult> check(
-            @NotBlank(message = "{validation.field.product.notBlank}") String product) {
-        return Res.ok(productBindingCheckService.check(product));
+            @NotBlank(message = "{validation.field.product.notBlank}") String product,
+            @RequestParam(defaultValue = "false") boolean sandbox) {
+        return Res.ok(productBindingCheckService.check(product, sandbox));
     }
 }

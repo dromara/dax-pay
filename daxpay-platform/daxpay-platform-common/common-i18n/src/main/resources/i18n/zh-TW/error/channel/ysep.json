@@ -1,4 +1,8 @@
 {
+  "invalidIdentity": "請檢查銀盛產品、商戶名稱、發起方及收款商戶號，銀盛支付還需填寫業務代碼",
+  "duplicateIdentity": "該商戶已在此產品下登記相同的發起方和收款商戶號",
+  "badPfx": "請檢查商戶 PFX 憑證和密碼，憑證須包含 RSA 私密金鑰",
+  "badPublicCert": "請上傳包含 RSA 公開金鑰的銀盛 X.509 憑證",
   "keyNotConfigured": "銀盛通道密鑰未配置(發起方商戶號/私鑰證書/密碼/平台公鑰證書任一缺失)",
   "payFailed": "銀盛支付異常: {0}",
   "unsupportedPayMethod": "銀盛不支持的支付方式: {0}",

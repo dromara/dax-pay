@@ -1,9 +1,14 @@
 package cn.daxpay.open.channel.fuyou;
 
+import cn.daxpay.open.channel.fuyou.dao.isv.FuyouIsvKeyConfigManager;
+import cn.daxpay.open.payment.common.check.checker.IsvKeyBindingChecker;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.hutool.core.util.StrUtil;
 import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 
 /// # 富友支付实现
@@ -15,4 +20,22 @@ import org.springframework.context.annotation.ComponentScan;
 @MapperScan(annotationClass = Mapper.class)
 @ComponentScan
 public class FuyouChannelApp {
+
+    @Bean
+    IsvKeyBindingChecker fuyouKeyBindingChecker(FuyouIsvKeyConfigManager manager) {
+        return new IsvKeyBindingChecker(ProductEnum.FUYOU_PAY, (product, sandbox) ->
+                hasCredentials(manager, product, sandbox));
+    }
+
+    @Bean
+    IsvKeyBindingChecker fuyouPartnerKeyBindingChecker(FuyouIsvKeyConfigManager manager) {
+        return new IsvKeyBindingChecker(ProductEnum.FUYOU_PARTNER, (product, sandbox) ->
+                hasCredentials(manager, product, sandbox));
+    }
+
+    private boolean hasCredentials(FuyouIsvKeyConfigManager manager, String product, boolean sandbox) {
+        return manager.findByProductAndSandbox(product, sandbox)
+                .map(key -> StrUtil.isAllNotBlank(key.getFyAppId(), key.getPrivateKey(), key.getPublicKey()))
+                .orElse(false);
+    }
 }

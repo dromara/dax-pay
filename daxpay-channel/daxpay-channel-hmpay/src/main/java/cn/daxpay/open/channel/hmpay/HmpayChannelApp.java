@@ -1,9 +1,14 @@
 package cn.daxpay.open.channel.hmpay;
 
+import cn.daxpay.open.channel.hmpay.dao.isv.HmpayIsvKeyConfigManager;
+import cn.daxpay.open.payment.common.check.checker.IsvKeyBindingChecker;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.hutool.core.util.StrUtil;
 import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 
 /// # 河马付(杉德)支付实现(主应用侧)
@@ -15,4 +20,12 @@ import org.springframework.context.annotation.ComponentScan;
 @MapperScan(annotationClass = Mapper.class)
 @ComponentScan
 public class HmpayChannelApp {
+
+    @Bean
+    IsvKeyBindingChecker hmpayKeyBindingChecker(HmpayIsvKeyConfigManager manager) {
+        return new IsvKeyBindingChecker(ProductEnum.HM_PAY, (product, sandbox) -> manager
+                .findByProductAndSandbox(product, sandbox)
+                .map(key -> StrUtil.isAllNotBlank(key.getSandAppId(), key.getPrivateKey(), key.getPublicKey()))
+                .orElse(false));
+    }
 }

@@ -35,7 +35,7 @@ public class YseqtCloseStrategy extends AbsPayCloseStrategy {
 
         // 组装通道调用凭证
         YsepSdkCredential credential = ysepConfigAssembler.buildConfig(
-                trade.getMchNo(), context.getChannelMchNo(), context.getCapability());
+                trade.getMchNo(), context.getChannelMchNo(), getProduct());
 
         return ysepCloseService.close(trade, credential, ProductEnum.YSEQT_PAY);
     }

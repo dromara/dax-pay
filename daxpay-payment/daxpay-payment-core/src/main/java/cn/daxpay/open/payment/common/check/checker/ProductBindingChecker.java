@@ -7,7 +7,7 @@ import java.util.List;
 /// # 产品级绑定检查器接口
 ///
 /// 每个实现类负责一个"服务商支付产品"的配置完整性检测。
-/// 实现类需标注 `@Component`, 由 [cn.daxpay.open.payment.admin.check.service.ProductBindingCheckService]
+/// 实现类通过 `@Component` 或 `@Bean` 注册，由 [cn.daxpay.open.payment.common.check.service.ProductBindingCheckService]
 /// 自动收集, 按 [#getProduct] 路由到对应产品。
 ///
 /// 与 [AdminConfigChecker] / [MerchantConfigChecker] 的区别:
@@ -21,4 +21,9 @@ public interface ProductBindingChecker {
 
     /// 执行绑定检查, 返回各项配置状态(包含已配置与未配置)
     List<ProductBindingCheckItem> check();
+
+    /// 单环境产品沿用原有检查，双环境产品按请求选择配置。
+    default List<ProductBindingCheckItem> check(boolean sandbox) {
+        return check();
+    }
 }

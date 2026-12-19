@@ -52,10 +52,9 @@ public class DougongConfigChecker implements ChannelMerchantConfigChecker {
         Map<String, DougongIsvChannelMerchant> bindingMap = dougongIsvChannelMerchantManager
                 .listByChannelMchNos(merchants.stream().map(ChannelMerchantRef::getChannelMchNo).toList()).stream()
                 .collect(Collectors.toMap(DougongIsvChannelMerchant::getChannelMchNo, Function.identity(), (a, b) -> a));
-        // 产品级服务商密钥(单环境): 按入参产品码一次批量查询, 按产品定位
-        Map<String, DougongIsvKeyConfig> keyByProduct = dougongIsvKeyConfigManager
-                .listByProducts(merchants.stream().map(ChannelMerchantRef::getProduct).distinct().toList()).stream()
-                .collect(Collectors.toMap(DougongIsvKeyConfig::getProduct, Function.identity(), (a, b) -> a));
+        // 两产品下单、查单、退款统一读取斗拱产品的服务商密钥，整批只查询一次。
+        DougongIsvKeyConfig key = dougongIsvKeyConfigManager.findByProduct(ProductEnum.DOUGONG_PAY.getCode())
+                .orElse(null);
 
         Map<Long, ChannelMerchantConfigCheckResult> resultMap = new HashMap<>();
         for (ChannelMerchantRef ref : merchants) {
@@ -66,7 +65,6 @@ public class DougongConfigChecker implements ChannelMerchantConfigChecker {
                 missing.add(ChannelConfigFieldEnum.MCH_NO);
             }
             // 产品级服务商密钥(缺失时该产品下所有商户同样报缺)
-            DougongIsvKeyConfig key = keyByProduct.get(ref.getProduct());
             // 服务商系统 ID
             if (Objects.isNull(key) || StrUtil.isBlank(key.getSysId())) {
                 missing.add(ChannelConfigFieldEnum.PARTNER_ID);

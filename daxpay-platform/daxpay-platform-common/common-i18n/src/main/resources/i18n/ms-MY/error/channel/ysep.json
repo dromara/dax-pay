@@ -1,4 +1,8 @@
 {
+  "invalidIdentity": "Semak produk Ysepay, nama pedagang, ID pengirim dan penerima. Ysepay juga memerlukan kod perniagaan.",
+  "duplicateIdentity": "Pasangan ID pengirim dan penerima telah didaftarkan untuk pedagang dan produk ini.",
+  "badPfx": "Semak sijil PFX dan kata laluan. Kunci peribadi RSA diperlukan.",
+  "badPublicCert": "Muat naik sijil X.509 Ysepay yang mengandungi kunci awam RSA.",
   "keyNotConfigured": "Kunci saluran YSE Pay belum dikonfigurasi (salah satu daripada: no. peniaga penaja / sijil peribadi / kata laluan / sijil awam platform tidak lengkap)",
   "payFailed": "Ralat pembayaran YSE Pay: {0}",
   "unsupportedPayMethod": "Kaedah pembayaran yang tidak disokong YSE Pay: {0}",

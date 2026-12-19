@@ -1,4 +1,8 @@
 {
+  "invalidIdentity": "Kiểm tra sản phẩm Ysepay, tên đơn vị, mã bên gửi và bên nhận. Ysepay còn yêu cầu mã nghiệp vụ.",
+  "duplicateIdentity": "Đơn vị này đã đăng ký cùng cặp mã bên gửi và bên nhận cho sản phẩm này.",
+  "badPfx": "Kiểm tra chứng chỉ PFX và mật khẩu. Tệp phải chứa khóa riêng RSA.",
+  "badPublicCert": "Tải lên chứng chỉ X.509 của Ysepay chứa khóa công khai RSA.",
   "keyNotConfigured": "Khóa kênh YSE Pay chưa được cấu hình (thiếu một trong: mã merchant bên khởi tạo / chứng thư private / mật khẩu / chứng thư public của nền tảng)",
   "payFailed": "Lỗi thanh toán YSE Pay: {0}",
   "unsupportedPayMethod": "Phương thức thanh toán không được YSE Pay hỗ trợ: {0}",

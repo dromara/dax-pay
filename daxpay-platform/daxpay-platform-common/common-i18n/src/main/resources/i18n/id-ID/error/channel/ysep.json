@@ -1,4 +1,8 @@
 {
+  "invalidIdentity": "Periksa produk Ysepay, nama merchant, ID pengirim dan penerima. Ysepay juga memerlukan kode bisnis.",
+  "duplicateIdentity": "Pasangan ID pengirim dan penerima sudah terdaftar untuk merchant dan produk ini.",
+  "badPfx": "Periksa sertifikat PFX dan kata sandi. Kunci privat RSA diperlukan.",
+  "badPublicCert": "Unggah sertifikat X.509 Ysepay dengan kunci publik RSA.",
   "keyNotConfigured": "Kunci saluran YSE Pay belum dikonfigurasi (nomor merchant sponsor / sertifikat privat / kata sandi / sertifikat publik platform ada yang kurang)",
   "payFailed": "Kesalahan pembayaran YSE Pay: {0}",
   "unsupportedPayMethod": "Metode pembayaran tidak didukung YSE Pay: {0}",

@@ -12,8 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 ///
 /// 在通道商户删除时清理银盛的所有扩展数据(直连密钥配置表, 一通道两产品共用)。
 ///
-/// 注意: 银盛一通道两产品(ysep_pay / yseqt_pay)共用一张密钥表, 本策略仅注册 YSEP_PAY 产品;
-/// YSEQT_PAY 商户与 YSEP_PAY 商户同属 ysep_pay 通道, 通道商户删除走通道维度清理, 无需重复注册。
+/// 银盛一通道两产品共用密钥表，通道商户删除按产品查找清理策略，e企通另行注册。
 @Slf4j
 @Service
 @RequiredArgsConstructor

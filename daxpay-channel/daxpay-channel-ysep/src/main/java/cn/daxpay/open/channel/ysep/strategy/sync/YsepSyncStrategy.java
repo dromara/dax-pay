@@ -32,7 +32,7 @@ public class YsepSyncStrategy extends AbsSyncPayOrderStrategy {
     public PaySyncResultBo doSync(PayStrategyContext context) {
         // 直接从 trade 读取路由参数, 组装通道调用凭证
         YsepSdkCredential credential = ysepConfigAssembler.buildConfig(
-                context.getTrade().getMchNo(), context.getChannelMchNo(), context.getCapability());
+                context.getTrade().getMchNo(), context.getChannelMchNo(), getProduct());
 
         return ysepSyncService.sync(context.getTrade(), credential, ProductEnum.YSEP_PAY);
     }

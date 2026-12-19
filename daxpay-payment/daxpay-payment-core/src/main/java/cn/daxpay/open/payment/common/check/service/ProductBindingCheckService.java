@@ -27,6 +27,10 @@ public class ProductBindingCheckService {
 
     /// 检查指定产品的配置绑定完整性
     public ProductBindingCheckResult check(String product) {
+        return check(product, false);
+    }
+
+    public ProductBindingCheckResult check(String product, boolean sandbox) {
         ProductBindingChecker checker = checkers.stream()
                 .filter(c -> c.getProduct().equals(product))
                 .findFirst()
@@ -36,7 +40,7 @@ public class ProductBindingCheckService {
             return ProductBindingCheckResult.empty(product);
         }
         try {
-            List<ProductBindingCheckItem> items = checker.check();
+            List<ProductBindingCheckItem> items = checker.check(sandbox);
             int configuredCount = (int) items.stream().filter(ProductBindingCheckItem::isConfigured).count();
             return new ProductBindingCheckResult()
                     .setProduct(product)

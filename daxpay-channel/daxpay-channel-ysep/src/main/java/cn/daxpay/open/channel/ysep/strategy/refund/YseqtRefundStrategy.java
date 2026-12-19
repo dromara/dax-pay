@@ -32,7 +32,7 @@ public class YseqtRefundStrategy extends AbsRefundStrategy {
     public RefundResultBo doRefund(RefundOrder refundOrder) {
         // 组装通道调用凭证
         YsepSdkCredential credential = ysepConfigAssembler.buildConfig(
-                refundOrder.getMchNo(), refundOrder.getChannelMchNo(), refundOrder.getCapability());
+                refundOrder.getMchNo(), refundOrder.getChannelMchNo(), getProduct());
         return ysepRefundService.refund(refundOrder, credential, ProductEnum.YSEQT_PAY);
     }
 }

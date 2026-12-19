@@ -7,6 +7,7 @@ import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.rest.Res;
 import cn.daxpay.open.platform.core.rest.result.Result;
+import cn.hutool.core.util.StrUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
@@ -17,8 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Objects;
 
 /// # 银盛通道商户密钥配置
 ///
@@ -41,9 +40,9 @@ public class YsepKeyConfigController {
             @NotBlank(message = "{validation.field.channelMerchantNo.notBlank}") String channelMchNo) {
         var config = ysepKeyConfigService.findByChannelMchNo(channelMchNo);
         var result = config.toResult();
-        result.setMerchantCertPfxConfigured(Objects.nonNull(config.getMerchantCertPfx()));
-        result.setMerchantCertPasswordConfigured(Objects.nonNull(config.getMerchantCertPassword()));
-        result.setYsepayPublicCertConfigured(Objects.nonNull(config.getYsepayPublicCert()));
+        result.setMerchantCertPfxConfigured(StrUtil.isNotBlank(config.getMerchantCertPfx()));
+        result.setMerchantCertPasswordConfigured(StrUtil.isNotBlank(config.getMerchantCertPassword()));
+        result.setYsepayPublicCertConfigured(StrUtil.isNotBlank(config.getYsepayPublicCert()));
         return Res.ok(result);
     }
 

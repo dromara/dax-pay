@@ -1,4 +1,8 @@
 {
+  "invalidIdentity": "Check the Ysepay product, merchant name, sponsor ID and payee ID. Ysepay also requires a business code.",
+  "duplicateIdentity": "This merchant already uses the same sponsor and payee IDs for this product.",
+  "badPfx": "Check the PFX file and password. The file must contain an RSA private key.",
+  "badPublicCert": "Upload a Ysepay X.509 certificate containing an RSA public key.",
   "keyNotConfigured": "YSE Pay channel key not configured (sponsor merchant No. / private cert / password / platform public cert missing)",
   "payFailed": "YSE Pay payment error: {0}",
   "unsupportedPayMethod": "Unsupported pay method for YSE Pay: {0}",

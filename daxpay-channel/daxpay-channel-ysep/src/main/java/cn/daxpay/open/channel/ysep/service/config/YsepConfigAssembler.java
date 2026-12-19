@@ -7,6 +7,8 @@ import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -35,13 +37,13 @@ public class YsepConfigAssembler {
 
     /// 组装银盛通道调用凭证(下发给子应用)
     ///
-    /// @param mchNo        商户号(保留参数对齐签名, 密钥按通道商户号定位)
+    /// @param mchNo        商户号，须与通道商户归属一致
     /// @param channelMchNo 通道商户号(定位密钥配置)
-    /// @param capability   支付能力编码(银盛不按能力路由, 保留对齐签名)
+    /// @param product      执行策略所属产品
     /// @return 银盛 SDK 凭证
-    public YsepSdkCredential buildConfig(String mchNo, String channelMchNo, String capability) {
+    public YsepSdkCredential buildConfig(String mchNo, String channelMchNo, ProductEnum product) {
         // 密钥配置(发起方商户号 + 收款商户号 + 证书对, 关键字段缺失 fail-fast)
-        YsepKeyConfig keyConfig = ysepKeyConfigService.getByChannelMchNoForPay(channelMchNo);
+        YsepKeyConfig keyConfig = ysepKeyConfigService.getByChannelMchNoForPay(mchNo, channelMchNo, product);
 
         // 组装凭证
         YsepSdkCredential credential = new YsepSdkCredential();
@@ -54,25 +56,35 @@ public class YsepConfigAssembler {
         return credential;
     }
 
-    /// 尽力解析微信应用并回填 channelAppId(微信 JSAPI/小程序支付随单上送 wxAppId)
+    /// 新支付要求上游身份完整，历史查单和退款不额外要求业务代码。
+    public YsepSdkCredential preparePayment(NormalPayParam payParam, ProductEnum product) {
+        var credential = buildConfig(payParam.getMchNo(), payParam.getChannelMchNo(), product);
+        if (StrUtil.isBlank(credential.getPayeeMchNo())
+                || (product == ProductEnum.YSEP_PAY && StrUtil.isBlank(credential.getBusinessCode()))) {
+            throw new BizInfoException("error.channel.ysep.invalidIdentity");
+        }
+        resolveWxAppIfRequired(payParam, product);
+        return credential;
+    }
+
+    /// 微信 JSAPI/小程序支付在建单前解析应用，Two 的两种下单接口均要求 appId。
     ///
-    /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(商户档优先, 平台档兜底) → 产品级平台默认绑,
-    /// 与 [WxAppFacade#resolveOptional] 一致; 仅产品策略([YsepPayProductStrategy#wxAppRequiredCapabilities])
+    /// 解析顺序: 显式 channelAppId → 通道商户能力绑定(仅商户档) → 产品级平台默认绑,
+    /// 与 [WxAppFacade#resolve] 一致; 仅产品策略([YsepPayProductStrategy#wxAppRequiredCapabilities])
     /// 声明需要应用的能力(JSAPI/小程序)解析, 其余能力(扫码/H5/支付宝/银联)不解析。
-    /// appid 可选(银盛后台已绑定时可不传), 未命中不回填不阻断;
-    /// 调用方显式传入的 channelAppId 未命中应用表时保留原值透传, 与既有行为兼容。
+    /// 显式传入且未登记的 appId 按门面协议透传。
     ///
-    /// 两产品微信应用所需能力集合一致, 统一按 ysep_pay 产品级默认绑解析。
+    /// 两产品所需能力集合一致，默认应用严格按执行策略的产品码隔离。
     ///
     /// @param payParam 支付参数(channelAppId 回填后经子应用装 wxAppId 上送)
-    public void resolveWxAppIfRequired(NormalPayParam payParam) {
+    public void resolveWxAppIfRequired(NormalPayParam payParam, ProductEnum product) {
         PayCapabilityEnum cap = PayCapabilityEnum.findByCode(payParam.getCapability());
         // 非微信应用所需能力(扫码/H5/支付宝/银联)不解析
         if (Objects.isNull(cap) || !productStrategy.wxAppRequiredCapabilities().contains(cap)) {
             return;
         }
-        wxAppFacade.resolveOptional(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
-                        payParam.getChannelAppId(), ProductEnum.YSEP_PAY.getCode())
-                .ifPresent(app -> payParam.setChannelAppId(app.wxAppId()));
+        var app = wxAppFacade.resolve(payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
+                payParam.getChannelAppId(), product.getCode());
+        payParam.setChannelAppId(app.wxAppId());
     }
 }
