@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.refund;
 
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
@@ -59,6 +61,7 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class RefundService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     private final PayTradeManager payTradeManager;
     private final NormalPayOrderManager payNormalOrderManager;
@@ -413,6 +416,7 @@ public class RefundService {
         refundOrder.setStatus(RefundOrderStatusEnum.PROGRESS.getCode());
         // 并发情况下由 DB 唯一约束 (mch_no, biz_refund_no) 兜底: save 抛 DuplicateKeyException,
         // 子事务回滚本次预占, 由调用方 refund() 锁内 catch 后查询已存在单幂等返回
+        unsettledBusinessGuard.lockForCreation(refundOrder.getMchNo(), refundOrder.getAppId(), refundOrder.getChannelMchNo());
         refundOrderManager.save(refundOrder);
         return refundOrder;
     }

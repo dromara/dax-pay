@@ -1,4 +1,5 @@
 {
+  "minRetentionDays": "監査ログは少なくとも {0} 日間保存する必要があります。",
   "region": {
     "unknown": "不明",
     "innerIp": "プライベートネットワーク"

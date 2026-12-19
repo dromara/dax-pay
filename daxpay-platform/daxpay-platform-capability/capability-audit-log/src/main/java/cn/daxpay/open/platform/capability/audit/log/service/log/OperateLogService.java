@@ -18,8 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -162,8 +160,7 @@ public class OperateLogService {
     /// 删除
     public void deleteByDay(int deleteDay) {
         // 计算出来指定天数的日期
-        OffsetDateTime offset = OffsetDateTime.now(ZoneOffset.UTC).minusDays(deleteDay);
-        operateLogManager.deleteByOffset(offset);
+        AuditLogCleanup.deleteByDay(deleteDay, operateLogManager::deleteByOffset);
     }
 
 }

@@ -1,4 +1,6 @@
 {
+  "unsettledBusiness": "Resolve pending transactions before deleting this record.",
+  "invalidBusinessOwner": "The merchant, app, or channel merchant is missing or belongs to a different merchant.",
   "payFailure": "Payment Failed",
   "notExists": "Transaction Not Found",
   "orderNotBelong": "Order does not belong to the current merchant. Please check the merchant No. and order ownership",

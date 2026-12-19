@@ -20,6 +20,10 @@ public interface OperateLogDbMapper extends DaxJoinMapper<OperateLogDb> {
     ///
     /// @param offset 时间偏移量(早于该时间的日志将被删除)
     /// @return 删除条数
-    @Delete("DELETE FROM starter_audit_operate_log WHERE operate_time <= #{offset}")
-    int deleteByOperateTimeBefore(@Param("offset") OffsetDateTime offset);
+    @Delete("""
+            DELETE FROM starter_audit_operate_log WHERE id IN (
+                SELECT id FROM starter_audit_operate_log WHERE operate_time <= #{offset} LIMIT #{batchSize}
+            )
+            """)
+    int deleteByOperateTimeBefore(@Param("offset") OffsetDateTime offset, @Param("batchSize") int batchSize);
 }

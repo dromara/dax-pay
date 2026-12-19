@@ -20,6 +20,10 @@ public interface LoginLogDbMapper extends DaxJoinMapper<LoginLogDb> {
     ///
     /// @param offset 时间偏移量(早于该时间的日志将被删除)
     /// @return 删除条数
-    @Delete("DELETE FROM starter_audit_login_log WHERE login_time <= #{offset}")
-    int deleteByLoginTimeBefore(@Param("offset") OffsetDateTime offset);
+    @Delete("""
+            DELETE FROM starter_audit_login_log WHERE id IN (
+                SELECT id FROM starter_audit_login_log WHERE login_time <= #{offset} LIMIT #{batchSize}
+            )
+            """)
+    int deleteByLoginTimeBefore(@Param("offset") OffsetDateTime offset, @Param("batchSize") int batchSize);
 }

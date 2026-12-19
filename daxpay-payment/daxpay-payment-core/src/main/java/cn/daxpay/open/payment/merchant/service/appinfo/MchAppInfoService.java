@@ -19,6 +19,7 @@ import cn.daxpay.open.payment.merchant.convert.appinfo.MchAppInfoConvert;
 import cn.daxpay.open.payment.merchant.dao.appinfo.MchAppInfoManager;
 import cn.daxpay.open.payment.merchant.dao.info.MerchantInfoManager;
 import cn.daxpay.open.payment.merchant.entity.appinfo.MchAppInfo;
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
 import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoParam;
 import cn.daxpay.open.payment.merchant.param.appinfo.MchAppInfoQuery;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class MchAppInfoService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     private final MerchantInfoManager merchantInfoManager;
 
@@ -271,8 +273,9 @@ public class MchAppInfoService {
     /// 删除
     ///
     /// 默认应用禁止删除(与 [MchStoreInfoService#delete] 对齐), 需先调用 [setDefault] 转交默认标记。
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        MchAppInfo mchApp = mchAppInfoManager.findById(id)
+        MchAppInfo mchApp = mchAppInfoManager.lambdaQuery().eq(MchAppInfo::getId, id).last("FOR UPDATE").oneOpt()
                 // 商户: 商户应用不存在
                 .orElseThrow(() -> new ConfigNotExistException("error.payment.merchant.mchAppNotFound"));
         this.checkApp(mchApp);
@@ -280,6 +283,7 @@ public class MchAppInfoService {
             // 商户: 默认应用不可删除, 请先转交默认标记
             throw new BizInfoException(CommonCode.FAIL_CODE, "error.payment.merchant.defaultAppCannotDelete");
         }
+        unsettledBusinessGuard.checkApp(mchApp.getMchNo(), mchApp.getAppId());
         mchAppInfoManager.deleteById(id);
     }
 

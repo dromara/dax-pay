@@ -1,4 +1,6 @@
 {
+  "unsettledBusiness": "存在未结业务，请先核实并处理后再删除",
+  "invalidBusinessOwner": "商户、应用或通道商户不存在或归属不匹配",
   "payFailure": "支付失败",
   "notExists": "交易不存在",
   "orderNotBelong": "订单不属于当前商户，请检查商户编号与订单归属",

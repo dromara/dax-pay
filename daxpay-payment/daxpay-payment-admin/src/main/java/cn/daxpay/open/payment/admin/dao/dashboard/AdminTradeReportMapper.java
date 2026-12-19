@@ -36,7 +36,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
             SELECT COALESCE(SUM(posted_amount), 0)::bigint AS success_amount,
                    COUNT(*)::bigint AS success_count
             FROM pay_trade
-            WHERE status = 'success' AND posted_amount > 0
+            WHERE deleted = false AND status = 'success' AND posted_amount > 0
               AND pay_time >= #{start} AND pay_time < #{end}
             """)
     TradeOverviewResult successAggregate(
@@ -47,7 +47,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
     @Select("""
             SELECT COUNT(*)::bigint AS total_orders
             FROM pay_trade
-            WHERE create_time >= #{start} AND create_time < #{end}
+            WHERE deleted = false AND create_time >= #{start} AND create_time < #{end}
             """)
     TradeOverviewResult totalOrdersAggregate(
             @Param("start") OffsetDateTime start,
@@ -58,7 +58,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
             SELECT COALESCE(SUM(amount), 0)::bigint AS refund_amount,
                    COUNT(*)::bigint AS refund_count
             FROM pay_refund_order
-            WHERE status = 'success'
+            WHERE deleted = false AND status = 'success'
               AND finish_time >= #{start} AND finish_time < #{end}
             """)
     TradeOverviewResult refundAggregate(
@@ -72,7 +72,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                    COALESCE(SUM(posted_amount), 0)::bigint AS amount,
                    COUNT(*)::bigint AS count
             FROM pay_trade
-            WHERE status = 'success' AND posted_amount > 0
+            WHERE deleted = false AND status = 'success' AND posted_amount > 0
               AND pay_time >= #{start} AND pay_time < #{end}
             GROUP BY 1 ORDER BY 1
             """)
@@ -85,7 +85,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                    COALESCE(SUM(amount), 0)::bigint AS amount,
                    COUNT(*)::bigint AS count
             FROM pay_refund_order
-            WHERE status = 'success'
+            WHERE deleted = false AND status = 'success'
               AND finish_time >= #{start} AND finish_time < #{end}
             GROUP BY 1 ORDER BY 1
             """)
@@ -100,7 +100,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                    COALESCE(SUM(posted_amount), 0)::bigint AS amount,
                    COUNT(*)::bigint AS count
             FROM pay_trade
-            WHERE status = 'success' AND posted_amount > 0
+            WHERE deleted = false AND status = 'success' AND posted_amount > 0
               AND provider IS NOT NULL
               AND pay_time >= #{start} AND pay_time < #{end}
             GROUP BY provider ORDER BY amount DESC
@@ -114,7 +114,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                    ROUND(COUNT(*) FILTER (WHERE status = 'success' AND posted_amount > 0)::numeric
                          / NULLIF(COUNT(*), 0) * 100, 1) AS rate
             FROM pay_trade
-            WHERE provider IS NOT NULL
+            WHERE deleted = false AND provider IS NOT NULL
               AND create_time >= #{start} AND create_time < #{end}
             GROUP BY provider
             HAVING COUNT(*) > 0
@@ -131,7 +131,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                    COALESCE(SUM(posted_amount), 0)::bigint AS amount,
                    COUNT(*)::bigint AS count
             FROM pay_trade
-            WHERE status = 'success' AND posted_amount > 0
+            WHERE deleted = false AND status = 'success' AND posted_amount > 0
               AND pay_time >= #{start} AND pay_time < #{end}
             GROUP BY 1 ORDER BY 1
             """)
@@ -150,7 +150,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                      ELSE '5000+' END AS bucket,
                    COUNT(*)::bigint AS count
             FROM pay_trade
-            WHERE status = 'success' AND posted_amount > 0
+            WHERE deleted = false AND status = 'success' AND posted_amount > 0
               AND pay_time >= #{start} AND pay_time < #{end}
             GROUP BY 1
             """)
@@ -166,7 +166,7 @@ public interface AdminTradeReportMapper extends DaxJoinMapper<PayTrade> {
                    COUNT(*)::bigint AS orders
             FROM pay_trade t
             LEFT JOIN mch_info m ON m.mch_no = t.mch_no AND m.deleted = false
-            WHERE t.status = 'success' AND t.posted_amount > 0
+            WHERE t.deleted = false AND t.status = 'success' AND t.posted_amount > 0
               AND t.pay_time >= #{start} AND t.pay_time < #{end}
             GROUP BY t.mch_no, m.mch_name
             ORDER BY amount DESC

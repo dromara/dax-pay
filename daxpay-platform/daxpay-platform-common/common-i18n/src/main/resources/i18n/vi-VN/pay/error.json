@@ -1,4 +1,6 @@
 {
+  "unsettledBusiness": "Vui lòng kiểm tra và xử lý các giao dịch đang chờ trước khi xóa.",
+  "invalidBusinessOwner": "Không tìm thấy đơn vị bán hàng, ứng dụng hoặc đơn vị bán hàng trên kênh, hoặc thông tin chủ sở hữu không khớp.",
   "payFailure": "Thanh toán không thành công",
   "notExists": "Không tìm thấy giao dịch",
   "orderNotBelong": "Đơn hàng không thuộc về merchant hiện tại. Vui lòng kiểm tra số merchant và quyền sở hữu đơn hàng",

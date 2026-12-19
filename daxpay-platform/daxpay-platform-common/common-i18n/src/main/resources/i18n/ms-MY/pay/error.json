@@ -1,4 +1,6 @@
 {
+  "unsettledBusiness": "Semak dan selesaikan transaksi yang belum selesai sebelum memadamkan rekod ini.",
+  "invalidBusinessOwner": "Peniaga, aplikasi atau peniaga saluran tidak ditemui atau pemiliknya tidak sepadan.",
   "payFailure": "Pembayaran Gagal",
   "notExists": "Transaksi Tidak Ditemui",
   "orderNotBelong": "Pesanan tidak dimiliki oleh merchant semasa. Sila semak nomor merchant dan pemilikan pesanan",

@@ -1,4 +1,5 @@
 {
+  "minRetentionDays": "審計日誌至少保留 {0} 天",
   "region": {
     "unknown": "未知",
     "innerIp": "內網位址"

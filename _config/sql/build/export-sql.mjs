@@ -37,6 +37,9 @@ import {
   assertConsistency, buildAssertBlock,
 } from './demo-dataset.mjs'
 
+import { checkEntitySchema } from './check-entity-schema.mjs'
+import { catalogSql, verifyInstall } from './verify-install.mjs'
+
 const here = dirname(fileURLToPath(import.meta.url))
 const sqlDir = resolve(here, '..')                    // _config/sql
 const repoDir = resolve(sqlDir, '..', '..')           // dax-pay-open 仓根
@@ -106,6 +109,11 @@ const outDirArg = pick('--out-dir')
 const outDir = outDirArg ? (isAbsolute(outDirArg) ? outDirArg : resolve(cwd(), outDirArg)) : sqlDir
 if (!['all', 'pure', 'demo'].includes(profile)) {
   console.error(`[错误] --profile 只支持 all|pure|demo（当前 ${profile}）`)
+  exit(1)
+}
+const verifyBoth = argv.includes('--verify-install')
+if (verifyBoth && profile !== 'all') {
+  console.error('[错误] 双安装验证需要 --profile all')
   exit(1)
 }
 const wantPure = profile === 'all' || profile === 'pure'
@@ -784,6 +792,18 @@ if (demoSection) {
     if (/^\\restrict /m.test(demoSql) || /^\\unrestrict /m.test(demoSql)) assertFails.push('data-demo.sql 残留 \\restrict / \\unrestrict 元命令')
     if (/^SET transaction_timeout\s*=/m.test(demoSql)) assertFails.push('data-demo.sql 残留 SET transaction_timeout')
   }
+}
+
+// 结构检查和安装校验都使用本轮产物，失败时保留现有文件。
+if (tableSql) {
+  const result = checkEntitySchema(tableSql)
+  report.push('[实体检查] 表 ' + result.tables + ' / 实体 ' + result.entities + ' / 字段 ' + result.mapped)
+  assertFails.push(...result.errors)
+}
+if (verifyBoth && !assertFails.length) {
+  const expected = JSON.parse(queryScalar(catalogSql, 'psql(开发库结构快照)'))
+  verifyInstall(expected, tableSql, pureSql, demoSql)
+  report.push('[隔离安装] 纯净版与演示版结构均与开发库一致')
 }
 
 // ---------- 报告 ----------

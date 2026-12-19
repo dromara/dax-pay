@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.pay.normal;
 
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+
 import cn.daxpay.open.platform.common.artemis.service.ArtemisTemplateService;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.json.util.JacksonUtil;
@@ -50,6 +52,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class NormalPayAssistService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     private final NormalPayOrderManager payNormalOrderManager;
     private final PayTradeManager payTradeManager;
@@ -82,6 +85,7 @@ public class NormalPayAssistService {
         normalOrder.setRequestChannelAppId(StrUtil.blankToDefault(context.getRequestChannelAppId(), ""));
         normalOrder.setSpAppId(context.getSpAppId());
         normalOrder.setSubAppId(context.getSubAppId());
+        unsettledBusinessGuard.lockForCreation(paymentContext.getMchNo(), normalOrder.getAppId(), normalOrder.getChannelMchNo());
         payNormalOrderManager.save(normalOrder);
 
         PayTrade trade = buildPayTrade(payParam, normalOrder, tradeNo, orderNo, source);

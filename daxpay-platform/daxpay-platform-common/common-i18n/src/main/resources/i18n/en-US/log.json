@@ -1,4 +1,5 @@
 {
+  "minRetentionDays": "Audit logs must be retained for at least {0} days.",
   "region": {
     "unknown": "Unknown",
     "innerIp": "Internal Network"

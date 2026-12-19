@@ -1033,6 +1033,7 @@ export function buildTransactions(gen, ctx, seed = 20261115) {
       source,
       status,
       amount,
+      currency: 'cny',
       app_id: mch.appId,
       mch_no: mch.mchNo,
       store_no: storeNo,
@@ -1060,6 +1061,7 @@ export function buildTransactions(gen, ctx, seed = 20261115) {
       trade_type: 'normal',
       container_id: orderId,
       amount,
+      currency: 'cny',
       posted_amount: posted,
       refundable_balance: posted,
       status: tradeStatus,
@@ -1187,6 +1189,7 @@ export function buildTransactions(gen, ctx, seed = 20261115) {
       out_order_no: `MOCK${o.tradeNo}`,
       out_refund_no: `MOCKR${refundNo}`,
       order_amount: o.amount,
+      currency: 'cny',
       amount: refundAmount,
       reason: '演示数据：用户申请退款',
       status,
@@ -1502,6 +1505,7 @@ export function buildGatewayOrders(gen, ctx, tx, seed = 20261116) {
       attach: idx === 0 ? '演示附加参数' : null,
       expired_time: expiredTime,
       amount,
+      currency: 'cny',
       channel: routed ? 'mock' : null,
       method: routed ? method : null,
       product: routed ? 'mock_pay' : null,
@@ -1545,6 +1549,7 @@ export function buildGatewayOrders(gen, ctx, tx, seed = 20261116) {
         trade_type: 'gateway',
         container_id: orderId,
         amount,
+        currency: 'cny',
         posted_amount: posted,
         refundable_balance: posted,
         status: tradeStatus,
@@ -1685,7 +1690,7 @@ export function buildAbnormalOrders(gen, ctx, tx) {
       trade_type: 'normal',
       title: o.tradeRow.title,
       amount: o.tradeRow.amount,
-      currency: 'CNY',
+      currency: 'cny',
       trade_status: o.tradeRow.status,
       abnormal_type: abnormalType,
       source: p.source,
@@ -2071,7 +2076,7 @@ export function buildTransfers(gen, ctx, tx) {
       out_transfer_no: `MOCK${transferNo}`,
       mch_no: mch.mchNo,
       amount: p.amount,
-      currency: 'CNY',
+      currency: 'cny',
       title: p.title,
       reason: '演示数据：静态终态转账样本',
       status: p.status,
@@ -2117,7 +2122,7 @@ export function buildTransfers(gen, ctx, tx) {
       channel: 'mock',
       provider: p.channel,
       amount: p.amount,
-      currency: 'CNY',
+      currency: 'cny',
       status: p.status,
       out_transfer_no: `MOCK${transferNo}`,
       relation_no: transferNo,
@@ -2299,6 +2304,13 @@ export function checkConsistency(gen) {
   const tasks = gen.all('mch_notice_task')
   const records = gen.all('mch_notice_record')
   const basics = gen.all('pay_route_basic_config')
+
+  // 与运行时 CurrencyEnum 编码一致，避免容器空币种或默认值大小写与流水不符。
+  for (const group of [orders, gatewayOrders, trades, refunds, flows, gen.all('pay_abnormal_order'),
+    gen.all('pay_transfer_trade'), gen.all('pay_transfer_order_wechat'),
+    gen.all('pay_transfer_order_alipay'), gen.all('pay_transfer_order_douyin')]) {
+    if (group.some(row => row.currency !== 'cny')) fails.push('演示交易币种应为 cny')
+  }
 
   // 1a. 普通订单 ↔ normal 交易 1:1
   const tradeByContainer = countBy(normalTrades, 'container_id')

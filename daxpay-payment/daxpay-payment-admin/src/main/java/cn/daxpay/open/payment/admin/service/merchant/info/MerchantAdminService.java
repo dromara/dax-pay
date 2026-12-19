@@ -41,6 +41,7 @@ import cn.daxpay.open.payment.merchant.entity.gateway.GatewayCashierItem;
 import cn.daxpay.open.payment.merchant.entity.gateway.GatewayPayClientEnv;
 import cn.daxpay.open.payment.merchant.entity.gateway.GatewayPayConfig;
 import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
 import cn.daxpay.open.payment.merchant.entity.info.MerchantUser;
 import cn.daxpay.open.payment.merchant.entity.store.MchStoreInfo;
 import cn.daxpay.open.payment.merchant.entity.wxverify.WxDomainVerify;
@@ -97,6 +98,7 @@ import cn.daxpay.open.platform.core.code.CommonCode;
 @Service
 @RequiredArgsConstructor
 public class MerchantAdminService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
     private final MerchantInfoManager merchantInfoManager;
     private final UserAdminService userAdminService;
     private final RoleManager roleManager;
@@ -238,10 +240,10 @@ public class MerchantAdminService {
     /// - 通道商户经 [ChannelMerchantService#deleteByMchNo] 走完整注销链路(双轨统一:
     ///   主表脱敏 + 路由/网关子表按 channelMchNo 级联 + 通道扩展表经 CleanupStrategy 清理并清空密钥),
     ///   替代旧版"仅清主表、扩展表留孤儿"的口径。
-    /// - 通道商户删除不再被交易记录阻塞(删除即注销), 商户注销仍受整体交易硬阻塞约束, 二者不冲突。
+    /// - 通道商户删除仅拦截未结业务，商户注销仍受整体交易硬阻塞约束，二者不冲突。
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        MerchantInfo merchant = merchantInfoManager.findById(id)
+        MerchantInfo merchant = merchantInfoManager.lambdaQuery().eq(MerchantInfo::getId, id).last("FOR UPDATE").oneOpt()
                 .orElseThrow(DataNotExistException::new);
         String mchNo = merchant.getMchNo();
 
@@ -284,6 +286,8 @@ public class MerchantAdminService {
             this.collectAttachment(attachmentFilenames, store.getInteriorUrl());
         }
 
+        // 独立转账不落 pay_trade，清理配置前按原商户补查未结业务。
+        unsettledBusinessGuard.checkMerchant(mchNo);
         // 2a. 级联脱敏 + 逻辑删（应用/门店/凭证; 名称占位、PII/密钥置空后再删）
         mchAppInfoManager.sanitizeByMchNo(mchNo);
         mchAppInfoManager.deleteByField(MchAppInfo::getMchNo, mchNo);

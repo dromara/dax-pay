@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
 
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
@@ -46,6 +48,7 @@ import java.util.Objects;
 @Slf4j
 @Service
 public class GatewayPayAssistService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     private final GatewayPayOrderManager gatewayPayOrderManager;
     private final MerchantContextLoader merchantContextLoader;
@@ -58,7 +61,8 @@ public class GatewayPayAssistService {
     /// 自注入，保证 [GatewayPayAssistService#doPrePay] 走 Spring 事务代理
     private final GatewayPayAssistService self;
 
-    public GatewayPayAssistService(GatewayPayOrderManager gatewayPayOrderManager,
+    public GatewayPayAssistService(UnsettledBusinessGuard unsettledBusinessGuard,
+                                   GatewayPayOrderManager gatewayPayOrderManager,
                                    MerchantContextLoader merchantContextLoader,
                                    PlatformUrlConfigService platformUrlConfigService,
                                    ArtemisTemplateService artemisTemplateService,
@@ -66,6 +70,7 @@ public class GatewayPayAssistService {
                                    NormalPayAssistService payAssistService,
                                    MchStoreInfoService mchStoreInfoService,
                                    @Lazy GatewayPayAssistService self) {
+        this.unsettledBusinessGuard = unsettledBusinessGuard;
         this.gatewayPayOrderManager = gatewayPayOrderManager;
         this.merchantContextLoader = merchantContextLoader;
         this.platformUrlConfigService = platformUrlConfigService;
@@ -173,6 +178,7 @@ public class GatewayPayAssistService {
         order.setStoreNo(storeNo);
         // 是否分账订单(预下单声明并落库, 支付时透传通道冻结资金)
         order.setAllocation(param.getAllocation());
+        unsettledBusinessGuard.lockForCreation(param.getMchNo(), order.getAppId(), null);
         gatewayPayOrderManager.save(order);
 
         this.registerTimeout(order.getOrderNo(), order.getBizOrderNo(), expiredTime);

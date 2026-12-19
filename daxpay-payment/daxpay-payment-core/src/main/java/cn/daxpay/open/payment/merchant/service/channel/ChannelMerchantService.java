@@ -56,6 +56,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ChannelMerchantService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
     private final ChannelMerchantManager channelMerchantManager;
     private final TransService transService;
     private final PayChannelService payChannelService;
@@ -154,7 +155,7 @@ public class ChannelMerchantService {
     /// 删除通道商户（逻辑删除，删除即注销）
     ///
     /// 策略：
-    /// - **删除即注销**：不再被交易记录阻塞，任何状态的通道商户均可删除
+    /// - **删除即注销**：历史终态交易不阻塞，存在未结业务时拒绝注销
     /// - 删除前对主表脱敏（名称替换为已删除标记并强制停用，防库内残留敏感信息）
     /// - 按 `channelMchNo` 级联逻辑删除所有平台配置类子表
     /// - 各通道子模块扩展数据通过 [PaymentStrategyFactory#findOptionallyByProduct] 按产品查找
@@ -171,9 +172,10 @@ public class ChannelMerchantService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id){
         // 通道: 通道商户不存在
-        var mchInfo = channelMerchantManager.findById(id)
+        var mchInfo = channelMerchantManager.lambdaQuery().eq(ChannelMerchant::getId, id).last("FOR UPDATE").oneOpt()
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
         String channelMchNo = mchInfo.getChannelMchNo();
+        unsettledBusinessGuard.checkChannel(mchInfo.getMchNo(), channelMchNo);
 
         // 1. 删除前脱敏: 名称替换为已删除标记并强制停用(历史订单冗余数据不受影响)
         channelMerchantManager.sanitizeByChannelMchNo(channelMchNo);

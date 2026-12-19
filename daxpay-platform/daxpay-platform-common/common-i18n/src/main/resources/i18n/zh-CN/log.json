@@ -1,4 +1,5 @@
 {
+  "minRetentionDays": "审计日志至少保留 {0} 天",
   "region": {
     "unknown": "未知",
     "innerIp": "内网地址"

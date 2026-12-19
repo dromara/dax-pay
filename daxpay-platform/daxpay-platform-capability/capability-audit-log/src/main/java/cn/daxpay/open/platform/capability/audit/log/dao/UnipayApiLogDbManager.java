@@ -29,9 +29,7 @@ public class UnipayApiLogDbManager extends BaseManager<UnipayApiLogDbMapper, Uni
     }
 
     /// 删除小于指定时间的日志
-    public void deleteByOffset(OffsetDateTime offset) {
-        lambdaUpdate()
-                .le(UnipayApiLogDb::getOperateTime, offset)
-                .remove();
+    public int deleteByOffset(OffsetDateTime offset, int batchSize) {
+        return baseMapper.deleteByOperateTimeBefore(offset, batchSize);
     }
 }

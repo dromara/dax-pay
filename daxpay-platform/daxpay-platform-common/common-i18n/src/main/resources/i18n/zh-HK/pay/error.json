@@ -1,4 +1,6 @@
 {
+  "unsettledBusiness": "尚有未完成的業務，請先核實並處理後再刪除",
+  "invalidBusinessOwner": "商戶、應用程式或通道商戶不存在或所屬商戶不符",
   "payFailure": "支付失敗",
   "notExists": "交易不存在",
   "orderNotBelong": "訂單不屬於當前商戶，請檢查商戶編號與訂單歸屬",

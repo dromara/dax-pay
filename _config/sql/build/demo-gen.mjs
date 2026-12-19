@@ -81,6 +81,8 @@ export function parseTableSql(text) {
     const cm = line.match(/^\s{4}(\w+) (.+?)(,)?$/)
     if (!cm) continue
     const [, name, rest] = cm
+    // pg_dump 表级 CHECK 中的 IS NOT NULL 不代表新增必填列。
+    if (name === 'CONSTRAINT') continue
     cur.set(name, {
       type: rest.replace(/,\s*$/, '').replace(/\s+(NOT NULL|DEFAULT .*?)$/g, '').trim(),
       notNull: /\bNOT NULL\b/.test(rest),

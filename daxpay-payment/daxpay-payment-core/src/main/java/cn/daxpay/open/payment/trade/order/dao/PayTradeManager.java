@@ -180,8 +180,8 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
     @IgnoreTenant
     public List<PayTrade> findTimeoutAllocTrades(OffsetDateTime payTimeBefore, int limit) {
         return listLimit(limit, q -> q
-                .eq(PayTrade::getAllocStatus, "none")
-                .eq(PayTrade::getStatus, "success")
+                // 固定业务条件，避免通用执行计划因参数值未知而无法匹配待分账部分索引
+                .apply("alloc_status = 'none' AND status = 'success'")
                 .lt(PayTrade::getPayTime, payTimeBefore)
                 .orderByAsc(PayTrade::getPayTime));
     }

@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.alloc.runtime.service;
 
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+
 import cn.daxpay.open.payment.trade.alloc.bo.AllocResultBo;
 import cn.daxpay.open.payment.trade.alloc.convert.AllocOrderConvert;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocDetailManager;
@@ -40,6 +42,7 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class AllocAssistService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     private final AllocOrderManager allocOrderManager;
     private final AllocDetailManager allocDetailManager;
@@ -82,6 +85,7 @@ public class AllocAssistService {
     /// 调用方须持发起锁, 此方法独立事务。
     @Transactional(rollbackFor = Exception.class)
     public AllocOrder createOrder(AllocOrder allocOrder, List<AllocDetail> details) {
+        unsettledBusinessGuard.lockForCreation(allocOrder.getMchNo(), allocOrder.getAppId(), allocOrder.getChannelMchNo());
         allocOrderManager.save(allocOrder);
         for (AllocDetail detail : details) {
             detail.setAllocNo(allocOrder.getAllocNo());

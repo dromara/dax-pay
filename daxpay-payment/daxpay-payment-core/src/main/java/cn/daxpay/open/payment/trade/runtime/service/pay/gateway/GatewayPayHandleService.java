@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
 
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
@@ -53,6 +55,7 @@ import java.util.Objects;
 @Service
 @AllArgsConstructor
 public class GatewayPayHandleService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     private final GatewayPayOrderManager gatewayPayOrderManager;
     private final PayTradeManager payTradeManager;
@@ -292,6 +295,7 @@ public class GatewayPayHandleService {
                     ? TradeAllocStatusEnum.NONE.getCode()
                     : TradeAllocStatusEnum.UNSUPPORTED.getCode());
         }
+        unsettledBusinessGuard.lockForCreation(order.getMchNo(), order.getAppId(), payParam.getChannelMchNo());
         payTradeManager.save(trade);
 
         // doBeforePay 后 payParam.channelAppId 为实际解析值，仅首次交易落库。

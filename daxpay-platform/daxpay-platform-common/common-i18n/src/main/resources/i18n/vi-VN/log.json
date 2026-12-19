@@ -1,4 +1,5 @@
 {
+  "minRetentionDays": "Nhật ký kiểm toán phải được lưu giữ ít nhất {0} ngày.",
   "region": {
     "unknown": "Không xác định",
     "innerIp": "Mạng nội bộ"

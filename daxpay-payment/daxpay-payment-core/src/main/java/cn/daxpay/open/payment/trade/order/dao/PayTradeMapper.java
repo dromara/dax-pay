@@ -44,6 +44,7 @@ public interface PayTradeMapper extends DaxJoinMapper<PayTrade> {
               AND EXISTS (
                   SELECT 1 FROM pay_normal_order o
                   WHERE o.id = t.container_id
+                    AND o.deleted = false
                     AND o.expired_time < #{now}
               )
             ORDER BY t.create_time ASC
@@ -64,6 +65,7 @@ public interface PayTradeMapper extends DaxJoinMapper<PayTrade> {
               AND EXISTS (
                   SELECT 1 FROM pay_gateway_order o
                   WHERE o.id = t.container_id
+                    AND o.deleted = false
                     AND o.expired_time < #{now}
               )
             ORDER BY t.create_time ASC

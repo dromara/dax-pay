@@ -1,4 +1,6 @@
 {
+  "unsettledBusiness": "처리 중인 거래를 확인하고 완료한 후 삭제하세요.",
+  "invalidBusinessOwner": "가맹점, 앱 또는 결제 채널 가맹점이 없거나 소속이 일치하지 않습니다.",
   "payFailure": "결제 실패",
   "notExists": "거래를 찾을 수 없음",
   "orderNotBelong": "주문이 현재 가맹점에 속하지 않습니다. 가맹점 번호와 주문 귀속을 확인해 주세요",

@@ -20,8 +20,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -198,8 +196,7 @@ public class UnipayApiLogService {
 
     /// 按天数清理
     public void deleteByDay(int deleteDay) {
-        OffsetDateTime offset = OffsetDateTime.now(ZoneOffset.UTC).minusDays(deleteDay);
-        unipayApiLogManager.deleteByOffset(offset);
+        AuditLogCleanup.deleteByDay(deleteDay, unipayApiLogManager::deleteByOffset);
     }
 
     /// 当前队列大小（监控用）

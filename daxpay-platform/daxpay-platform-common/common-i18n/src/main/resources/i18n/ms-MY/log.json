@@ -1,4 +1,5 @@
 {
+  "minRetentionDays": "Log audit mesti disimpan sekurang-kurangnya {0} hari.",
   "region": {
     "unknown": "Tidak diketahui",
     "innerIp": "Rangkaian Dalaman"

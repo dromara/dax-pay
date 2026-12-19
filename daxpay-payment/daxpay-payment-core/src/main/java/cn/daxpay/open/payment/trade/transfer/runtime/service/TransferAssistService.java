@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.transfer.runtime.service;
 
+import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+
 import cn.daxpay.open.payment.strategy.transfer.TransferStrategyContext;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.notice.service.TradeNoticeBridge;
@@ -46,6 +48,7 @@ import java.util.function.LongFunction;
 @Service
 @RequiredArgsConstructor
 public class TransferAssistService {
+    private final UnsettledBusinessGuard unsettledBusinessGuard;
 
     /// 容器镜像更新结果
     ///
@@ -112,6 +115,7 @@ public class TransferAssistService {
     /// @param mchNo   商户号(上下文已装载, 显式传入避免依赖线程上下文)
     @Transactional(rollbackFor = Exception.class)
     public TransferStrategyContext createOrder(String channel, TransferParam param, String mchNo) {
+        unsettledBusinessGuard.lockForCreation(mchNo, param.getAppId(), param.getChannelMchNo());
         String transferNo = TradeNoGenerateUtil.transfer();
         // 金额入参已是分, 直接透传
         long amount = param.getAmount();
@@ -355,6 +359,10 @@ public class TransferAssistService {
         if (Objects.isNull(order)) {
             log.warn("转账容器不存在, 跳过容器更新: tradeNo={}", trade.getTradeNo());
             return new MirrorResult(false, null);
+        }
+        // 仅失败重试会从终态回到处理中。按原容器复核配置，已注销时连同凭证 CAS 一起回滚。
+        if (PayFundStatusEnum.PROCESSING.getCode().equals(trade.getStatus())) {
+            unsettledBusinessGuard.lockForCreation(trade.getMchNo(), order.getAppId(), order.getChannelMchNo());
         }
         order.setStatus(trade.getStatus());
         order.setFinishTime(trade.getFinishTime());

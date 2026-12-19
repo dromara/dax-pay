@@ -1,5 +1,5 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T09:36:47.329Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T13:07:00.074Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
 -- 内容: [1] 表结构 182 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
@@ -93,7 +93,7 @@ COMMENT ON COLUMN public.adapay_direct_key_config.adapay_app_id IS 'Adapay 应�
 -- Name: COLUMN adapay_direct_key_config.api_key; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.adapay_direct_key_config.api_key IS 'Adapay API Key';
+COMMENT ON COLUMN public.adapay_direct_key_config.api_key IS '接口密钥';
 
 --
 -- Name: COLUMN adapay_direct_key_config.private_key; Type: COMMENT; Schema: public; Owner: -
@@ -343,7 +343,7 @@ CREATE TABLE public.alipay_direct_alloc_receiver (
     account_hash character varying(64) NOT NULL,
     receiver_name character varying(256),
     direct_app_ref_id bigint,
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg text,
     bind_time timestamp(6) with time zone,
     unbind_time timestamp(6) with time zone,
@@ -925,7 +925,7 @@ CREATE TABLE public.alipay_isv_alloc_receiver (
     receiver_account character varying(256) NOT NULL,
     account_hash character varying(64) NOT NULL,
     receiver_name character varying(256),
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg text,
     bind_time timestamp(6) with time zone,
     unbind_time timestamp(6) with time zone,
@@ -1999,7 +1999,7 @@ CREATE TABLE public.base_user_protocol_version (
     content text NOT NULL,
     content_html text,
     content_format character varying(20) DEFAULT 'MARKDOWN'::character varying,
-    status character varying(20) DEFAULT 'DRAFT'::character varying NOT NULL,
+    status character varying(32) DEFAULT 'DRAFT'::character varying NOT NULL,
     effective_time timestamp(6) with time zone,
     summary character varying(500),
     creator bigint,
@@ -2499,7 +2499,7 @@ CREATE TABLE public.device_qr_code (
     program_type character varying(20) DEFAULT 'h5'::character varying NOT NULL,
     amount_type character varying(20) NOT NULL,
     fixed_amount bigint,
-    status character varying(20) NOT NULL,
+    status character varying(32) NOT NULL,
     remark character varying(500),
     creator bigint,
     create_time timestamp(6) with time zone,
@@ -3194,7 +3194,7 @@ CREATE TABLE public.douyin_direct_alloc_receiver (
     relation_type character varying(32) NOT NULL,
     custom_relation character varying(64),
     channel_app_id character varying(64) NOT NULL,
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg text,
     bind_time timestamp(6) with time zone,
     unbind_time timestamp(6) with time zone,
@@ -6889,7 +6889,7 @@ CREATE TABLE public.iam_user_info (
     phone character varying(50),
     email character varying(100),
     administrator boolean DEFAULT false,
-    status character varying(20) DEFAULT 'normal'::character varying,
+    status character varying(32) DEFAULT 'normal'::character varying,
     creator bigint,
     last_modifier bigint,
     version integer DEFAULT 0,
@@ -8663,7 +8663,8 @@ CREATE TABLE public.mch_channel_merchant (
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0,
     deleted boolean DEFAULT false NOT NULL,
-    sandbox boolean DEFAULT false
+    sandbox boolean DEFAULT false,
+    CONSTRAINT ck_mch_channel_merchant_active_no CHECK ((deleted OR ((channel_mch_no IS NOT NULL) AND ((channel_mch_no)::text ~ '[^[:space:]]'::text))))
 );
 
 --
@@ -8761,6 +8762,12 @@ COMMENT ON COLUMN public.mch_channel_merchant.deleted IS '删除标志';
 --
 
 COMMENT ON COLUMN public.mch_channel_merchant.sandbox IS '是否沙箱环境商户';
+
+--
+-- Name: CONSTRAINT ck_mch_channel_merchant_active_no ON mch_channel_merchant; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON CONSTRAINT ck_mch_channel_merchant_active_no ON public.mch_channel_merchant IS '有效通道商户号非空白';
 
 --
 -- Name: mch_credential; Type: TABLE; Schema: public; Owner: -
@@ -9265,7 +9272,7 @@ CREATE TABLE public.mch_store_info (
     address character varying(256),
     longitude numeric(10,7),
     latitude numeric(10,7),
-    status character varying(16) DEFAULT 'enable'::character varying NOT NULL,
+    status character varying(32) DEFAULT 'enable'::character varying NOT NULL,
     remark character varying(512),
     creator bigint,
     create_time timestamp(6) with time zone,
@@ -9588,7 +9595,7 @@ CREATE TABLE public.mock_alloc_receiver (
     account_hash character varying(64) NOT NULL,
     receiver_name character varying(256),
     alias character varying(50),
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg text,
     bind_time timestamp(6) with time zone,
     unbind_time timestamp(6) with time zone,
@@ -10076,7 +10083,7 @@ CREATE TABLE public.notify_mail_record (
     subject character varying(500) NOT NULL,
     content text,
     business_type character varying(50) NOT NULL,
-    status character varying(20) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg character varying(2000),
     retry_count integer DEFAULT 0 NOT NULL,
     send_time timestamp(6) with time zone,
@@ -10377,7 +10384,7 @@ CREATE TABLE public.notify_notice (
     is_top boolean DEFAULT false NOT NULL,
     effective_time timestamp(6) with time zone,
     expire_time timestamp(6) with time zone,
-    status character varying(16) DEFAULT 'draft'::character varying NOT NULL,
+    status character varying(32) DEFAULT 'draft'::character varying NOT NULL,
     creator bigint,
     create_time timestamp(6) with time zone,
     last_modifier bigint,
@@ -11701,7 +11708,7 @@ CREATE TABLE public.pay_blacklist (
     type character varying(32) NOT NULL,
     value character varying(128) NOT NULL,
     wx_app_id character varying(64),
-    status character varying(16) DEFAULT 'enable'::character varying NOT NULL,
+    status character varying(32) DEFAULT 'enable'::character varying NOT NULL,
     reason character varying(255),
     expire_time timestamp(6) with time zone,
     remark character varying(255)
@@ -11817,7 +11824,7 @@ CREATE TABLE public.pay_callback_record (
     product character varying(32),
     callback_type character varying(20) NOT NULL,
     notify_info text NOT NULL,
-    status character varying(20) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg character varying(500),
     error_key character varying(128),
     error_args jsonb
@@ -12124,6 +12131,12 @@ CREATE TABLE public.pay_close_retry (
 COMMENT ON TABLE public.pay_close_retry IS '支付超时关单重试';
 
 --
+-- Name: COLUMN pay_close_retry.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.id IS '主键';
+
+--
 -- Name: COLUMN pay_close_retry.mch_no; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -12164,6 +12177,42 @@ COMMENT ON COLUMN public.pay_close_retry.next_retry_time IS '下次重试时间'
 --
 
 COMMENT ON COLUMN public.pay_close_retry.retry_stage IS '已认领阶段';
+
+--
+-- Name: COLUMN pay_close_retry.creator; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.creator IS '创建人';
+
+--
+-- Name: COLUMN pay_close_retry.create_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.create_time IS '创建时间';
+
+--
+-- Name: COLUMN pay_close_retry.last_modifier; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.last_modifier IS '最后修改人';
+
+--
+-- Name: COLUMN pay_close_retry.last_modified_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.last_modified_time IS '最后修改时间';
+
+--
+-- Name: COLUMN pay_close_retry.version; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.version IS '版本号';
+
+--
+-- Name: COLUMN pay_close_retry.deleted; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.deleted IS '删除标志';
 
 --
 -- Name: pay_complaint; Type: TABLE; Schema: public; Owner: -
@@ -12899,6 +12948,12 @@ CREATE TABLE public.pay_complaint_sync_record (
 COMMENT ON TABLE public.pay_complaint_sync_record IS '投诉同步明细';
 
 --
+-- Name: COLUMN pay_complaint_sync_record.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_record.id IS '主键';
+
+--
 -- Name: COLUMN pay_complaint_sync_record.task_id; Type: COMMENT; Schema: public; Owner: -
 --
 
@@ -13033,6 +13088,12 @@ CREATE TABLE public.pay_complaint_sync_task (
 --
 
 COMMENT ON TABLE public.pay_complaint_sync_task IS '投诉同步任务';
+
+--
+-- Name: COLUMN pay_complaint_sync_task.id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_complaint_sync_task.id IS '主键';
 
 --
 -- Name: COLUMN pay_complaint_sync_task.trigger_type; Type: COMMENT; Schema: public; Owner: -
@@ -18272,7 +18333,7 @@ CREATE TABLE public.starter_platform_file_record (
     content_type character varying(255),
     access_type character varying(16),
     biz_type character varying(32),
-    status character varying(16),
+    status character varying(32),
     remark character varying(255)
 );
 
@@ -18521,13 +18582,13 @@ COMMENT ON COLUMN public.stripe_key_config.channel_mch_no IS '通道商户号';
 -- Name: COLUMN stripe_key_config.secret_key; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.stripe_key_config.secret_key IS 'Stripe Secret Key';
+COMMENT ON COLUMN public.stripe_key_config.secret_key IS '私密密钥';
 
 --
 -- Name: COLUMN stripe_key_config.publishable_key; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.stripe_key_config.publishable_key IS 'Stripe Publishable Key';
+COMMENT ON COLUMN public.stripe_key_config.publishable_key IS '可发布密钥';
 
 --
 -- Name: COLUMN stripe_key_config.webhook_secret; Type: COMMENT; Schema: public; Owner: -
@@ -18801,7 +18862,7 @@ CREATE TABLE public.system_job_run (
     id bigint NOT NULL,
     job_code character varying(128) NOT NULL,
     node character varying(128) NOT NULL,
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     start_time timestamp(6) with time zone NOT NULL,
     end_time timestamp(6) with time zone,
     duration_ms bigint,
@@ -19066,7 +19127,7 @@ CREATE TABLE public.system_sensitive_word (
     category character varying(32),
     match_mode character varying(16) DEFAULT 'contains'::character varying NOT NULL,
     level character varying(16) DEFAULT 'reject'::character varying,
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     remark character varying(255),
     creator bigint,
     create_time timestamp(6) with time zone,
@@ -19862,7 +19923,7 @@ CREATE TABLE public.wechat_direct_alloc_receiver (
     relation_type character varying(32) NOT NULL,
     custom_relation character varying(64),
     channel_app_id character varying(64) NOT NULL,
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg text,
     bind_time timestamp(6) with time zone,
     unbind_time timestamp(6) with time zone,
@@ -20245,7 +20306,7 @@ CREATE TABLE public.wechat_isv_alloc_receiver (
     custom_relation character varying(64),
     sp_app_id character varying(64) NOT NULL,
     sub_app_id character varying(64),
-    status character varying(16) NOT NULL,
+    status character varying(32) NOT NULL,
     error_msg text,
     bind_time timestamp(6) with time zone,
     unbind_time timestamp(6) with time zone,
@@ -21442,7 +21503,7 @@ CREATE TABLE public.yizhifubj_direct_key_config (
 -- Name: TABLE yizhifubj_direct_key_config; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON TABLE public.yizhifubj_direct_key_config IS '一直付(北京)直连配置';
+COMMENT ON TABLE public.yizhifubj_direct_key_config IS '一直付北京直连配置';
 
 --
 -- Name: COLUMN yizhifubj_direct_key_config.id; Type: COMMENT; Schema: public; Owner: -
@@ -23521,18 +23582,6 @@ CREATE INDEX idx_iam_user_passkey_user_id ON public.iam_user_passkey USING btree
 COMMENT ON INDEX public.idx_iam_user_passkey_user_id IS '按用户 ID 查询已绑定通行密钥';
 
 --
--- Name: idx_iam_user_role_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_iam_user_role_user_id ON public.iam_user_role USING btree (user_id);
-
---
--- Name: INDEX idx_iam_user_role_user_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON INDEX public.idx_iam_user_role_user_id IS '用户角色关联表用户ID索引';
-
---
 -- Name: idx_iam_user_social_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -24325,6 +24374,30 @@ CREATE INDEX idx_pay_refund_order_relation_no ON public.pay_refund_order USING b
 COMMENT ON INDEX public.idx_pay_refund_order_relation_no IS '回调关联单号反查';
 
 --
+-- Name: idx_pay_refund_order_success_time; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_refund_order_success_time ON public.pay_refund_order USING btree (finish_time) WHERE ((deleted = false) AND ((status)::text = 'success'::text));
+
+--
+-- Name: INDEX idx_pay_refund_order_success_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_refund_order_success_time IS '成功退款完成时间统计';
+
+--
+-- Name: idx_pay_refund_order_trade_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_refund_order_trade_status ON public.pay_refund_order USING btree (trade_no, status) WHERE (deleted = false);
+
+--
+-- Name: INDEX idx_pay_refund_order_trade_status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_refund_order_trade_status IS '原交易退款状态查询';
+
+--
 -- Name: idx_pay_risk_hit_create_time; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -24371,6 +24444,18 @@ CREATE INDEX idx_pay_risk_hit_trade_no ON public.pay_risk_hit USING btree (trade
 --
 
 COMMENT ON INDEX public.idx_pay_risk_hit_trade_no IS '按交易号查询风控命中';
+
+--
+-- Name: idx_pay_trade_alloc_pending_time; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_trade_alloc_pending_time ON public.pay_trade USING btree (pay_time) WHERE ((deleted = false) AND ((alloc_status)::text = 'none'::text));
+
+--
+-- Name: INDEX idx_pay_trade_alloc_pending_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_trade_alloc_pending_time IS '待分账支付时间扫描';
 
 --
 -- Name: idx_pay_trade_container; Type: INDEX; Schema: public; Owner: -
@@ -24479,6 +24564,18 @@ CREATE INDEX idx_pay_trade_status_create_time ON public.pay_trade USING btree (s
 --
 
 COMMENT ON INDEX public.idx_pay_trade_status_create_time IS '按资金状态+创建时间扫描';
+
+--
+-- Name: idx_pay_trade_success_time; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_trade_success_time ON public.pay_trade USING btree (pay_time) WHERE ((deleted = false) AND ((status)::text = 'success'::text));
+
+--
+-- Name: INDEX idx_pay_trade_success_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_trade_success_time IS '成功支付时间统计';
 
 --
 -- Name: idx_pay_transfer_order_alipay_mch; Type: INDEX; Schema: public; Owner: -
@@ -25085,6 +25182,18 @@ CREATE UNIQUE INDEX uk_baofu_direct_key_cmchno_sandbox ON public.baofu_direct_ke
 --
 
 COMMENT ON INDEX public.uk_baofu_direct_key_cmchno_sandbox IS '同一通道商户同一环境密钥唯一';
+
+--
+-- Name: uk_base_user_protocol_default; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_base_user_protocol_default ON public.base_user_protocol USING btree (type, client_type) WHERE ((deleted = false) AND (default_protocol = true));
+
+--
+-- Name: INDEX uk_base_user_protocol_default; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_base_user_protocol_default IS '同类型同客户端默认协议唯一';
 
 --
 -- Name: uk_cpcn_direct_key_cmchno_sandbox; Type: INDEX; Schema: public; Owner: -
@@ -25867,6 +25976,18 @@ CREATE UNIQUE INDEX uk_mch_app_info_default ON public.mch_app_info USING btree (
 COMMENT ON INDEX public.uk_mch_app_info_default IS '每商户仅一个默认应用';
 
 --
+-- Name: uk_mch_channel_merchant_active_no; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_mch_channel_merchant_active_no ON public.mch_channel_merchant USING btree (channel_mch_no) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_mch_channel_merchant_active_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_mch_channel_merchant_active_no IS '有效通道商户号唯一';
+
+--
 -- Name: uk_mch_channel_merchant_mch_channel; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26377,6 +26498,18 @@ CREATE UNIQUE INDEX uk_pay_route_strategy_app ON public.pay_route_strategy USING
 COMMENT ON INDEX public.uk_pay_route_strategy_app IS '同一应用仅一条路由策略';
 
 --
+-- Name: uk_pay_trade_active_container; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_trade_active_container ON public.pay_trade USING btree (container_id, trade_type) WHERE ((deleted = false) AND ((trade_type)::text = ANY ((ARRAY['normal'::character varying, 'gateway'::character varying])::text[])));
+
+--
+-- Name: INDEX uk_pay_trade_active_container; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_trade_active_container IS '普通及网关订单各一份有效凭证';
+
+--
 -- Name: uk_pay_trade_trade_no; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26459,6 +26592,18 @@ CREATE UNIQUE INDEX uk_pay_transfer_order_wechat_no ON public.pay_transfer_order
 --
 
 COMMENT ON INDEX public.uk_pay_transfer_order_wechat_no IS '平台转账单号唯一';
+
+--
+-- Name: uk_pay_transfer_trade_active_container; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_transfer_trade_active_container ON public.pay_transfer_trade USING btree (container_id, container_channel) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_transfer_trade_active_container; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_transfer_trade_active_container IS '各通道转账订单有效凭证唯一';
 
 --
 -- Name: uk_pay_transfer_trade_no; Type: INDEX; Schema: public; Owner: -
