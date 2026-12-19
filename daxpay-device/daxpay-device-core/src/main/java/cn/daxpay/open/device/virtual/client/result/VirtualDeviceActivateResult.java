@@ -37,4 +37,10 @@ public class VirtualDeviceActivateResult {
     /// 与平台当前版本不一致说明凭据已轮换, 需重新激活取新值)
     @Schema(description = "凭据版本")
     private String credentialVersion;
+
+    @Schema(description = "当前绑定商户号")
+    private String mchNo;
+
+    @Schema(description = "收款联动自检快照")
+    private VirtualDevicePaymentConfig paymentConfig;
 }

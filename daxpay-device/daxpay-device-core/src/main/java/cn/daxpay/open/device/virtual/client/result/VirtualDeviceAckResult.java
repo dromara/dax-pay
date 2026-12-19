@@ -36,4 +36,10 @@ public class VirtualDeviceAckResult {
     /// needReactivate=true 仅表示 MQTT 接入凭据已轮换, 播报密钥仍有效, 刷新即可恢复。
     @Schema(description = "是否需要重新激活")
     private Boolean needReactivate;
+
+    @Schema(description = "当前绑定商户号")
+    private String mchNo;
+
+    @Schema(description = "收款联动自检快照")
+    private VirtualDevicePaymentConfig paymentConfig;
 }

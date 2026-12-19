@@ -16,6 +16,7 @@ import cn.daxpay.open.device.virtual.client.param.VirtualDevicePrintPreviewParam
 import cn.daxpay.open.device.virtual.client.param.VirtualDeviceReprintParam;
 import cn.daxpay.open.device.virtual.client.result.VirtualDeviceAckResult;
 import cn.daxpay.open.device.virtual.client.result.VirtualDeviceActivateResult;
+import cn.daxpay.open.device.virtual.client.result.VirtualDevicePaymentConfig;
 import cn.daxpay.open.device.virtual.client.result.VirtualDevicePrintPreviewResult;
 import cn.daxpay.open.device.virtual.client.result.VirtualDeviceReprintResult;
 import cn.daxpay.open.device.virtual.client.enums.DeviceClientStatusEnum;
@@ -156,6 +157,8 @@ public class VirtualDeviceClientService {
         }
         return new VirtualDeviceActivateResult()
                 .setDeviceNo(device.getDeviceNo())
+                .setMchNo(device.getMchNo())
+                .setPaymentConfig(paymentConfig(device))
                 .setSecret(secret)
                 .setBrokerUrl(mqttConfig.getBrokerWssUrl())
                 .setTopic(VirtualDevicePushClient.topic(device.getDeviceNo()))
@@ -250,8 +253,31 @@ public class VirtualDeviceClientService {
                         : (enabled ? DeviceClientStatusEnum.ACTIVE.getCode() : DeviceClientStatusEnum.DISABLED.getCode()))
                 .setEnable(enabled)
                 .setBound(bound)
+                .setMchNo(device.getMchNo())
+                .setPaymentConfig(bound && StrUtil.isBlank(param.getMsgId()) ? paymentConfig(device) : null)
                 .setCredentialVersion(credentialVersion)
                 .setNeedReactivate(needReactivate);
+    }
+
+    private VirtualDevicePaymentConfig paymentConfig(DeviceVirtual device) {
+        boolean storeBound = StrUtil.isNotBlank(device.getStoreNo());
+        if (StrUtil.isBlank(device.getAppId())) {
+            return new VirtualDevicePaymentConfig(false, storeBound, null, null);
+        }
+        try {
+            DeviceMchAppConfig config = mchAppDeviceConfigManager.findByAppIdNotTenant(device.getAppId()).orElse(null);
+            // 免登录读取跳过租户过滤，应用换绑后不可下发其他商户的配置。
+            if (config != null && !StrUtil.equals(device.getMchNo(), config.getMchNo())) {
+                return new VirtualDevicePaymentConfig(true, storeBound, null, null);
+            }
+            // 与支付成功消费者保持一致，未单独设置时默认开启。
+            return new VirtualDevicePaymentConfig(true, storeBound,
+                    config == null || !Boolean.FALSE.equals(config.getBroadcastEnable()),
+                    config == null || !Boolean.FALSE.equals(config.getPrintEnable()));
+        } catch (RuntimeException e) {
+            log.warn("虚拟设备自检读取联动配置失败, deviceNo={}", device.getDeviceNo(), e);
+            return new VirtualDevicePaymentConfig(true, storeBound, null, null);
+        }
     }
 
     /// 凭证失效响应(设备不存在/未激活/验签失败统一口径, 不暴露具体差异)

@@ -62,6 +62,17 @@ public class MchRefundOrderService {
         return RefundOrderConvert.CONVERT.toResultWithErrorMsg(entity);
     }
 
+    /// 精灵按当前商户与业务退款号核对原请求，复用详情的多语言错误消息处理。
+    public RefundOrderResult findByBizRefundNo(String bizRefundNo) {
+        String mchNo = requireMchNo();
+        if (bizRefundNo == null || bizRefundNo.isBlank()) {
+            throw new DataNotExistException("pay.error.refund.orderNotFound");
+        }
+        RefundOrder entity = refundOrderManager.findByBizRefundNoAndMch(bizRefundNo, mchNo)
+                .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
+        return RefundOrderConvert.CONVERT.toResultWithErrorMsg(entity);
+    }
+
     /// 发起退款
     public RefundOrderResult refund(RefundParam param) {
         RefundOrder refundOrder = refundService.refund(param);

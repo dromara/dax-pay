@@ -12,11 +12,14 @@ import cn.daxpay.open.platform.core.rest.result.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /// # 精灵订单操作(PC收款精灵专用端)
@@ -50,5 +53,13 @@ public class ElfOrderController {
     @PostMapping("/refund")
     public Result<RefundOrderResult> refund(@Valid @RequestBody RefundParam param) {
         return Res.ok(mchRefundOrderService.refund(param));
+    }
+
+    @PermCode(menuCode = PermCodes.Trade.Refund.MENU, code = PermCodes.Action.VIEW)
+    @Operation(summary = "按商户退款号查询退款状态")
+    @GetMapping("/refund-status")
+    public Result<RefundOrderResult> refundStatus(
+            @RequestParam("bizRefundNo") @Size(max = 100, message = "{validation.field.bizRefundNo.size}") String bizRefundNo) {
+        return Res.ok(mchRefundOrderService.findByBizRefundNo(bizRefundNo));
     }
 }
