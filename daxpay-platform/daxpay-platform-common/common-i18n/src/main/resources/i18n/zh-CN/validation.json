@@ -417,6 +417,13 @@
     "companyEmail": {
       "email": "邮箱格式不正确"
     },
+    "officialWebsite": {
+      "size": "官方网站地址长度不能超过{max}个字符",
+      "assertTrue": "请输入有效的 HTTP 或 HTTPS 官网地址"
+    },
+    "platformIntro": {
+      "size": "平台介绍长度不能超过{max}个字符"
+    },
     "companyWechat": {
       "size": "微信号长度不能超过{max}个字符"
     },

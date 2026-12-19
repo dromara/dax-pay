@@ -389,6 +389,13 @@
     "companyEmail": {
       "email": "รูปแบบอีเมลไม่ถูกต้อง"
     },
+    "officialWebsite": {
+      "size": "URL เว็บไซต์ทางการต้องไม่เกิน {max} อักขระ",
+      "assertTrue": "โปรดป้อน URL เว็บไซต์ทางการแบบ HTTP หรือ HTTPS ที่ถูกต้อง"
+    },
+    "platformIntro": {
+      "size": "คำแนะนำแพลตฟอร์มต้องไม่เกิน {max} อักขระ"
+    },
     "companyWechat": {
       "size": "รหัส WeChat ต้องมีความยาวไม่เกิน {max} อักขระ"
     },

@@ -28,6 +28,12 @@ public class PlatformWebsiteConfig {
     /// 客服/商务微信号(站点展示用, 非支付通道配置)
     private String companyWechat;
 
+    /// 官方网站
+    private String officialWebsite;
+
+    /// 平台介绍
+    private String platformIntro;
+
     /// 系统亮色 logo(公开文件 filename)
     private String logo;
 

@@ -1,11 +1,15 @@
 package cn.daxpay.open.platform.system.param.config.infra;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.experimental.Accessors;
+
+import java.net.URI;
+import java.util.Objects;
 
 /// # 平台站点配置参数
 ///
@@ -34,6 +38,14 @@ public class PlatformWebsiteConfigParam {
     @Size(max = 50, message = "{validation.field.companyWechat.size}")
     @Schema(description = "客服/商务微信号")
     private String companyWechat;
+
+    @Size(max = 2048, message = "{validation.field.officialWebsite.size}")
+    @Schema(description = "官方网站")
+    private String officialWebsite;
+
+    @Size(max = 1000, message = "{validation.field.platformIntro.size}")
+    @Schema(description = "平台介绍")
+    private String platformIntro;
 
     @Schema(description = "系统亮色 logo")
     private String logo;
@@ -72,4 +84,20 @@ public class PlatformWebsiteConfigParam {
     @Size(max = 200, message = "{validation.field.copyright.size}")
     @Schema(description = "版权信息")
     private String copyright;
+
+    @AssertTrue(message = "{validation.field.officialWebsite.assertTrue}")
+    @Schema(hidden = true)
+    public boolean isOfficialWebsiteValid() {
+        if (Objects.isNull(officialWebsite) || officialWebsite.isEmpty()) {
+            return true;
+        }
+        try {
+            URI uri = URI.create(officialWebsite);
+            return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                    && Objects.nonNull(uri.getHost()) && Objects.isNull(uri.getUserInfo()) && uri.getPort() <= 65535;
+        }
+        catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
 }

@@ -1,5 +1,5 @@
 {
   "WEB": "Web端",
-  "APP": "App端",
-  "MINIAPP": "小程序端"
+  "APP": "APP（歷史）",
+  "MINIAPP": "流動端"
 }

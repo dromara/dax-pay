@@ -289,6 +289,15 @@ if (isMain) {
   main()
 }
 
+// 仅替换 Web、移动端原始种子版本的默认标题，不修改自定义标题、协议正文或历史 APP 版本。
+export function templateProtocolTitle(stmt, { columns, tokens }) {
+  const id = tokens[columns.indexOf('id')]?.raw
+  const title = tokens[columns.indexOf('title')]
+  if (!/^209100000000000010[1-8]$/.test(id) || !title) return stmt
+  if (!/^'DaxPay (用户服务协议|隐私政策|Terms of Service|Privacy Policy)'$/.test(title.raw)) return stmt
+  return stmt.slice(0, title.start) + title.raw.replace('DaxPay', '${systemName}') + stmt.slice(title.end)
+}
+
 function main() {
   const positional = argv.slice(2).filter((a) => !a.startsWith('--'))
   const flag = (name) => {
@@ -389,6 +398,10 @@ function main() {
         return
       }
       bump(table, true)
+      if (table === 'base_user_protocol_version') {
+        output.write(templateProtocolTitle(stmt, parsed) + '\n')
+        return
+      }
       for (const ln of lines) output.write(ln + '\n')
       return
     }

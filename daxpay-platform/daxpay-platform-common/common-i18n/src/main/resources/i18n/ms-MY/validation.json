@@ -389,6 +389,13 @@
     "companyEmail": {
       "email": "Format e-mel tidak sah"
     },
+    "officialWebsite": {
+      "size": "URL laman web rasmi tidak boleh melebihi {max} aksara",
+      "assertTrue": "Masukkan URL laman web rasmi HTTP atau HTTPS yang sah"
+    },
+    "platformIntro": {
+      "size": "Penerangan platform tidak boleh melebihi {max} aksara"
+    },
     "companyWechat": {
       "size": "ID WeChat tidak boleh melebihi {max} aksara"
     },

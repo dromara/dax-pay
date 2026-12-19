@@ -417,6 +417,13 @@
     "companyEmail": {
       "email": "잘못된 이메일 형식"
     },
+    "officialWebsite": {
+      "size": "공식 웹사이트 주소는 {max}자 이하여야 합니다",
+      "assertTrue": "유효한 HTTP 또는 HTTPS 공식 웹사이트 주소를 입력하세요"
+    },
+    "platformIntro": {
+      "size": "플랫폼 소개는 {max}자 이하여야 합니다"
+    },
     "companyWechat": {
       "size": "WeChat ID는 {max}자를 초과할 수 없습니다."
     },

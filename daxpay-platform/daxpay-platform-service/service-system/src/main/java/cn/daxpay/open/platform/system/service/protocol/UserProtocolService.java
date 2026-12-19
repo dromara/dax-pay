@@ -18,6 +18,7 @@ import cn.daxpay.open.platform.system.param.protocol.UserProtocolParam;
 import cn.daxpay.open.platform.system.param.protocol.UserProtocolQuery;
 import cn.daxpay.open.platform.system.result.protocol.UserProtocolContentResult;
 import cn.daxpay.open.platform.system.result.protocol.UserProtocolResult;
+import cn.daxpay.open.platform.system.service.config.infra.PlatformWebsiteConfigService;
 import cn.daxpay.open.platform.system.util.ProtocolContentSanitizer;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class UserProtocolService {
     private final UserProtocolManager userProtocolManager;
     private final UserProtocolVersionManager userProtocolVersionManager;
     private final UserProtocolVersionService userProtocolVersionService;
+    private final PlatformWebsiteConfigService websiteConfigService;
 
     /// 默认语言
     private static final String DEFAULT_LANGUAGE = "zh-CN";
@@ -111,13 +113,22 @@ public class UserProtocolService {
         if (Objects.nonNull(version)){
             result.setVersionNo(version.getVersionNo());
             result.setVersionLabel(version.getVersionLabel());
-            result.setTitle(version.getTitle());
+            result.setTitle(resolveTitle(version.getTitle()));
             result.setContent(ProtocolContentSanitizer.sanitizeMarkdown(version.getContent()));
             result.setContentHtml(ProtocolContentSanitizer.sanitizeHtml(version.getContentHtml()));
             result.setContentFormat(version.getContentFormat());
             result.setEffectiveTime(version.getEffectiveTime());
         }
         return result;
+    }
+
+    /// 仅在展示时替换站点名称，保留已发布版本的标题原文
+    String resolveTitle(String title) {
+        if (!StrUtil.contains(title, "${systemName}")) {
+            return title;
+        }
+        var name = websiteConfigService.getWebsiteConfig().getSystemName();
+        return title.replace("${systemName}", StrUtil.trimToEmpty(name)).trim();
     }
 
     /// 设置默认协议

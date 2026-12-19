@@ -26,6 +26,12 @@ public class PlatformWebsiteConfigResult {
     @Schema(description = "客服/商务微信号")
     private String companyWechat;
 
+    @Schema(description = "官方网站")
+    private String officialWebsite;
+
+    @Schema(description = "平台介绍")
+    private String platformIntro;
+
     @Schema(description = "系统亮色 logo")
     private String logo;
 

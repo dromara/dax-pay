@@ -417,6 +417,13 @@
     "companyEmail": {
       "email": "郵箱格式不正確"
     },
+    "officialWebsite": {
+      "size": "官方網站網址長度不能超過{max}個字元",
+      "assertTrue": "請輸入有效的 HTTP 或 HTTPS 官方網站網址"
+    },
+    "platformIntro": {
+      "size": "平台介紹長度不能超過{max}個字元"
+    },
     "companyWechat": {
       "size": "微訊號長度不能超過{max}個字元"
     },

@@ -417,6 +417,13 @@
     "companyEmail": {
       "email": "無効な電子メール形式"
     },
+    "officialWebsite": {
+      "size": "公式サイトのURLは{max}文字以内で入力してください",
+      "assertTrue": "有効な HTTP または HTTPS の公式サイトのURLを入力してください"
+    },
+    "platformIntro": {
+      "size": "プラットフォームの紹介は{max}文字以内で入力してください"
+    },
     "companyWechat": {
       "size": "WeChat ID は {max} 文字を超えてはなりません"
     },

@@ -389,6 +389,13 @@
     "companyEmail": {
       "email": "Định dạng email không hợp lệ"
     },
+    "officialWebsite": {
+      "size": "URL trang web chính thức không được vượt quá {max} ký tự",
+      "assertTrue": "Vui lòng nhập URL trang web chính thức HTTP hoặc HTTPS hợp lệ"
+    },
+    "platformIntro": {
+      "size": "Giới thiệu nền tảng không được vượt quá {max} ký tự"
+    },
     "companyWechat": {
       "size": "ID WeChat không được vượt quá {max} ký tự"
     },

@@ -417,6 +417,13 @@
     "companyEmail": {
       "email": "Invalid email format"
     },
+    "officialWebsite": {
+      "size": "Official website URL must not exceed {max} characters",
+      "assertTrue": "Enter a valid HTTP or HTTPS website URL"
+    },
+    "platformIntro": {
+      "size": "Platform description must not exceed {max} characters"
+    },
     "companyWechat": {
       "size": "WeChat ID must not exceed {max} characters"
     },

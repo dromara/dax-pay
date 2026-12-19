@@ -389,6 +389,13 @@
     "companyEmail": {
       "email": "Format email tidak valid"
     },
+    "officialWebsite": {
+      "size": "URL situs web resmi tidak boleh melebihi {max} karakter",
+      "assertTrue": "Masukkan URL situs web resmi HTTP atau HTTPS yang valid"
+    },
+    "platformIntro": {
+      "size": "Deskripsi platform tidak boleh melebihi {max} karakter"
+    },
     "companyWechat": {
       "size": "ID WeChat tidak boleh melebihi {max} karakter"
     },
