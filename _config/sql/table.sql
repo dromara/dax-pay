@@ -1,14 +1,14 @@
 -- ============================================================================
--- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-14T03:52:01.502Z
+-- table.sql — DaxPay 表结构脚本（纯净版与演示版共用） | 工具 build/export-sql.mjs | 时间 2026-12-19T02:55:27.123Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432
--- 内容: [1] 表结构 180 张表（建表 / 主键 / 索引 / 注释）
+-- 内容: [1] 表结构 181 张表（建表 / 主键 / 索引 / 注释）
 -- 用法: 空库先执行本文件，再执行 data.sql（纯净版）或 data-demo.sql（演示版，阶段 B）
 -- 说明: 只建表不插数据；执行前库须为空，重复执行会主键冲突
 -- 警告: 构建产物，禁止手编；改表结构改 dev 库后重跑脚本
 -- ============================================================================
 
 -- ============================================================================
--- [1] 表结构（180 张表：建表 / 主键 / 索引 / 注释）
+-- [1] 表结构（181 张表：建表 / 主键 / 索引 / 注释）
 -- ============================================================================
 
 --
@@ -825,7 +825,8 @@ CREATE TABLE public.alipay_direct_channel_merchant (
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
     deleted boolean DEFAULT false NOT NULL,
-    sandbox boolean DEFAULT false
+    sandbox boolean DEFAULT false,
+    qr_product_code character varying(32)
 );
 
 --
@@ -905,6 +906,12 @@ COMMENT ON COLUMN public.alipay_direct_channel_merchant.deleted IS '逻辑删除
 --
 
 COMMENT ON COLUMN public.alipay_direct_channel_merchant.sandbox IS '是否沙箱环境商户';
+
+--
+-- Name: COLUMN alipay_direct_channel_merchant.qr_product_code; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_direct_channel_merchant.qr_product_code IS '扫码支付产品码';
 
 --
 -- Name: alipay_isv_alloc_receiver; Type: TABLE; Schema: public; Owner: -
@@ -1263,7 +1270,8 @@ CREATE TABLE public.alipay_isv_channel_merchant (
     last_modifier bigint,
     last_modified_time timestamp(6) with time zone,
     version integer DEFAULT 0 NOT NULL,
-    deleted boolean DEFAULT false NOT NULL
+    deleted boolean DEFAULT false NOT NULL,
+    qr_product_code character varying(32)
 );
 
 --
@@ -1349,6 +1357,12 @@ COMMENT ON COLUMN public.alipay_isv_channel_merchant.version IS '乐观锁版本
 --
 
 COMMENT ON COLUMN public.alipay_isv_channel_merchant.deleted IS '逻辑删除标志';
+
+--
+-- Name: COLUMN alipay_isv_channel_merchant.qr_product_code; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.alipay_isv_channel_merchant.qr_product_code IS '扫码支付产品码';
 
 --
 -- Name: alipay_transfer_config; Type: TABLE; Schema: public; Owner: -
@@ -12062,6 +12076,75 @@ COMMENT ON COLUMN public.pay_close_record.error_key IS '错误消息key';
 COMMENT ON COLUMN public.pay_close_record.error_args IS '错误消息参数';
 
 --
+-- Name: pay_close_retry; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pay_close_retry (
+    id bigint NOT NULL,
+    mch_no character varying(64) NOT NULL,
+    trade_no character varying(128) NOT NULL,
+    trade_type character varying(32) NOT NULL,
+    status character varying(32) NOT NULL,
+    first_failure_time timestamp(6) with time zone NOT NULL,
+    next_retry_time timestamp(6) with time zone,
+    retry_stage integer DEFAULT 0 NOT NULL,
+    creator bigint,
+    create_time timestamp(6) with time zone DEFAULT now(),
+    last_modifier bigint,
+    last_modified_time timestamp(6) with time zone,
+    version integer DEFAULT 0 NOT NULL,
+    deleted boolean DEFAULT false NOT NULL
+);
+
+--
+-- Name: TABLE pay_close_retry; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.pay_close_retry IS '支付超时关单重试';
+
+--
+-- Name: COLUMN pay_close_retry.mch_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.mch_no IS '商户号';
+
+--
+-- Name: COLUMN pay_close_retry.trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.trade_no IS '交易号';
+
+--
+-- Name: COLUMN pay_close_retry.trade_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.trade_type IS '交易类型';
+
+--
+-- Name: COLUMN pay_close_retry.status; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.status IS '重试状态';
+
+--
+-- Name: COLUMN pay_close_retry.first_failure_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.first_failure_time IS '首次失败时间';
+
+--
+-- Name: COLUMN pay_close_retry.next_retry_time; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.next_retry_time IS '下次重试时间';
+
+--
+-- Name: COLUMN pay_close_retry.retry_stage; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.pay_close_retry.retry_stage IS '已认领阶段';
+
+--
 -- Name: pay_complaint; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -21912,6 +21995,13 @@ ALTER TABLE ONLY public.pay_close_record
     ADD CONSTRAINT pay_close_record_pkey PRIMARY KEY (id);
 
 --
+-- Name: pay_close_retry pay_close_retry_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pay_close_retry
+    ADD CONSTRAINT pay_close_retry_pkey PRIMARY KEY (id);
+
+--
 -- Name: easy_pay_refund_order pay_easy_pay_refund_order_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -23809,6 +23899,30 @@ CREATE INDEX idx_pay_callback_record_product ON public.pay_callback_record USING
 --
 
 COMMENT ON INDEX public.idx_pay_callback_record_product IS '按支付产品筛选';
+
+--
+-- Name: idx_pay_close_record_timeout_failure; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_close_record_timeout_failure ON public.pay_close_record USING btree (trade_no, create_time) WHERE ((deleted = false) AND (closed = false) AND ((close_type)::text = 'timeout'::text));
+
+--
+-- Name: INDEX idx_pay_close_record_timeout_failure; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_close_record_timeout_failure IS '历史超时关单失败';
+
+--
+-- Name: idx_pay_close_retry_due; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_pay_close_retry_due ON public.pay_close_retry USING btree (trade_type, next_retry_time) WHERE ((deleted = false) AND ((status)::text = 'waiting'::text));
+
+--
+-- Name: INDEX idx_pay_close_retry_due; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.idx_pay_close_retry_due IS '到期关单重试';
 
 --
 -- Name: idx_pay_complaint_mch_no; Type: INDEX; Schema: public; Owner: -
@@ -25825,6 +25939,18 @@ CREATE UNIQUE INDEX uk_pay_blacklist_type_value_app ON public.pay_blacklist USIN
 --
 
 COMMENT ON INDEX public.uk_pay_blacklist_type_value_app IS '类型+值+微信应用唯一';
+
+--
+-- Name: uk_pay_close_retry_trade_no; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_pay_close_retry_trade_no ON public.pay_close_retry USING btree (trade_no) WHERE (deleted = false);
+
+--
+-- Name: INDEX uk_pay_close_retry_trade_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON INDEX public.uk_pay_close_retry_trade_no IS '交易重试唯一';
 
 --
 -- Name: uk_pay_complaint_channel_platform_complaint_id; Type: INDEX; Schema: public; Owner: -
