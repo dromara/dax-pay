@@ -249,15 +249,10 @@ public class AllocStartService {
     private void doAlloc(AllocStrategyContext context) {
         AllocOrder allocOrder = context.getAllocOrder();
         String channel = context.getChannel();
+        AllocResultBo result;
         try {
             AbsAllocStrategy strategy = AllocStrategyFactory.create(channel);
-            AllocResultBo result = strategy.doAlloc(context);
-            // 回写通道分账号(如有)
-            if (Objects.nonNull(result.getOutAllocNo())) {
-                assistService.processing(allocOrder, result.getOutAllocNo());
-            }
-            // 按逐明细结果聚合订单状态
-            aggregateResult(allocOrder, result.getDetails());
+            result = strategy.doAlloc(context);
         } catch (ChannelResultUnknownException e) {
             // 通道结果未知(网络超时/响应中断/传输协议违规/系统繁忙等): 通道可能已受理, 保留 processing 由延迟同步纠正。
             // 必须先于 BizException 分支识别(继承链 PayFailureException → BizException), 误置 fail 会解锁原支付
@@ -278,6 +273,20 @@ public class AllocStartService {
             // 不置 fail 以免解锁原支付(alloc_status=none)导致商户换号重发引发重复分账。
             this.registerDelaySync(allocOrder.getAllocNo());
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "pay.error.alloc.syncProcessing");
+        }
+        // 通道已返回，后续校验或落库异常不能再按通道明确拒绝处理。
+        try {
+            // 回写通道分账号(如有)
+            if (Objects.nonNull(result.getOutAllocNo())) {
+                assistService.processing(allocOrder, result.getOutAllocNo());
+            }
+            // 按逐明细结果聚合订单状态
+            aggregateResult(allocOrder, result.getDetails());
+        } catch (Exception e) {
+            log.warn("分账结果未能落库, 交由同步核实: allocNo={}", allocOrder.getAllocNo(), e);
+            this.registerDelaySync(allocOrder.getAllocNo());
+            // 通道可能已受理，保持处理中。
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown", e);
         }
     }
 

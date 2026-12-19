@@ -69,6 +69,7 @@ public class RefundSettleService {
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.amountExceed");
         }
         trade.setRefundableBalance(balance - amount);
+        // 原支付并发变更时，PayTradeManager 会抛出异常阻止建单。
         payTradeManager.updateById(trade);
     }
 
@@ -314,6 +315,7 @@ public class RefundSettleService {
         long balance = Objects.isNull(trade.getRefundableBalance()) ? 0 : trade.getRefundableBalance();
         long amount = Objects.isNull(refundOrder.getAmount()) ? 0 : refundOrder.getAmount();
         trade.setRefundableBalance(balance + amount);
+        // 余额回补未命中时，PayTradeManager 抛出的异常会连同退款单状态一起回滚。
         payTradeManager.updateById(trade);
         log.info("退款预占回滚: refundNo={}, amount={}, newBalance={}",
                 refundOrder.getRefundNo(), amount, trade.getRefundableBalance());

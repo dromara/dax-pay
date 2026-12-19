@@ -96,18 +96,13 @@ public class RefundService {
         // 商户退款幂等: 同 bizRefundNo 已有处理中单则直接返回(幂等), 已终态则拒绝重复退款
         // 维度 (mch_no, biz_refund_no): 与唯一约束 uk_refund_order_mch_biz 一致;
         // 运营端忽略租户, 须显式商户条件防跨商户同退款号串单
-        if (StrUtil.isNotBlank(param.getBizRefundNo())) {
-            RefundOrder exist = refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), mchNo).orElse(null);
-            if (Objects.nonNull(exist)) {
-                return this.handleExistingRefundOrder(exist, param, mchNo);
-            }
+        RefundOrder existing = findExistingRefund(param, mchNo);
+        if (Objects.nonNull(existing)) {
+            return existing;
         }
 
         // 查找原支付交易(支持 normal / gateway)
         PayTrade trade = resolveTrade(param.getTradeNo(), param.getBizOrderNo(), mchNo);
-
-        // 校验可退状态
-        validateRefundable(trade, param.getAmount());
 
         // 分布式锁: 预占与结算共用, 防止并发超退
         // 锁租期 60s 覆盖通道 HTTP 超时(40s), 等待 3s(并发退款排队而非立即失败)
@@ -117,14 +112,18 @@ public class RefundService {
                     TradeLockKeys.LONG_EXPIRE,
                     TradeLockKeys.LONG_WAIT,
                     () -> {
-                        // 二次校验可退余额(持锁后)
+                        // 排队期间同号请求可能已建单并预占，先复核幂等，再校验余额或完结分账。
+                        RefundOrder concurrent = findExistingRefund(param, mchNo);
+                        if (Objects.nonNull(concurrent)) {
+                            return concurrent;
+                        }
                         PayTrade lockedTrade = payTradeManager.findById(trade.getId()).orElseThrow();
-                        // 分账感知校验: 在途分账拒绝 / 已分账且退款额超未分冻结额时先发起完结解冻(返回最新快照)
-                        lockedTrade = this.prepareAllocBeforeRefund(lockedTrade, param.getAmount());
                         validateRefundable(lockedTrade, param.getAmount());
 
                         // 按 tradeType 加载原支付容器快照(非二次路由)
                         RefundOrderSnapshot snapshot = loadContainerSnapshot(lockedTrade);
+                        // 分账感知校验: 在途分账拒绝 / 已分账且退款额超未分冻结额时先发起完结解冻(返回最新快照)
+                        lockedTrade = this.prepareAllocBeforeRefund(lockedTrade, param.getAmount());
 
                         // 策略创建提到预占前: product 无退款策略时 fail-fast, 避免余额预扣后泄漏
                         AbsRefundStrategy strategy = PaymentStrategyFactory.createByProduct(
@@ -187,9 +186,18 @@ public class RefundService {
         }
     }
 
+    private RefundOrder findExistingRefund(RefundParam param, String mchNo) {
+        if (StrUtil.isBlank(param.getBizRefundNo())) {
+            return null;
+        }
+        return refundOrderManager.findByBizRefundNoAndMch(param.getBizRefundNo(), mchNo)
+                .map(order -> handleExistingRefundOrder(order, param, mchNo))
+                .orElse(null);
+    }
+
     /// 已有退款单幂等处理: 参数一致性校验 + 仅处理中单据幂等返回, 终态单据拒绝重复退款
     ///
-    /// 锁外查重与锁内 [DuplicateKeyException] 兜底共用, 确保并发撞车路径与常规幂等路径口径一致。
+    /// 锁外查重、锁内复核与 [DuplicateKeyException] 兜底共用, 确保并发撞车路径与常规幂等路径口径一致。
     private RefundOrder handleExistingRefundOrder(RefundOrder exist, RefundParam param, String mchNo) {
         // 幂等命中参数校验: 同号重入须是同一笔退款, 否则视为退款号复用
         this.checkIdempotentRefundRequest(exist, param, mchNo);
@@ -358,12 +366,13 @@ public class RefundService {
         if (!this.isAllocFinishedLike(latest.getAllocStatus())) {
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.allocFinishProcessing");
         }
+        validateRefundable(latest, refundAmount);
         return latest;
     }
 
     /// 退款前发起分账完结解冻(内部编排)
     ///
-    /// 直接调用 [AllocFinishService#finishHandle]: 退款内部编排不受商户分账操作权限约束,
+    /// 直接调用 [AllocFinishService#finishUnderTradeLock]: 退款内部编排不受商户分账操作权限约束,
     /// 能力关闭不应连带阻塞已冻结资金的解冻与退款; 订单归属校验仍由完结建单承担。
     /// 幂等键每次生成新单号: 完结失败回退 allocated 后允许再次触发, 固定单号会被完结幂等查重永久拒绝。
     private void finishAllocForRefund(PayTrade trade) {
@@ -374,7 +383,7 @@ public class RefundService {
                 // 商户号仅供完结链路留痕/校验, 上下文商户号由 refund 入口装载
                 .setMchNo(trade.getMchNo());
         try {
-            allocFinishService.finishHandle(param);
+            allocFinishService.finishUnderTradeLock(param, trade.getTradeNo());
         } catch (ChannelResultUnknownException e) {
             // 完结结果未知(网络超时/响应中断等): 完结单保持 processing 由延迟同步纠正, 本次退款直接拒绝
             log.warn("退款前分账完结结果未知, 本次退款拒绝: tradeNo={}", trade.getTradeNo(), e);

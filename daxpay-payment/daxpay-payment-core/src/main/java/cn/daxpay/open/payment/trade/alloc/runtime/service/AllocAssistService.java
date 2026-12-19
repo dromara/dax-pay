@@ -18,6 +18,9 @@ import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.strategy.alloc.AllocStrategyContext;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
+import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -108,8 +112,7 @@ public class AllocAssistService {
             log.warn("分账成功忽略: allocNo={} 状态为 {} 非 processing", allocOrder.getAllocNo(), allocOrder.getStatus());
             return false;
         }
-        // 更新明细并累计成功金额(多次分账额度账本)
-        long successAmount = applyDetailResults(allocOrder.getAllocNo(), detailResults);
+        List<AllocDetail> details = matchDetails(allocOrder, detailResults, AllocOrderStatusEnum.SUCCESS);
         // CAS 主表
         allocOrder.setStatus(AllocOrderStatusEnum.SUCCESS.getCode());
         allocOrder.setFinishTime(OffsetDateTime.now());
@@ -118,6 +121,8 @@ public class AllocAssistService {
             log.warn("分账成功CAS竞争失败: allocNo={}", allocOrder.getAllocNo());
             return false;
         }
+        // 更新明细并累计成功金额(多次分账额度账本)
+        long successAmount = applyDetailResults(details);
         // 标记原支付交易分账状态(累计已分金额)
         String tradeStatus = resolveSuccessTradeStatus(allocOrder);
         markTradeAllocStatus(allocOrder.getTradeNo(), tradeStatus, successAmount);
@@ -135,7 +140,7 @@ public class AllocAssistService {
             log.warn("分账部分成功忽略: allocNo={} 状态为 {} 非 processing", allocOrder.getAllocNo(), allocOrder.getStatus());
             return false;
         }
-        long successAmount = applyDetailResults(allocOrder.getAllocNo(), detailResults);
+        List<AllocDetail> details = matchDetails(allocOrder, detailResults, AllocOrderStatusEnum.PARTIAL);
         allocOrder.setStatus(AllocOrderStatusEnum.PARTIAL.getCode());
         allocOrder.setFinishTime(OffsetDateTime.now());
         boolean updated = allocOrderManager.casUpdateStatus(allocOrder, Set.of(AllocOrderStatusEnum.PROCESSING.getCode()));
@@ -143,6 +148,7 @@ public class AllocAssistService {
             log.warn("分账部分成功CAS竞争失败: allocNo={}", allocOrder.getAllocNo());
             return false;
         }
+        long successAmount = applyDetailResults(details);
         // 部分成功按完结模式决策(auto 已随单解冻=终态, manual 仍可继续分账)
         markTradeAllocStatus(allocOrder.getTradeNo(), resolveSuccessTradeStatus(allocOrder), successAmount);
         tradeNoticeBridge.dispatchAlloc(allocOrder, NoticeEventEnum.ALLOC_SUCCESS);
@@ -170,9 +176,9 @@ public class AllocAssistService {
             log.warn("分账失败忽略: allocNo={} 状态为 {} 非 processing", allocOrder.getAllocNo(), allocOrder.getStatus());
             return false;
         }
-        if (Objects.nonNull(detailResults)) {
-            applyDetailResults(allocOrder.getAllocNo(), detailResults);
-        }
+        // 通道明确拒绝整笔请求时没有明细，保留原有的整单失败路径。
+        List<AllocDetail> details = detailResults == null ? List.of()
+                : matchDetails(allocOrder, detailResults, AllocOrderStatusEnum.FAIL);
         allocOrder.setStatus(AllocOrderStatusEnum.FAIL.getCode());
         allocOrder.setFinishTime(OffsetDateTime.now());
         allocOrder.setErrorMsg(Objects.isNull(detail) ? null : detail.message());
@@ -183,6 +189,7 @@ public class AllocAssistService {
             log.warn("分账失败CAS竞争失败: allocNo={}", allocOrder.getAllocNo());
             return false;
         }
+        applyDetailResults(details);
         // 失败回退: 按是否仍有在途单/已分累计决策回退状态(允许重新发起)
         markTradeAllocStatus(allocOrder.getTradeNo(), resolveRollbackStatus(allocOrder), 0);
         tradeNoticeBridge.dispatchAlloc(allocOrder, NoticeEventEnum.ALLOC_FAIL);
@@ -199,39 +206,69 @@ public class AllocAssistService {
         allocOrderManager.casUpdateOutAllocNo(allocOrder.getId(), outAllocNo);
     }
 
+    /// 全量核对通道与本地接收方后才能进入终态。缺项、重复、未知账号均保留处理中，等待同步。
+    private List<AllocDetail> matchDetails(AllocOrder order, List<AllocResultBo.DetailResult> results,
+                                           AllocOrderStatusEnum expected) {
+        if (AllocOrderTypeEnum.FINISH.getCode().equals(order.getAllocType())) {
+            return List.of();
+        }
+        List<AllocDetail> details = allocDetailManager.findAllByAllocNo(order.getAllocNo());
+        if (results == null || details.isEmpty() || results.size() != details.size()) {
+            throw invalidDetails(order);
+        }
+        var byAccount = new HashMap<String, AllocResultBo.DetailResult>();
+        int successes = 0;
+        for (var result : results) {
+            if (result == null || result.getReceiverAccount() == null || result.getReceiverAccount().isBlank()
+                    || byAccount.putIfAbsent(result.getReceiverAccount(), result) != null) {
+                throw invalidDetails(order);
+            }
+            if (AllocDetailResultEnum.SUCCESS.getCode().equals(result.getResult())) {
+                successes++;
+            } else if (!AllocDetailResultEnum.FAIL.getCode().equals(result.getResult())) {
+                throw invalidDetails(order);
+            }
+        }
+        if ((expected == AllocOrderStatusEnum.SUCCESS && successes != details.size())
+                || (expected == AllocOrderStatusEnum.FAIL && successes != 0)
+                || (expected == AllocOrderStatusEnum.PARTIAL && (successes == 0 || successes == details.size()))) {
+            throw invalidDetails(order);
+        }
+        // 按接收方账号匹配明细。取出后移除，同一账号不能命中两次。
+        for (AllocDetail detail : details) {
+            var result = byAccount.remove(detail.getReceiverAccount());
+            if (result == null || detail.getAmount() == null || detail.getAmount() <= 0) {
+                throw invalidDetails(order);
+            }
+            detail.setResult(result.getResult());
+            detail.setOutDetailId(result.getOutDetailId());
+            detail.setErrorCode(result.getErrorCode());
+            detail.setErrorMsg(result.getErrorMsg());
+            detail.setFinishTime(result.getFinishTime());
+        }
+        return details;
+    }
+
+    private ChannelResultUnknownException invalidDetails(AllocOrder order) {
+        log.warn("分账明细与本地订单不匹配, 等待同步核实: allocNo={}", order.getAllocNo());
+        // 通道结果未知，不能视为分账被拒绝。
+        return new ChannelResultUnknownException("pay.error.channelResultUnknown");
+    }
+
     /// 按通道结果更新明细(逐条 CAS, 仅 pending 来源)
     ///
     /// @return 本次推进为成功的明细金额合计(多次分账额度账本累计依据)
-    private long applyDetailResults(String allocNo, List<AllocResultBo.DetailResult> detailResults) {
-        if (Objects.isNull(detailResults) || detailResults.isEmpty()) {
-            return 0L;
-        }
-        List<AllocDetail> details = allocDetailManager.findAllByAllocNo(allocNo);
+    private long applyDetailResults(List<AllocDetail> details) {
         long successAmount = 0L;
-        for (AllocResultBo.DetailResult dr : detailResults) {
-            if (Objects.isNull(dr.getReceiverAccount())) {
-                continue;
+        for (AllocDetail detail : details) {
+            // CAS 明细: 仅 pending 来源可更新
+            if (!allocDetailManager.casUpdateResult(detail, Set.of(AllocDetailResultEnum.PENDING.getCode()))) {
+                // 任一明细并发变化，回滚主单及其他明细。
+                throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.alloc.allocProcessing");
             }
-            // 按接收方账号匹配明细
-            details.stream()
-                    .filter(d -> Objects.equals(d.getReceiverAccount(), dr.getReceiverAccount()))
-                    .findFirst()
-                    .ifPresent(detail -> {
-                        detail.setResult(dr.getResult());
-                        detail.setOutDetailId(dr.getOutDetailId());
-                        detail.setErrorCode(dr.getErrorCode());
-                        detail.setErrorMsg(dr.getErrorMsg());
-                        detail.setFinishTime(dr.getFinishTime());
-                        // CAS 明细: 仅 pending 来源可更新
-                        allocDetailManager.casUpdateResult(detail, Set.of(AllocDetailResultEnum.PENDING.getCode()));
-                    });
             // 成功金额按通道返回结果统计(以库中明细金额为准, 通道结果可能无金额字段)
-            if (Objects.equals(dr.getResult(), AllocDetailResultEnum.SUCCESS.getCode())) {
-                successAmount += details.stream()
-                        .filter(d -> Objects.equals(d.getReceiverAccount(), dr.getReceiverAccount()))
-                        .findFirst()
-                        .map(d -> Objects.nonNull(d.getAmount()) ? d.getAmount() : 0L)
-                        .orElse(0L);
+            if (AllocDetailResultEnum.SUCCESS.getCode().equals(detail.getResult())) {
+                successAmount = Math.addExact(successAmount, detail.getAmount());
             }
         }
         return successAmount;
@@ -279,6 +316,7 @@ public class AllocAssistService {
             long allocated = Objects.nonNull(trade.getAllocatedAmount()) ? trade.getAllocatedAmount() : 0L;
             trade.setAllocatedAmount(allocated + successAmount);
         }
+        // 原支付并发变更时由 PayTradeManager 抛异常，分账状态和金额一起回滚。
         payTradeManager.updateById(trade);
     }
 }

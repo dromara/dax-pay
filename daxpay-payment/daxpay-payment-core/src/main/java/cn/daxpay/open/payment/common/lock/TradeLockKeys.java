@@ -70,9 +70,9 @@ public class TradeLockKeys {
         return "payment:alloc-trade:" + allocOrderId;
     }
 
-    /// 分账发起(按原支付交易号锁, 同一原支付同时最多一笔分账; 与 [allocTrade] 前缀相同但 id 域不同, 勿混用)
+    /// 分账发起和完结按原支付交易号与退款互斥，与按分账单 ID 的 [allocTrade] 区分
     public String allocTradeByPayTradeNo(String tradeNo) {
-        return "payment:alloc-trade:" + tradeNo;
+        return refundTrade(tradeNo);
     }
 
     /// 转账发起: 按商户号+业务转账号(与幂等唯一键同口径, 不同商户同单号不互相争锁)

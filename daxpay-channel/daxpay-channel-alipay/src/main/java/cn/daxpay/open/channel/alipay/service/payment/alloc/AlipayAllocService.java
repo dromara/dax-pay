@@ -166,23 +166,13 @@ public class AlipayAllocService {
                 .setCredential(credential);
 
         DaxResult<AlipayAllocResp> result = alipayChannelClient.allocSync(req);
-        if (result.getCode() != 0) {
-            return new AllocResultBo()
-                    .setSyncSuccess(false)
-                    .setSyncErrorMsg(result.getMsg());
+        var error = queryError(allocNo, result, "支付宝分账查询失败");
+        if (error != null) {
+            return error;
         }
         AlipayAllocResp resp = result.getData();
-        // 支付宝业务失败(如分账单不存在): 透传错误, 保持 processing 由定时任务兜底
-        if (StrUtil.isNotBlank(resp.getSubCode())) {
-            log.warn("支付宝分账查询业务失败: allocNo={}, subCode={}, subMsg={}",
-                    allocNo, resp.getSubCode(), resp.getSubMsg());
-            return new AllocResultBo()
-                    .setSyncSuccess(false)
-                    .setSyncErrorCode(resp.getSubCode())
-                    .setSyncErrorMsg(StrUtil.blankToDefault(resp.getSubMsg(), "支付宝分账查询失败"));
-        }
-        // 映射逐明细结果
-        AllocResultBo bo = new AllocResultBo().setOutAllocNo(resp.getSettleNo());
+        // 映射逐明细结果。旧版 One 查询会将平台请求号误填为 settleNo，保留发起时的通道号。
+        AllocResultBo bo = new AllocResultBo();
         List<AllocResultBo.DetailResult> detailResults = new ArrayList<>();
         if (Objects.nonNull(resp.getRoyaltyDetailList())) {
             for (AlipayAllocResp.RoyaltyDetailResult r : resp.getRoyaltyDetailList()) {
@@ -208,24 +198,30 @@ public class AlipayAllocService {
                 .setTradeNo(outOrderNo)
                 .setCredential(credential);
         DaxResult<AlipayAllocResp> result = alipayChannelClient.allocSync(req);
-        if (result.getCode() != 0) {
-            return new AllocResultBo()
-                    .setSyncSuccess(false)
-                    .setSyncErrorMsg(result.getMsg());
-        }
-        AlipayAllocResp resp = result.getData();
-        if (StrUtil.isNotBlank(resp.getSubCode())) {
-            log.warn("支付宝分账完结查询业务失败: allocNo={}, subCode={}, subMsg={}",
-                    allocNo, resp.getSubCode(), resp.getSubMsg());
-            return new AllocResultBo()
-                    .setSyncSuccess(false)
-                    .setSyncErrorCode(resp.getSubCode())
-                    .setSyncErrorMsg(StrUtil.blankToDefault(resp.getSubMsg(), "支付宝分账完结查询失败"));
+        var error = queryError(allocNo, result, "支付宝分账完结查询失败");
+        if (error != null) {
+            return error;
         }
         // 完结单以接口成功为完成依据
         return new AllocResultBo()
-                .setOutAllocNo(resp.getSettleNo())
                 .setFinishState(AllocDetailResultEnum.SUCCESS.getCode());
+    }
+
+    // 支付宝业务失败(如分账单不存在): 透传错误, 保持 processing 由定时任务兜底
+    private AllocResultBo queryError(String allocNo, DaxResult<AlipayAllocResp> result, String fallback) {
+        if (result == null || result.getCode() != 0 || result.getData() == null) {
+            return new AllocResultBo().setSyncSuccess(false)
+                    .setSyncErrorMsg(result == null ? fallback : StrUtil.blankToDefault(result.getMsg(), fallback));
+        }
+        AlipayAllocResp resp = result.getData();
+        if ("10000".equals(resp.getCode()) && StrUtil.isBlank(resp.getSubCode())) {
+            return null;
+        }
+        log.warn("{}: allocNo={}, code={}, subCode={}, subMsg={}",
+                fallback, allocNo, resp.getCode(), resp.getSubCode(), resp.getSubMsg());
+        return new AllocResultBo().setSyncSuccess(false)
+                .setSyncErrorCode(StrUtil.blankToDefault(resp.getSubCode(), resp.getCode()))
+                .setSyncErrorMsg(StrUtil.blankToDefault(resp.getSubMsg(), fallback));
     }
 
     /// 映射支付宝明细状态到平台明细结果

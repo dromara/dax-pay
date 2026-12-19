@@ -92,27 +92,30 @@ public class AllocFinishService {
         );
     }
 
-    /// 锁内编排(无事务): 幂等查重 → 订单维度锁 → 建单+完结
+    /// 锁内编排(无事务): 订单维度锁 → 幂等查重 → 建单+完结
     public String finishHandle(AllocFinishParam param) {
+        // 解析原支付 tradeNo(用于构造订单维度锁 key)
+        String tradeNo = this.resolveTradeNo(param);
+        return lockExecutor.execute(
+                TradeLockKeys.allocTradeByPayTradeNo(tradeNo),
+                TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT,
+                () -> this.finishUnderTradeLock(param, tradeNo),
+                () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                        "pay.error.alloc.allocProcessing")
+        );
+    }
+
+    /// 调用方已持有原支付交易锁。退款前完结复用此入口，避免重复抢同一把锁。
+    public String finishUnderTradeLock(AllocFinishParam param, String tradeNo) {
         String mchNo = paymentContext.getMchNo();
         // 幂等查重: 完结单与分账单共用 bizAllocNo 幂等维度
         Optional<AllocOrder> existOpt = assistService.findByBizAllocNo(param.getBizAllocNo(), mchNo);
         if (existOpt.isPresent()) {
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.noDuplicate");
         }
-        // 解析原支付 tradeNo(用于构造订单维度锁 key)
-        String tradeNo = this.resolveTradeNo(param);
-        return lockExecutor.execute(
-                TradeLockKeys.allocTradeByPayTradeNo(tradeNo),
-                TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT,
-                () -> {
-                    AllocStrategyContext context = self.createFinishOrder(param, tradeNo);
-                    this.doFinish(context);
-                    return context.getAllocOrder().getAllocNo();
-                },
-                () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
-                        "pay.error.alloc.allocProcessing")
-        );
+        AllocStrategyContext context = self.createFinishOrder(param, tradeNo);
+        this.doFinish(context);
+        return context.getAllocOrder().getAllocNo();
     }
 
     /// 建完结单(事务内: 校验原支付 + 建完结单)
