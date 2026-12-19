@@ -42,6 +42,14 @@ public class AlipayIsvConfigChecker implements ChannelMerchantConfigChecker {
     private final AlipayIsvAppKeyConfigManager alipayIsvAppKeyConfigManager;
 
     @Override
+    public List<String> findByUpstream(String mchNo, String keyword) {
+        return alipayIsvChannelMerchantManager.lambdaQuery()
+                .eq(StrUtil.isNotBlank(mchNo), AlipayIsvChannelMerchant::getMchNo, mchNo)
+                .like(AlipayIsvChannelMerchant::getAlipayUserId, keyword)
+                .list().stream().map(AlipayIsvChannelMerchant::getChannelMchNo).toList();
+    }
+
+    @Override
     public Set<String> getProducts() {
         return Set.of(ProductEnum.ALIPAY_ISV.getCode());
     }
@@ -91,6 +99,7 @@ public class AlipayIsvConfigChecker implements ChannelMerchantConfigChecker {
             resultMap.put(ref.getId(), missing.isEmpty()
                     ? ChannelMerchantConfigCheckResult.configured()
                     : ChannelMerchantConfigCheckResult.unconfigured(missing));
+            resultMap.get(ref.getId()).setUpstreamMchNo(binding == null ? null : binding.getAlipayUserId());
         }
         return resultMap;
     }

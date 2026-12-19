@@ -9,6 +9,8 @@ import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckRes
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigChecker;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantRef;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.payment.wx.enums.WxAppTypeEnum;
+import cn.daxpay.open.payment.wx.service.platform.WxPlatformAppCapabilityService;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -37,7 +39,16 @@ import java.util.stream.Collectors;
 public class WechatIsvConfigChecker implements ChannelMerchantConfigChecker {
 
     private final WechatIsvChannelMerchantManager wechatIsvChannelMerchantManager;
+    private final WxPlatformAppCapabilityService platformCapabilities;
     private final WechatIsvKeyConfigManager wechatIsvKeyConfigManager;
+
+    @Override
+    public List<String> findByUpstream(String mchNo, String keyword) {
+        return wechatIsvChannelMerchantManager.lambdaQuery()
+                .eq(StrUtil.isNotBlank(mchNo), WechatIsvChannelMerchant::getMchNo, mchNo)
+                .like(WechatIsvChannelMerchant::getSubMchId, keyword)
+                .list().stream().map(WechatIsvChannelMerchant::getChannelMchNo).toList();
+    }
 
     @Override
     public Set<String> getProducts() {
@@ -48,6 +59,11 @@ public class WechatIsvConfigChecker implements ChannelMerchantConfigChecker {
     public Map<Long, ChannelMerchantConfigCheckResult> batchCheck(List<ChannelMerchantRef> merchants) {
         // 产品级服务商密钥单次查询(findByProduct 只读, 无懒建副作用)
         Optional<WechatIsvKeyConfig> productKey = wechatIsvKeyConfigManager.findByProduct(getProducts().iterator().next());
+        // 微信服务商必须有产品级 sp_appid，商户的可选 sub_appid 不能替代它
+        var available = platformCapabilities.listByProduct(ProductEnum.WECHAT_ISV.getCode()).stream()
+                .filter(row -> StrUtil.isNotBlank(row.getWxAppId())
+                        && WxAppTypeEnum.isCompatible(row.getAppType(), row.getCapability()))
+                .map(row -> row.getCapability()).distinct().toList();
         // 商户行级特约商户号绑定一次批量查询
         Map<String, WechatIsvChannelMerchant> bindingMap = wechatIsvChannelMerchantManager
                 .listByChannelMchNos(merchants.stream().map(ChannelMerchantRef::getChannelMchNo).toList()).stream()
@@ -85,6 +101,7 @@ public class WechatIsvConfigChecker implements ChannelMerchantConfigChecker {
             resultMap.put(ref.getId(), missing.isEmpty()
                     ? ChannelMerchantConfigCheckResult.configured()
                     : ChannelMerchantConfigCheckResult.unconfigured(missing));
+            resultMap.get(ref.getId()).setUsableCapabilities(available).setUpstreamMchNo(binding == null ? null : binding.getSubMchId());
         }
         return resultMap;
     }

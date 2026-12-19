@@ -41,8 +41,7 @@ public class WechatIsvChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建微信服务商通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated WechatIsvChannelMerchantCreateParam param) {
-        wechatIsvChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated WechatIsvChannelMerchantCreateParam param) {
+        return Res.ok(wechatIsvChannelMerchantService.create(param));
     }
 }

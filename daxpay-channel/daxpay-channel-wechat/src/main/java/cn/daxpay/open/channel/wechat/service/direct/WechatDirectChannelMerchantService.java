@@ -42,7 +42,7 @@ public class WechatDirectChannelMerchantService {
 
     /// 创建微信直连通道商户
     @Transactional(rollbackFor = Exception.class)
-    public void create(WechatDirectChannelMerchantCreateParam param) {
+    public String create(WechatDirectChannelMerchantCreateParam param) {
         // 校验同一商户下微信商户号不重复
         if (wechatDirectChannelMerchantManager.existsByMchNoAndWxMchId(
                 param.getMchNo(), param.getWxMchId())) {
@@ -71,6 +71,7 @@ public class WechatDirectChannelMerchantService {
         entity.setWxMchId(param.getWxMchId());
         entity.setTransferScene(param.getTransferScene());
         wechatDirectChannelMerchantManager.save(entity);
+        return channelMerchant.getId().toString();
     }
 
     /// 根据通道商户号查询直连通道商户配置

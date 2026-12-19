@@ -74,6 +74,13 @@ public class ChannelMerchantConfigCheckService {
     }
 
     /// 按产品码查找检查器(未实现返回 null)
+    public List<String> findByUpstream(String mchNo, String product, String keyword) {
+        return checkers.stream()
+                .filter(checker -> cn.hutool.core.util.StrUtil.isBlank(product) || checker.getProducts().contains(product))
+                .flatMap(checker -> checker.findByUpstream(mchNo, keyword.trim()).stream())
+                .distinct().toList();
+    }
+
     private ChannelMerchantConfigChecker findChecker(String product) {
         return checkers.stream()
                 .filter(c -> c.getProducts().contains(product))

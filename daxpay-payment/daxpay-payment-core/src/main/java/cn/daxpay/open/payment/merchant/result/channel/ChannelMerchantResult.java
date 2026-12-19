@@ -54,6 +54,15 @@ public class ChannelMerchantResult extends MchBaseResult {
     @Schema(description = "是否支持沙箱环境")
     private Boolean sandboxSupport;
 
+    @Schema(description = "上游商户号")
+    private String upstreamMchNo;
+
+    @Schema(description = "配置状态：alert / hint / pass，未检查时为空")
+    private String configStatus;
+
+    @Schema(description = "已被路由或收银台直接引用但未配置就绪的能力")
+    private List<String> unresolvedCapabilities;
+
     /// 配置完整性: true 已配齐 / false 待配置(见 missingFields); null 未实现检查器, 前端不渲染
     @Schema(description = "通道商户配置是否完整(未实现检查器时为 null)")
     private Boolean configured;

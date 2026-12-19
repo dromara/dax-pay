@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 
 import java.util.List;
+import java.util.Set;
 
 /// # 通道商户配置完整性检查结果
 ///
@@ -15,11 +16,26 @@ import java.util.List;
 @Accessors(chain = true)
 public class ChannelMerchantConfigCheckResult {
 
+    private String upstreamMchNo;
+
+    /// 仅直接接入支付能力检查的产品填充，空集合与未支持分开
+    private List<String> usableCapabilities;
+
     /// 是否已配置完整
     private boolean configured;
 
     /// 缺失字段码列表([ChannelConfigFieldEnum#getCode], 已配置时为空列表)
     private List<String> missingFields = List.of();
+
+    /// 基础路由只有渠道，没有明确能力，不猜测缺失项
+    public List<String> unresolved(Set<String> used, Set<String> supported) {
+        if (used == null || supported == null || usableCapabilities == null) {
+            return List.of();
+        }
+        return used.stream()
+                .filter(code -> code != null && !code.isBlank() && supported.contains(code) && !usableCapabilities.contains(code))
+                .sorted().toList();
+    }
 
     /// 构建已配置结果
     public static ChannelMerchantConfigCheckResult configured() {

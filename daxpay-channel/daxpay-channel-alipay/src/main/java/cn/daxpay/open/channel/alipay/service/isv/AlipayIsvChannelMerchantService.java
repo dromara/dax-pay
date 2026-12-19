@@ -39,7 +39,7 @@ public class AlipayIsvChannelMerchantService {
 
     /// 创建支付宝服务商通道商户
     @Transactional(rollbackFor = Exception.class)
-    public void create(AlipayIsvChannelMerchantCreateParam param) {
+    public String create(AlipayIsvChannelMerchantCreateParam param) {
         // 校验服务商应用存在(用 isvAppId 系统主键查询)
         var isvApp = alipayIsvAppManager.findById(param.getIsvAppId())
                 // 支付宝: 服务商应用不存在
@@ -73,6 +73,7 @@ public class AlipayIsvChannelMerchantService {
         entity.setAlipayUserId(param.getAlipayUserId());
         entity.setAppAuthToken(param.getAppAuthToken());
         alipayIsvChannelMerchantManager.save(entity);
+        return channelMerchant.getId().toString();
     }
 
     /// 根据通道商户号查询服务商通道商户配置

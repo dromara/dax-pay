@@ -14,6 +14,10 @@ import lombok.experimental.Accessors;
 @Schema(title = "通道商户信息查询参数")
 public class ChannelMerchantQuery {
 
+    @QueryParam(ignore = true)
+    @Schema(description = "上游商户号")
+    private String upstreamMchNo;
+
     /// 通道商户号(对应 channel_mch_no 列)
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
     @Schema(description = "通道商户号")

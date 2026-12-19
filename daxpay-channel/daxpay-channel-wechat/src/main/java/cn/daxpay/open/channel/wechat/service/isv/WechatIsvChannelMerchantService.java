@@ -35,7 +35,7 @@ public class WechatIsvChannelMerchantService {
 
     /// 创建微信服务商通道商户
     @Transactional(rollbackFor = Exception.class)
-    public void create(WechatIsvChannelMerchantCreateParam param) {
+    public String create(WechatIsvChannelMerchantCreateParam param) {
         // 校验同一商户下特约商户号不重复
         if (wechatIsvChannelMerchantManager.existsByMchNoAndSubMchId(
                 param.getMchNo(), param.getSubMchId())) {
@@ -63,6 +63,7 @@ public class WechatIsvChannelMerchantService {
         entity.setProduct(param.getProduct());
         entity.setSubMchId(param.getSubMchId());
         wechatIsvChannelMerchantManager.save(entity);
+        return channelMerchant.getId().toString();
     }
 
     /// 根据通道商户号查询服务商通道商户配置

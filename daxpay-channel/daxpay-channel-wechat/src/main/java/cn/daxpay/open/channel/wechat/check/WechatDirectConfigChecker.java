@@ -4,6 +4,12 @@ import cn.daxpay.open.channel.wechat.dao.direct.WechatDirectChannelMerchantManag
 import cn.daxpay.open.channel.wechat.dao.direct.WechatDirectKeyConfigManager;
 import cn.daxpay.open.channel.wechat.entity.direct.WechatDirectChannelMerchant;
 import cn.daxpay.open.channel.wechat.entity.direct.WechatDirectKeyConfig;
+import cn.daxpay.open.payment.auth.core.AppScopeEnum;
+import cn.daxpay.open.payment.wx.dao.channel.WxChannelAppCapabilityManager;
+import cn.daxpay.open.payment.wx.dao.merchant.WxMchAppManager;
+import cn.daxpay.open.payment.wx.entity.channel.WxChannelAppCapability;
+import cn.daxpay.open.payment.wx.entity.merchant.WxMchApp;
+import cn.daxpay.open.payment.wx.enums.WxAppTypeEnum;
 import cn.daxpay.open.payment.common.check.channel.ChannelConfigFieldEnum;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckResult;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigChecker;
@@ -36,8 +42,18 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class WechatDirectConfigChecker implements ChannelMerchantConfigChecker {
 
+    private final WxChannelAppCapabilityManager capabilityManager;
+    private final WxMchAppManager appManager;
     private final WechatDirectChannelMerchantManager wechatDirectChannelMerchantManager;
     private final WechatDirectKeyConfigManager wechatDirectKeyConfigManager;
+
+    @Override
+    public List<String> findByUpstream(String mchNo, String keyword) {
+        return wechatDirectChannelMerchantManager.lambdaQuery()
+                .eq(StrUtil.isNotBlank(mchNo), WechatDirectChannelMerchant::getMchNo, mchNo)
+                .like(WechatDirectChannelMerchant::getWxMchId, keyword)
+                .list().stream().map(WechatDirectChannelMerchant::getChannelMchNo).toList();
+    }
 
     @Override
     public Set<String> getProducts() {
@@ -55,6 +71,14 @@ public class WechatDirectConfigChecker implements ChannelMerchantConfigChecker {
                 .listByChannelMchNos(channelMchNos).stream()
                 .collect(Collectors.toMap(WechatDirectKeyConfig::getChannelMchNo, Function.identity(), (a, b) -> a));
 
+        // 只认可本商户兼容类型的显式绑定，历史平台应用不算可用
+        var caps = capabilityManager.lambdaQuery()
+                .in(WxChannelAppCapability::getChannelMchNo, channelMchNos)
+                .eq(WxChannelAppCapability::getAppScope, AppScopeEnum.MERCHANT.getCode()).list();
+        var ids = caps.stream().map(WxChannelAppCapability::getWxAppRefId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, WxMchApp> apps = ids.isEmpty() ? Map.of() : appManager.lambdaQuery()
+                .in(WxMchApp::getId, ids).list().stream().collect(Collectors.toMap(WxMchApp::getId, Function.identity()));
+        var byMerchant = caps.stream().collect(Collectors.groupingBy(WxChannelAppCapability::getChannelMchNo));
         Map<Long, ChannelMerchantConfigCheckResult> resultMap = new HashMap<>();
         for (ChannelMerchantRef ref : merchants) {
             List<ChannelConfigFieldEnum> missing = new ArrayList<>();
@@ -85,6 +109,14 @@ public class WechatDirectConfigChecker implements ChannelMerchantConfigChecker {
                 missing.add(ChannelConfigFieldEnum.PUBLIC_KEY);
             }
             resultMap.put(ref.getId(), buildResult(missing));
+            var usable = byMerchant.getOrDefault(ref.getChannelMchNo(), List.of()).stream()
+                    .filter(cap -> {
+                        var app = apps.get(cap.getWxAppRefId());
+                        return app != null && Objects.equals(app.getMchNo(), ref.getMchNo())
+                                && WxAppTypeEnum.isCompatible(app.getAppType(), cap.getCapability());
+                    }).map(WxChannelAppCapability::getCapability).distinct().toList();
+            resultMap.get(ref.getId()).setUsableCapabilities(usable)
+                    .setUpstreamMchNo(binding == null ? null : binding.getWxMchId());
         }
         return resultMap;
     }

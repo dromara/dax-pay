@@ -49,9 +49,8 @@ public class WechatDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建微信直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated WechatDirectChannelMerchantCreateParam param) {
-        wechatDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated WechatDirectChannelMerchantCreateParam param) {
+        return Res.ok(wechatDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)

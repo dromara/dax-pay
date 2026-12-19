@@ -4,6 +4,12 @@ import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectChannelMerchantManag
 import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectKeyConfigManager;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectChannelMerchant;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectKeyConfig;
+import cn.daxpay.open.payment.auth.core.AppScopeEnum;
+import cn.daxpay.open.payment.douyin.dao.channel.DyChannelAppCapabilityManager;
+import cn.daxpay.open.payment.douyin.dao.merchant.DyMchAppManager;
+import cn.daxpay.open.payment.douyin.entity.channel.DyChannelAppCapability;
+import cn.daxpay.open.payment.douyin.entity.merchant.DyMchApp;
+import cn.daxpay.open.payment.douyin.enums.DyAppTypeEnum;
 import cn.daxpay.open.payment.common.check.channel.ChannelConfigFieldEnum;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigCheckResult;
 import cn.daxpay.open.payment.common.check.channel.ChannelMerchantConfigChecker;
@@ -36,9 +42,19 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DouyinConfigChecker implements ChannelMerchantConfigChecker {
 
+    private final DyChannelAppCapabilityManager capabilityManager;
+    private final DyMchAppManager appManager;
     private final DouyinDirectChannelMerchantManager douyinDirectChannelMerchantManager;
 
     private final DouyinDirectKeyConfigManager douyinDirectKeyConfigManager;
+
+    @Override
+    public List<String> findByUpstream(String mchNo, String keyword) {
+        return douyinDirectChannelMerchantManager.lambdaQuery()
+                .eq(StrUtil.isNotBlank(mchNo), DouyinDirectChannelMerchant::getMchNo, mchNo)
+                .like(DouyinDirectChannelMerchant::getDyMchId, keyword)
+                .list().stream().map(DouyinDirectChannelMerchant::getChannelMchNo).toList();
+    }
 
     @Override
     public Set<String> getProducts() {
@@ -56,6 +72,14 @@ public class DouyinConfigChecker implements ChannelMerchantConfigChecker {
                 .listByChannelMchNos(channelMchNos).stream()
                 .collect(Collectors.toMap(DouyinDirectKeyConfig::getChannelMchNo, Function.identity(), (a, b) -> a));
 
+        // 只认可本商户兼容类型的显式绑定，历史平台应用不算可用
+        var caps = capabilityManager.lambdaQuery()
+                .in(DyChannelAppCapability::getChannelMchNo, channelMchNos)
+                .eq(DyChannelAppCapability::getAppScope, AppScopeEnum.MERCHANT.getCode()).list();
+        var ids = caps.stream().map(DyChannelAppCapability::getDyAppRefId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, DyMchApp> apps = ids.isEmpty() ? Map.of() : appManager.lambdaQuery()
+                .in(DyMchApp::getId, ids).list().stream().collect(Collectors.toMap(DyMchApp::getId, Function.identity()));
+        var byMerchant = caps.stream().collect(Collectors.groupingBy(DyChannelAppCapability::getChannelMchNo));
         Map<Long, ChannelMerchantConfigCheckResult> resultMap = new HashMap<>();
         for (ChannelMerchantRef ref : merchants) {
             List<ChannelConfigFieldEnum> missing = new ArrayList<>();
@@ -80,6 +104,14 @@ public class DouyinConfigChecker implements ChannelMerchantConfigChecker {
             resultMap.put(ref.getId(), missing.isEmpty()
                     ? ChannelMerchantConfigCheckResult.configured()
                     : ChannelMerchantConfigCheckResult.unconfigured(missing));
+            var usable = byMerchant.getOrDefault(ref.getChannelMchNo(), List.of()).stream()
+                    .filter(cap -> {
+                        var app = apps.get(cap.getDyAppRefId());
+                        return app != null && Objects.equals(app.getMchNo(), ref.getMchNo())
+                                && DyAppTypeEnum.isCompatible(app.getAppType(), cap.getCapability());
+                    }).map(DyChannelAppCapability::getCapability).distinct().toList();
+            resultMap.get(ref.getId()).setUsableCapabilities(usable)
+                    .setUpstreamMchNo(binding == null ? null : binding.getDyMchId());
         }
         return resultMap;
     }

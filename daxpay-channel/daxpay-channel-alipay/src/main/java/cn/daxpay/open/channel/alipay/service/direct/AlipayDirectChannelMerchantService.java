@@ -34,7 +34,7 @@ public class AlipayDirectChannelMerchantService {
 
     /// 创建支付宝直连通道商户
     @Transactional(rollbackFor = Exception.class)
-    public void create(AlipayDirectChannelMerchantCreateParam param) {
+    public String create(AlipayDirectChannelMerchantCreateParam param) {
         // 校验同一商户下 PID 不重复
         if (alipayDirectChannelMerchantManager.existsByMchNoAndAlipayUserId(
                 param.getMchNo(), param.getAlipayUserId())) {
@@ -63,6 +63,7 @@ public class AlipayDirectChannelMerchantService {
         entity.setSandbox(sandbox);
         entity.setAlipayUserId(param.getAlipayUserId());
         alipayDirectChannelMerchantManager.save(entity);
+        return channelMerchant.getId().toString();
     }
 
     /// 根据通道商户号查询直连通道商户配置

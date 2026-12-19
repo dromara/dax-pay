@@ -41,6 +41,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import cn.daxpay.open.payment.merchant.enums.CashierItemResolveModeEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.PayCapabilityEnum;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -74,7 +78,10 @@ public class ChannelMerchantService {
 
     /// 分页
     public PageResult<ChannelMerchantResult> page(PageParam pageParam, ChannelMerchantQuery query){
-        PageResult<ChannelMerchantResult> pageResult = MpUtil.toPageResult(channelMerchantManager.page(pageParam,query));
+        var upstream = query.getUpstreamMchNo();
+        var matches = upstream == null || upstream.isBlank() ? null :
+                channelMerchantConfigCheckService.findByUpstream(query.getMchNo(), query.getProduct(), upstream);
+        PageResult<ChannelMerchantResult> pageResult = MpUtil.toPageResult(channelMerchantManager.page(pageParam, query, matches));
         fillEnvStatus(pageResult.getRecords());
         // 批量填充配置完整性状态(一次聚合调用, 无 N+1)
         fillConfigCheck(pageResult.getRecords());
@@ -281,10 +288,48 @@ public class ChannelMerchantService {
                         .setEnable(Boolean.TRUE.equals(r.getEnable())))
                 .toList();
         Map<Long, ChannelMerchantConfigCheckResult> checkMap = channelMerchantConfigCheckService.batchCheckByRefs(refs);
+        // 与网关运行时一致，只统计直接指定商户及能力的场景路由、收银台支付项
+        var nos = refs.stream().filter(ref -> {
+            var check = checkMap.get(ref.getId());
+            return check != null && check.getUsableCapabilities() != null;
+        }).map(ChannelMerchantRef::getChannelMchNo).toList();
+        Map<String, LinkedHashSet<String>> used = new HashMap<>();
+        if (!nos.isEmpty()) {
+            payRouteSceneConfigManager.lambdaQuery().in(PayRouteSceneConfig::getChannelMchNo, nos).list()
+                    .forEach(row -> used.computeIfAbsent(row.getChannelMchNo(), k -> new LinkedHashSet<>())
+                            .add(row.getCapability()));
+            // 聚合扫码直接指定的环境行；按支付方式选择的行没有通道商户号
+            gatewayPayClientEnvManager.lambdaQuery().in(GatewayPayClientEnv::getChannelMchNo, nos).list()
+                    .forEach(row -> used.computeIfAbsent(row.getChannelMchNo(), k -> new LinkedHashSet<>())
+                            .add(row.getCapability()));
+            gatewayCashierItemManager.lambdaQuery().in(GatewayCashierItem::getChannelMchNo, nos)
+                    .eq(GatewayCashierItem::getResolveMode, CashierItemResolveModeEnum.DIRECT.getCode()).list()
+                    .forEach(row -> used.computeIfAbsent(row.getChannelMchNo(), k -> new LinkedHashSet<>())
+                            .add(row.getCapability()));
+        }
+        // 只按产品策略声明的支付能力判断，不把其它通道或非支付能力算入缺失
+        Map<String, Set<String>> supported = new HashMap<>();
+        refs.stream().map(ChannelMerchantRef::getProduct).distinct().forEach(product -> {
+            var strategy = resolveStrategy(product);
+            if (strategy != null) {
+                var required = strategy.wxAppRequiredCapabilities();
+                supported.put(product, strategy.methodCapabilityMapping().values().stream()
+                        .flatMap(List::stream)
+                        .filter(cap -> required == null || !cap.getCode().startsWith("wechat_") || required.contains(cap))
+                        .map(PayCapabilityEnum::getCode).collect(Collectors.toSet()));
+            }
+        });
         results.forEach(r -> {
             ChannelMerchantConfigCheckResult checkResult = checkMap.get(r.getId());
             if (Objects.nonNull(checkResult)) {
-                r.setConfigured(checkResult.isConfigured());
+                r.setUpstreamMchNo(checkResult.getUpstreamMchNo());
+                var available = checkResult.getUsableCapabilities();
+                var missing = checkResult.unresolved(used.get(r.getChannelMchNo()), supported.get(r.getProduct()));
+                r.setUnresolvedCapabilities(missing);
+                boolean alert = !checkResult.isConfigured() || !missing.isEmpty();
+                boolean hint = available != null && available.isEmpty();
+                r.setConfigStatus(alert ? "alert" : hint ? "hint" : "pass");
+                r.setConfigured(!alert && !hint);
                 r.setMissingFields(checkResult.getMissingFields());
             }
         });

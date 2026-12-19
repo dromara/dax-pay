@@ -49,9 +49,8 @@ public class DouyinDirectChannelMerchantController {
     @PermCode(code = PermCodes.Action.MANAGE)
     @Operation(summary = "创建抖音直连通道商户")
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody @Validated DouyinDirectChannelMerchantCreateParam param) {
-        douyinDirectChannelMerchantService.create(param);
-        return Res.ok();
+    public Result<String> create(@RequestBody @Validated DouyinDirectChannelMerchantCreateParam param) {
+        return Res.ok(douyinDirectChannelMerchantService.create(param));
     }
 
     @PermCode(code = PermCodes.Action.VIEW)

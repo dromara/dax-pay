@@ -52,6 +52,14 @@ public class AlipayDirectConfigChecker implements ChannelMerchantConfigChecker {
     private final AlipayDirectAppCapabilityManager alipayDirectAppCapabilityManager;
 
     @Override
+    public List<String> findByUpstream(String mchNo, String keyword) {
+        return alipayDirectChannelMerchantManager.lambdaQuery()
+                .eq(StrUtil.isNotBlank(mchNo), AlipayDirectChannelMerchant::getMchNo, mchNo)
+                .like(AlipayDirectChannelMerchant::getAlipayUserId, keyword)
+                .list().stream().map(AlipayDirectChannelMerchant::getChannelMchNo).toList();
+    }
+
+    @Override
     public Set<String> getProducts() {
         return Set.of(ProductEnum.ALIPAY.getCode());
     }
@@ -105,7 +113,14 @@ public class AlipayDirectConfigChecker implements ChannelMerchantConfigChecker {
             }
             // 支付能力绑定
             List<AlipayDirectAppCapability> caps = capsByChannel.getOrDefault(ref.getChannelMchNo(), List.of());
-            if (caps.isEmpty()) {
+            var byId = apps.stream().collect(Collectors.toMap(AlipayDirectApp::getId, Function.identity()));
+            var usable = caps.stream().filter(cap -> {
+                var app = byId.get(cap.getAlipayDirectAppId());
+                return app != null && Objects.equals(app.getMchNo(), ref.getMchNo())
+                        && AlipayDirectAppTypeCode.isCompatible(app.getAppType(), cap.getCapability())
+                        && keyMissing(keyByAppId.get(app.getId())).isEmpty();
+            }).map(AlipayDirectAppCapability::getCapability).distinct().toList();
+            if (usable.isEmpty()) {
                 missing.add(ChannelConfigFieldEnum.NO_CAPABILITY_BOUND);
             } else if (caps.stream().anyMatch(c -> PayCapabilityEnum.ALIPAY_JSAPI.getCode().equals(c.getCapability()))
                     && apps.stream().noneMatch(app -> AlipayDirectAppTypeCode.MINI_PROGRAM.equals(app.getAppType()))) {
@@ -115,6 +130,8 @@ public class AlipayDirectConfigChecker implements ChannelMerchantConfigChecker {
             resultMap.put(ref.getId(), missing.isEmpty()
                     ? ChannelMerchantConfigCheckResult.configured()
                     : ChannelMerchantConfigCheckResult.unconfigured(missing));
+            resultMap.get(ref.getId()).setUsableCapabilities(usable)
+                    .setUpstreamMchNo(binding == null ? null : binding.getAlipayUserId());
         }
         return resultMap;
     }

@@ -29,7 +29,7 @@ public enum WxAppTypeEnum implements I18nSupport {
 
     /// 支付能力 → 兼容应用类型集合(有序, 首个为兜底推导优先级)
     ///
-    /// - JSAPI/收银台 → 公众号(场景强绑 openId)
+    /// - JSAPI → 公众号，收银台 → 小程序
     /// - 扫码/付款码 → 公众号优先, 兼容小程序/移动应用(不依赖 openId)
     /// - H5 → 公众号优先, 兼容移动应用(微信 H5 不支持小程序 appid)
     /// - 小程序支付 → 小程序
@@ -39,7 +39,7 @@ public enum WxAppTypeEnum implements I18nSupport {
             PayCapabilityEnum.WECHAT_QR.getCode(), List.of(OFFICIAL_ACCOUNT.code, MINI_PROGRAM.code, MOBILE_APP.code),
             PayCapabilityEnum.WECHAT_H5.getCode(), List.of(OFFICIAL_ACCOUNT.code, MOBILE_APP.code),
             PayCapabilityEnum.WECHAT_BARCODE.getCode(), List.of(OFFICIAL_ACCOUNT.code, MINI_PROGRAM.code, MOBILE_APP.code),
-            PayCapabilityEnum.WECHAT_CASHIER.getCode(), List.of(OFFICIAL_ACCOUNT.code),
+            PayCapabilityEnum.WECHAT_CASHIER.getCode(), List.of(MINI_PROGRAM.code),
             PayCapabilityEnum.WECHAT_MINI.getCode(), List.of(MINI_PROGRAM.code),
             PayCapabilityEnum.WECHAT_APP.getCode(), List.of(MOBILE_APP.code));
 

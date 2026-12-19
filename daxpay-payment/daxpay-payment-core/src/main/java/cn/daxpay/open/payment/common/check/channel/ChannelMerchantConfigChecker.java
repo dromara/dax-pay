@@ -23,6 +23,11 @@ public interface ChannelMerchantConfigChecker {
     /// 该检查器负责的产品码集合(多产品模块如 wechat 返回 wechat_pay+wechat_isv)
     Set<String> getProducts();
 
+    /// 在当前商户范围按上游号反查，未接入的通道不参与搜索
+    default List<String> findByUpstream(String mchNo, String keyword) {
+        return List.of();
+    }
+
     /// 批量检查, 返回 key=通道商户 id 的结果 Map
     ///
     /// 契约: 入参内每个通道商户 id 都必须有对应结果项; 实现内部按 batch 查询(每类表一次),

@@ -28,10 +28,16 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ChannelMerchantManager extends BaseManager<ChannelMerchantMapper, ChannelMerchant> {
 
-    /// 分页
-    public Page<ChannelMerchant> page(PageParam pageParam, ChannelMerchantQuery query){
+    /// 上游号命中范围与当前商户和产品等查询条件取交集
+    public Page<ChannelMerchant> page(PageParam pageParam, ChannelMerchantQuery query, List<String> matchedNos) {
         Page<ChannelMerchant> mpPage = MpUtil.getMpPage(pageParam, ChannelMerchant.class);
         QueryWrapper<ChannelMerchant> generator = QueryGenerator.generator(query);
+        if (matchedNos != null) {
+            if (matchedNos.isEmpty()) {
+                return mpPage;
+            }
+            generator.in("channel_mch_no", matchedNos);
+        }
         return this.page(mpPage,generator);
     }
 

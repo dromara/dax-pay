@@ -39,7 +39,7 @@ public class DouyinDirectChannelMerchantService {
 
     /// 创建抖音直连通道商户
     @Transactional(rollbackFor = Exception.class)
-    public void create(DouyinDirectChannelMerchantCreateParam param) {
+    public String create(DouyinDirectChannelMerchantCreateParam param) {
         // 校验同一商户下抖音商户号不重复
         if (douyinDirectChannelMerchantManager.existsByMchNoAndDyMchId(
                 param.getMchNo(), param.getDyMchId())) {
@@ -67,6 +67,7 @@ public class DouyinDirectChannelMerchantService {
         entity.setProduct(param.getProduct());
         entity.setDyMchId(param.getDyMchId());
         douyinDirectChannelMerchantManager.save(entity);
+        return channelMerchant.getId().toString();
     }
 
     /// 根据通道商户号查询直连通道商户配置
