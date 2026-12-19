@@ -10,9 +10,10 @@ import java.time.OffsetDateTime;
 /// # 退款订单查询参数(管理)
 ///
 @Data
+@lombok.EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(title = "退款订单查询参数")
-public class RefundOrderQuery {
+public class RefundOrderQuery extends OrderListQuery {
 
     /// 商户号
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)

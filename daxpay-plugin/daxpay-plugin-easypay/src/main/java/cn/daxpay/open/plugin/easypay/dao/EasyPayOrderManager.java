@@ -52,7 +52,7 @@ public class EasyPayOrderManager extends BaseManager<EasyPayOrderMapper, EasyPay
         Page<EasyPayOrder> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<EasyPayOrder> wrapper = QueryGenerator.generator(query);
         // 默认按创建时间倒序
-        wrapper.orderByDesc("create_time");
+        query.applyOrder(wrapper);
         return this.page(mpPage, wrapper);
     }
 }

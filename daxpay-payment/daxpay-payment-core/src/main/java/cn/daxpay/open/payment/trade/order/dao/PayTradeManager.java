@@ -137,7 +137,7 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
         Page<PayTrade> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<PayTrade> wrapper = QueryGenerator.generator(query);
         // 默认按创建时间倒序
-        wrapper.orderByDesc("create_time");
+        query.applyOrder(wrapper);
         return this.page(mpPage, wrapper);
     }
 

@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.alloc.param;
 
+import cn.daxpay.open.payment.trade.order.param.OrderListQuery;
+
 import cn.daxpay.open.platform.core.annotation.QueryParam;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -10,9 +12,10 @@ import java.time.OffsetDateTime;
 /// # 分账订单查询参数
 ///
 @Data
+@lombok.EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(title = "分账订单查询参数")
-public class AllocOrderQuery {
+public class AllocOrderQuery extends OrderListQuery {
 
     /// 商户号
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
@@ -66,4 +69,12 @@ public class AllocOrderQuery {
     @QueryParam(type = QueryParam.CompareTypeEnum.LE, fieldName = "create_time")
     @Schema(description = "创建时间-结束")
     private OffsetDateTime createTimeEnd;
+
+    @Override
+    protected java.util.Map<String, String> sortColumns() {
+        return java.util.Map.of(
+                "amount", "amount",
+                "orderAmount", "order_amount",
+                "finishTime", "finish_time");
+    }
 }

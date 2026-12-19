@@ -1,5 +1,7 @@
 package cn.daxpay.open.plugin.easypay.param.order;
 
+import cn.daxpay.open.payment.trade.order.param.OrderListQuery;
+
 import cn.daxpay.open.platform.core.annotation.QueryParam;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -10,9 +12,10 @@ import java.time.OffsetDateTime;
 /// # 易支付协议订单查询参数(管理)
 ///
 @Data
+@lombok.EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(title = "易支付订单查询参数")
-public class EasyPayOrderQuery {
+public class EasyPayOrderQuery extends OrderListQuery {
 
     /// 商户号
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
@@ -68,4 +71,10 @@ public class EasyPayOrderQuery {
     @QueryParam(type = QueryParam.CompareTypeEnum.LE, fieldName = "create_time")
     @Schema(description = "创建时间-结束")
     private OffsetDateTime createTimeEnd;
+
+    @Override
+    protected java.util.Map<String, String> sortColumns() {
+        return java.util.Map.of(
+                "money", "money");
+    }
 }

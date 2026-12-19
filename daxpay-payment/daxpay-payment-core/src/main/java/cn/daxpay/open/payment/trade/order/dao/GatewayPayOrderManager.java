@@ -63,7 +63,7 @@ public class GatewayPayOrderManager extends BaseManager<GatewayPayOrderMapper, G
     public Page<GatewayPayOrder> page(PageParam pageParam, GatewayPayOrderQuery query) {
         Page<GatewayPayOrder> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<GatewayPayOrder> wrapper = QueryGenerator.generator(query);
-        wrapper.orderByDesc("create_time");
+        query.applyOrder(wrapper);
         return this.page(mpPage, wrapper);
     }
 

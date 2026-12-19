@@ -66,7 +66,7 @@ public class NormalPayOrderManager extends BaseManager<NormalPayOrderMapper, Nor
         Page<NormalPayOrder> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<NormalPayOrder> wrapper = QueryGenerator.generator(query);
         // 默认按创建时间倒序
-        wrapper.orderByDesc("create_time");
+        query.applyOrder(wrapper);
         return this.page(mpPage, wrapper);
     }
 

@@ -108,7 +108,7 @@ public class AllocOrderManager extends BaseManager<AllocOrderMapper, AllocOrder>
         Page<AllocOrder> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<AllocOrder> wrapper = QueryGenerator.generator(query);
         // 默认按创建时间倒序
-        wrapper.orderByDesc("create_time");
+        query.applyOrder(wrapper);
         return this.page(mpPage, wrapper);
     }
 

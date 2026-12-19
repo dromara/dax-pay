@@ -28,7 +28,7 @@ public class AbnormalOrderManager extends BaseManager<AbnormalOrderMapper, Abnor
     public Page<AbnormalOrder> page(PageParam pageParam, AbnormalOrderQuery query) {
         Page<AbnormalOrder> mpPage = MpUtil.getMpPage(pageParam);
         QueryWrapper<AbnormalOrder> wrapper = QueryGenerator.generator(query);
-        wrapper.lambda().orderByDesc(AbnormalOrder::getId);
+        query.applyOrder(wrapper);
         return this.page(mpPage, wrapper);
     }
 

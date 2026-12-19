@@ -10,9 +10,10 @@ import java.time.OffsetDateTime;
 /// # 普通支付业务单查询参数(管理)
 ///
 @Data
+@lombok.EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(title = "普通支付业务单查询参数")
-public class NormalPayOrderQuery {
+public class NormalPayOrderQuery extends OrderListQuery {
 
     /// 商户号
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)

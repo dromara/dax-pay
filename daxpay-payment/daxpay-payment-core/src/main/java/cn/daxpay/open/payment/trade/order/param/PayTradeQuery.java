@@ -10,9 +10,10 @@ import java.time.OffsetDateTime;
 /// # 资金交易凭证查询参数(管理)
 ///
 @Data
+@lombok.EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(title = "资金交易凭证查询参数")
-public class PayTradeQuery {
+public class PayTradeQuery extends OrderListQuery {
 
     /// 商户号
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
@@ -94,4 +95,13 @@ public class PayTradeQuery {
     @QueryParam(type = QueryParam.CompareTypeEnum.LE, fieldName = "amount")
     @Schema(description = "金额上限(分)")
     private Long amountMax;
+
+    @Override
+    protected java.util.Map<String, String> sortColumns() {
+        return java.util.Map.of(
+                "amount", "amount",
+                "postedAmount", "posted_amount",
+                "refundableBalance", "refundable_balance",
+                "payTime", "pay_time");
+    }
 }

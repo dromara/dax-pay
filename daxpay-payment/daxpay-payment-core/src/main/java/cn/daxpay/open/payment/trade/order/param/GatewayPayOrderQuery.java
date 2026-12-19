@@ -11,9 +11,10 @@ import java.time.OffsetDateTime;
 ///
 /// 查询维度与 [NormalPayOrderQuery] 对齐, 另含网关类型 gatewayType / 平台单号 orderNo。
 @Data
+@lombok.EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Schema(title = "网关支付业务单查询参数")
-public class GatewayPayOrderQuery {
+public class GatewayPayOrderQuery extends OrderListQuery {
 
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
     @Schema(description = "商户号")
