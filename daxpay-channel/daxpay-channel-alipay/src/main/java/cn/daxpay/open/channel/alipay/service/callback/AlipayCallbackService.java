@@ -353,8 +353,8 @@ public class AlipayCallbackService {
 
     /// 凭原支付交易号反查通道凭证(直连/服务商自动分发)
     ///
-    /// @param pathChannelMchNo 回调 path 上的通道商户号; 订单侧 channelMchNo 优先, 空则用 path
-    private AlipaySdkCredential resolveCredentialByTradeNo(String tradeNo, String pathChannelMchNo) {
+    /// @param pathChannelMchNo 回调路径上的通道商户号，仅直连订单缺少通道商户号时使用
+    AlipaySdkCredential resolveCredentialByTradeNo(String tradeNo, String pathChannelMchNo) {
         if (Objects.isNull(tradeNo) || tradeNo.isBlank()) {
             return null;
         }
@@ -373,11 +373,11 @@ public class AlipayCallbackService {
             return null;
         }
         // 按支付产品分发: 服务商 / 直连
-        String channelMchNo = StrUtil.blankToDefault(fields.channelMchNo(), pathChannelMchNo);
         if (ProductEnum.ALIPAY_ISV.getCode().equals(fields.product())) {
             // 服务商按订单通道商户快照精确定位授权绑定, 防多绑定时验签取到其他绑定的令牌
-            return alipayIsvConfigAssembler.buildOrderConfig(trade.getMchNo(), channelMchNo, fields.spAppId());
+            return alipayIsvConfigAssembler.buildOrderConfig(trade.getMchNo(), fields.channelMchNo(), fields.spAppId());
         }
+        String channelMchNo = StrUtil.blankToDefault(fields.channelMchNo(), pathChannelMchNo);
         return alipayDirectConfigAssembler.buildReplayConfig(
                 trade.getMchNo(), channelMchNo, fields.capability(), fields.channelAppId(), fields.legacyAppSnapshot());
     }
