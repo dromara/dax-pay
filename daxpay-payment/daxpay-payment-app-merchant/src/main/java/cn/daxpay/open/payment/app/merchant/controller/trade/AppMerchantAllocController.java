@@ -4,6 +4,9 @@ import cn.daxpay.open.payment.app.merchant.service.trade.AppMerchantAllocService
 import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
+import cn.daxpay.open.payment.trade.alloc.param.AllocReceiverLedgerQuery;
+import cn.daxpay.open.payment.trade.alloc.result.AllocReceiverLedgerResult;
+import cn.daxpay.open.payment.trade.alloc.result.AllocPreviewResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocCreateResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocDetailResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
@@ -41,6 +44,20 @@ import java.util.List;
 public class AppMerchantAllocController {
 
     private final AppMerchantAllocService allocService;
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "分账接收方跨产品分页")
+    @GetMapping("/receiver-page")
+    public Result<PageResult<AllocReceiverLedgerResult>> receiverPage(PageParam pageParam, AllocReceiverLedgerQuery query) {
+        return Res.ok(allocService.receiverPage(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "分账预览")
+    @PostMapping("/preview")
+    public Result<AllocPreviewResult> preview(@Valid @RequestBody AllocParam param) {
+        return Res.ok(allocService.preview(param));
+    }
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "分账订单分页")

@@ -1,9 +1,13 @@
 package cn.daxpay.open.payment.app.admin.controller.trade;
 
 import cn.daxpay.open.payment.admin.service.trade.AllocAdminService;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveService;
 import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
+import cn.daxpay.open.payment.trade.alloc.param.AllocReceiverLedgerQuery;
+import cn.daxpay.open.payment.trade.alloc.result.AllocReceiverLedgerResult;
+import cn.daxpay.open.payment.trade.alloc.result.AllocPreviewResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocCreateResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocDetailResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
@@ -39,6 +43,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class AppAdminAllocController {
 
     private final AllocAdminService allocAdminService;
+    private final AllocReceiverArchiveService receiverArchiveService;
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "分账接收方跨产品分页")
+    @GetMapping("/receiver-page")
+    public Result<PageResult<AllocReceiverLedgerResult>> receiverPage(PageParam pageParam, AllocReceiverLedgerQuery query) {
+        return Res.ok(receiverArchiveService.page(pageParam, query));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "分账预览")
+    @PostMapping("/preview")
+    public Result<AllocPreviewResult> preview(@Valid @RequestBody AllocParam param) {
+        return Res.ok(allocAdminService.preview(param));
+    }
 
     @PermCode(code = PermCodes.Action.VIEW)
     @Operation(summary = "小程序管理端-分账订单分页")

@@ -1,5 +1,6 @@
 package cn.daxpay.open.channel.wechat.service.isv;
 
+import cn.daxpay.open.channel.wechat.client.WechatChannelClient;
 import cn.daxpay.open.channel.wechat.dao.isv.WechatIsvChannelMerchantManager;
 import cn.daxpay.open.channel.wechat.entity.isv.WechatIsvChannelMerchant;
 import cn.daxpay.open.channel.wechat.param.isv.WechatIsvChannelMerchantCreateParam;
@@ -7,7 +8,9 @@ import cn.daxpay.open.channel.wechat.result.isv.WechatIsvChannelMerchantResult;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import cn.daxpay.open.payment.masterdata.dao.product.PayProductConfigManager;
 import cn.daxpay.open.payment.merchant.entity.channel.ChannelMerchant;
+import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.channel.ChannelMerchantSourceEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
@@ -32,6 +35,27 @@ public class WechatIsvChannelMerchantService {
     private final ChannelMerchantManager channelMerchantManager;
     private final PayProductConfigManager payProductConfigManager;
     private final WechatIsvChannelMerchantManager wechatIsvChannelMerchantManager;
+
+    private final WechatChannelClient channelClient;
+    private final WechatIsvConfigAssembler configAssembler;
+
+    /// 查询微信特约商户最大分账比例（万分比）
+    public Integer queryMaxRatio(String channelMchNo) {
+        var binding = this.findByChannelMchNo(channelMchNo);
+        if (!ProductEnum.WECHAT_ISV.getCode().equals(binding.getProduct())) {
+            // 微信服务商：不允许跨产品查询
+            throw new BizInfoException(CommonCode.FAIL_CODE, "error.payment.channel.channelMerchantNotExist");
+        }
+        // 只需服务商证书和已绑定的特约商户号，无需支付应用
+        var credential = configAssembler.buildCallbackConfig(binding.getMchNo(), channelMchNo);
+        var result = channelClient.queryMaxRatio(credential);
+        if (result == null || result.getCode() != 0 || result.getData() == null
+                || result.getData() < 0 || result.getData() > 10000) {
+            // 微信服务商：查询最大分账比例失败
+            throw new BizInfoException(CommonCode.FAIL_CODE, "error.channel.wechat.maxRatioQueryFailed");
+        }
+        return result.getData();
+    }
 
     /// 创建微信服务商通道商户
     @Transactional(rollbackFor = Exception.class)

@@ -1,9 +1,13 @@
 package cn.daxpay.open.payment.app.merchant.service.trade;
 
 import cn.daxpay.open.payment.merchant.service.trade.MchAllocService;
+import cn.daxpay.open.payment.trade.alloc.group.facade.AllocReceiverArchiveService;
 import cn.daxpay.open.payment.trade.alloc.param.AllocFinishParam;
 import cn.daxpay.open.payment.trade.alloc.param.AllocOrderQuery;
 import cn.daxpay.open.payment.trade.alloc.param.AllocParam;
+import cn.daxpay.open.payment.trade.alloc.param.AllocReceiverLedgerQuery;
+import cn.daxpay.open.payment.trade.alloc.result.AllocReceiverLedgerResult;
+import cn.daxpay.open.payment.trade.alloc.result.AllocPreviewResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocCreateResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocDetailResult;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
@@ -22,6 +26,18 @@ import java.util.List;
 public class AppMerchantAllocService {
 
     private final MchAllocService mchAllocService;
+    private final AllocReceiverArchiveService receiverArchiveService;
+
+    /// 跨产品查询只允许本商户，覆盖客户端提供的商户号。
+    public PageResult<AllocReceiverLedgerResult> receiverPage(PageParam pageParam, AllocReceiverLedgerQuery query) {
+        query.setMchNo(mchAllocService.requireMchNo());
+        return receiverArchiveService.page(pageParam, query);
+    }
+
+    /// 预览与提交共用商户端归属校验。
+    public AllocPreviewResult preview(AllocParam param) {
+        return mchAllocService.preview(param);
+    }
 
     /// 分页查询
     public PageResult<AllocOrderResult> page(PageParam pageParam, AllocOrderQuery query) {
