@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -128,7 +129,7 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
     public List<PayTrade> findGatewayTimeoutTrades(OffsetDateTime now) {
         Page<PayTrade> page = new Page<>(1, 500);
         page.setSearchCount(false);
-        return getBaseMapper().findGatewayTimeoutTrades(page, now).getRecords();
+        return withRetries(getBaseMapper().findGatewayTimeoutTrades(page, now).getRecords(), "gateway", now);
     }
 
     /// 分页查询(管理端), 默认按创建时间倒序
@@ -191,7 +192,14 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
     public List<PayTrade> findNormalTimeoutTrades(OffsetDateTime now) {
         Page<PayTrade> page = new Page<>(1, 500);
         page.setSearchCount(false);
-        return getBaseMapper().findNormalTimeoutTrades(page, now).getRecords();
+        return withRetries(getBaseMapper().findNormalTimeoutTrades(page, now).getRecords(), "normal", now);
+    }
+
+    /// 首次超时与到期重试各有独立名额。重复命中由交易锁内的阶段认领拦截。
+    private List<PayTrade> withRetries(List<PayTrade> fresh, String type, OffsetDateTime now) {
+        var result = new ArrayList<>(fresh);
+        result.addAll(getBaseMapper().dueRetries(new Page<PayTrade>(1, 100, false), type, now).getRecords());
+        return result;
     }
 
     /// 根据id进行更新，失败时抛出异常
@@ -213,7 +221,7 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
     /// @param expectFrom 合法的前置状态编码集合（由调用方根据业务路径决定子集）
     /// @return true=更新成功；false=状态已被其他线程改变，调用方应幂等退出或重试
     public boolean casUpdateStatus(PayTrade trade, Set<String> expectFrom) {
-        return lambdaUpdate()
+        boolean changed = lambdaUpdate()
                 .eq(PayTrade::getId, trade.getId())
                 .in(PayTrade::getStatus, expectFrom)
                 .set(PayTrade::getStatus, trade.getStatus())
@@ -226,5 +234,9 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
                 .set(PayTrade::getProvider, trade.getProvider())
                 .setSql("version = version + 1")
                 .update();
+        if (changed && expectFrom.contains("processing") && !"processing".equals(trade.getStatus())) {
+            getBaseMapper().finishRetry(trade.getTradeNo(), trade.getMchNo());
+        }
+        return changed;
     }
 }

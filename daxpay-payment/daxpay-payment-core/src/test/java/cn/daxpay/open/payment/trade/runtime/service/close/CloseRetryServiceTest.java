@@ -1,0 +1,74 @@
+package cn.daxpay.open.payment.trade.runtime.service.close;
+
+import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
+import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
+import cn.daxpay.open.payment.trade.abnormal.entity.AbnormalOrder;
+import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import org.junit.jupiter.api.Test;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class CloseRetryServiceTest {
+    final CloseRetryMapper mapper = mock(CloseRetryMapper.class);
+    final AbnormalOrderManager abnormal = mock(AbnormalOrderManager.class);
+    final ChannelMerchantManager merchants = mock(ChannelMerchantManager.class);
+    final CloseRetryService service = new CloseRetryService(mapper, abnormal, merchants);
+    final OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+
+    @Test
+    void startsAtFiveMinutesAndEndsAtSevenDays() {
+        assertEquals(0, CloseRetryPolicy.stage(now, now.plusSeconds(299)));
+        assertEquals(1, CloseRetryPolicy.stage(now, now.plusMinutes(5)));
+        assertEquals(17, CloseRetryPolicy.stage(now, now.plusDays(7).minusSeconds(1)));
+        assertEquals(18, CloseRetryPolicy.stage(now, now.plusDays(7)));
+        assertNull(CloseRetryPolicy.next(now, 18));
+    }
+
+    @Test
+    void downtimeSkipsMissedRoundsAndSameStageDoesNotRepeat() {
+        CloseRetry row = historical(90);
+        when(mapper.claim(row, 4, "waiting", row.getFirstFailureTime().plusMinutes(120))).thenReturn(1);
+        assertTrue(service.claim(row));
+        assertEquals(4, row.getRetryStage());
+        assertFalse(service.claim(row));
+    }
+
+    @Test
+    void concurrentClaimCannotCallChannel() {
+        assertFalse(service.claim(historical(10)));
+    }
+
+    @Test
+    void expiredHistoryStaysPaused() {
+        CloseRetry row = historical(10081);
+        assertEquals("paused", row.getStatus());
+        assertFalse(service.claim(row));
+        assertNull(row.getNextRetryTime());
+    }
+
+    @Test
+    void neverCloseWhenEvidencePendingOrMerchantMissing() {
+        var trade = trade();
+        assertTrue(service.blocked(trade, "C1"));
+        when(abnormal.findPendingByTradeNo("T1")).thenReturn(Optional.of(new AbnormalOrder()));
+        assertTrue(service.blocked(trade, "C1"));
+        verify(merchants, times(1)).findByMchNoAndChannelMchNo("M1", "C1");
+    }
+
+    private PayTrade trade() {
+        var trade = new PayTrade().setTradeNo("T1").setTradeType("normal");
+        trade.setMchNo("M1");
+        return trade;
+    }
+
+    private CloseRetry historical(int minutesAgo) {
+        var first = now.minusMinutes(minutesAgo);
+        when(mapper.history("T1", "M1")).thenReturn(new CloseRetryMapper.History(first, first));
+        return service.loadOrAdopt(trade());
+    }
+}

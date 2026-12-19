@@ -75,6 +75,9 @@ public class GatewayPayOrderManager extends BaseManager<GatewayPayOrderMapper, G
                         GatewayOrderStatusEnum.WAIT_PAY.getCode(),
                         GatewayOrderStatusEnum.PAYING.getCode())
                 .lt(GatewayPayOrder::getExpiredTime, now)
+                // 已有处理中交易的订单走交易扫描，避免容器重复占用首批名额
+                .notExists("SELECT 1 FROM pay_trade t WHERE t.container_id=pay_gateway_order.id "
+                        + "AND t.trade_type='gateway' AND t.status='processing' AND t.deleted=false")
                 .orderByAsc(GatewayPayOrder::getExpiredTime));
     }
 }

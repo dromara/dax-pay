@@ -7,6 +7,7 @@ import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
+import cn.daxpay.open.payment.trade.runtime.service.sync.PaySyncService;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
@@ -58,6 +59,8 @@ public class PayCloseService {
     private final PayCloseRecordService payCloseRecordService;
     private final LockExecutor lockExecutor;
     private final PaymentContext paymentContext;
+    private final CloseRetryService retries;
+    private final PaySyncService syncService;
 
     /// 按容器ID关闭/撤销订单(含网关预下单未生成 Trade 的兜底)
     ///
@@ -201,8 +204,20 @@ public class PayCloseService {
                             || !Objects.equals(PayFundStatusEnum.PROCESSING.getCode(), trade.getStatus())) {
                         return;
                     }
+                    var retry = retries.loadOrAdopt(trade);
+                    if (retry != null && !retries.claim(retry)) {
+                        return;
+                    }
                     try {
                         ContainerInfo info = loadContainerInfo(trade);
+                        if (retries.blocked(trade, info.channelMchNo())) {
+                            retries.pause(trade, retry);
+                            return;
+                        }
+                        if (retry != null) {
+                            syncService.retryLocked(trade, retry.getNextRetryTime() == null);
+                            return;
+                        }
                         var context = new PayStrategyContext()
                                 .setTrade(trade)
                                 .setChannelMchNo(info.channelMchNo())
@@ -215,6 +230,9 @@ public class PayCloseService {
                         strategy.doClose(context, false);
                     } catch (Exception e) {
                         log.error("超时关单调用通道关闭失败, 保持PROCESSING待同步确认, tradeNo={}", tradeNo, e);
+                        if (retry == null) {
+                            retries.firstFailure(trade);
+                        }
                         // 通道关闭失败时不强关, 保持 PROCESSING 状态, 交由下一轮 PaySyncService 纠正;
                         // 失败明细结构化留存 key/args, 查询时按请求语言重译
                         this.saveRecord(trade, CloseTypeEnum.TIMEOUT, BizErrorMessageUtil.resolveDetail(e));

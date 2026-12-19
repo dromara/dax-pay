@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.strategy.sync.AbsSyncPayOrderStrategy;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
+import cn.daxpay.open.payment.trade.runtime.service.close.CloseRetryService;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
@@ -64,6 +65,7 @@ public class PaySyncService {
     private final PaySyncRecordService paySyncRecordService;
     private final AbnormalOrderService abnormalOrderService;
     private final LockExecutor lockExecutor;
+    private final CloseRetryService retries;
 
     /// 自注入: 保证 [#doSyncPersist] 走 Spring 事务代理
     @Lazy
@@ -123,27 +125,46 @@ public class PaySyncService {
                         log.debug("支付同步跳过: 交易已支付成功, tradeNo={}", latest.getTradeNo());
                         return this.buildResult(latest, info, false);
                     }
-                    var context = new PayStrategyContext()
-                            .setTrade(latest)
-                            .setChannelMchNo(info.channelMchNo())
-                            .setCapability(info.capability())
-                            .setChannelAppId(info.channelAppId())
-                            .setClientIp(info.clientIp());
-                    var syncStrategy = PaymentStrategyFactory.createByProduct(
-                            info.product(), AbsSyncPayOrderStrategy.class);
-                    // 通道查单 HTTP: 锁内、事务外
-                    PaySyncResultBo syncResult = syncStrategy.doSync(context);
-                    syncResult.setFromJob(fromJob);
-                    // 支付中超时未付需要远程关单: 通道关单调用同样先于事务执行, 事务内仅做本地超时关闭
-                    if (this.needRemoteClose(syncResult, latest, info)) {
-                        syncResult.setPayStatus(PayFundStatusEnum.CLOSE);
-                        syncResult.setRemoteClose(true);
-                        this.closeRemoteChannel(latest, info);
-                    }
-                    return self.doSyncPersist(latest, syncResult, info);
+                    return syncLocked(latest, info, fromJob, false, false);
                 },
                 RepetitiveOperationException::new
         );
+    }
+
+    /// 调用方已持有交易锁且已认领到期阶段，必须先查再关。
+    public void retryLocked(PayTrade trade, boolean queryOnly) {
+        syncLocked(trade, loadContainerInfo(trade), true, true, queryOnly);
+    }
+
+    private NormalPaySyncResult syncLocked(PayTrade latest, ContainerInfo info, boolean fromJob, boolean retry,
+                                           boolean queryOnly) {
+        var context = new PayStrategyContext()
+                .setTrade(latest)
+                .setChannelMchNo(info.channelMchNo())
+                .setCapability(info.capability())
+                .setChannelAppId(info.channelAppId())
+                .setClientIp(info.clientIp());
+        var syncStrategy = PaymentStrategyFactory.createByProduct(
+                info.product(), AbsSyncPayOrderStrategy.class);
+        // 通道查单 HTTP: 锁内、事务外
+        PaySyncResultBo syncResult = syncStrategy.doSync(context);
+        syncResult.setFromJob(fromJob);
+        // 支付中超时未付需要远程关单: 通道关单调用同样先于事务执行, 事务内仅做本地超时关闭
+        if (!queryOnly && this.needRemoteClose(syncResult, latest, info)
+                && (retry || retries.loadOrAdopt(latest) == null)
+                && !retries.blocked(latest, info.channelMchNo())) {
+            try {
+                this.closeRemoteChannel(latest, info);
+            } catch (RuntimeException e) {
+                if (!retry) {
+                    retries.firstFailure(latest);
+                }
+                throw e;
+            }
+            syncResult.setPayStatus(PayFundStatusEnum.CLOSE);
+            syncResult.setRemoteClose(true);
+        }
+        return self.doSyncPersist(latest, syncResult, info);
     }
 
     /// 同步结果落库(锁内层, 事务边界), 通过 self 走代理保证 @Transactional 生效

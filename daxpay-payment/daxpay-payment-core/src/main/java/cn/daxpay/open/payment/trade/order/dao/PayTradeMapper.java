@@ -6,6 +6,7 @@ import cn.daxpay.open.platform.common.mybatisplus.join.api.DaxJoinMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.time.OffsetDateTime;
 
@@ -13,6 +14,21 @@ import java.time.OffsetDateTime;
 ///
 @Mapper
 public interface PayTradeMapper extends DaxJoinMapper<PayTrade> {
+
+    @Select("""
+            SELECT t.* FROM pay_close_retry r
+            JOIN pay_trade t ON t.trade_no=r.trade_no AND t.mch_no=r.mch_no AND t.trade_type=r.trade_type
+            WHERE r.trade_type=#{type} AND r.deleted=false AND r.status='waiting' AND r.next_retry_time <= #{now}
+              AND t.deleted=false AND t.status='processing'
+            ORDER BY r.next_retry_time, r.id
+            """)
+    IPage<PayTrade> dueRetries(IPage<PayTrade> page, @Param("type") String type, @Param("now") OffsetDateTime now);
+
+    @Update("""
+            UPDATE pay_close_retry SET status='finished', next_retry_time=NULL, version=version+1, last_modified_time=now()
+            WHERE trade_no=#{tradeNo} AND mch_no=#{mchNo} AND deleted=false AND status<>'finished'
+            """)
+    int finishRetry(@Param("tradeNo") String tradeNo, @Param("mchNo") String mchNo);
 
     /// 查询普通支付已超时但仍处理中的资金交易(兜底定时任务用)
     ///
@@ -22,6 +38,8 @@ public interface PayTradeMapper extends DaxJoinMapper<PayTrade> {
             SELECT t.*
             FROM pay_trade t
             WHERE t.trade_type = 'normal'
+              AND t.deleted=false
+              AND NOT EXISTS (SELECT 1 FROM pay_close_retry r WHERE r.trade_no=t.trade_no AND r.deleted=false)
               AND t.status = 'processing'
               AND EXISTS (
                   SELECT 1 FROM pay_normal_order o
@@ -40,6 +58,8 @@ public interface PayTradeMapper extends DaxJoinMapper<PayTrade> {
             SELECT t.*
             FROM pay_trade t
             WHERE t.trade_type = 'gateway'
+              AND t.deleted=false
+              AND NOT EXISTS (SELECT 1 FROM pay_close_retry r WHERE r.trade_no=t.trade_no AND r.deleted=false)
               AND t.status = 'processing'
               AND EXISTS (
                   SELECT 1 FROM pay_gateway_order o

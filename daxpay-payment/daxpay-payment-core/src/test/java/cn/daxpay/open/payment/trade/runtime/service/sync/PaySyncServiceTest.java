@@ -71,6 +71,7 @@ class PaySyncServiceTest {
                 paySyncRecordService,
                 abnormalOrderService,
                 lockExecutor,
+                null,
                 null
         );
     }
