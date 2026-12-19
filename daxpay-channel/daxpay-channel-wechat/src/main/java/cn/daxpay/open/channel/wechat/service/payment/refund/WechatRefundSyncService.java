@@ -63,7 +63,8 @@ public class WechatRefundSyncService {
     /// 解析子应用响应, 映射 status → [RefundOrderStatusEnum]
     private RefundResultBo toSyncResult(WechatRefundSyncResp resp) {
         RefundResultBo bo = new RefundResultBo();
-        bo.setOutRefundNo(resp.getOutRefundNo());
+        // refund_id 是微信退款流水号，out_refund_no 是发起时上送的关联号。
+        bo.setOutRefundNo(resp.getRefundId());
         String status = resp.getStatus();
 
         // 退款成功

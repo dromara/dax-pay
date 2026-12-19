@@ -19,9 +19,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -71,6 +75,40 @@ class NoticeSendEngineTest {
                 List.of(payloadBuilder),
                 List.of(transportSender)
         );
+    }
+
+    private MchNoticeTask prepareTask() {
+        MchNoticeTask task = new MchNoticeTask().setFormat("system").setTransport("http")
+                .setSendCount(0).setDelayCount(0);
+        task.setId(88L);
+        task.setMchNo("M100");
+        when(lockExecutor.tryRun(eq(TradeLockKeys.noticeTask(88L)),
+                eq(TradeLockKeys.LONG_EXPIRE), eq(TradeLockKeys.SHORT_WAIT), any(Runnable.class)))
+                .thenAnswer(inv -> {
+                    inv.<Runnable>getArgument(3).run();
+                    return true;
+                });
+        when(taskManager.findById(88L)).thenReturn(Optional.of(task));
+        return task;
+    }
+
+    @Test
+    void successfulRetryClearsPreviousFailure() {
+        var last = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10);
+        var task = prepareTask().setErrorMsg("500").setSendCount(1).setDelayCount(1)
+                .setLatestTime(last).setNextTime(last.plusMinutes(1));
+        when(payloadBuilder.build(task)).thenReturn(new NoticeEnvelope());
+        when(transportSender.send(eq(task), any(NoticeEnvelope.class)))
+                .thenReturn(new NoticeSendResult().setSuccess(true));
+        when(taskManager.updateById(task)).thenReturn(1);
+
+        engine.send(88L, true);
+
+        verify(taskManager).updateById(task);
+        assertTrue(task.isSuccess());
+        assertNull(task.getErrorMsg());
+        assertNull(task.getNextTime());
+        verifyNoInteractions(scheduleService);
     }
 
     @Test

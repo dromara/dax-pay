@@ -22,6 +22,7 @@ import cn.daxpay.open.payment.strategy.device.PaySuccessDeviceHook;
 import cn.daxpay.open.payment.trade.util.PayTradeAmountUtil;
 import cn.daxpay.open.payment.trade.util.PayTradeProviderUtil;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
@@ -69,7 +70,7 @@ public class PayUniHandleService {
     /// 不论是否完成都更新交易单; 仅资金状态为 SUCCESS 时同步容器为 PAID。
     /// 回执字段(transOrderNo/buyerId/payBody 等)写容器; 特殊 relation 同步写 trade。
     @Transactional(rollbackFor = Exception.class)
-    public void payAfterHandel(PayTrade trade, PayTradeResultBo result) {
+    public PayTrade payAfterHandel(PayTrade trade, PayTradeResultBo result) {
         // 特殊通道返回的上送变形号写 trade 反查权威
         if (Objects.nonNull(result.getRelationOrderNo())) {
             trade.setRelationOrderNo(result.getRelationOrderNo());
@@ -84,7 +85,10 @@ public class PayUniHandleService {
         applyProviderFallback(trade, order);
         if (!updateTradeWithPosted(trade, expectFrom)) {
             log.warn("payAfterHandel CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
-            return;
+            // 回调或关单已先完成，响应以落库的资金态为准，不能沿用本次通道返回的状态。
+            return payTradeManager.findById(trade.getId())
+                    .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                            "pay.error.payOrderNotExist"));
         }
         if (Objects.nonNull(order)) {
             applyReceipts(order, result);
@@ -100,6 +104,7 @@ public class PayUniHandleService {
         if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
             this.afterSuccess(trade, result.getBuyerId());
         }
+        return trade;
     }
 
     /// 支付成功后续处理(同步路径), 含通道回执写容器

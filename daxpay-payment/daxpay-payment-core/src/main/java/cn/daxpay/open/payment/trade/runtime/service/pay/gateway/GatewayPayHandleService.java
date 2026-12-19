@@ -338,12 +338,12 @@ public class GatewayPayHandleService {
         }
         trade.setOutOrderNo(result.getOutOrderNo());
         // 回执与 payBody 写容器, 由 payAfterHandel 统一处理(内部 reload 容器)
-        payUniHandleService.payAfterHandel(trade, result);
+        PayTrade current = payUniHandleService.payAfterHandel(trade, result);
         // 交易已落定, 路由钉住不再需要(重试由交易沿用, 不再走首次选路)
         gatewayRoutePinStore.delete(order.getOrderNo());
         // 必须 reload: payAfterHandel 写的是另一份实体, 入参 order 无 payBody
         GatewayPayOrder latest = gatewayPayOrderManager.findById(order.getId()).orElse(order);
-        return this.buildResult(latest, trade);
+        return this.buildResult(latest, current);
     }
 
     /// 回填路由结果到网关容器(channelMchNo/capability/channelAppId/clientEnv/device 等)

@@ -5,6 +5,9 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocFinishService;
+import cn.daxpay.open.payment.trade.flow.service.FundFlowService;
+import cn.daxpay.open.payment.trade.notice.service.TradeNoticeBridge;
+import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeMapper;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
@@ -92,6 +95,31 @@ class RefundSafetyTest {
         assertEquals("pay.error.refund.amountExceed", error.resolveMessageKey());
         verifyNoInteractions(finish);
         verify(mapper, never()).updateById(any(PayTrade.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void refundReferencesSurviveCallbackBeforeOrAfterQuery(boolean callbackFirst) {
+        var notices = mock(TradeNoticeBridge.class);
+        var flows = mock(FundFlowService.class);
+        var service = new RefundSettleService(orders, trades, null, null, notices, flows, null);
+        var order = new RefundOrder().setRefundNo("R001").setRelationOrderNo("LOCAL001").setStatus("progress");
+        order.setId(1L);
+        when(orders.findById(1L)).thenReturn(Optional.of(order));
+        when(orders.casUpdateStatus(order, java.util.Set.of("progress"))).thenReturn(true);
+
+        if (!callbackFirst) {
+            service.applyProgressResult(order, null, "WX001", null, (String) null);
+        }
+        assertTrue(service.settleSuccessUnderLock(1L, null, "WX001", null));
+        service.applyProgressResult(order, null, null, null, (String) null);
+        assertFalse(service.settleSuccessUnderLock(1L, null, "WX001", null));
+
+        assertEquals("success", order.getStatus());
+        assertEquals("WX001", order.getOutRefundNo());
+        assertEquals("LOCAL001", order.getRelationOrderNo());
+        verify(flows).saveRefundFlow(order);
+        verify(notices).dispatchRefund(order, NoticeEventEnum.REFUND_SUCCESS);
     }
 
     @Test

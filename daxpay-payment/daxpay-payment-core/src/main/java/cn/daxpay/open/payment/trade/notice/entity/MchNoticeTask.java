@@ -81,6 +81,8 @@ public class MchNoticeTask extends MchBaseEntity implements ToResult<MchNoticeTa
     private OffsetDateTime latestTime;
 
     /// 最近一次错误摘要
+    // 重试成功时必须将旧的失败摘要更新为 NULL。
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String errorMsg;
 
     /// 错误摘要截断

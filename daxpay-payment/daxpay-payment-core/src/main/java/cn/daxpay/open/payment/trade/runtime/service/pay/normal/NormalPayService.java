@@ -196,7 +196,9 @@ public class NormalPayService {
         // 事后风控在 payAfterHandel(SUCCESS) 内统一补录
         var execution = self.paySuccess(trade, result);
         // 等待用户主动支付的二维码、网页等正常发起状态无需短周期轮询
-        shortSync.scheduleBarcode(trade.getTradeNo(), payParam.getMethod(), result.isComplete());
+        // 已由回调或关单推进到终态时，无需再投递付款码补查。
+        boolean processing = PayFundStatusEnum.PROCESSING.getCode().equals(execution.getResult().getFundStatus());
+        shortSync.scheduleBarcode(trade.getTradeNo(), payParam.getMethod(), !processing);
         return execution;
     }
 
@@ -300,10 +302,10 @@ public class NormalPayService {
         // trade.status 在 complete=false 时保持 PROCESSING(createOrder 时已设)
         trade.setOutOrderNo(result.getOutOrderNo());
         // 回执与 payBody 写容器, 由 payAfterHandel 统一处理（含事后风控补录）
-        payUniHandleService.payAfterHandel(trade, result);
+        PayTrade current = payUniHandleService.payAfterHandel(trade, result);
         return new NormalPayExecutionResult()
-                .setResult(payAssistService.buildResult(trade))
-                .setContainerId(trade.getContainerId());
+                .setResult(payAssistService.buildResult(current))
+                .setContainerId(current.getContainerId());
     }
 
     /// 按交易来源派生风控场景（与 PayRiskHitSceneEnum 编码对齐）：

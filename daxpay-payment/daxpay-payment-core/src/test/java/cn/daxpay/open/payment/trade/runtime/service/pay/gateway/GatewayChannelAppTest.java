@@ -104,7 +104,7 @@ class GatewayChannelAppTest {
         order.setMchNo("M1");
         order.setStatus(GatewayOrderStatusEnum.WAIT_PAY.getCode());
         order.setGatewayType(type.getCode());
-        order.setChannelAppId("wx-first");
+        order.setRequestChannelAppId("wx-first");
         order.setExpiredTime(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(10));
         when(assist.getOrderAndCheck("G1")).thenReturn(order);
         var param = new GatewayAuthUrlParam();

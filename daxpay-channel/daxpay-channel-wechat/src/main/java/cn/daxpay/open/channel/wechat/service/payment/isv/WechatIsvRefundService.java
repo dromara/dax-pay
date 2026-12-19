@@ -84,13 +84,17 @@ public class WechatIsvRefundService {
     /// 解析子应用响应
     private RefundResultBo toRefundResult(WechatRefundResp resp) {
         RefundResultBo bo = new RefundResultBo();
-        bo.setOutRefundNo(resp.getOutRefundNo());
+        // refund_id 是微信退款流水号，out_refund_no 是发起时上送的关联号。
+        bo.setOutRefundNo(resp.getRefundId());
         bo.setFinishTime(resp.getFinishTime());
         bo.setRefundAmount(resp.getRefundAmount());
-        // SUCCESS / CLOSED → 退款终态成功; 否则退款中, 需同步查询确认
-        if (STATUS_SUCCESS.equals(resp.getStatus()) || STATUS_CLOSED.equals(resp.getStatus())) {
+        // SUCCESS / CLOSED 分别表示退款成功和关闭，其余状态需同步查询确认
+        if (STATUS_SUCCESS.equals(resp.getStatus())) {
             bo.setComplete(true)
                     .setStatus(RefundOrderStatusEnum.SUCCESS);
+        } else if (STATUS_CLOSED.equals(resp.getStatus())) {
+            bo.setComplete(true)
+                    .setStatus(RefundOrderStatusEnum.CLOSE);
         } else {
             bo.setComplete(false)
                     .setStatus(RefundOrderStatusEnum.PROGRESS);
