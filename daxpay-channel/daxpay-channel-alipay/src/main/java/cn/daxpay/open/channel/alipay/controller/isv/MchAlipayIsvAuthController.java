@@ -1,5 +1,7 @@
 package cn.daxpay.open.channel.alipay.controller.isv;
 
+import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvQrProductCodeUpdateParam;
+import cn.daxpay.open.channel.alipay.service.isv.AlipayIsvChannelMerchantService;
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvChannelMerchantManager;
 import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvChannelMerchant;
 import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvAuthParam;
@@ -122,5 +124,25 @@ public class MchAlipayIsvAuthController {
         result.setAlipayUserId(entity.getAlipayUserId());
         result.setAuthorized(Objects.nonNull(entity.getAppAuthToken()) && !entity.getAppAuthToken().isBlank());
         return result;
+    }
+
+    private final AlipayIsvChannelMerchantService alipayIsvChannelMerchantService;
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "查询扫码支付产品")
+    @GetMapping("/qr-product-code")
+    public Result<AlipayIsvChannelMerchantService.QrProduct> qrProductCode(
+            @org.springframework.web.bind.annotation.RequestParam("channelMchNo") String channelMchNo) {
+        requireOwned(channelMchNo);
+        return Res.ok(alipayIsvChannelMerchantService.findQrProduct(channelMchNo));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "更新扫码支付产品")
+    @PostMapping("/update-qr-product-code")
+    public Result<Void> updateQrProductCode(@RequestBody @Validated AlipayIsvQrProductCodeUpdateParam param) {
+        requireOwned(param.channelMchNo());
+        alipayIsvChannelMerchantService.updateQrProductCode(param);
+        return Res.ok();
     }
 }

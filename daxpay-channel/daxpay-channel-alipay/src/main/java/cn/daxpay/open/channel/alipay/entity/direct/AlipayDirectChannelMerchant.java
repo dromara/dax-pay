@@ -37,4 +37,7 @@ public class AlipayDirectChannelMerchant extends MchBaseEntity implements ToResu
     public AlipayDirectChannelMerchantResult toResult() {
         return AlipayDirectChannelMerchantConvert.CONVERT.toResult(this);
     }
+
+    /// 主扫预下单产品码，空值沿用当面付
+    private String qrProductCode;
 }

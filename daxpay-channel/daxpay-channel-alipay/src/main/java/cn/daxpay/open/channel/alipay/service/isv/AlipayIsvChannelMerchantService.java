@@ -1,5 +1,7 @@
 package cn.daxpay.open.channel.alipay.service.isv;
 
+import cn.daxpay.open.channel.alipay.code.AlipayQrProductCode;
+import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvQrProductCodeUpdateParam;
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvAppManager;
 import cn.daxpay.open.channel.alipay.dao.isv.AlipayIsvChannelMerchantManager;
 import cn.daxpay.open.channel.alipay.entity.isv.AlipayIsvChannelMerchant;
@@ -96,5 +98,30 @@ public class AlipayIsvChannelMerchantService {
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
         entity.setAppAuthToken(param.getAppAuthToken());
         alipayIsvChannelMerchantManager.updateById(entity);
+    }
+
+    /// 只返回扫码配置，避免透出商户授权令牌
+    public record QrProduct(String channelMchNo, String qrProductCode) {
+    }
+
+    public QrProduct findQrProduct(String channelMchNo) {
+        var result = findByChannelMchNo(channelMchNo);
+        return new QrProduct(channelMchNo, result.getQrProductCode());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void updateQrProductCode(AlipayIsvQrProductCodeUpdateParam param) {
+        if (!AlipayQrProductCode.isValid(param.qrProductCode())) {
+            // 支付宝扫码产品码无效
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.channel.alipay.invalidQrProductCode");
+        }
+        boolean updated = alipayIsvChannelMerchantManager.lambdaUpdate()
+                .eq(AlipayIsvChannelMerchant::getChannelMchNo, param.channelMchNo())
+                .set(AlipayIsvChannelMerchant::getQrProductCode, AlipayQrProductCode.normalize(param.qrProductCode()))
+                .update();
+        if (!updated) {
+            // 支付宝通道商户不存在
+            throw new DataNotExistException("error.payment.channel.channelMerchantNotExist");
+        }
     }
 }

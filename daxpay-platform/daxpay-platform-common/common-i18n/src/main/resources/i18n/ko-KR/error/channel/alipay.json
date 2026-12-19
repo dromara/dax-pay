@@ -1,4 +1,5 @@
 {
+  "invalidQrProductCode": "지원하지 않는 Alipay QR 결제 상품입니다",
   "closeFailed": "Alipay 주문 종료 오류: {0}",
   "payFailed": "Alipay 결제 오류: {0}",
   "notSupportMethod": "지원되지 않는 Alipay 결제 수단: {0}",

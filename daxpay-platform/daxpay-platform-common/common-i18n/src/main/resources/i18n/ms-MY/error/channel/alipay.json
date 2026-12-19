@@ -1,4 +1,5 @@
 {
+  "invalidQrProductCode": "Produk bayaran QR Alipay tidak disokong",
   "closeFailed": "Ralat tutup pesanan Alipay: {0}",
   "payFailed": "Ralat pembayaran Alipay: {0}",
   "notSupportMethod": "Kaedah pembayaran Alipay tidak disokong: {0}",

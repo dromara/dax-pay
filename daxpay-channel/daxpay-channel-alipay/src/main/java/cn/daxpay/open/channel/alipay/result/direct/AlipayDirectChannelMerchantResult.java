@@ -24,4 +24,7 @@ public class AlipayDirectChannelMerchantResult extends MchBaseResult {
 
     @Schema(description = "支付宝商家唯一识别码(2088开头)")
     private String alipayUserId;
+
+    /// 主扫预下单产品码，空值沿用当面付
+    private String qrProductCode;
 }

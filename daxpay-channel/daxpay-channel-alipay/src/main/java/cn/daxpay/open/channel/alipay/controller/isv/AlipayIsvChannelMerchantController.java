@@ -1,5 +1,6 @@
 package cn.daxpay.open.channel.alipay.controller.isv;
 
+import cn.daxpay.open.channel.alipay.param.isv.AlipayIsvQrProductCodeUpdateParam;
 import cn.daxpay.open.platform.core.code.PermCodes;
 import cn.daxpay.open.platform.core.annotation.PermCode;
 import cn.daxpay.open.platform.core.rest.Res;
@@ -71,5 +72,21 @@ public class AlipayIsvChannelMerchantController {
     @GetMapping("/auth-callback-url")
     public Result<String> getAuthCallbackUrl() {
         return Res.ok(alipayIsvAuthService.getAuthCallbackUrl());
+    }
+
+    @PermCode(code = PermCodes.Action.VIEW)
+    @Operation(summary = "查询扫码支付产品")
+    @GetMapping("/qr-product-code")
+    public Result<AlipayIsvChannelMerchantService.QrProduct> qrProductCode(
+            @org.springframework.web.bind.annotation.RequestParam("channelMchNo") String channelMchNo) {
+        return Res.ok(alipayIsvChannelMerchantService.findQrProduct(channelMchNo));
+    }
+
+    @PermCode(code = PermCodes.Action.MANAGE)
+    @Operation(summary = "更新扫码支付产品")
+    @PostMapping("/update-qr-product-code")
+    public Result<Void> updateQrProductCode(@RequestBody @Validated AlipayIsvQrProductCodeUpdateParam param) {
+        alipayIsvChannelMerchantService.updateQrProductCode(param);
+        return Res.ok();
     }
 }

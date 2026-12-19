@@ -34,4 +34,7 @@ public class AlipaySdkCredential {
     private Boolean sandbox;
     /// 应用授权令牌(服务商代商户调用时使用)
     private String appAuthToken;
+
+    /// 主扫预下单产品码，空值沿用当面付
+    private String qrProductCode;
 }

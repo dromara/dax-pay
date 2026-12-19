@@ -1,4 +1,5 @@
 {
+  "invalidQrProductCode": "Unsupported Alipay QR payment product",
   "closeFailed": "Alipay close order error: {0}",
   "payFailed": "Alipay payment error: {0}",
   "notSupportMethod": "Unsupported Alipay payment method: {0}",

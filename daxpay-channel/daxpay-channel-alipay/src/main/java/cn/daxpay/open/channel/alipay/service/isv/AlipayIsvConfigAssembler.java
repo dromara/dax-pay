@@ -92,6 +92,7 @@ public class AlipayIsvConfigAssembler {
         credential.setAlipayRootCert(keyConfig.getAlipayRootCert());
         // 应用授权令牌(服务商代子商户调用接口的凭据)
         credential.setAppAuthToken(isvMerchant.getAppAuthToken());
+        credential.setQrProductCode(isvMerchant.getQrProductCode());
         // 网关地址(非空时覆盖, 留空由子应用按沙箱标志选择官方/沙箱网关; 联调演练指向模拟网关)
         if (StrUtil.isNotBlank(keyConfig.getServerUrl())) {
             credential.setServerUrl(keyConfig.getServerUrl());
