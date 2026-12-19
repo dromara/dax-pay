@@ -40,6 +40,11 @@ public class PayOrderDetailResult {
     @Schema(description = "资金交易凭证")
     private PayTradeResult trade;
 
+    @Schema(description = "超时关单进度，仅处理中的支付交易返回")
+    private RetryInfo closeRetry;
+
+    public record RetryInfo(String status, String reason, java.time.OffsetDateTime nextRetryTime) {}
+
     /// 退款订单列表(按权限过滤, 最多50条, 创建时间倒序)
     @Schema(description = "退款订单列表")
     private List<RefundOrderResult> refunds = List.of();

@@ -32,6 +32,7 @@ import cn.daxpay.open.payment.trade.order.result.GatewayPayOrderResult;
 import cn.daxpay.open.payment.trade.order.result.NormalPayOrderResult;
 import cn.daxpay.open.payment.trade.order.result.PayOrderBriefResult;
 import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult;
+import cn.daxpay.open.payment.trade.runtime.service.close.CloseRetryService;
 import cn.daxpay.open.payment.trade.order.result.RefundOrderDetailResult;
 import cn.daxpay.open.payment.trade.order.result.RefundOrderResult;
 import cn.daxpay.open.payment.trade.record.param.PayCallbackRecordQuery;
@@ -116,6 +117,7 @@ public class MchTradeDetailService {
     private final MchAbnormalOrderService mchAbnormalOrderService;
 
     private final PayTradeManager payTradeManager;
+    private final CloseRetryService closeRetryService;
     private final NormalPayOrderManager normalPayOrderManager;
     private final GatewayPayOrderManager gatewayPayOrderManager;
     private final AllocOrderResultAssembler allocOrderResultAssembler;
@@ -196,6 +198,7 @@ public class MchTradeDetailService {
             permittedSections.add(SECTION_TRADE);
             if (trade != null) {
                 detail.setTrade(mchPayTradeService.findById(trade.getId()));
+                detail.setCloseRetry(closeRetryService.describe(trade));
             }
         }
 

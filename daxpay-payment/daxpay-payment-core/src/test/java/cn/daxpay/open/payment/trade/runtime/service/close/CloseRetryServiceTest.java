@@ -21,6 +21,24 @@ class CloseRetryServiceTest {
     final OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
 
     @Test
+    void readOnlySummaryHidesTerminalAndDoesNotAdoptHistory() {
+        var trade = trade().setStatus("success");
+        assertNull(service.describe(trade));
+        verifyNoInteractions(mapper);
+        trade.setStatus("processing");
+        var row = new CloseRetry();
+        row.setStatus("paused_evidence");
+        when(mapper.selectOne(any())).thenReturn(row);
+        assertEquals("evidence", service.describe(trade).reason());
+        row.setStatus("waiting");
+        row.setNextRetryTime(now);
+        assertEquals(now, service.describe(trade).nextRetryTime());
+        row.setStatus("finished");
+        assertNull(service.describe(trade));
+        verify(mapper, never()).history(any(), any());
+    }
+
+    @Test
     void startsAtFiveMinutesAndEndsAtSevenDays() {
         assertEquals(0, CloseRetryPolicy.stage(now, now.plusSeconds(299)));
         assertEquals(1, CloseRetryPolicy.stage(now, now.plusMinutes(5)));

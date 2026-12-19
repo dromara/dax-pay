@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.close;
 
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult.RetryInfo;
 import cn.daxpay.open.payment.trade.abnormal.dao.AbnormalOrderManager;
 import cn.daxpay.open.payment.merchant.dao.channel.ChannelMerchantManager;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -13,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
-/// 仅在交易锁内读写。认领事务独立提交，通道超时或进程退出均不补发同一轮。
+/// 调度写入仅在交易锁内进行。认领事务独立提交，通道超时或进程退出均不补发同一轮。
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -21,6 +22,29 @@ public class CloseRetryService {
     private final CloseRetryMapper mapper;
     private final AbnormalOrderManager abnormal;
     private final ChannelMerchantManager merchants;
+
+    /// 只读详情。仅查询当前商户的对应交易，不接管旧单、不返回原始错误信息。
+    public RetryInfo describe(PayTrade trade) {
+        if (!"processing".equals(trade.getStatus()) || trade.getMchNo() == null || trade.getTradeNo() == null) {
+            return null;
+        }
+        var row = find(trade);
+        if (row == null) {
+            return null;
+        }
+        return switch (row.getStatus()) {
+            case "waiting" -> new RetryInfo("waiting", null, row.getNextRetryTime());
+            case "paused" -> new RetryInfo("paused", "expired", null);
+            case "paused_channel" -> new RetryInfo("paused", "channel", null);
+            case "paused_evidence" -> new RetryInfo("paused", "evidence", null);
+            default -> null;
+        };
+    }
+
+    private CloseRetry find(PayTrade trade) {
+        return mapper.selectOne(Wrappers.<CloseRetry>lambdaQuery()
+                .eq(CloseRetry::getTradeNo, trade.getTradeNo()).eq(CloseRetry::getMchNo, trade.getMchNo()));
+    }
 
     public boolean blocked(PayTrade trade, String channelMchNo) {
         return abnormal.findPendingByTradeNo(trade.getTradeNo()).isPresent()
@@ -34,14 +58,15 @@ public class CloseRetryService {
             var now = OffsetDateTime.now(ZoneOffset.UTC);
             row = create(trade, now, now);
         }
-        mapper.claim(row, row.getRetryStage(), "paused", null);
+        var status = abnormal.findPendingByTradeNo(trade.getTradeNo()).isPresent()
+                ? "paused_evidence" : "paused_channel";
+        mapper.claim(row, row.getRetryStage(), status, null);
         log.warn("超时关单存在待处理异常或原通道商户不可用，已暂停 tradeNo={}", trade.getTradeNo());
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public CloseRetry loadOrAdopt(PayTrade trade) {
-        var row = mapper.selectOne(Wrappers.<CloseRetry>lambdaQuery()
-                .eq(CloseRetry::getTradeNo, trade.getTradeNo()).eq(CloseRetry::getMchNo, trade.getMchNo()));
+        var row = find(trade);
         if (row != null) {
             return row;
         }
