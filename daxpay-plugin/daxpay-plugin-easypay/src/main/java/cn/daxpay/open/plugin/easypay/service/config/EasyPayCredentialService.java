@@ -43,6 +43,9 @@ public class EasyPayCredentialService {
                 .setEasyPayV2ApiUrl(backend + "/epay/api/v2/");
         // 平台公钥展示为纯 Base64（去 PEM 头尾与空白），对接方直接复制可用
         result.setPlatformPublicKey(EasyPayUtil.stripPemPublicKey(result.getPlatformPublicKey()));
+        // 自定义商户公钥时，平台仍需签名响应和回调
+        result.setPlatformKeyConfigured(StrUtil.isNotBlank(result.getPlatformPublicKey())
+                && StrUtil.isNotBlank(credential.getPlatformPrivateKey()));
         return result;
     }
 

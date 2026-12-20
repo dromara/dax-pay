@@ -50,6 +50,10 @@ public class EasyPayCredentialResult extends MchBaseResult {
     @Schema(description = "平台RSA公钥")
     private String platformPublicKey;
 
+    /// 仅返回平台密钥对是否齐全，供 V2 配置检查使用
+    @Schema(description = "平台公私钥是否齐全")
+    private Boolean platformKeyConfigured;
+
     /// V1 对接地址
     @Schema(description = "V1对接地址")
     private String easyPayV1ApiUrl;
