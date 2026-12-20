@@ -88,12 +88,9 @@ public class ChannelTransportEncryptInterceptor implements ClientHttpRequestInte
             request.getHeaders().setContentLength(requestBody.length);
         }
 
+        ClientHttpResponse response;
         try {
-            ClientHttpResponse response = execution.execute(request, requestBody);
-            return decryptResponse(response);
-        } catch (ChannelResultUnknownException e) {
-            // 协议违规/明文错误已由 decryptResponse 归入结果未知, 直接上抛
-            throw e;
+            response = execution.execute(request, requestBody);
         } catch (IOException | RestClientException e) {
             if (isConnectionRefused(e)) {
                 // 连接未建立(子应用宕机/不可达): 请求未到达通道, 结果确定(未受理), 抛硬错误
@@ -103,6 +100,16 @@ public class ChannelTransportEncryptInterceptor implements ClientHttpRequestInte
             }
             // 网络超时/响应读取中断: 请求可能已到达通道(可能已扣款), 归入结果未知,
             // 由主流程保持 PROCESSING/PROGRESS 并交由定时同步查通道真实状态纠正
+            throw new ChannelResultUnknownException(MSG_CHANNEL_RESULT_UNKNOWN, e);
+        }
+        try {
+            return decryptResponse(response);
+        } catch (ChannelResultUnknownException e) {
+            // 协议违规/明文错误已由 decryptResponse 归入结果未知, 直接上抛
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            // 上送已完成。无法读取或解析响应时保留原交易供后续核实。
+            response.close();
             throw new ChannelResultUnknownException(MSG_CHANNEL_RESULT_UNKNOWN, e);
         }
     }

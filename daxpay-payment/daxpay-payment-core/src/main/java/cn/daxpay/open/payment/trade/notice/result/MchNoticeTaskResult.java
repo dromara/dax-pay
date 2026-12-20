@@ -2,6 +2,8 @@ package cn.daxpay.open.payment.trade.notice.result;
 
 import cn.daxpay.open.payment.common.result.MchBaseResult;
 import cn.daxpay.open.payment.merchant.entity.info.MerchantInfo;
+import cn.daxpay.open.payment.trade.notice.entity.MchNoticeTask;
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.platform.core.annotation.Trans;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -75,11 +77,21 @@ public class MchNoticeTaskResult extends MchBaseResult {
     @Schema(description = "关联交易类型 normal/gateway/refund/transfer/alloc，无法定位时为空")
     private String bizType;
 
+    /// 停止原因按当前请求语言展示，状态计算使用持久化标记。
+    public String getErrorMsg() {
+        return MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS.equals(errorMsg)
+                ? I18nUtil.get(errorMsg)
+                : errorMsg;
+    }
+
     /// 最后一轮失败时可能还保留已执行的排期，不能再当作待重试。
     @Schema(description = "任务状态 success/retry/pending/fail")
     public String getStatus() {
         if (Boolean.TRUE.equals(success)) {
             return "success";
+        }
+        if (MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS.equals(errorMsg)) {
+            return "fail";
         }
         if (nextTime != null && (latestTime == null || nextTime.isAfter(latestTime))) {
             return "retry";

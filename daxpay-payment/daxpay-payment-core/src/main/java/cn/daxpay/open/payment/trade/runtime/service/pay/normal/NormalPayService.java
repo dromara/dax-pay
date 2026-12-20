@@ -15,6 +15,7 @@ import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.common.util.PayBarCodeUtil;
+import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayOrderGuard;
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.trade.runtime.bo.NormalPayExecutionResult;
 import cn.daxpay.open.payment.trade.runtime.bo.PayEntryInput;
@@ -41,8 +42,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 
 /// # 普通支付服务
@@ -56,6 +55,7 @@ public class NormalPayService {
     private final NormalShortSync shortSync;
     private final PayUniHandleService payUniHandleService;
     private final LockExecutor lockExecutor;
+    private final PayOrderGuard payOrderGuard;
     private final PayRouteService payRouteService;
     private final MerchantContextLoader merchantContextLoader;
     private final SensitiveWordCheckService sensitiveWordCheckService;
@@ -139,6 +139,7 @@ public class NormalPayService {
         // 避免重试时重新选路把结果回填进 payParam 后与第一笔的通道商户不一致;
         // 预读只读, 不写入订单实体, 原单状态校验与金额比对仍由 findAndCheckOrder 按既有语义完成
         var original = normalPayOrderManager.findByBizOrderNoAndMch(payParam.getBizOrderNo(), payParam.getMchNo());
+        original.ifPresent(order -> checkReplayRequest(order, payParam));
         RouteSnapshot snapshot = original
                 .map(order -> new RouteSnapshot(order.getChannelMchNo(), order.getCapability()))
                 .orElse(null);
@@ -166,7 +167,8 @@ public class NormalPayService {
                     .setContainerId(context.getNormalOrder().getId());
         }
         // 订单不存在则新建（填充 context）
-        if (Objects.isNull(context.getTrade())) {
+        boolean created = context.getTrade() == null;
+        if (created) {
             payAssistService.createOrder(payParam, entry, context);
         }
         // 过期时间以容器为准回填: 新建单 createOrder 已对 null 兜底默认30分钟、幂等重入沿用已有单的值,
@@ -174,7 +176,12 @@ public class NormalPayService {
         if (Objects.nonNull(context.getNormalOrder())) {
             payParam.setExpiredTime(context.getNormalOrder().getExpiredTime());
         }
-        PayTrade trade = context.getTrade();
+        return payOrderGuard.submit(context.getTrade(), created, trade -> executePayment(context, trade, payStrategy));
+    }
+
+    private NormalPayExecutionResult executePayment(PayStrategyContext context, PayTrade trade,
+                                                    AbsNormalPayStrategy payStrategy) {
+        context.setTrade(trade);
         // 支付操作, 失败标记 trade 为 FAIL 并持久化
         PayTradeResultBo result;
         try {
@@ -183,8 +190,8 @@ public class NormalPayService {
             // 通道结果未知(网络超时/USER_PAYING/authCode 已使用等): 保持 PROCESSING, 交由定时同步纠正,
             // 避免误判 FAIL 导致"资金已动但订单失败"悬挂; 仅记录错误信息到容器, 不改资金态/不通知
             log.warn("通道结果未知, 保持处理中交由同步纠正: tradeNo={}", trade.getTradeNo(), e);
-            payAssistService.recordPayError(context, BizErrorMessageUtil.resolveDetail(e));
             shortSync.schedule(trade.getTradeNo());
+            payAssistService.recordPayError(context, BizErrorMessageUtil.resolveDetail(e));
             throw e;
         } catch (Exception e) {
             log.error("支付出现异常", e);
@@ -198,8 +205,27 @@ public class NormalPayService {
         // 等待用户主动支付的二维码、网页等正常发起状态无需短周期轮询
         // 已由回调或关单推进到终态时，无需再投递付款码补查。
         boolean processing = PayFundStatusEnum.PROCESSING.getCode().equals(execution.getResult().getFundStatus());
-        shortSync.scheduleBarcode(trade.getTradeNo(), payParam.getMethod(), !processing);
+        if (processing && result.isComplete()) {
+            shortSync.schedule(trade.getTradeNo());
+        } else {
+            shortSync.scheduleBarcode(trade.getTradeNo(), context.getPayParam().getMethod(), !processing);
+        }
         return execution;
+    }
+
+    /// 在路由快照覆盖入参前校验本次显式请求，拉起参数只能由原付款用户复用。
+    private void checkReplayRequest(NormalPayOrder order, NormalPayParam param) {
+        PayOrderGuard.checkBuyer(order.getMethod(), order.getPayBodyType(), order.getOpenid(), param.getOpenId());
+        if (StrUtil.isNotBlank(param.getChannelMchNo()) && !Objects.equals(param.getChannelMchNo(), order.getChannelMchNo())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderChannelMchMismatch");
+        }
+        if (StrUtil.isNotBlank(param.getCapability()) && !Objects.equals(param.getCapability(), order.getCapability())) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.cashier.bizOrderCapabilityMismatch");
+        }
+        if ((StrUtil.isNotBlank(param.getProduct()) && !Objects.equals(param.getProduct(), order.getProduct()))
+                || (param.getAllocation() != null && !Objects.equals(param.getAllocation(), order.getAllocation()))) {
+            throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.gateway.channelLocked");
+        }
     }
 
     /// 付款码处理: 显式自动识别开关/虚拟方式校验 + method 回填/一致性校验
@@ -293,14 +319,6 @@ public class NormalPayService {
     /// 支付成功后操作
     @Transactional(rollbackFor = Exception.class)
     public NormalPayExecutionResult paySuccess(PayTrade trade, PayTradeResultBo result) {
-        if (result.isComplete()) {
-            trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
-            // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
-            trade.setPayTime(Objects.isNull(result.getFinishTime())
-                    ? OffsetDateTime.now(ZoneOffset.UTC) : result.getFinishTime());
-        }
-        // trade.status 在 complete=false 时保持 PROCESSING(createOrder 时已设)
-        trade.setOutOrderNo(result.getOutOrderNo());
         // 回执与 payBody 写容器, 由 payAfterHandel 统一处理（含事后风控补录）
         PayTrade current = payUniHandleService.payAfterHandel(trade, result);
         return new NormalPayExecutionResult()

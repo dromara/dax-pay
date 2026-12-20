@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
 
 import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayOrderGuard;
 
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum;
@@ -49,6 +50,7 @@ import java.util.Objects;
 @Service
 public class GatewayPayAssistService {
     private final UnsettledBusinessGuard unsettledBusinessGuard;
+    private final PayOrderGuard payOrderGuard;
 
     private final GatewayPayOrderManager gatewayPayOrderManager;
     private final MerchantContextLoader merchantContextLoader;
@@ -62,6 +64,7 @@ public class GatewayPayAssistService {
     private final GatewayPayAssistService self;
 
     public GatewayPayAssistService(UnsettledBusinessGuard unsettledBusinessGuard,
+                                   PayOrderGuard payOrderGuard,
                                    GatewayPayOrderManager gatewayPayOrderManager,
                                    MerchantContextLoader merchantContextLoader,
                                    PlatformUrlConfigService platformUrlConfigService,
@@ -71,6 +74,7 @@ public class GatewayPayAssistService {
                                    MchStoreInfoService mchStoreInfoService,
                                    @Lazy GatewayPayAssistService self) {
         this.unsettledBusinessGuard = unsettledBusinessGuard;
+        this.payOrderGuard = payOrderGuard;
         this.gatewayPayOrderManager = gatewayPayOrderManager;
         this.merchantContextLoader = merchantContextLoader;
         this.platformUrlConfigService = platformUrlConfigService;
@@ -96,7 +100,8 @@ public class GatewayPayAssistService {
         // 幂等维度为商户(bizOrderNo 同商户唯一), 发起锁按商户隔离, 不同商户同单号不互相争锁
         try {
             return lockExecutor.execute(
-                    TradeLockKeys.gatewayPre(param.getMchNo(), param.getBizOrderNo()),
+                    TradeLockKeys.pay(param.getMchNo(), param.getBizOrderNo()),
+                    TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT,
                     () -> self.doPrePay(param, typeEnum),
                     () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.pay.processing")
             );
@@ -178,6 +183,7 @@ public class GatewayPayAssistService {
         order.setStoreNo(storeNo);
         // 是否分账订单(预下单声明并落库, 支付时透传通道冻结资金)
         order.setAllocation(param.getAllocation());
+        payOrderGuard.checkBusinessNumber(param.getMchNo(), param.getBizOrderNo(), true);
         unsettledBusinessGuard.lockForCreation(param.getMchNo(), order.getAppId(), null);
         gatewayPayOrderManager.save(order);
 
@@ -216,6 +222,10 @@ public class GatewayPayAssistService {
                 && !Objects.equals(param.getProduct(), order.getProduct())) {
             // 网关: 该订单号已存在且支付产品不一致, 请更换订单号
             throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.productMismatch");
+        }
+        if (!Objects.equals(param.getAppId(), order.getAppId())
+                || (param.getAllocation() != null && !Objects.equals(param.getAllocation(), order.getAllocation()))) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.gateway.channelLocked");
         }
         if (StrUtil.isNotBlank(param.getChannelAppId())
                 && !Objects.equals(param.getChannelAppId(), order.getRequestChannelAppId())) {

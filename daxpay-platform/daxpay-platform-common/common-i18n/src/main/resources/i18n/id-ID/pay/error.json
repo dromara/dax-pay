@@ -83,6 +83,8 @@
     "manualCloseTooEarly": "Pesanan pengembalian dana dibuat belum 7 hari, penutupan manual belum didukung",
     "duplicate": "Nomor pengembalian dana pedagang ini sudah ada, jangan mengulang pengembalian dana",
     "casConflict": "Konflik konkurensi penyelesaian pesanan pengembalian dana {0}, telah dikembalikan secara otomatis",
+    "channelReferenceMismatch": "ID atau referensi pengembalian dana kanal tidak cocok. Verifikasi pengembalian dana asli.",
+    "amountConflictPending": "Nominal pengembalian dana tidak sesuai. Hubungi platform untuk verifikasi.",
     "closeChannelQueryFailed": "Gagal menanyakan pesanan ke saluran, status pengembalian dana tidak dapat dipastikan, silakan coba lagi nanti",
     "alreadySuccessOnClose": "Saluran mengonfirmasi pengembalian dana ini berhasil, telah otomatis dikoreksi menjadi berhasil, tidak perlu ditutup"
   },

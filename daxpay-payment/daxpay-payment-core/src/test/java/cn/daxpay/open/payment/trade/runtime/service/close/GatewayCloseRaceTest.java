@@ -3,9 +3,12 @@ package cn.daxpay.open.payment.trade.runtime.service.close;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
+import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
+import cn.daxpay.open.payment.trade.notice.service.TradeNoticeBridge;
 import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
@@ -13,8 +16,11 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.GatewayPayAssistService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.gateway.GatewayPayHandleService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalShortSync;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
+import cn.daxpay.open.platform.core.enums.pay.pay.CloseTypeEnum;
+import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import com.baomidou.lock.LockInfo;
 import com.baomidou.lock.LockTemplate;
@@ -25,9 +31,12 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -40,10 +49,13 @@ class GatewayCloseRaceTest {
     private final LockInfo acquired = mock(LockInfo.class);
     private final LockExecutor executor = new LockExecutor(locks);
     private final PaymentContext context = new PaymentContext();
-    private final PayUniHandleService handler = new PayUniHandleService(trades, null, orders, null, null,
+    private final TradeNoticeBridge notices = mock(TradeNoticeBridge.class);
+    private final PayUniHandleService handler = new PayUniHandleService(trades, null, orders, null, notices,
             null, null, null, null);
+    private final TimeoutCloseExecutor closeExecutor = mock(TimeoutCloseExecutor.class);
+    private final NormalShortSync shortSync = mock(NormalShortSync.class);
     private final PayCloseService close = new PayCloseService(trades, null, orders, null, handler,
-            null, executor, context, null, null, null);
+            executor, context, null, closeExecutor, null, shortSync);
     private final GatewayTimeoutService timeout = new GatewayTimeoutService(orders, trades, close, handler, executor, context);
     private final String gateway = PayTradeTypeEnum.GATEWAY.getCode();
     private final String key = TradeLockKeys.gatewayPay("ORD1");
@@ -105,13 +117,48 @@ class GatewayCloseRaceTest {
     void noTradeCloseCannotReportSuccessOnVersionConflict() {
         assertThrows(BizInfoException.class, () -> handler.gatewayOrderClose(order(GatewayOrderStatusEnum.WAIT_PAY)));
         assertThrows(BizInfoException.class, () -> handler.gatewayOrderTimeout(order(GatewayOrderStatusEnum.WAIT_PAY)));
+        verifyNoInteractions(notices);
+    }
+
+    @Test
+    void noTradeOrderNotifiesOnlyAfterContainerWasClosed() {
+        var order = order(GatewayOrderStatusEnum.WAIT_PAY);
+        when(orders.updateById(order)).thenReturn(1);
+        handler.gatewayOrderTimeout(order);
+        var flow = inOrder(orders, notices);
+        flow.verify(orders).updateById(order);
+        flow.verify(notices).dispatchGateway(order, null, NoticeEventEnum.PAY_TIMEOUT);
+        assertEquals(GatewayOrderStatusEnum.EXPIRED.getCode(), order.getStatus());
+    }
+
+    @Test
+    void localFailureAfterActiveCloseUsesActualActionAndSchedulesOriginalTradeLookup() {
+        var order = order(GatewayOrderStatusEnum.PAYING).setProduct("wechat_isv").setChannel("wechat").setBizOrderNo("B1");
+        var trade = new PayTrade().setTradeNo("T1").setTradeType(gateway).setContainerId(1L)
+                .setStatus(PayFundStatusEnum.PROCESSING.getCode());
+        trade.setId(2L);
+        var tradeKey = TradeLockKeys.trade(2L);
+        when(locks.lock(tradeKey, TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT)).thenReturn(acquired);
+        when(trades.findById(2L)).thenReturn(Optional.of(trade));
+        when(orders.findById(1L)).thenReturn(Optional.of(order));
+        var strategy = mock(AbsPayCloseStrategy.class);
+        when(strategy.doClose(any(), eq(true))).thenReturn(CloseTypeEnum.CLOSE);
+        var error = new IllegalStateException("local write conflict");
+        doThrow(error).when(closeExecutor).complete(trade, "B1", "wechat_isv", "wechat", CloseTypeEnum.CLOSE);
+        try (var factory = mockStatic(PaymentStrategyFactory.class)) {
+            factory.when(() -> PaymentStrategyFactory.createByProduct("wechat_isv", AbsPayCloseStrategy.class))
+                    .thenReturn(strategy);
+            assertThrows(RuntimeException.class, () -> close.closeOrder(trade, true));
+        }
+        verify(closeExecutor).recordFailure(trade, "B1", "wechat_isv", "wechat", CloseTypeEnum.CLOSE, error);
+        verify(shortSync).scheduleCloseRecovery("T1", CloseTypeEnum.CLOSE);
     }
 
     @Test
     void firstPaymentAbortsCreationOnVersionConflict() {
         var pay = new GatewayPayHandleService(mock(UnsettledBusinessGuard.class), orders, trades, null,
                 null, null, handler, mock(GatewayPayAssistService.class, CALLS_REAL_METHODS),
-                executor, null, null, null, null, null);
+                executor, null, null, null, null, null, null, null);
         var param = new NormalPayParam();
         param.setProduct("wechat_isv");
         param.setMethod("wechat_jsapi");

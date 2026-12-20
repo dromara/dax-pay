@@ -16,6 +16,8 @@ import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleServi
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.common.redis.lock.TryLockResult;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,10 +109,23 @@ public class PayCallbackService {
                     .setCallbackError("error.payment.callback.payNotFound");
             return null;
         }
-        if (Objects.nonNull(callbackData.getOutTradeNo())) {
-            trade.setOutOrderNo(callbackData.getOutTradeNo());
+        String outTradeNo = callbackData.getOutTradeNo();
+        boolean success = CallbackStatusEnum.SUCCESS.getCode().equals(callbackData.getTradeStatus());
+        if (StrUtil.isNotBlank(outTradeNo) && StrUtil.isNotBlank(trade.getOutOrderNo())
+                && !Objects.equals(outTradeNo, trade.getOutOrderNo())) {
+            callbackData.setCallbackStatus(CallbackStatusEnum.FAIL)
+                    .setCallbackErrorMsg("支付回调通道订单号与已绑定号码不一致");
+            return resolveProduct(trade);
         }
-        if (Objects.equals(CallbackStatusEnum.SUCCESS.getCode(), callbackData.getTradeStatus())) {
+        String channel = trade.getChannel();
+        if (success && (ChannelEnum.WECHAT.getCode().equals(channel) || ChannelEnum.ALIPAY.getCode().equals(channel))
+                && (callbackData.getAmount() == null || StrUtil.isBlank(outTradeNo)
+                        || !Objects.equals(callbackData.getTradeNo(), trade.getTradeNo()))) {
+            callbackData.setCallbackStatus(CallbackStatusEnum.FAIL)
+                    .setCallbackErrorMsg("支付成功回调缺少有效的订单金额或订单号");
+            return resolveProduct(trade);
+        }
+        if (success) {
             // 成功处理
             this.success(trade, callbackData);
         } else {
@@ -152,7 +167,7 @@ public class PayCallbackService {
             trade.setPayTime(Objects.isNull(callbackData.getFinishTime())
                     ? OffsetDateTime.now(ZoneOffset.UTC) : callbackData.getFinishTime());
             trade.setCloseTime(null);
-            if (Objects.nonNull(callbackData.getOutTradeNo())) {
+            if (StrUtil.isNotBlank(callbackData.getOutTradeNo())) {
                 trade.setOutOrderNo(callbackData.getOutTradeNo());
             }
             // 聚合支付一码多付: 通道回调带回实付钱包时先回填 provider(仅聚合/空态覆盖, 分钱包单不动)

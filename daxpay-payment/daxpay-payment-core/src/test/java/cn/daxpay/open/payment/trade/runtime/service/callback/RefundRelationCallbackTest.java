@@ -4,6 +4,9 @@ import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
+import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
+import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.payment.trade.runtime.service.refund.RefundSettleService;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
@@ -51,10 +54,12 @@ class RefundRelationCallbackTest {
     @EnumSource(value = ProductEnum.class, names = {"KUAIQIAN_PAY", "YOUZAN_PAY", "LLIAN_PAY", "YIZHIFU_PAY", "SAND_PAY"})
     void resolvesOnlyBySubmittedRelation(ProductEnum product) {
         order.setProduct(product.getCode());
-        Mockito.when(settle.settleSuccess(1L, null, "UP", "REF")).thenReturn(true);
+        Mockito.when(settle.applyChannelResult(Mockito.eq(order), Mockito.any())).thenReturn(true);
         assertTrue(service.refundByRelation(data, "M", "C", product));
         assertEquals("PLATFORM", data.getRefundNo());
-        Mockito.verify(settle).settleSuccess(1L, null, "UP", "REF");
+        Mockito.verify(settle).applyChannelResult(order, new RefundResultBo()
+                .setStatus(RefundOrderStatusEnum.SUCCESS).setRefundAmount(123L)
+                .setOutRefundNo("UP").setRelationOrderNo("REF"));
         Mockito.verify(manager, Mockito.never()).findByRefundNo(Mockito.anyString());
     }
 
@@ -73,9 +78,12 @@ class RefundRelationCallbackTest {
     @Test
     void amountConflictCannotSettleOrRelease() {
         data.setRefundAmount(900L);
+        Mockito.when(settle.applyChannelResult(Mockito.eq(order), Mockito.any()))
+                .thenThrow(new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                        "error.payment.callback.payAmountMismatch", 123L, 900L));
         assertFalse(service.refundByRelation(data, "M", "C", ProductEnum.SAND_PAY));
         assertEquals(CallbackStatusEnum.EXCEPTION, data.getCallbackStatus());
-        Mockito.verifyNoInteractions(settle);
+        assertEquals("error.payment.callback.payAmountMismatch", data.getCallbackErrorKey());
     }
 
     @Test

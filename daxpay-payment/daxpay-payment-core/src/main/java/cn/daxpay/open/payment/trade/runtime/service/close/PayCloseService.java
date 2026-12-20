@@ -1,6 +1,5 @@
 package cn.daxpay.open.payment.trade.runtime.service.close;
 
-import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
@@ -16,12 +15,10 @@ import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
-import cn.daxpay.open.payment.trade.record.entity.PayCloseRecord;
-import cn.daxpay.open.payment.trade.record.service.PayCloseRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalShortSync;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayCloseParam;
-import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
@@ -57,12 +54,12 @@ public class PayCloseService {
     private final GatewayPayOrderManager gatewayPayOrderManager;
     private final PayTradeLookupService payTradeLookupService;
     private final PayUniHandleService payUniHandleService;
-    private final PayCloseRecordService payCloseRecordService;
     private final LockExecutor lockExecutor;
     private final PaymentContext paymentContext;
     private final CloseRetryService retries;
     private final TimeoutCloseExecutor timeoutClose;
     private final PaySyncService syncService;
+    private final NormalShortSync shortSync;
 
     /// 按容器ID关闭/撤销订单(含网关预下单未生成 Trade 的兜底)
     ///
@@ -150,14 +147,13 @@ public class PayCloseService {
                         throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
                     }
                     PayTrade current = locked;
+                    ContainerInfo info = loadContainerInfo(current);
+                    CloseTypeEnum action = useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE;
+                    boolean channelConfirmed = false;
                     try {
-                        CloseTypeEnum closeType;
                         if (Objects.equals(PayFundStatusEnum.INIT.getCode(), current.getStatus())) {
-                            closeType = CloseTypeEnum.CLOSE;
-                            payUniHandleService.payClose(current, false);
+                            action = CloseTypeEnum.CLOSE;
                         } else {
-                            closeType = useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE;
-                            ContainerInfo info = loadContainerInfo(current);
                             var context = new PayStrategyContext()
                                     .setTrade(current)
                                     .setChannelMchNo(info.channelMchNo())
@@ -168,20 +164,19 @@ public class PayCloseService {
                             AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                                     info.product(), AbsPayCloseStrategy.class);
                             strategy.doBeforeClose(context);
-                            strategy.doClose(context, useCancel);
-                            payUniHandleService.payClose(current, useCancel);
+                            action = TimeoutCloseExecutor.requireAction(strategy.doClose(context, useCancel));
+                            channelConfirmed = true;
                         }
-                        // 成功路径无错误明细, 显式选 String 重载
-                        this.saveRecord(current, closeType, (String) null);
-                    } catch (Exception e) {
+                        timeoutClose.complete(current, info.bizOrderNo(), info.product(), info.channel(), action);
+                    } catch (RuntimeException e) {
                         log.error("关闭订单失败, id: {}:", current.getId(), e);
                         // 失败明细结构化留存 key/args, 查询时按请求语言重译
-                        this.saveRecord(current, useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE,
-                                BizErrorMessageUtil.resolveDetail(e));
+                        timeoutClose.recordFailure(current, info.bizOrderNo(), info.product(), info.channel(), action, e);
+                        if (channelConfirmed) {
+                            shortSync.scheduleCloseRecovery(current.getTradeNo(), action);
+                        }
                         if (e instanceof PayFailureException || e instanceof BizInfoException) {
-                            if (e instanceof RuntimeException re) {
-                                throw re;
-                            }
+                            throw e;
                         }
                         // 支付: 关闭订单失败
                         throw new OperationFailException(CommonCode.FAIL_CODE, "pay.error.pay.closeFailed");
@@ -254,44 +249,23 @@ public class PayCloseService {
                                 .setClientIp(info.clientIp());
                         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                                 info.product(), AbsPayCloseStrategy.class);
-                        timeoutClose.execute(strategy, context, info.bizOrderNo(), info.product(), info.channel());
+                        var action = timeoutClose.execute(strategy, context, info.bizOrderNo(), info.product(), info.channel());
+                        try {
+                            // 通道关闭成功才本地关单
+                            timeoutClose.complete(trade, info.bizOrderNo(), info.product(), info.channel(), action);
+                        } catch (RuntimeException failure) {
+                            timeoutClose.recordFailure(trade, info.bizOrderNo(), info.product(), info.channel(),
+                                    CloseTypeEnum.TIMEOUT, failure);
+                            throw failure;
+                        }
                     } catch (Exception e) {
                         log.error("超时关单或复查失败, 保持PROCESSING待同步确认, tradeNo={}", tradeNo, e);
                         retries.failed(trade, retry, e);
                         return;
                     }
-                    // 通道关闭成功才本地关单
-                    payUniHandleService.payTimeout(trade);
                 }))) {
             log.warn("超时关单获取锁失败(并发关单进行中), 交由兜底任务处理, tradeNo={}", tradeNo);
         }
-    }
-
-    /// 记录关单流水(含成功/失败标记)
-    ///
-    /// 仅传原始文案(成功路径传 null), 无结构化 key/args。
-    private void saveRecord(PayTrade trade, CloseTypeEnum closeType, String errMsg) {
-        this.saveRecord(trade, closeType, new BizErrorMessageUtil.BizErrorDetail(errMsg, null, null));
-    }
-
-    /// 记录关单流水(含成功/失败标记与结构化错误 key/args)
-    ///
-    /// error_msg 落固定中文文案(由实体 setter 按 300 截断), error_key/error_args 供查询时按请求语言重译。
-    private void saveRecord(PayTrade trade, CloseTypeEnum closeType, BizErrorMessageUtil.BizErrorDetail detail) {
-        ContainerInfo info = loadContainerInfo(trade);
-        PayCloseRecord record = new PayCloseRecord()
-                .setAppId(trade.getAppId())
-                .setTradeNo(trade.getTradeNo())
-                .setBizTradeNo(info.bizOrderNo())
-                .setProduct(info.product())
-                .setChannel(info.channel())
-                .setClosed(StrUtil.isBlank(detail.message()))
-                .setCloseType(TradeCapabilities.recordType(info.product(), closeType).getCode())
-                .setErrorMsg(detail.message())
-                .setErrorKey(detail.errorKey())
-                .setErrorArgs(detail.errorArgsJson());
-        record.setMchNo(trade.getMchNo());
-        payCloseRecordService.saveRecord(record);
     }
 
     /// 从容器(normal/gateway)提取关闭流程所需字段

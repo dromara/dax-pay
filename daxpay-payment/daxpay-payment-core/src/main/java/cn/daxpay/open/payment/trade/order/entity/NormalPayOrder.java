@@ -108,6 +108,7 @@ public class NormalPayOrder extends MchBaseEntity implements AllocatableContaine
     private OffsetDateTime payTime;
 
     /// 关闭时间
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private OffsetDateTime closeTime;
 
     // ===== 通道路由（同步时用于解析通道应用凭证）=====

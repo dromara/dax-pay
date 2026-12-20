@@ -23,4 +23,10 @@ public class PayCloseRecordService {
     public void saveRecord(PayCloseRecord record) {
         manager.save(record);
     }
+
+    /// 成功记录必须跟随本地关闭事务提交。
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void saveSuccess(PayCloseRecord record) {
+        manager.save(record);
+    }
 }

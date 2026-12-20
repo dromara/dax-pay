@@ -65,12 +65,13 @@ class WechatIsvRefundServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"SUCCESS, SUCCESS, true", "CLOSED, CLOSE, true", "PROCESSING, PROGRESS, false"})
+    @CsvSource({"SUCCESS, SUCCESS, true", "CLOSED, CLOSE, true", "PROCESSING, PROGRESS, false", "ABNORMAL, PROGRESS, false"})
     @DisplayName("发起退款时区分退款成功、关闭和处理中")
     void refundMapsChannelStatus(String status, RefundOrderStatusEnum expected, boolean complete) {
         WechatRefundResp resp = new WechatRefundResp();
         resp.setStatus(status);
         resp.setOutRefundNo("R_TEST");
+        resp.setOutTradeNo("P_TEST");
         resp.setRefundId("WX001");
         var client = stubClient(new AtomicReference<>(), new DaxResult<>(0, resp, null));
         var service = new WechatIsvRefundService(client, new FixedUrlConfigService());
@@ -87,6 +88,7 @@ class WechatIsvRefundServiceTest {
         var resp = new WechatRefundSyncResp();
         resp.setStatus("SUCCESS");
         resp.setOutRefundNo("R_TEST");
+        resp.setOutTradeNo("P_TEST");
         resp.setRefundId("WX001");
         var method = new AtomicReference<String>();
         var client = stubClient(method, new DaxResult<>(0, resp, null));
@@ -97,6 +99,20 @@ class WechatIsvRefundServiceTest {
         assertEquals("isvRefundSync", method.get());
         assertEquals(RefundOrderStatusEnum.SUCCESS, result.getStatus());
         assertEquals("WX001", result.getOutRefundNo());
+    }
+
+    @Test
+    void abnormalQueryKeepsRefundPending() {
+        var response = new WechatRefundSyncResp();
+        response.setStatus("ABNORMAL");
+        response.setOutRefundNo("R_TEST");
+        response.setOutTradeNo("P_TEST");
+        var client = stubClient(new AtomicReference<>(), new DaxResult<>(0, response, null));
+
+        var result = new WechatIsvRefundSyncService(client).sync(refundOrder(), new WechatSdkCredential());
+
+        assertEquals(RefundOrderStatusEnum.PROGRESS, result.getStatus());
+        assertEquals("ABNORMAL", result.getSyncErrorMsg());
     }
 
     /// 生成子应用客户端替身: 任何方法被调用都记录方法名并返回"结果未知"

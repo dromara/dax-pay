@@ -66,7 +66,11 @@ public class AlipaySyncService {
             return bo;
         }
 
-        return toSyncResult(result.getData());
+        var response = result.getData();
+        if (response == null) {
+            return new PaySyncResultBo().setSyncSuccess(false).setSyncErrorMsg("通道查单缺少结果");
+        }
+        return toSyncResult(response).verifyOrderNumber(req.getOutTradeNo(), response.getOutTradeNo());
     }
 
     /// 解析子应用响应, 映射 trade_status → [PayFundStatusEnum]
@@ -80,6 +84,7 @@ public class AlipaySyncService {
         if (TRADE_SUCCESS.equals(tradeStatus) || TRADE_FINISHED.equals(tradeStatus)) {
             return bo.setPayStatus(PayFundStatusEnum.SUCCESS)
                     .setFinishTime(resp.getSendPayDate())
+                    .setAmount(resp.getTotalAmount())
                     .setRealAmount(resp.getBuyerPayAmount())
                     .setBuyerId(StrUtil.blankToDefault(resp.getBuyerOpenId(), resp.getBuyerUserId()));
         }
@@ -94,7 +99,10 @@ public class AlipaySyncService {
             // 有付款时间说明是支付后全额退款 → SUCCESS; 无付款时间 → CLOSE
             if (Objects.nonNull(resp.getSendPayDate())) {
                 return bo.setPayStatus(PayFundStatusEnum.SUCCESS)
-                        .setFinishTime(resp.getSendPayDate());
+                        .setFinishTime(resp.getSendPayDate())
+                        .setAmount(resp.getTotalAmount())
+                        .setRealAmount(resp.getBuyerPayAmount())
+                        .setBuyerId(StrUtil.blankToDefault(resp.getBuyerOpenId(), resp.getBuyerUserId()));
             }
             return bo.setPayStatus(PayFundStatusEnum.CLOSE);
         }

@@ -1,4 +1,7 @@
 {
+  "noticeSending": "Thông báo đang được gửi. Vui lòng thử lại sau.",
+  "noticeSupersededByPaymentSuccess": "Đã xác nhận thanh toán. Thông báo về trạng thái trước đó đã dừng.",
+  "channelOrderConflict": "Mã giao dịch của kênh không khớp với đơn hàng gốc. Vui lòng kiểm tra trước khi xác nhận.",
   "payOrderNotExist": "Không tìm thấy lệnh thanh toán",
   "callbackTaskNotExist": "Không tìm thấy tác vụ thông báo gọi lại của người bán",
   "callbackRecordNotExist": "Không tìm thấy bản ghi callback kênh"

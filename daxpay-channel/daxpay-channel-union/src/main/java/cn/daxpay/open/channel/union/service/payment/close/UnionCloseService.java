@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 /// # 云闪付支付关闭业务服务
 ///
 /// 通过 [UnionChannelClient] 调用子应用关闭银联订单。
-/// 银联关单(交易类型 31)需原交易查询凭证 queryId, 取自 [PayTrade#getOutOrderNo](支付成功时存入)。
+/// 银联消费撤销(交易类型 31)需原交易查询凭证 queryId, 取自 [PayTrade#getOutOrderNo](支付成功时存入)。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -38,6 +38,6 @@ public class UnionCloseService {
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.OPERATION_FAIL, "error.channel.union.closeFailed", result.getMsg());
         }
-        return useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE;
+        return CloseTypeEnum.CANCEL;
     }
 }

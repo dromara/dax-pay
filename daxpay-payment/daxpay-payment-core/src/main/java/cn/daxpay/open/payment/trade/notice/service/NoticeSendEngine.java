@@ -3,6 +3,8 @@ package cn.daxpay.open.payment.trade.notice.service;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
+import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
+import cn.daxpay.open.payment.trade.enums.NormalPayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeRecordManager;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeTaskManager;
 import cn.daxpay.open.payment.trade.notice.entity.MchNoticeRecord;
@@ -11,8 +13,14 @@ import cn.daxpay.open.payment.trade.notice.payload.NoticeEnvelope;
 import cn.daxpay.open.payment.trade.notice.payload.NoticePayloadBuilder;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeSendResult;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeTransportSender;
+import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
+import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
+import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeSendTypeEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.notify.enums.message.NotifyEventEnum;
 import cn.daxpay.open.platform.notify.param.message.NotifyMessageSendParam;
 import cn.hutool.core.util.StrUtil;
@@ -23,9 +31,10 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.Objects;
 
 /// # 商户出站通知发送引擎
 ///
@@ -34,6 +43,12 @@ import java.util.Objects;
 @Service
 public class NoticeSendEngine {
 
+    private static final Set<String> PAY_NEGATIVE_EVENTS = Set.of(
+            NoticeEventEnum.PAY_FAIL.getCode(),
+            NoticeEventEnum.PAY_CLOSE.getCode(),
+            NoticeEventEnum.PAY_CANCEL.getCode(),
+            NoticeEventEnum.PAY_TIMEOUT.getCode());
+
     private final MchNoticeTaskManager taskManager;
     private final MchNoticeRecordManager recordManager;
     private final NoticeRetryPolicy retryPolicy;
@@ -41,6 +56,8 @@ public class NoticeSendEngine {
     private final PaymentContext paymentContext;
     private final NotifyMessageFacade notifyMessageFacade;
     private final LockExecutor lockExecutor;
+    private final NormalPayOrderManager normalOrders;
+    private final GatewayPayOrderManager gatewayOrders;
     private final Map<String, NoticePayloadBuilder> payloadBuilderMap;
     private final Map<String, NoticeTransportSender> transportSenderMap;
 
@@ -51,6 +68,8 @@ public class NoticeSendEngine {
                             PaymentContext paymentContext,
                             NotifyMessageFacade notifyMessageFacade,
                             LockExecutor lockExecutor,
+                            NormalPayOrderManager normalOrders,
+                            GatewayPayOrderManager gatewayOrders,
                             List<NoticePayloadBuilder> payloadBuilders,
                             List<NoticeTransportSender> transportSenders) {
         this.taskManager = taskManager;
@@ -60,6 +79,8 @@ public class NoticeSendEngine {
         this.paymentContext = paymentContext;
         this.notifyMessageFacade = notifyMessageFacade;
         this.lockExecutor = lockExecutor;
+        this.normalOrders = normalOrders;
+        this.gatewayOrders = gatewayOrders;
         this.payloadBuilderMap = payloadBuilders.stream()
                 .collect(Collectors.toMap(NoticePayloadBuilder::format, Function.identity(), (a, b) -> {
                     log.warn("NoticePayloadBuilder format 冲突, 保留前者: {}", a.format());
@@ -103,20 +124,24 @@ public class NoticeSendEngine {
         if (Objects.isNull(taskId)) {
             return;
         }
-        // 锁内含出站 HTTP 投递, 使用 LONG_EXPIRE; 抢锁失败直接跳过
+        // 锁内含出站 HTTP 投递, 使用 LONG_EXPIRE; 自动投递争锁失败后由调度补偿
         boolean acquired = lockExecutor.tryRun(
                 TradeLockKeys.noticeTask(taskId),
                 TradeLockKeys.LONG_EXPIRE,
                 TradeLockKeys.SHORT_WAIT,
                 () -> this.doSend(taskId, autoSend));
         if (!acquired) {
+            if (!autoSend) {
+                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                        "error.payment.order.noticeSending");
+            }
             log.info("出站通知任务正在发送中, 跳过重复执行: taskId={}, autoSend={}", taskId, autoSend);
         }
     }
 
     /// 队列消息只负责唤醒任务。锁内只发送尚未初发的任务或当前已到期且未执行的排期。
     private static boolean isAutoDue(MchNoticeTask task, OffsetDateTime now) {
-        if (task.isSuccess()) {
+        if (task.isSuccess() || MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS.equals(task.getErrorMsg())) {
             return false;
         }
         OffsetDateTime next = task.getNextTime();
@@ -130,12 +155,28 @@ public class NoticeSendEngine {
     private void doSend(Long taskId, boolean autoSend) {
         MchNoticeTask task = taskManager.findById(taskId).orElse(null);
         if (Objects.isNull(task)) {
+            if (!autoSend) {
+                throw new DataNotExistException("error.payment.order.callbackTaskNotExist");
+            }
             log.warn("出站通知任务不存在: taskId={}", taskId);
             return;
         }
         OffsetDateTime sendTime = OffsetDateTime.now(ZoneOffset.UTC);
         // autoSend(MQ重投)幂等保护: 已成功、已耗尽和未到期任务自动消费时跳过
         if (autoSend && !isAutoDue(task, sendTime)) {
+            return;
+        }
+        if (MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS.equals(task.getErrorMsg())) {
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS);
+        }
+        if (paidAfterNotice(task)) {
+            if (!task.isSuccess()) {
+                task.setNextTime(null).setErrorMsg(MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS);
+                taskManager.updateById(task);
+            }
+            if (!autoSend) {
+                throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS);
+            }
             return;
         }
         // 手动重发(autoSend=false)不跳过, 允许重发已成功任务
@@ -208,6 +249,22 @@ public class NoticeSendEngine {
         failUpdate(task, sendTime, autoSend, record, sendResult.getErrorMsg());
     }
 
+    /// 已确认收款的订单不再投递旧关单、失败、撤销或超时快照。
+    private boolean paidAfterNotice(MchNoticeTask task) {
+        if (task.getEvent() == null || !PAY_NEGATIVE_EVENTS.contains(task.getEvent())) {
+            return false;
+        }
+        return normalOrders.findByOrderNoAndMch(task.getBizNo(), task.getMchNo())
+                .filter(order -> Objects.equals(order.getId(), task.getBizId())
+                        && Objects.equals(order.getAppId(), task.getAppId())
+                        && NormalPayOrderStatusEnum.PAID.getCode().equals(order.getStatus()))
+                .isPresent() || gatewayOrders.findByOrderNoAndMch(task.getBizNo(), task.getMchNo())
+                .filter(order -> Objects.equals(order.getId(), task.getBizId())
+                        && Objects.equals(order.getAppId(), task.getAppId())
+                        && GatewayOrderStatusEnum.PAID.getCode().equals(order.getStatus()))
+                .isPresent();
+    }
+
     /// 失败：更新任务并按需排期重试
     ///
     /// @param taskErrorMsg 写入任务表的错误摘要, 不得含目标响应原文
@@ -215,10 +272,11 @@ public class NoticeSendEngine {
                             MchNoticeRecord record, String taskErrorMsg) {
         int reqCount = Objects.isNull(record.getReqCount()) ? 1 : record.getReqCount();
         int deferSeconds = 0;
-        if (!autoSend && isAutoDue(task, sendTime)) {
-            // 手动失败不占用已到期的自动机会。按首轮间隔顺延同一轮，保留兜底扫描资格。
+        OffsetDateTime failedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        if (!autoSend && isAutoDue(task, failedAt)) {
+            // 手动投递期间到期的自动机会也要保留，避免自动消费争锁失败后漏发。
             deferSeconds = retryPolicy.nextDelaySeconds(1);
-            task.setNextTime(OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(deferSeconds));
+            task.setNextTime(failedAt.plusSeconds(deferSeconds));
         }
         task.setSendCount(reqCount).setLatestTime(sendTime);
         if (StrUtil.isNotBlank(taskErrorMsg)) {

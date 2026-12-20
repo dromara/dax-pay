@@ -1,6 +1,8 @@
 package cn.daxpay.open.payment.trade.runtime.bo;
 
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
+import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
+import cn.hutool.core.util.StrUtil;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
@@ -31,12 +33,22 @@ public class RefundResultBo {
     /// 退款完成时间
     private OffsetDateTime finishTime;
 
-    /// 退款金额(通道回传，成功结算前核对)
+    /// 退款金额(通道回传，以本次退款请求为口径)
     private Long refundAmount;
 
     /// 部分通道不回传退款金额，有返回时必须与本地金额一致。
     public boolean matchesAmount(Long expected) {
         return refundAmount == null || refundAmount.equals(expected);
+    }
+
+    /// 回执须绑定原退款请求，至少一个原支付号可核对，双方均有的标识不得冲突。
+    public static boolean matchesRequestRefs(RefundOrder order, String requestNo, String paymentNo, String channelPaymentNo) {
+        boolean checkPayment = StrUtil.isNotBlank(paymentNo) && StrUtil.isNotBlank(order.getTradeNo());
+        boolean checkChannelPayment = StrUtil.isNotBlank(channelPaymentNo) && StrUtil.isNotBlank(order.getOutOrderNo());
+        return StrUtil.isNotBlank(requestNo) && requestNo.equals(order.getRelationOrderNo())
+                && (checkPayment || checkChannelPayment)
+                && (!checkPayment || paymentNo.equals(order.getTradeNo()))
+                && (!checkChannelPayment || channelPaymentNo.equals(order.getOutOrderNo()));
     }
 
     /// 同步是否成功(退款同步查询用)

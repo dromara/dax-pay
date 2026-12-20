@@ -29,7 +29,8 @@ import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
-import cn.daxpay.open.platform.core.exception.PayFailureException;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
+import cn.daxpay.open.platform.core.enums.pay.pay.CloseTypeEnum;
 import cn.daxpay.open.platform.core.exception.RepetitiveOperationException;
 import cn.daxpay.open.platform.core.exception.system.SystemUnknownErrorException;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
@@ -81,7 +82,7 @@ public class PaySyncService {
     public NormalPaySyncResult syncByContainer(Long containerId, String tradeType) {
         PayTrade trade = payTradeManager.findByContainerId(containerId, tradeType)
                 .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
-        return this.doSyncPayOrder(trade, false);
+        return this.doSyncPayOrder(trade, false, null);
     }
 
     /// 支付同步
@@ -92,23 +93,30 @@ public class PaySyncService {
     public NormalPaySyncResult sync(NormalPaySyncParam param) {
         PayTrade trade = payTradeLookupService.resolveTrade(
                 param.getMchNo(), param.getOrderNo(), param.getBizOrderNo(), param.getOutOrderNo());
-        return this.doSyncPayOrder(trade, false);
+        return this.doSyncPayOrder(trade, false, null);
     }
 
     /// 同步支付状态(手动同步入口, 异常订单发现来源记 sync)
     public NormalPaySyncResult syncPayOrder(PayTrade trade) {
-        return this.doSyncPayOrder(trade, false);
+        return this.doSyncPayOrder(trade, false, null);
     }
 
     /// 同步支付状态(定时任务入口, 异常订单发现来源记 job)
     ///
     /// 与 [#syncPayOrder] 逻辑一致, 区别仅在异常订单发现来源标记。
     public NormalPaySyncResult syncPayOrderFromJob(PayTrade trade) {
-        return this.doSyncPayOrder(trade, true);
+        return this.doSyncPayOrder(trade, true, null);
+    }
+
+    /// 通道确认关单后补查真实状态，收口本地订单时禁止再次向通道发起关单。
+    public void syncCloseResult(PayTrade trade, CloseTypeEnum channelAction) {
+        if (channelAction == CloseTypeEnum.CLOSE || channelAction == CloseTypeEnum.CANCEL) {
+            this.doSyncPayOrder(trade, true, channelAction);
+        }
     }
 
     /// 同步执行主体(fromJob 仅影响异常订单发现来源标记): 锁内先二次读取、再做通道调用(事务外), 最后走代理事务落库
-    private NormalPaySyncResult doSyncPayOrder(PayTrade trade, boolean fromJob) {
+    private NormalPaySyncResult doSyncPayOrder(PayTrade trade, boolean fromJob, CloseTypeEnum recoveryAction) {
         if (Objects.equals(trade.getStatus(), PayFundStatusEnum.INIT.getCode())) {
             // 支付: 订单未开始支付请重新确认支付状态
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.syncNotStarted");
@@ -129,6 +137,10 @@ public class PaySyncService {
                         log.debug("支付同步跳过: 交易已支付成功, tradeNo={}", latest.getTradeNo());
                         return this.buildResult(latest, info, false);
                     }
+                    boolean closeRecovery = recoveryAction != null;
+                    if (closeRecovery && !PayFundStatusEnum.PROCESSING.getCode().equals(latest.getStatus())) {
+                        return this.buildResult(latest, info, false);
+                    }
                     // 常规轮询跳过无查单接口的产品。关单重试仍需独立核实，不能模拟查询成功。
                     if (TradeCapabilities.lacksPayQuery(info.product())) {
                         if (fromJob) {
@@ -142,7 +154,7 @@ public class PaySyncService {
                             && retries.channelPaused(latest)) {
                         return this.buildResult(latest, info, false);
                     }
-                    return syncLocked(latest, info, fromJob, false, false);
+                    return syncLocked(latest, info, fromJob, false, closeRecovery, recoveryAction);
                 },
                 RepetitiveOperationException::new
         );
@@ -150,11 +162,11 @@ public class PaySyncService {
 
     /// 调用方已持有交易锁且已认领到期阶段，必须先查再关。
     public void retryLocked(PayTrade trade, boolean queryOnly) {
-        syncLocked(trade, loadContainerInfo(trade), true, true, queryOnly);
+        syncLocked(trade, loadContainerInfo(trade), true, true, queryOnly, null);
     }
 
     private NormalPaySyncResult syncLocked(PayTrade latest, ContainerInfo info, boolean fromJob, boolean retry,
-                                           boolean queryOnly) {
+                                           boolean queryOnly, CloseTypeEnum recoveryAction) {
         var context = new PayStrategyContext()
                 .setTrade(latest)
                 .setChannelMchNo(info.channelMchNo())
@@ -183,54 +195,100 @@ public class PaySyncService {
             throw error;
         }
         syncResult.setFromJob(fromJob);
+        validateReceipt(latest, syncResult, info);
+        if (recoveryAction != null && syncResult.isSyncSuccess()) {
+            if (syncResult.getPayStatus() == PayFundStatusEnum.CANCEL) {
+                syncResult.setConfirmedCloseAction(CloseTypeEnum.CANCEL);
+            } else if (syncResult.getPayStatus() == PayFundStatusEnum.CLOSE) {
+                // 多个通道以同一已关闭状态表示撤销和关单，沿用已确认的实际动作。
+                syncResult.setConfirmedCloseAction(recoveryAction);
+            }
+        }
+        CloseTypeEnum remoteAction = null;
         // 支付中超时未付需要远程关单: 通道关单调用同样先于事务执行, 事务内仅做本地超时关闭
         if (!queryOnly && this.needRemoteClose(syncResult, latest, info)
                 && (retry || retries.loadOrAdopt(latest) == null)
                 && !retries.blocked(latest, info.channelMchNo())) {
             try {
-                this.closeRemoteChannel(latest, info);
+                remoteAction = this.closeRemoteChannel(latest, info);
             } catch (RuntimeException e) {
                 if (!retry) {
                     retries.failed(latest, null, e);
                 }
                 throw e;
             }
-            syncResult.setPayStatus(PayFundStatusEnum.CLOSE);
-            syncResult.setRemoteClose(true);
+            syncResult.setPayStatus(remoteAction == CloseTypeEnum.CANCEL
+                    ? PayFundStatusEnum.CANCEL : PayFundStatusEnum.CLOSE);
+            syncResult.setConfirmedCloseAction(remoteAction);
         }
-        return self.doSyncPersist(latest, syncResult, info);
+        NormalPaySyncResult result;
+        try {
+            result = self.doSyncPersist(latest, syncResult, info);
+        } catch (RuntimeException error) {
+            if (remoteAction != null) {
+                timeoutClose.recordFailure(latest, info.bizOrderNo(), info.product(), info.channel(), CloseTypeEnum.TIMEOUT, error);
+                if (!retry) {
+                    retries.failed(latest, null, error);
+                }
+            }
+            throw error;
+        }
+        if (fromJob && !syncResult.isSyncSuccess()) {
+            throw new IllegalStateException("支付查单失败，tradeNo=" + latest.getTradeNo()
+                    + ", code=" + syncResult.getSyncErrorCode() + ", message=" + syncResult.getSyncErrorMsg());
+        }
+        return result;
     }
 
     /// 同步结果落库(锁内层, 事务边界), 通过 self 走代理保证 @Transactional 生效
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public NormalPaySyncResult doSyncPersist(PayTrade trade, PaySyncResultBo syncResult, ContainerInfo info) {
-        // 仅当通道返回非空通道订单号且与本地不同时才回写, 避免查单失败或空值覆写已有通道单号
-        if (StrUtil.isNotBlank(syncResult.getOutOrderNo())
-                && !Objects.equals(syncResult.getOutOrderNo(), trade.getOutOrderNo())) {
-            trade.setOutOrderNo(syncResult.getOutOrderNo());
-            payTradeManager.updateById(trade);
-        }
-        // 查单失败或通道未返回有效状态: 仅落同步失败流水, 不调整本地状态
-        if (!syncResult.isSyncSuccess() || Objects.isNull(syncResult.getPayStatus())) {
+        validateReceipt(trade, syncResult, info);
+        if (!syncResult.isSyncSuccess()) {
             this.saveRecord(trade, syncResult, false, info);
             return this.buildResult(trade, info, false);
         }
-        boolean statusSync = this.checkAndAdjust(syncResult, trade, info);
-        if (!statusSync) {
-            try {
-                this.adjustHandler(syncResult, trade, info);
-            } catch (PayFailureException e) {
-                syncResult.setSyncSuccess(false).setSyncErrorMsg(e.getMessage());
+        boolean adjusted = false;
+        if (!this.checkAndAdjust(syncResult, trade, info)) {
+            if (StrUtil.isNotBlank(syncResult.getOutOrderNo())) {
+                trade.setOutOrderNo(syncResult.getOutOrderNo());
             }
-        }
-        // statusSync=true 表示本地与通道已一致、无需调整; API adjust 表示「是否触发了调整」
-        boolean adjusted = !statusSync;
-        this.saveRecord(trade, syncResult, adjusted, info);
-        // 超时关单已更新业务单为 expired，使用最新状态区分超时和主动关闭。
-        if (adjusted && syncResult.isRemoteClose()) {
+            adjusted = this.adjustHandler(syncResult, trade, info);
+            if (!adjusted) {
+                // CAS 失效时资金实体可能已被本次处理修改，必须返回当前落库结果。
+                trade = payTradeManager.findById(trade.getId()).orElseThrow(
+                        () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
+            }
+            info = loadContainerInfo(trade);
+        } else if (PayFundStatusEnum.PROCESSING.getCode().equals(trade.getStatus())
+                && StrUtil.isBlank(trade.getOutOrderNo()) && StrUtil.isNotBlank(syncResult.getOutOrderNo())) {
+            payTradeManager.bindSyncOutOrderNo(trade.getId(), trade.getOutOrderNo(), syncResult.getOutOrderNo());
+            trade = payTradeManager.findById(trade.getId()).orElseThrow(
+                    () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.payOrderNotExist"));
             info = loadContainerInfo(trade);
         }
+        this.saveRecord(trade, syncResult, adjusted, info);
         return this.buildResult(trade, info, adjusted);
+    }
+
+    /// 先核对通道单号和成功证据，再决定是否能调整或发起远程关单。
+    private void validateReceipt(PayTrade trade, PaySyncResultBo result, ContainerInfo info) {
+        if (!result.isSyncSuccess()) {
+            return;
+        }
+        if (result.getPayStatus() == null) {
+            result.setSyncSuccess(false).setSyncErrorCode("PAY_QUERY_STATUS_MISSING")
+                    .setSyncErrorMsg("通道查单未返回有效支付状态");
+        } else if (StrUtil.isNotBlank(trade.getOutOrderNo()) && StrUtil.isNotBlank(result.getOutOrderNo())
+                && !Objects.equals(trade.getOutOrderNo(), result.getOutOrderNo())) {
+            result.setSyncSuccess(false).setSyncErrorCode("PAY_QUERY_ORDER_MISMATCH")
+                    .setSyncErrorMsg("通道查单订单号与已绑定号码不一致");
+        } else if (result.getPayStatus() == PayFundStatusEnum.SUCCESS
+                && (ChannelEnum.WECHAT.getCode().equals(info.channel()) || ChannelEnum.ALIPAY.getCode().equals(info.channel()))
+                && (result.getAmount() == null || StrUtil.isBlank(result.getOutOrderNo()))) {
+            result.setSyncSuccess(false).setSyncErrorCode("PAY_QUERY_RECEIPT_INCOMPLETE")
+                    .setSyncErrorMsg("通道查单成功回执缺少订单金额或通道订单号");
+        }
     }
 
     /// 组装同步结果(对外状态经 [UnipayPayStatusMapper] 统一映射)
@@ -261,8 +319,8 @@ public class PaySyncService {
                 && DateTimeUtil.le(info.expiredTime(), OffsetDateTime.now(ZoneOffset.UTC));
     }
 
-    /// 远程关单的通道调用(事务外执行, 关单流水独立保存; 本地超时关闭由 [#adjustHandler] 内 payTimeout 完成)
-    private void closeRemoteChannel(PayTrade trade, ContainerInfo info) {
+    /// 远程关单在事务外执行。实际关单动作与成功流水由 [adjustHandler] 在本地结算事务内提交。
+    private CloseTypeEnum closeRemoteChannel(PayTrade trade, ContainerInfo info) {
         var context = new PayStrategyContext()
                 .setTrade(trade)
                 .setChannelMchNo(info.channelMchNo())
@@ -272,7 +330,7 @@ public class PaySyncService {
                 .setClientIp(info.clientIp());
         AbsPayCloseStrategy strategy = PaymentStrategyFactory.createByProduct(
                 info.product(), AbsPayCloseStrategy.class);
-        timeoutClose.execute(strategy, context, info.bizOrderNo(), info.product(), info.channel());
+        return timeoutClose.execute(strategy, context, info.bizOrderNo(), info.product(), info.channel());
     }
 
     /// 校验同步结果是否需要调整
@@ -306,32 +364,29 @@ public class PaySyncService {
     }
 
     /// 根据同步结果执行状态调整: SUCCESS→回写成功; CLOSE→远程或本地关单; CANCEL→撤销关闭; FAIL→标记失败
-    private void adjustHandler(PaySyncResultBo syncResult, PayTrade trade, ContainerInfo info) {
-        var payStatus = syncResult.getPayStatus();
-        if (Objects.isNull(payStatus)) {
-            return;
+    private boolean adjustHandler(PaySyncResultBo syncResult, PayTrade trade, ContainerInfo info) {
+        var status = syncResult.getPayStatus();
+        if (syncResult.getConfirmedCloseAction() != null) {
+            var action = syncResult.getConfirmedCloseAction();
+            timeoutClose.complete(trade, info.bizOrderNo(), info.product(), info.channel(), action);
+            return true;
         }
-        switch (payStatus) {
-            case PROCESSING -> {}
+        return switch (status) {
+            case PROCESSING -> false;
             case SUCCESS -> this.success(trade, syncResult);
-            case CLOSE -> {
-                if (syncResult.isRemoteClose()) {
-                    // 通道关单已在 [doSyncPayOrder] 事务外完成, 事务内仅做本地超时关闭
-                    payUniHandleService.payTimeout(trade);
-                } else {
-                    payUniHandleService.payClose(trade, false);
-                }
+            case CLOSE, CANCEL -> {
+                payUniHandleService.payClose(trade, status == PayFundStatusEnum.CANCEL);
+                yield true;
             }
-            case CANCEL -> payUniHandleService.payClose(trade, true);
             case FAIL -> payUniHandleService.payFail(trade, syncResult.getSyncErrorMsg());
             default -> throw new SystemUnknownErrorException();
-        }
+        };
     }
 
     /// 将交易置为成功并回写支付时间, 通道回执交由 payUniHandleService 统一处理
     ///
     /// 金额一致性: 通道同步金额与订单金额不等时不确认成功, 转失败并落异常订单人工核实
-    private void success(PayTrade trade, PaySyncResultBo syncResult) {
+    private boolean success(PayTrade trade, PaySyncResultBo syncResult) {
         Long syncAmount = syncResult.getAmount();
         if (Objects.nonNull(syncAmount) && Objects.nonNull(trade.getAmount())
                 && !Objects.equals(syncAmount, trade.getAmount())) {
@@ -341,9 +396,9 @@ public class PaySyncService {
                     trade.getTradeNo(), trade.getAmount(), syncAmount);
             syncResult.setSyncSuccess(false).setSyncErrorMsg(msg);
             // 走到本方法时资金态必为 PROCESSING(终态+成功在 checkAndAdjust 已转异常), 可安全转失败
-            payUniHandleService.payFail(trade, msg);
+            boolean updated = payUniHandleService.payFail(trade, msg);
             abnormalOrderService.recordAmountMismatchFromSync(trade, syncResult);
-            return;
+            return updated;
         }
         trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
         // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
@@ -351,7 +406,7 @@ public class PaySyncService {
                 ? OffsetDateTime.now(ZoneOffset.UTC) : syncResult.getFinishTime());
         trade.setCloseTime(null);
         // 通道回执写容器, 由 payUniHandleService 统一处理
-        payUniHandleService.paySuccess(trade, syncResult);
+        return payUniHandleService.paySuccess(trade, syncResult);
     }
 
     /// 记录支付同步流水(含通道同步快照与是否调整标记)

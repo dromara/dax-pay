@@ -13,6 +13,8 @@ import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
+import cn.daxpay.open.platform.common.json.util.OffsetDateTimeParseUtil;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.servlet.JakartaServletUtil;
@@ -21,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -69,8 +72,8 @@ public class WechatRefundCallbackService {
         req.setTimestamp(this.getHeader(headerMap, WechatCode.HEADER_TIMESTAMP));
 
         DaxResult<WechatCallbackParseResp> result = wechatChannelClient.parseRefundCallback(req);
-        if (result.getCode() != 0 || Objects.isNull(result.getData()) || !result.getData().isVerified()) {
-            WechatCallbackParseResp failResp = result.getData();
+        if (result == null || result.getCode() != 0 || result.getData() == null || !result.getData().isVerified()) {
+            WechatCallbackParseResp failResp = result == null ? null : result.getData();
             // 失败原因按子应用回传的 failType 细分, 未知类型回退统一文案
             String failMsg = WechatCallbackFailMsg.build("微信退款回调", failResp);
             log.error("微信退款回调处理失败: channelMchNo={}, isv={}, failType={}, failMsg={}",
@@ -100,18 +103,19 @@ public class WechatRefundCallbackService {
         // 4. 构建退款回调数据, 交框架更新退款单状态
         WechatCallbackParseResp resp = result.getData();
         RefundCallbackData callbackData = new RefundCallbackData();
-        callbackData.setRefundNo(resp.getOutRefundNo());
+        callbackData.setRelationOrderNo(resp.getOutRefundNo());
         callbackData.setOutRefundNo(resp.getRefundId());
+        callbackData.setRefundAmount(resp.getAmount());
         // 状态映射与同步路径(WechatRefundSyncService)对齐
         if (Objects.equals(WechatCode.REFUND_STATUS_SUCCESS, resp.getRefundStatus())) {
             // 退款成功
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
+            callbackData.setFinishTime(parseFinishTime(resp.getSuccessTime()));
         } else if (Objects.equals(WechatCode.REFUND_STATUS_CLOSED, resp.getRefundStatus())) {
             // 退款关闭: 映射为平台 CLOSE(资金回滚, 与同步路径一致)
             callbackData.setTradeStatus(CallbackStatusEnum.CLOSE.getCode());
         } else if (Objects.equals(WechatCode.REFUND_STATUS_ABNORMAL, resp.getRefundStatus())) {
-            // 退款异常: 映射为平台 FAIL(资金回滚)
-            callbackData.setTradeStatus(CallbackStatusEnum.FAIL.getCode());
+            // 退款异常可能继续处理，保留原退款预占。
             callbackData.setTradeErrorMsg("微信退款状态异常: " + resp.getRefundStatus());
         } else {
             // PROCESSING 或其他中间态: 不设 tradeStatus, 框架层忽略不触发结算
@@ -123,8 +127,10 @@ public class WechatRefundCallbackService {
         notify.put("refundId", resp.getRefundId());
         notify.put("refundStatus", resp.getRefundStatus());
         callbackData.setCallbackData(notify);
+        boolean accepted;
         try {
-            refundCallbackService.refundCallback(callbackData);
+            ProductEnum product = isv ? ProductEnum.WECHAT_ISV : ProductEnum.WECHAT_PAY;
+            accepted = refundCallbackService.refundByRelation(callbackData, mchNo, channelMchNo, product);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 原样上抛, 由控制器应答 HTTP 500 触发微信重发(微信 v3 仅非 2xx 才重试)
             throw e;
@@ -135,7 +141,22 @@ public class WechatRefundCallbackService {
             return WechatCode.NOTIFY_FAIL;
         }
         payCallbackRecordService.saveRefund(channelMchNo, callbackData);
-        return WechatCode.NOTIFY_SUCCESS;
+        // 终态资金矛盾已经留痕，重投不能改变本地结算结果。
+        boolean terminalConflict = "error.payment.callback.refundTerminalSuccess".equals(callbackData.getCallbackErrorKey());
+        return accepted || terminalConflict ? WechatCode.NOTIFY_SUCCESS : WechatCode.NOTIFY_FAIL;
+    }
+
+    /// 使用微信实际完成时间，保留原时间点；缺失或格式无效由结算层兜底。
+    private OffsetDateTime parseFinishTime(String value) {
+        try {
+            if (StrUtil.isBlank(value)) {
+                return null;
+            }
+            return OffsetDateTimeParseUtil.parse(value.trim());
+        } catch (RuntimeException e) {
+            log.warn("微信退款回调时间无法解析: successTime={}", value);
+            return null;
+        }
     }
 
     /// 获取 header(大小写兼容)

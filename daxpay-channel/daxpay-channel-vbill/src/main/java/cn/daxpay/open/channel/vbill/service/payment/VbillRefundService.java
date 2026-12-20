@@ -23,6 +23,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class VbillRefundService {
 
+    private static final int RESPONSE_VERIFY_FAILED = 10008;
+
     private final VbillChannelClient vbillChannelClient;
 
     /// 执行退款
@@ -36,10 +38,9 @@ public class VbillRefundService {
         req.setAmount(refundOrder.getAmount());
         req.setReason(refundOrder.getReason());
 
-        DaxResult<VbillRefundResp> result = vbillChannelClient.refund(req);
-        // 子应用返回"结果未知"(上游通道连接中断/读超时): 保持 PROGRESS 交由退款同步查单纠正,
-        // 避免误判 FAIL 导致资金悬挂
-        if (result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
+        DaxResult<VbillRefundResp> result = DaxResult.readChannelSubmission(() -> vbillChannelClient.refund(req));
+        // 旧版 Two 将随行付响应验签失败返回 10008，升级过渡期内仍须保留预占。
+        if (result.getCode() == RESPONSE_VERIFY_FAILED) {
             throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
                     new RuntimeException(result.getMsg()));
         }

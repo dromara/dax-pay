@@ -100,6 +100,17 @@ public class RefundOrderManager extends BaseManager<RefundOrderMapper, RefundOrd
         return findByField(RefundOrder::getOutRefundNo, outRefundNo);
     }
 
+    /// 核对实名通道商户下的真实退款流水是否已经关联到其他退款单。
+    public boolean existsOtherChannelRefund(RefundOrder order, String outRefundNo) {
+        return lambdaQuery()
+                .eq(RefundOrder::getMchNo, order.getMchNo())
+                .eq(RefundOrder::getChannel, order.getChannel())
+                .eq(RefundOrder::getChannelMchNo, order.getChannelMchNo())
+                .eq(RefundOrder::getOutRefundNo, outRefundNo)
+                .ne(RefundOrder::getId, order.getId())
+                .exists();
+    }
+
     /// 分页查询(管理端), 默认按创建时间倒序
     public Page<RefundOrder> page(PageParam pageParam, RefundOrderQuery query) {
         Page<RefundOrder> mpPage = MpUtil.getMpPage(pageParam);

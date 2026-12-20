@@ -76,7 +76,7 @@ public class YeepayPayCallbackService {
         notify.put("tradeStatus", resp.getTradeStatus());
         callbackData.setCallbackData(notify);
         try {
-            payCallbackService.payCallback(callbackData);
+            payCallbackService.payCallbackIfFinal(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让易宝重发(应答成功会让本次回调被丢弃)
             log.warn("易宝支付回调正在处理中, 应答失败等待易宝重发: tradeNo={}", callbackData.getTradeNo());

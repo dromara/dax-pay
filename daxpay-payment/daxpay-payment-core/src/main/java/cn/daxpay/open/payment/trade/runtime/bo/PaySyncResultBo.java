@@ -2,10 +2,13 @@ package cn.daxpay.open.payment.trade.runtime.bo;
 
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
+import cn.daxpay.open.platform.core.enums.pay.pay.CloseTypeEnum;
+import cn.hutool.core.util.StrUtil;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
 import java.time.OffsetDateTime;
+import java.util.Objects;
 
 /// # 支付同步结果业务对象
 ///
@@ -66,10 +69,19 @@ public class PaySyncResultBo {
     /// 活动类型
     private String promotionType;
 
-    /// 是否需要远程关闭网关交易
-    /// 本地超时且通道订单仍存活(PROCESSING)时由核心层置 true, 触发主动调用通道关单; 通道策略无需设置
-    private boolean remoteClose;
+    /// 核心层写入经通道确认的关单动作，供本地事务记录关闭流水。
+    private CloseTypeEnum confirmedCloseAction;
 
     /// 同步是否来自定时任务入口(异常订单发现来源区分: job-定时/sync-手动)
     private boolean fromJob;
+
+    /// 直连和服务商查单按平台交易号核对通道的回传标识。
+    public PaySyncResultBo verifyOrderNumber(String expectedOrderNo, String responseOrderNo) {
+        if (syncSuccess && (StrUtil.isNotBlank(responseOrderNo) || payStatus == PayFundStatusEnum.SUCCESS)
+                && !Objects.equals(expectedOrderNo, responseOrderNo)) {
+            setSyncSuccess(false).setSyncErrorCode("PAY_QUERY_ORDER_MISMATCH")
+                    .setSyncErrorMsg("通道查单回传的平台交易号与请求不一致");
+        }
+        return this;
+    }
 }

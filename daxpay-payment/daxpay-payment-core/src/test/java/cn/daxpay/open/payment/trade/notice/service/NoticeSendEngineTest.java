@@ -3,6 +3,7 @@ package cn.daxpay.open.payment.trade.notice.service;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.common.notify.NotifyMessageFacade;
+import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeRecordManager;
 import cn.daxpay.open.payment.trade.notice.dao.MchNoticeTaskManager;
 import cn.daxpay.open.payment.trade.notice.entity.MchNoticeRecord;
@@ -11,7 +12,12 @@ import cn.daxpay.open.payment.trade.notice.payload.NoticeEnvelope;
 import cn.daxpay.open.payment.trade.notice.payload.NoticePayloadBuilder;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeSendResult;
 import cn.daxpay.open.payment.trade.notice.transport.NoticeTransportSender;
+import cn.daxpay.open.payment.trade.order.dao.GatewayPayOrderManager;
+import cn.daxpay.open.payment.trade.order.dao.NormalPayOrderManager;
+import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
+import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,8 +34,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -56,6 +65,10 @@ class NoticeSendEngineTest {
     @Mock
     private LockExecutor lockExecutor;
     @Mock
+    private NormalPayOrderManager normalOrders;
+    @Mock
+    private GatewayPayOrderManager gatewayOrders;
+    @Mock
     private NoticePayloadBuilder payloadBuilder;
     @Mock
     private NoticeTransportSender transportSender;
@@ -74,6 +87,8 @@ class NoticeSendEngineTest {
                 paymentContext,
                 notifyMessageFacade,
                 lockExecutor,
+                normalOrders,
+                gatewayOrders,
                 List.of(payloadBuilder),
                 List.of(transportSender)
         );
@@ -192,6 +207,28 @@ class NoticeSendEngineTest {
     }
 
     @Test
+    void failedManualResendRestoresAutomaticAttemptThatBecameDueDuringSend() {
+        var startedAt = OffsetDateTime.parse("2026-12-19T00:00:00Z");
+        var failedAt = startedAt.plusSeconds(2);
+        var task = prepareTask().setDelayCount(5).setSendCount(5)
+                .setLatestTime(startedAt.minusMinutes(1)).setNextTime(startedAt.plusSeconds(1));
+        failDelivery(task);
+        when(retryPolicy.nextDelaySeconds(1)).thenReturn(15);
+
+        try (var time = mockStatic(OffsetDateTime.class, CALLS_REAL_METHODS)) {
+            time.when(() -> OffsetDateTime.now(ZoneOffset.UTC)).thenReturn(startedAt, failedAt);
+            engine.sendManual(88L);
+            // 已到期的自动消息可能争锁跳过，只保留一次有效的补偿排期。
+            engine.send(88L, true);
+        }
+
+        assertEquals(failedAt.plusSeconds(15), task.getNextTime());
+        assertEquals(5, task.getDelayCount());
+        verify(transportSender).send(eq(task), any());
+        verify(scheduleService).scheduleRetry(task, 15);
+    }
+
+    @Test
     @DisplayName("抢锁失败时直接跳过发送, 不查库不投递")
     void sendShouldSkipWhenLockNotAcquired() {
         when(lockExecutor.tryRun(eq(TradeLockKeys.noticeTask(55L)),
@@ -199,9 +236,33 @@ class NoticeSendEngineTest {
                 .thenReturn(false);
 
         engine.send(55L, true);
+        assertThrows(BizInfoException.class, () -> engine.sendManual(55L));
 
         verifyNoInteractions(taskManager, scheduleService);
         verify(transportSender, never()).send(any(), any());
+    }
+
+    @Test
+    void paidGatewayOrderStopsOldNegativeNoticeWithoutSending() {
+        var task = prepareTask().setEvent(NoticeEventEnum.PAY_CLOSE.getCode())
+                .setAppId("A100").setBizId(123L).setBizNo("P100");
+        var order = new GatewayPayOrder().setAppId("A100").setStatus(GatewayOrderStatusEnum.PAID.getCode());
+        order.setId(123L);
+        when(gatewayOrders.findByOrderNoAndMch("P100", "M100")).thenReturn(Optional.of(order));
+        when(taskManager.updateById(task)).thenReturn(1);
+
+        engine.send(88L, true);
+        engine.send(88L, true);
+        assertThrows(BizInfoException.class, () -> engine.sendManual(88L));
+
+        assertFalse(task.isSuccess());
+        assertEquals(0, task.getSendCount());
+        assertNull(task.getLatestTime());
+        assertNull(task.getNextTime());
+        assertEquals(MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS, task.getErrorMsg());
+        verify(taskManager).updateById(task);
+        verify(transportSender, never()).send(any(), any());
+        verifyNoInteractions(recordManager, scheduleService);
     }
 
     @Test

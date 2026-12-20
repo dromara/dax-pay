@@ -168,7 +168,7 @@ public class DouyinAllocService {
     }
 
     /// 映射抖音完结单整体状态(SUCCESS/FINISHED → success / FAIL/CLOSED → fail / 其他 → pending)
-    private String mapFinishState(String state) {
+    public static String mapFinishState(String state) {
         if (Objects.equals(state, "SUCCESS") || Objects.equals(state, "FINISHED")) {
             return AllocDetailResultEnum.SUCCESS.getCode();
         }
@@ -204,6 +204,7 @@ public class DouyinAllocService {
             for (DouyinAllocResp.ReceiverSplitResult r : resp.getReceiverSplitResultDtos()) {
                 detailResults.add(new AllocResultBo.DetailResult()
                         .setReceiverAccount(r.getAccount())
+                        .setAmount(r.getAmount())
                         .setResult(mapDetailResult(r.getSplitStatus()))
                         .setErrorMsg(r.getFailReason())
                         .setFinishTime(r.getFinishTime()));

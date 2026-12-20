@@ -28,6 +28,9 @@ import java.time.OffsetDateTime;
 @TableName("mch_notice_task")
 public class MchNoticeTask extends MchBaseEntity implements ToResult<MchNoticeTaskResult> {
 
+    /// 停止旧事件投递的持久化标记，同时作为展示文案的国际化键。
+    public static final String SUPERSEDED_BY_PAYMENT_SUCCESS = "error.payment.order.noticeSupersededByPaymentSuccess";
+
     /// 应用号
     @TableField(updateStrategy = FieldStrategy.NEVER, fill = FieldFill.INSERT)
     private String appId;

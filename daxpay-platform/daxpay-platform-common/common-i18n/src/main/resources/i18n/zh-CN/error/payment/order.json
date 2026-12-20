@@ -1,4 +1,7 @@
 {
+  "noticeSending": "通知正在发送中，请稍后重试",
+  "noticeSupersededByPaymentSuccess": "订单已确认支付成功，旧状态通知已停止",
+  "channelOrderConflict": "通道交易号与原单不一致，请核实后再确认",
   "payOrderNotExist": "支付订单不存在",
   "callbackTaskNotExist": "商户回调通知任务不存在",
   "callbackRecordNotExist": "通道回调记录不存在"

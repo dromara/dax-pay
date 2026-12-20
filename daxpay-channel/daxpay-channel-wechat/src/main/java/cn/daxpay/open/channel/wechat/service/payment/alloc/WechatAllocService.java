@@ -168,6 +168,7 @@ public class WechatAllocService {
             for (WechatAllocResp.ReceiverResult r : resp.getReceivers()) {
                 detailResults.add(new AllocResultBo.DetailResult()
                         .setReceiverAccount(r.getAccount())
+                        .setAmount(r.getAmount())
                         .setResult(mapDetailResult(r.getResult()))
                         .setErrorMsg(r.getFailReason())
                         .setFinishTime(r.getFinishTime()));

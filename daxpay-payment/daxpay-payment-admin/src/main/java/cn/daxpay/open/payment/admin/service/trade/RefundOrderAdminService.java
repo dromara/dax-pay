@@ -111,17 +111,16 @@ public class RefundOrderAdminService {
         RefundResultBo channelResult = refundSyncService.queryForManualClose(refundOrder);
         if (Objects.equals(channelResult.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
             // 通道实际已退款成功: 改为结算成功(纠正)而非关闭
-            refundSettleService.settleSuccess(
-                    refundOrder.getId(), channelResult.getFinishTime(),
-                    channelResult.getOutRefundNo(), channelResult.getRelationOrderNo());
+            refundSettleService.applyChannelResult(refundOrder, channelResult);
             // 退款: 通道确认该退款已成功, 已自动纠正为成功, 无需关闭
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.alreadySuccessOnClose");
         }
         // 通道明确返回 FAIL/CLOSE，允许关闭
         // 结算关闭(自行加 trade 级锁, 回滚预占余额)
-        refundSettleService.settleClose(
-                refundOrder.getId(), OffsetDateTime.now(ZoneOffset.UTC),
-                null, null, "运营手动关闭异常退款单");
+        channelResult.setStatus(RefundOrderStatusEnum.CLOSE)
+                .setFinishTime(OffsetDateTime.now(ZoneOffset.UTC))
+                .setSyncErrorMsg("运营手动关闭异常退款单");
+        refundSettleService.applyChannelResult(refundOrder, channelResult);
         RefundOrder updated = refundOrderManager.findById(id)
                 .orElseThrow(() -> new DataNotExistException("pay.error.refund.orderNotFound"));
         // 错误消息读时按请求语言重译(key/args 优先, 历史单回退 error_msg)

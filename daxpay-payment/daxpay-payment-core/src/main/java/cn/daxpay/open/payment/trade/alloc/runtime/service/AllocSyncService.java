@@ -19,6 +19,7 @@ import cn.daxpay.open.platform.core.code.CommonCode;
 import cn.daxpay.open.platform.core.enums.pay.trade.TradeTypeEnum;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -48,7 +49,7 @@ public class AllocSyncService {
             log.warn("分账同步: 分账单不存在, allocNo={}", allocNo);
             return;
         }
-        this.syncWithLock(allocOrder);
+        this.syncWithLock(allocOrder, false);
     }
 
     /// 自动同步(延迟消息/定时任务入口, 无 HTTP 上下文)
@@ -74,12 +75,12 @@ public class AllocSyncService {
         // 装载租户身份后执行同步(syncWithLock 自带 Redis 锁 + 独立事务)
         paymentContext.runAs(() -> {
             paymentContext.setMchNo(allocOrder.getMchNo());
-            this.syncWithLock(allocOrder);
+            this.syncWithLock(allocOrder, true);
         });
     }
 
     /// 锁内同步编排(无事务, 状态变更由 Assist 各方法独立事务提交)
-    private void syncWithLock(AllocOrder allocOrder) {
+    private void syncWithLock(AllocOrder allocOrder, boolean auto) {
         // 锁内含通道 HTTP 查单, 使用长租期避免通道响应慢导致锁提前过期
         lockExecutor.run(TradeLockKeys.allocTrade(allocOrder.getId()),
                 TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT, () -> {
@@ -90,62 +91,98 @@ public class AllocSyncService {
                 log.info("分账同步幂等: 分账单 {} 非处理中, 跳过", allocOrder.getAllocNo());
                 return;
             }
-            // 装配策略上下文
-            AllocStrategyContext context = assistService.loadContext(latest).orElse(null);
-            if (Objects.isNull(context)) {
-                log.warn("分账同步: 上下文装配失败, allocNo={}", latest.getAllocNo());
-                return;
-            }
-            // 通道查询
-            AbsAllocStrategy strategy = AllocStrategyFactory.create(latest.getChannel());
             AllocResultBo result;
             try {
-                result = strategy.doSync(context);
+                result = this.queryChannel(latest);
             } catch (Exception e) {
                 // 通道查单失败: 保持处理中, 落同步记录, 由定时任务兜底
                 log.warn("分账同步查单失败: allocNo={}, 保持处理中", latest.getAllocNo(), e);
-                this.saveSyncRecord(latest, null, false, BizErrorMessageUtil.resolve(e));
+                this.reportFailure(latest, BizErrorMessageUtil.resolve(e), auto);
                 return;
             }
-            // 回写通道分账号(如有)
-            if (Objects.nonNull(result.getOutAllocNo()) && !Objects.equals(result.getOutAllocNo(), latest.getOutAllocNo())) {
-                assistService.processing(latest, result.getOutAllocNo());
+            if (result == null || !result.isSyncSuccess()) {
+                this.reportFailure(latest, result == null ? null : result.getSyncErrorMsg(), auto);
+                return;
             }
-            // 完结单: 无接收方明细, 按整体完结状态推进
-            if (Objects.equals(latest.getAllocType(), AllocOrderTypeEnum.FINISH.getCode())) {
-                String finishState = result.getFinishState();
-                if (Objects.equals(finishState, AllocDetailResultEnum.SUCCESS.getCode())) {
-                    assistService.success(latest, null);
-                } else if (Objects.equals(finishState, AllocDetailResultEnum.FAIL.getCode())) {
-                    assistService.fail(latest, null, result.getSyncErrorMsg());
-                }
-                // pending/空: 保持 processing, 等下次同步
-            } else if (Objects.nonNull(result.getDetails()) && !result.getDetails().isEmpty()) {
-                long successCount = result.getDetails().stream()
-                        .filter(d -> Objects.equals(d.getResult(), "success")).count();
-                long failCount = result.getDetails().stream()
-                        .filter(d -> Objects.equals(d.getResult(), "fail")).count();
-                long total = result.getDetails().size();
-
-                if (successCount == total) {
-                    assistService.success(latest, result.getDetails());
-                } else if (failCount == total) {
-                    String errorMsg = result.getDetails().stream()
-                            .map(AllocResultBo.DetailResult::getErrorMsg)
-                            .filter(Objects::nonNull).findFirst().orElse(null);
-                    assistService.fail(latest, result.getDetails(), errorMsg);
-                } else if (successCount + failCount == total) {
-                    // 全部明细已有终态结果(部分成功)
-                    assistService.partial(latest, result.getDetails());
-                }
-                // 否则仍有 pending, 不流转, 等下次同步
+            boolean adjusted;
+            String originalOutAllocNo = latest.getOutAllocNo();
+            try {
+                adjusted = this.applyResult(latest, result);
+            } catch (RuntimeException e) {
+                // 不完整或错额回执也需要记录，并继续等待可靠的通道结果。
+                latest.setOutAllocNo(originalOutAllocNo);
+                log.warn("分账同步结果未推进: allocNo={}", latest.getAllocNo(), e);
+                this.saveSyncRecord(latest, false, BizErrorMessageUtil.resolve(e));
+                throw e;
             }
-            this.saveSyncRecord(latest, result, result.isSyncSuccess(), null);
+            if (!adjusted) {
+                latest.setOutAllocNo(originalOutAllocNo);
+            }
+            this.saveSyncRecord(latest, adjusted, null);
         }, () -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.alloc.syncProcessing"));
     }
 
+    private AllocResultBo queryChannel(AllocOrder order) {
+        AllocStrategyContext context = assistService.loadContext(order).orElseThrow(
+                () -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.channelResultUnknown"));
+        AbsAllocStrategy strategy = AllocStrategyFactory.create(order.getChannel());
+        return strategy.doSync(context);
+    }
+
+    private boolean applyResult(AllocOrder latest, AllocResultBo result) {
+        String outAllocNo = result.getOutAllocNo();
+        if (StrUtil.isNotBlank(outAllocNo) && StrUtil.isNotBlank(latest.getOutAllocNo())
+                && !outAllocNo.equals(latest.getOutAllocNo())) {
+            log.warn("分账查单通道分账号不一致: allocNo={}", latest.getAllocNo());
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        // 终态结算核对明细后通过同一次 CAS 写入通道分账号。
+        if (StrUtil.isNotBlank(outAllocNo)) {
+            latest.setOutAllocNo(outAllocNo);
+        }
+        // 完结单: 无接收方明细, 按整体完结状态推进
+        if (Objects.equals(latest.getAllocType(), AllocOrderTypeEnum.FINISH.getCode())) {
+            String finishState = result.getFinishState();
+            if (Objects.equals(finishState, AllocDetailResultEnum.SUCCESS.getCode())) {
+                return assistService.success(latest, null);
+            }
+            if (Objects.equals(finishState, AllocDetailResultEnum.FAIL.getCode())) {
+                return assistService.fail(latest, null, result.getSyncErrorMsg());
+            }
+            // pending/空: 保持 processing, 等下次同步
+            return false;
+        }
+        var details = result.getDetails();
+        if (details == null || details.isEmpty()) {
+            return false;
+        }
+        long successCount = details.stream()
+                .filter(d -> AllocDetailResultEnum.SUCCESS.getCode().equals(d.getResult())).count();
+        long failCount = details.stream()
+                .filter(d -> AllocDetailResultEnum.FAIL.getCode().equals(d.getResult())).count();
+        int total = details.size();
+        if (successCount == total) {
+            return assistService.success(latest, details);
+        }
+        if (failCount == total) {
+            String errorMsg = details.stream().map(AllocResultBo.DetailResult::getErrorMsg)
+                    .filter(Objects::nonNull).findFirst().orElse(null);
+            return assistService.fail(latest, details, errorMsg);
+        }
+        // 全部明细已有终态结果才推进部分成功，含 pending 时等下次同步。
+        return successCount + failCount == total && assistService.partial(latest, details);
+    }
+
+    /// 先保留失败流水，再交给自动任务计数。手动查询保留原接口行为。
+    private void reportFailure(AllocOrder order, String message, boolean auto) {
+        this.saveSyncRecord(order, false, StrUtil.blankToDefault(message, "通道分账查询失败"));
+        if (auto) {
+            throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.channelResultUnknown");
+        }
+    }
+
     /// 落同步记录
-    private void saveSyncRecord(AllocOrder allocOrder, AllocResultBo result, boolean adjust, String errorMsg) {
+    private void saveSyncRecord(AllocOrder allocOrder, boolean adjust, String errorMsg) {
         PaySyncRecord record = new PaySyncRecord()
                 .setTradeNo(allocOrder.getAllocNo())
                 .setBizTradeNo(allocOrder.getBizAllocNo())

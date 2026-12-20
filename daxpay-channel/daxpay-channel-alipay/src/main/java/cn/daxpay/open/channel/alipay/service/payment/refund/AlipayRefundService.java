@@ -46,6 +46,9 @@ public class AlipayRefundService {
         DaxResult<AlipayRefundResp> result = alipayChannelClient.refund(req);
         // 子应用返回"结果未知": 请求可能已送达通道, 保持 PROGRESS,
         // 交由退款同步查单纠正, 避免误判失败导致资金悬挂
+        if (result == null) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
         if (result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
             throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
                     new RuntimeException(result.getMsg()));
@@ -60,7 +63,13 @@ public class AlipayRefundService {
             return bo;
         }
 
-        return toRefundResult(result.getData());
+        var response = result.getData();
+        // 退款请求号来自子应用请求回显，仍需核对通道实际返回的原支付号。
+        if (response == null || !RefundResultBo.matchesRequestRefs(refundOrder, response.getOutRequestNo(),
+                response.getOutTradeNo(), response.getTradeNo())) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        return toRefundResult(response);
     }
 
     /// 解析子应用响应
@@ -68,6 +77,7 @@ public class AlipayRefundService {
         RefundResultBo bo = new RefundResultBo();
         bo.setOutRefundNo(resp.getOutRequestNo());
         bo.setFinishTime(resp.getFinishTime());
+        bo.setRefundAmount(resp.getRefundAmount());
         // fund_change=Y 退款即时成功; 否则退款中, 需同步查询确认
         if (Boolean.TRUE.equals(resp.getComplete())) {
             bo.setComplete(true)

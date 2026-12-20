@@ -71,6 +71,19 @@ class AllocDetailSettlementTest {
     }
 
     @Test
+    void resultWithMismatchedAmountCannotSettle() {
+        when(details.findAllByAllocNo("A")).thenReturn(List.of(first, second));
+        var received = List.of(result("U1", "success").setAmount(3000L),
+                result("U2", "success").setAmount(2500L));
+
+        assertThrows(ChannelResultUnknownException.class, () -> assist.success(order, received));
+
+        assertEquals("processing", order.getStatus());
+        verify(details, never()).casUpdateResult(any(), any());
+        verifyNoInteractions(orders, trades, notices);
+    }
+
+    @Test
     void incompleteFailureCannotReleaseFunds() {
         when(details.findAllByAllocNo("A")).thenReturn(List.of(first, second));
         assertThrows(ChannelResultUnknownException.class,

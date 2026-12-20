@@ -41,4 +41,7 @@ public class AlipaySyncResp {
 
     /// 买家实付金额(buyer_pay_amount, 单位: 分)
     private Long buyerPayAmount;
+
+    /// 订单总额(分)
+    private Long totalAmount;
 }

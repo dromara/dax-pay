@@ -34,6 +34,6 @@ public class YeepayCloseService {
             throw new BizInfoException(DaxPayErrorCode.OPERATION_FAIL, "error.channel.yeepay.closeFailed", result.getMsg());
         }
 
-        return useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE;
+        return CloseTypeEnum.CLOSE;
     }
 }

@@ -1,4 +1,7 @@
 {
+  "noticeSending": "The notification is being sent. Please try again later.",
+  "noticeSupersededByPaymentSuccess": "Payment has been confirmed. Notifications for the previous status have been stopped.",
+  "channelOrderConflict": "The channel transaction ID does not match the original order. Verify it before confirming.",
   "payOrderNotExist": "Payment order not found",
   "callbackTaskNotExist": "Merchant callback notification task not found",
   "callbackRecordNotExist": "Channel callback record not found"

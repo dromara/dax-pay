@@ -10,6 +10,8 @@ import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,33 +38,31 @@ public class AllocCallbackService {
 
     /// 分账回调入口
     ///
-    /// @param data 回调数据(tradeNo=allocNo 主定位, outTradeNo=outAllocNo 容错; 通道至少提供其一)
+    /// @param data 回调数据(tradeNo=allocNo 主定位, 仅缺少主单号时按 outTradeNo 定位)
     /// @param detailResults 通道解析出的逐明细结果(由通道回调 Service 装配)
-    public void allocCallback(CallbackData data, List<AllocResultBo.DetailResult> detailResults) {
+    public void allocCallback(CallbackData data, List<AllocResultBo.DetailResult> detailResults,
+                              String mchNo, String channelMchNo, String channel) {
         // allocNo 与通道分账号须至少一项非空(通道差异容忍: 部分通道通知仅含通道侧单号)
-        if (Objects.isNull(data) || (Objects.isNull(data.getTradeNo()) && Objects.isNull(data.getOutTradeNo()))) {
+        if (Objects.isNull(data) || (StrUtil.isBlank(data.getTradeNo()) && StrUtil.isBlank(data.getOutTradeNo()))) {
             log.warn("分账回调: 分账单号与通道分账号均为空, 跳过");
             return;
         }
         // 按 allocNo 反查(忽略租户, 回调无 HTTP 上下文)
-        AllocOrder allocOrder = Objects.nonNull(data.getTradeNo())
+        AllocOrder allocOrder = StrUtil.isNotBlank(data.getTradeNo())
                 ? allocOrderManager.findByAllocNoNotTenant(data.getTradeNo()).orElse(null)
-                : null;
-        if (Objects.isNull(allocOrder) && Objects.nonNull(data.getOutTradeNo())) {
-            // 容错: 按通道分账号反查
-            allocOrder = allocOrderManager.findByOutAllocNo(data.getOutTradeNo()).orElse(null);
-        }
+                : allocOrderManager.findByOutAllocNo(data.getOutTradeNo(), mchNo, channelMchNo, channel).orElse(null);
         if (Objects.isNull(allocOrder)) {
             log.warn("分账回调: 分账单不存在, allocNo={}, outAllocNo={}", data.getTradeNo(), data.getOutTradeNo());
             // 回传处理状态, 供外层落回调记录(本服务不落记录, 只审计不重放)
             data.setCallbackStatus(CallbackStatusEnum.NOT_FOUND).setCallbackError("error.payment.callback.allocNotFound");
             return;
         }
-        this.doAllocCallback(allocOrder, data, detailResults);
+        this.doAllocCallback(allocOrder, data, detailResults, mchNo, channelMchNo, channel);
     }
 
     /// 锁内回调处理
-    private void doAllocCallback(AllocOrder allocOrder, CallbackData data, List<AllocResultBo.DetailResult> detailResults) {
+    private void doAllocCallback(AllocOrder allocOrder, CallbackData data, List<AllocResultBo.DetailResult> detailResults,
+                                 String mchNo, String channelMchNo, String channel) {
         boolean acquired = lockExecutor.tryRun(TradeLockKeys.allocTrade(allocOrder.getId()), () -> {
             // 锁内二次读: 须仍为 processing 才继续(终态幂等忽略)
             AllocOrder latest = allocOrderManager.findById(allocOrder.getId()).orElse(null);
@@ -73,6 +73,7 @@ public class AllocCallbackService {
                 data.setCallbackStatus(CallbackStatusEnum.IGNORE).setCallbackError("error.payment.callback.allocNotProcessingIgnore");
                 return;
             }
+            verifyReceipt(latest, data, mchNo, channelMchNo, channel);
             // 完结单无接收方明细: 按回调携带的整体状态推进(与同步路径对齐)
             if (Objects.equals(latest.getAllocType(), AllocOrderTypeEnum.FINISH.getCode())) {
                 if (Objects.equals(data.getTradeStatus(), CallbackStatusEnum.SUCCESS.getCode())) {
@@ -121,5 +122,29 @@ public class AllocCallbackService {
             // 抢锁失败不能静默丢弃: 抛出让回调适配器应答通道处理失败, 由通道重发本次回调
             throw new CallbackBusyException();
         }
+    }
+
+    /// 已验签的回执还须匹配本地分账单和其原支付所用的商户、通道商户及通道。
+    private void verifyReceipt(AllocOrder order, CallbackData data, String mchNo, String channelMchNo, String channel) {
+        if (StrUtil.hasBlank(mchNo, channelMchNo, channel)
+                || !mchNo.equals(order.getMchNo()) || !channelMchNo.equals(order.getChannelMchNo())
+                || !channel.equals(order.getChannel())) {
+            log.warn("分账回调路由与分账单不一致: allocNo={}", order.getAllocNo());
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        String outAllocNo = data.getOutTradeNo();
+        if (StrUtil.isBlank(outAllocNo)) {
+            return;
+        }
+        String bound = order.getOutAllocNo();
+        boolean conflict = StrUtil.isNotBlank(bound) ? !bound.equals(outAllocNo)
+                : allocOrderManager.findByOutAllocNo(outAllocNo, mchNo, channelMchNo, channel)
+                        .filter(other -> !Objects.equals(other.getId(), order.getId())).isPresent();
+        if (conflict) {
+            log.warn("分账回调通道分账号不一致: allocNo={}", order.getAllocNo());
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        // 仅在终态结算的 CAS 中提交；未完成或未通过明细校验的回执不写库。
+        order.setOutAllocNo(outAllocNo);
     }
 }

@@ -189,7 +189,7 @@ public class AlipayCallbackService {
         }
         callbackData.setBuyerId(buyerId);
         try {
-            payCallbackService.payCallback(callbackData);
+            payCallbackService.payCallbackIfFinal(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让支付宝重发(应答成功会让本次回调被丢弃)
             log.warn("支付宝支付回调正在处理中, 应答失败等待支付宝重发: tradeNo={}", callbackData.getTradeNo());
@@ -197,7 +197,7 @@ public class AlipayCallbackService {
             return NOTIFY_FAIL;
         }
         payCallbackRecordService.savePay(channelMchNo, callbackData);
-        return NOTIFY_SUCCESS;
+        return callbackData.getCallbackStatus() == CallbackStatusEnum.FAIL ? NOTIFY_FAIL : NOTIFY_SUCCESS;
     }
 
     /// 退款回调处理

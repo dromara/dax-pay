@@ -58,8 +58,8 @@ import java.util.stream.Collectors;
 /// 幂等: 同一交易同时最多一条待处理异常单(pending 部分唯一索引兜底),
 /// 已存在时仅刷新通道核实结果(channelStatus/outOrderNo), 不重复插入。
 ///
-/// 确认走「锁外层 + 事务内层」: [confirmSuccess] 持 `payment:trade:{id}` 锁(与回调/同步/关单互斥)后,
-/// [doConfirmSuccess] 经 self 代理走事务, 消除"锁释放早于事务提交"窗口。
+/// 确认和忽略走「锁外层 + 事务内层」，共用交易锁与回调、同步和关单互斥。
+/// [doConfirmSuccess] 和 [doIgnore] 经 self 代理走事务，锁持有到事务提交。
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -79,7 +79,7 @@ public class AbnormalOrderService {
     private final LockExecutor lockExecutor;
     private final NotifyMessageFacade notifyMessageFacade;
 
-    /// 自注入: 保证 [doConfirmSuccess] 走 Spring 事务代理
+    /// 自注入: 保证 [doConfirmSuccess] 和 [doIgnore] 走 Spring 事务代理
     @Lazy
     private final AbnormalOrderService self;
 
@@ -162,61 +162,83 @@ public class AbnormalOrderService {
     ///
     /// 先按 id + mchNo 显式校验归属(越权按不存在处理), 再委托运营端口径的核心处置流程。
     public void confirmSuccess(Long id, String mchNo, String handler, String remark) {
-        this.assertOwned(id, mchNo);
-        this.confirmSuccess(id, handler, remark);
+        this.assertMerchantNo(mchNo);
+        this.confirmUnderTradeLock(id, mchNo, handler, remark);
     }
 
     /// 忽略异常单(商户端)
     ///
     /// 先按 id + mchNo 显式校验归属(越权按不存在处理), 再经 self 代理走事务处置。
     public void ignore(Long id, String mchNo, String handler, String remark) {
-        this.assertOwned(id, mchNo);
-        // self 代理调用, 保证内层 @Transactional 生效
-        self.ignore(id, handler, remark);
+        this.assertMerchantNo(mchNo);
+        this.ignoreUnderTradeLock(id, mchNo, handler, remark);
     }
 
     /// 人工确认成功(锁外层)。返回给调用方留痕
     public void confirmSuccess(Long id, String handler, String remark) {
-        AbnormalOrder boot = abnormalOrderManager.findById(id)
-                .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
+        this.confirmUnderTradeLock(id, null, handler, remark);
+    }
+
+    private void confirmUnderTradeLock(Long id, String mchNo, String handler, String remark) {
+        AbnormalOrder boot = this.requireAbnormalOrder(id, mchNo);
         PayTrade trade = payTradeManager.findByTradeNoNotTenant(boot.getTradeNo())
                 .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
-        lockExecutor.run(
-                TradeLockKeys.trade(trade.getId()),
-                () -> self.doConfirmSuccess(id, handler, remark),
-                () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.pay.closeProcessing")
-        );
+        this.runWithTradeLock(trade, () -> self.doConfirmSuccess(id, mchNo, handler, remark));
     }
 
     /// 确认成功核心(锁内层, 事务边界), 通过 self 走代理保证 @Transactional 生效
     @Transactional(rollbackFor = Exception.class)
-    public void doConfirmSuccess(Long id, String handler, String remark) {
-        AbnormalOrder abnormal = abnormalOrderManager.findById(id)
-                .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
+    public void doConfirmSuccess(Long id, String mchNo, String handler, String remark) {
+        AbnormalOrder abnormal = this.requireAbnormalOrder(id, mchNo);
         this.assertPending(abnormal);
         this.assertConfirmableType(abnormal);
         this.assertAmountConfirmed(abnormal, remark);
         PayTrade trade = payTradeManager.findByTradeNoNotTenant(abnormal.getTradeNo())
                 .orElseThrow(() -> new DataNotExistException("pay.error.payOrderNotExist"));
         // 已被其他路径翻成功(如回调竞态): 直接闭环异常单, 不再重复翻转
-        if (!Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
+        boolean alreadyPaid = PayFundStatusEnum.SUCCESS.getCode().equals(trade.getStatus());
+        if (!alreadyPaid) {
             this.assertConfirmableTradeStatus(trade);
+            this.applyChannelOrderNo(abnormal, trade);
+        }
+        // 先校验处置写入，后续入账和通知失败时同事务回滚。
+        this.markHandled(abnormal, AbnormalHandleStatusEnum.CONFIRMED, "confirm_success", handler, remark);
+        if (!alreadyPaid) {
             payUniHandleService.confirmPaySuccess(trade);
         }
-        this.markHandled(abnormal, AbnormalHandleStatusEnum.CONFIRMED, "confirm_success", handler, remark);
         this.notifyHandled(abnormal, AbnormalHandleStatusEnum.CONFIRMED);
         log.info("异常订单人工确认成功: tradeNo={}, handler={}", abnormal.getTradeNo(), handler);
     }
 
     /// 忽略异常单(核实无需入账, 如通道侧已原路退回)
-    @Transactional(rollbackFor = Exception.class)
     public void ignore(Long id, String handler, String remark) {
-        AbnormalOrder abnormal = abnormalOrderManager.findById(id)
-                .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
+        this.ignoreUnderTradeLock(id, null, handler, remark);
+    }
+
+    private void ignoreUnderTradeLock(Long id, String mchNo, String handler, String remark) {
+        AbnormalOrder boot = this.requireAbnormalOrder(id, mchNo);
+        var trade = payTradeManager.findByTradeNoNotTenant(boot.getTradeNo()).orElse(null);
+        if (trade == null) {
+            // 存量异常单缺少原交易时按异常单版本校验，避免重复处置。
+            self.doIgnore(id, mchNo, handler, remark);
+            return;
+        }
+        this.runWithTradeLock(trade, () -> self.doIgnore(id, mchNo, handler, remark));
+    }
+
+    /// 忽略核心(事务边界)，锁内重查归属和待处理状态。
+    @Transactional(rollbackFor = Exception.class)
+    public void doIgnore(Long id, String mchNo, String handler, String remark) {
+        AbnormalOrder abnormal = this.requireAbnormalOrder(id, mchNo);
         this.assertPending(abnormal);
         this.markHandled(abnormal, AbnormalHandleStatusEnum.IGNORED, "ignore", handler, remark);
         this.notifyHandled(abnormal, AbnormalHandleStatusEnum.IGNORED);
         log.info("异常订单已忽略: tradeNo={}, handler={}", abnormal.getTradeNo(), handler);
+    }
+
+    private void runWithTradeLock(PayTrade trade, Runnable action) {
+        lockExecutor.run(TradeLockKeys.trade(trade.getId()), action,
+                () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.pay.closeProcessing"));
     }
 
     /// 落/刷新异常订单(与调用方事务同生共死: 主流程回滚则不落, 回调重试可再落)
@@ -375,10 +397,18 @@ public class AbnormalOrderService {
                 .map(NormalPayOrder::getBizOrderNo).orElse(null);
     }
 
+    private void assertMerchantNo(String mchNo) {
+        if (StrUtil.isBlank(mchNo)) {
+            throw new DataNotExistException("pay.error.abnormal.notFound");
+        }
+    }
+
     /// 校验异常单归属指定商户(不存在与越权统一按不存在处理, 不暴露他商户数据)
-    private void assertOwned(Long id, String mchNo) {
-        abnormalOrderManager.findByIdAndMchNo(id, mchNo)
-                .orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
+    private AbnormalOrder requireAbnormalOrder(Long id, String mchNo) {
+        var order = mchNo == null
+                ? abnormalOrderManager.findById(id)
+                : abnormalOrderManager.findByIdAndMchNo(id, mchNo);
+        return order.orElseThrow(() -> new DataNotExistException("pay.error.abnormal.notFound"));
     }
 
     /// 校验异常单待处理
@@ -429,6 +459,22 @@ public class AbnormalOrderService {
         if (StrUtil.isNotBlank(remark)) {
             abnormal.setHandleRemark(StrUtil.maxLength(remark, 300));
         }
-        abnormalOrderManager.updateById(abnormal);
+        if (abnormalOrderManager.updateById(abnormal) != 1) {
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.abnormal.alreadyHandled");
+        }
+    }
+
+    /// 已核实的成功证据补齐通道交易号，随资金状态一起写入。
+    private void applyChannelOrderNo(AbnormalOrder abnormal, PayTrade trade) {
+        String confirmedOrderNo = abnormal.getOutOrderNo();
+        if (StrUtil.isBlank(confirmedOrderNo)
+                || !PayFundStatusEnum.SUCCESS.getCode().equals(abnormal.getChannelStatus())) {
+            return;
+        }
+        if (StrUtil.isBlank(trade.getOutOrderNo())) {
+            trade.setOutOrderNo(confirmedOrderNo);
+        } else if (!Objects.equals(trade.getOutOrderNo(), confirmedOrderNo)) {
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "error.payment.order.channelOrderConflict");
+        }
     }
 }

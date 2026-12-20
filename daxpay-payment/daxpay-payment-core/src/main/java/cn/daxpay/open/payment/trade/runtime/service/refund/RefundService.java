@@ -48,6 +48,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
@@ -148,7 +150,7 @@ public class RefundService {
                         RefundResultBo result;
                         try {
                             strategy.doBeforeRefund(refundOrder);
-                            result = strategy.doRefund(refundOrder);
+                            result = requestRefund(strategy, refundOrder);
                         } catch (ChannelResultUnknownException e) {
                             // 通道结果未知(网络超时/连接异常等): 保持 PROGRESS(预占不回滚),
                             // 交由定时同步查单纠正, 避免误判 FAIL 后商户重试导致双扣
@@ -234,13 +236,11 @@ public class RefundService {
         }
         // 原支付单校验: 退款入参的 tradeNo 兼容资金交易号与容器单号两种形态,
         // 统一经单号解析器定位后再比对资金交易号, 避免容器单号直比误判
-        if (StrUtil.isNotBlank(param.getTradeNo())) {
-            PayTrade requested = resolveTrade(param.getTradeNo(), param.getBizOrderNo(), mchNo);
-            if (!Objects.equals(requested.getTradeNo(), exist.getTradeNo())) {
-                // 退款: 该商户退款号已存在但指向另一笔支付订单
-                throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
-                        "pay.error.refund.payOrderMismatch");
-            }
+        PayTrade requested = resolveTrade(param.getTradeNo(), param.getBizOrderNo(), mchNo);
+        if (!Objects.equals(requested.getTradeNo(), exist.getTradeNo())) {
+            // 退款: 该商户退款号已存在但指向另一笔支付订单
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR,
+                    "pay.error.refund.payOrderMismatch");
         }
     }
 
@@ -469,39 +469,24 @@ public class RefundService {
         return refundOrder;
     }
 
+    /// 上送后的读取、转换失败或空回执均无法证明通道未执行退款。
+    private RefundResultBo requestRefund(AbsRefundStrategy strategy, RefundOrder order) {
+        RefundResultBo result;
+        try {
+            result = strategy.doRefund(order);
+        } catch (RestClientException | HttpMessageNotReadableException e) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown", e);
+        }
+        if (result == null || result.getStatus() == null
+                || (!result.isSyncSuccess() && result.getStatus() != RefundOrderStatusEnum.FAIL
+                && result.getStatus() != RefundOrderStatusEnum.CLOSE)) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        return result;
+    }
+
     /// 回写退款结果: SUCCESS 仅改态; FAIL 回滚预占; PROGRESS 保持预占
     void applyRefundResult(RefundOrder refundOrder, RefundResultBo result) {
-        if (Objects.isNull(result.getStatus())) {
-            return;
-        }
-        if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
-            if (!result.matchesAmount(refundOrder.getAmount())) {
-                // 金额不符保留预占和通道关联号，等待查单或人工核实。
-                log.error("退款返回金额不符: refundNo={}, expected={}, actual={}",
-                        refundOrder.getRefundNo(), refundOrder.getAmount(), result.getRefundAmount());
-                var conflict = BizErrorMessageUtil.of("error.payment.callback.payAmountMismatch",
-                        refundOrder.getAmount(), result.getRefundAmount());
-                refundSettleService.applyProgressResult(refundOrder, null, result.getOutRefundNo(),
-                        result.getRelationOrderNo(), conflict);
-                return;
-            }
-            refundSettleService.settleSuccessUnderLock(
-                    refundOrder.getId(), result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo());
-            return;
-        }
-        if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.FAIL)
-                || Objects.equals(result.getStatus(), RefundOrderStatusEnum.CLOSE)) {
-            boolean close = Objects.equals(result.getStatus(), RefundOrderStatusEnum.CLOSE);
-            // 通道结果自带失败态但无异常明细, 显式选 String 重载
-            refundSettleService.settleFailOrCloseUnderLock(
-                    refundOrder.getId(), close, result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo(), (String) null);
-            return;
-        }
-        // PROGRESS 等中间态: 补写通道退款号/关联号, 余额保持已预占
-        refundSettleService.applyProgressResult(
-                refundOrder, result.getFinishTime(),
-                result.getOutRefundNo(), result.getRelationOrderNo(), (String) null);
+        refundSettleService.applyChannelResultUnderLock(refundOrder, result);
     }
 }

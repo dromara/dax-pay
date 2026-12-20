@@ -25,7 +25,7 @@ public class TradeLockKeys {
     /// 短租期: 获取锁等待时间(ms)
     public static final long SHORT_WAIT = 50;
 
-    /// 普通支付发起: 按商户号+业务单号(与幂等唯一键 mchNo+bizOrderNo 同口径, 不同商户同单号不互相争锁)
+    /// 普通支付和网关预下单共用：同一商户下的业务单号跨入口互斥。
     public String pay(String mchNo, String bizOrderNo) {
         return "payment:pay:" + mchNo + ":" + bizOrderNo;
     }
@@ -33,11 +33,6 @@ public class TradeLockKeys {
     /// 网关支付发起: 按网关订单号
     public String gatewayPay(String orderNo) {
         return "payment:gateway:pay:" + orderNo;
-    }
-
-    /// 网关预下单: 按商户号+业务单号
-    public String gatewayPre(String mchNo, String bizOrderNo) {
-        return "payment:gateway:pre:" + mchNo + ":" + bizOrderNo;
     }
 
     /// 网关超时关单: 按网关订单 id

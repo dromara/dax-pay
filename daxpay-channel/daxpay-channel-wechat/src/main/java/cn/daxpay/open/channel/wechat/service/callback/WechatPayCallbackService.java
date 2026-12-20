@@ -116,7 +116,7 @@ public class WechatPayCallbackService {
         try {
             callbackData = this.buildCallbackData(resp);
             callbackData.setCallbackData(notify);
-            payCallbackService.payCallback(callbackData);
+            payCallbackService.payCallbackIfFinal(callbackData);
         } catch (CallbackBusyException e) {
             // 抢锁失败: 原样上抛, 由控制器应答 HTTP 500 触发微信重发(微信 v3 仅非 2xx 才重试)
             throw e;
@@ -133,7 +133,8 @@ public class WechatPayCallbackService {
             return WechatCode.NOTIFY_FAIL;
         }
         payCallbackRecordService.savePay(channelMchNo, callbackData);
-        return WechatCode.NOTIFY_SUCCESS;
+        return callbackData.getCallbackStatus() == CallbackStatusEnum.FAIL
+                ? WechatCode.NOTIFY_FAIL : WechatCode.NOTIFY_SUCCESS;
     }
 
     /// 构建框架回调数据

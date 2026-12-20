@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 /// - SUCCESS → SUCCESS(退款成功)
 /// - CLOSED → CLOSE(退款关闭)
 /// - PROCESSING → PROGRESS(退款中)
-/// - ABNORMAL → FAIL(退款异常)
+/// - ABNORMAL → PROGRESS(退款待核实)
 /// - 查询失败 → syncSuccess=false
 @Slf4j
 @Service
@@ -49,6 +50,9 @@ public class WechatRefundSyncService {
 
         // 调用子应用
         DaxResult<WechatRefundSyncResp> result = wechatChannelClient.refundSync(req);
+        if (result == null) {
+            return new RefundResultBo().setSyncSuccess(false);
+        }
         if (result.getCode() != 0) {
             log.error("微信通道退款同步失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             RefundResultBo bo = new RefundResultBo();
@@ -57,14 +61,21 @@ public class WechatRefundSyncService {
             return bo;
         }
 
-        return toSyncResult(result.getData());
+        var response = result.getData();
+        if (response == null || StrUtil.isBlank(response.getStatus())
+                || !RefundResultBo.matchesRequestRefs(refundOrder, response.getOutRefundNo(),
+                response.getOutTradeNo(), response.getTransactionId())) {
+            log.warn("微信退款查询结果缺失或与原单不符: refundNo={}", refundOrder.getRefundNo());
+            return new RefundResultBo().setSyncSuccess(false);
+        }
+        return toSyncResult(response);
     }
 
     /// 解析子应用响应, 映射 status → [RefundOrderStatusEnum]
     private RefundResultBo toSyncResult(WechatRefundSyncResp resp) {
         RefundResultBo bo = new RefundResultBo();
         // refund_id 是微信退款流水号，out_refund_no 是发起时上送的关联号。
-        bo.setOutRefundNo(resp.getRefundId());
+        bo.setOutRefundNo(resp.getRefundId()).setRefundAmount(resp.getRefundAmount());
         String status = resp.getStatus();
 
         // 退款成功
@@ -82,10 +93,11 @@ public class WechatRefundSyncService {
                     .setFinishTime(resp.getFinishTime());
         }
 
-        // 退款异常
+        // 微信退款异常可能继续处理，保留预占，等待后续明确终态。
         if (STATUS_ABNORMAL.equals(status)) {
-            return bo.setComplete(true)
-                    .setStatus(RefundOrderStatusEnum.FAIL);
+            return bo.setComplete(false)
+                    .setStatus(RefundOrderStatusEnum.PROGRESS)
+                    .setSyncErrorMsg(STATUS_ABNORMAL);
         }
 
         // 退款中(PROCESSING 或未知)

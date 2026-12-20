@@ -3,6 +3,8 @@ package cn.daxpay.open.channel.fuyou.service.payment;
 import cn.daxpay.open.channel.fuyou.client.FuyouChannelClient;
 import cn.daxpay.open.channel.fuyou.client.credential.FuyouSdkCredential;
 import cn.daxpay.open.channel.fuyou.client.req.FuyouCloseReq;
+import cn.daxpay.open.channel.fuyou.client.resp.FuyouCloseResp;
+import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.runtime.service.PayTradeContainerFields;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
@@ -33,17 +35,20 @@ public class FuyouCloseService {
         var fields = payTradeContainerFields.resolve(order);
         req.setRelationOrderNo(fields.relationOrderNo());
         req.setTradeProduct(fields.tradeProduct());
-        var result = fuyouChannelClient.close(req);
+        return verifyCloseResult(order.getTradeNo(), req.getRelationOrderNo(), fuyouChannelClient.close(req));
+    }
+
+    static CloseTypeEnum verifyCloseResult(String tradeNo, String relationOrderNo, DaxResult<FuyouCloseResp> result) {
         if (result == null || result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
             throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
         }
         if (result.getCode() != 0) {
-            log.warn("富友关单失败: tradeNo={}, code={}, msg={}", order.getTradeNo(), result.getCode(), result.getMsg());
+            log.warn("富友关单失败: tradeNo={}, code={}, msg={}", tradeNo, result.getCode(), result.getMsg());
             throw new BizInfoException(DaxPayErrorCode.OPERATION_FAIL, "pay.error.pay.closeFailed");
         }
         var response = result.getData();
-        if (response == null || StrUtil.isBlank(req.getRelationOrderNo())
-                || !req.getRelationOrderNo().equals(response.getOutTradeNo())) {
+        if (response == null || StrUtil.isBlank(relationOrderNo)
+                || !relationOrderNo.equals(response.getOutTradeNo())) {
             throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
         }
         return CloseTypeEnum.CLOSE;

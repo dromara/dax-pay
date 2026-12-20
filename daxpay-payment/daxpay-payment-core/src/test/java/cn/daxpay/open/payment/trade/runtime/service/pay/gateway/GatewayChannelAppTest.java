@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.pay.gateway;
 
 import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
+import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayOrderGuard;
 
 import cn.daxpay.open.payment.auth.UnifiedAuthService;
 import cn.daxpay.open.payment.auth.core.AppScopeEnum;
@@ -60,7 +61,8 @@ class GatewayChannelAppTest {
         when(url.getPaymentGatewayBaseUrl()).thenReturn("https://gateway.example.test");
         var pay = mock(NormalPayAssistService.class);
         when(pay.getExpiredTime(null)).thenReturn(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(10));
-        var service = new GatewayPayAssistService(mock(UnsettledBusinessGuard.class), orders, null, urls, mock(ArtemisTemplateService.class),
+        var service = new GatewayPayAssistService(mock(UnsettledBusinessGuard.class),
+                mock(PayOrderGuard.class), orders, null, urls, mock(ArtemisTemplateService.class),
                 null, pay, mock(MchStoreInfoService.class), null);
         var param = new GatewayPrePayParam();
         param.setMchNo("M1");

@@ -9,12 +9,14 @@ import cn.daxpay.open.channel.douyin.dao.direct.DouyinDirectChannelMerchantManag
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectChannelMerchant;
 import cn.daxpay.open.channel.douyin.entity.direct.DouyinDirectKeyConfig;
 import cn.daxpay.open.channel.douyin.service.direct.DouyinDirectKeyConfigService;
+import cn.daxpay.open.channel.douyin.service.payment.alloc.DouyinAllocService;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.alloc.bo.AllocResultBo;
 import cn.daxpay.open.payment.trade.alloc.enums.AllocDetailResultEnum;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocCallbackService;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.hutool.extra.servlet.JakartaServletUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,10 +45,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class DouyinAllocCallbackService {
 
-    /// 分账成功状态
-    private static final String STATE_SUCCESS = "SUCCESS";
     /// 分账处理中状态(收到此类通知直接返回成功应答, 不流转状态)
-    private static final List<String> STATE_PROCESSING = List.of("PROCESSING");
+    private static final String STATE_PROCESSING = "PROCESSING";
 
     private final DouyinChannelClient douyinChannelClient;
     private final DouyinDirectKeyConfigService keyConfigService;
@@ -91,7 +91,7 @@ public class DouyinAllocCallbackService {
         String state = resp.getState();
 
         // 处理中中间态: 直接返回成功应答, 不调 allocCallback(避免误置失败)
-        if (STATE_PROCESSING.contains(state)) {
+        if (STATE_PROCESSING.equals(state)) {
             log.info("抖音分账回调中间态, 忽略: orderId={}, state={}", resp.getOrderId(), state);
             return DouyinPayCode.NOTIFY_SUCCESS;
         }
@@ -116,20 +116,16 @@ public class DouyinAllocCallbackService {
             for (DouyinAllocCallbackParseResp.ReceiverResult r : resp.getReceiverResults()) {
                 detailResults.add(new AllocResultBo.DetailResult()
                         .setReceiverAccount(r.getAccount())
+                        .setAmount(r.getAmount())
                         .setResult(mapDetailResult(r.getSplitStatus()))
                         .setErrorMsg(r.getFailReason())
                         .setFinishTime(r.getFinishTime()));
             }
         }
         // 状态映射(与同步路径对齐)
-        if (Objects.equals(state, STATE_SUCCESS)) {
-            callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
-        } else {
-            // CLOSED/FAIL 及未知状态: 由明细结果聚合(全部 fail → fail, 混合 → partial)
-            callbackData.setTradeStatus(CallbackStatusEnum.CLOSE.getCode());
-        }
+        callbackData.setTradeStatus(mapTradeStatus(state));
         try {
-            allocCallbackService.allocCallback(callbackData, detailResults);
+            allocCallbackService.allocCallback(callbackData, detailResults, mchNo, channelMchNo, ChannelEnum.DOUYIN.getCode());
             // AllocCallbackService 不落回调记录, 此处补落(只审计不重放)
             payCallbackRecordService.saveAlloc(channelMchNo, callbackData);
         } catch (Exception e) {
@@ -139,6 +135,18 @@ public class DouyinAllocCallbackService {
             return DouyinPayCode.NOTIFY_FAIL;
         }
         return DouyinPayCode.NOTIFY_SUCCESS;
+    }
+
+    /// 未知整体状态保留完结单处理中，普通分账由逐明细结果聚合。
+    static String mapTradeStatus(String state) {
+        String finishState = DouyinAllocService.mapFinishState(state);
+        if (AllocDetailResultEnum.SUCCESS.getCode().equals(finishState)) {
+            return CallbackStatusEnum.SUCCESS.getCode();
+        }
+        if (AllocDetailResultEnum.FAIL.getCode().equals(finishState)) {
+            return CallbackStatusEnum.CLOSE.getCode();
+        }
+        return null;
     }
 
     /// 组装回调验签凭证(只需 mchId + 密钥, 不经过 ConfigAssembler 避免依赖 capability)

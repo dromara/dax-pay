@@ -70,19 +70,7 @@ public class TradeNoticeBridge {
             }
             // 通知正文状态与查单/同步同口径: 容器态(wait_pay/paid/closed/expired) → 开放态(success/close/timeout),
             // 必须在序列化为快照(签名前)之前完成归一, 否则商户从通知拿 paid、从查询拿 success
-            GatewayPayOrderResult result = GatewayPayOrderConvert.CONVERT.toResult(order);
-            result.setStatus(normalizePayStatus(trade, order.getStatus()));
-            String content = unipayJson.toJsonExclude(result, NOTICE_EXCLUDE_FIELDS);
-            noticeDispatcher.dispatch(new NoticeDispatchCommand()
-                    .setMchNo(order.getMchNo())
-                    .setAppId(order.getAppId())
-                    .setEvent(event.getCode())
-                    .setBizId(order.getId())
-                    .setBizNo(order.getOrderNo())
-                    .setOrderNotifyUrl(order.getNotifyUrl())
-                    .setTransport(NoticeTransportEnum.HTTP).setFormat(NoticeFormatEnum.SYSTEM)
-                    .setContentMode(NoticeContentModeEnum.SNAPSHOT)
-                    .setContentOrRef(content));
+            dispatchGateway(order, trade.getStatus(), event);
             return;
         }
         NormalPayOrder order = normalPayOrderManager.findById(trade.getContainerId()).orElse(null);
@@ -93,6 +81,23 @@ public class TradeNoticeBridge {
         // 通知正文状态与查单/同步同口径: 容器态(wait_pay/paid/closed/expired) → 开放态(success/close/timeout)
         NormalPayOrderResult result = NormalPayOrderConvert.CONVERT.toResult(order);
         result.setStatus(normalizePayStatus(trade, order.getStatus()));
+        String content = unipayJson.toJsonExclude(result, NOTICE_EXCLUDE_FIELDS);
+        noticeDispatcher.dispatch(new NoticeDispatchCommand()
+                .setMchNo(order.getMchNo())
+                .setAppId(order.getAppId())
+                .setEvent(event.getCode())
+                .setBizId(order.getId())
+                .setBizNo(order.getOrderNo())
+                .setOrderNotifyUrl(order.getNotifyUrl())
+                .setTransport(NoticeTransportEnum.HTTP).setFormat(NoticeFormatEnum.SYSTEM)
+                .setContentMode(NoticeContentModeEnum.SNAPSHOT)
+                .setContentOrRef(content));
+    }
+
+    /// 网关预下单还没有资金凭证时，按容器状态发送通知。
+    public void dispatchGateway(GatewayPayOrder order, String fundStatus, NoticeEventEnum event) {
+        GatewayPayOrderResult result = GatewayPayOrderConvert.CONVERT.toResult(order);
+        result.setStatus(UnipayPayStatusMapper.resolve(fundStatus, PayTradeTypeEnum.GATEWAY.getCode(), order.getStatus()));
         String content = unipayJson.toJsonExclude(result, NOTICE_EXCLUDE_FIELDS);
         noticeDispatcher.dispatch(new NoticeDispatchCommand()
                 .setMchNo(order.getMchNo())

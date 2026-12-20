@@ -3,9 +3,12 @@ package cn.daxpay.open.channel.ums.strategy;
 import cn.daxpay.open.channel.ums.client.UmsChannelClient;
 import cn.daxpay.open.channel.ums.client.credential.UmsSdkCredential;
 import cn.daxpay.open.channel.ums.client.enums.UmsPayMethod;
+import cn.daxpay.open.channel.ums.client.req.UmsCloseReq;
+import cn.daxpay.open.channel.ums.client.resp.UmsCloseResp;
 import cn.daxpay.open.channel.ums.client.req.UmsPayReq;
 import cn.daxpay.open.channel.ums.client.resp.UmsPayResp;
 import cn.daxpay.open.channel.ums.service.payment.pay.UmsPayService;
+import cn.daxpay.open.channel.ums.service.payment.close.UmsCloseService;
 import cn.daxpay.open.channel.ums.strategy.pay.UmsAppCloseStrategy;
 import cn.daxpay.open.channel.ums.strategy.pay.UmsAppPayStrategy;
 import cn.daxpay.open.channel.ums.strategy.pay.UmsBarcodeCloseStrategy;
@@ -17,18 +20,58 @@ import cn.daxpay.open.channel.ums.strategy.refund.UmsBarcodeSyncRefundStrategy;
 import cn.daxpay.open.channel.ums.strategy.sync.UmsAppSyncStrategy;
 import cn.daxpay.open.channel.ums.strategy.sync.UmsBarcodeSyncStrategy;
 import cn.daxpay.open.payment.common.result.DaxResult;
+import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
+import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
+import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.enums.pay.pay.CloseTypeEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UmsExecutionStrategyTest {
+
+    @Test
+    void closeUsesTheQrIdAndReturnsTheActionExecutedByTheChannel() {
+        var order = new NormalPayOrder().setPayBody("https://example.invalid/bills/qr-42?source=payment");
+        var trade = new PayTrade().setTradeNo("T1");
+        trade.setMchNo("M1");
+        var lookup = new PayTradeLookupService(null, null, null) {
+            @Override
+            public ContainerRef resolveContainer(String mchNo, String orderNo, String bizOrderNo, String outOrderNo) {
+                assertEquals("M1", mchNo);
+                assertEquals("T1", orderNo);
+                return new ContainerRef(PayTradeTypeEnum.NORMAL, order, null, trade);
+            }
+        };
+        var channel = (UmsChannelClient) Proxy.newProxyInstance(UmsChannelClient.class.getClassLoader(),
+                new Class<?>[]{UmsChannelClient.class}, (proxy, method, args) -> {
+                    var request = (UmsCloseReq) args[0];
+                    if (request.getMethod() == UmsPayMethod.QRCODE) {
+                        assertEquals("qr-42", request.getQrCodeId());
+                    } else {
+                        assertNull(request.getQrCodeId());
+                    }
+                    return new DaxResult<>(0, new UmsCloseResp().setOutTradeNo("T1"), "ok");
+                });
+        var close = new UmsCloseService(channel, lookup);
+        var credential = new UmsSdkCredential();
+        assertEquals(CloseTypeEnum.CLOSE, close.close(trade, credential, true, UmsPayMethod.QRCODE));
+        assertEquals(CloseTypeEnum.CLOSE, close.close(trade, credential, true, UmsPayMethod.ALIPAY_H5));
+        assertEquals(CloseTypeEnum.CANCEL, close.close(trade, credential, false, UmsPayMethod.BARCODE));
+
+        order.setPayBody("https://example.invalid/bills/");
+        assertThrows(BizInfoException.class, () -> close.close(trade, credential, false, UmsPayMethod.QRCODE));
+    }
 
     @Test
     void barcodeForwardsAuthCodeAndCompletesOnSynchronousSuccess() {

@@ -3,6 +3,8 @@ package cn.daxpay.open.payment.trade.runtime.service.callback;
 import cn.daxpay.open.payment.common.exception.CallbackBusyException;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
+import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
@@ -79,53 +81,17 @@ public class RefundCallbackService {
                         callbackData.getRefundNo(), callbackData.getRelationOrderNo(), callbackData.getOutRefundNo());
                 return;
             }
-            if (scope != null) {
-                callbackData.setRefundNo(refundOrder.getRefundNo());
-                if (callbackData.getRefundAmount() != null
-                        && !callbackData.getRefundAmount().equals(refundOrder.getAmount())) {
-                    callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
-                            .setCallbackError("error.payment.callback.payAmountMismatch",
-                                    refundOrder.getAmount(), callbackData.getRefundAmount());
-                    return;
-                }
-            }
-            // 终态守卫: 已成功/失败/关闭的退款单不再重复处理
-            String oldStatus = refundOrder.getStatus();
-            if (Objects.equals(oldStatus, RefundOrderStatusEnum.SUCCESS.getCode())
-                    || Objects.equals(oldStatus, RefundOrderStatusEnum.FAIL.getCode())
-                    || Objects.equals(oldStatus, RefundOrderStatusEnum.CLOSE.getCode())) {
-                // FAIL/CLOSE 终态收到退款成功回调: 资金矛盾证据(本地已回滚预占恢复可退余额, 但通道实际退款成功,
-                // 再退一次即双重支出)。不自动翻转(结算仅 PROGRESS 可流转), 标记 EXCEPTION 落回调记录,
-                // 由运营核实通道实际结果后人工处置
-                boolean contradiction = !Objects.equals(oldStatus, RefundOrderStatusEnum.SUCCESS.getCode())
-                        && Objects.equals(CallbackStatusEnum.SUCCESS.getCode(), callbackData.getTradeStatus());
-                if (contradiction) {
-                    callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
-                            .setCallbackError("error.payment.callback.refundTerminalSuccess", oldStatus);
-                    log.warn("退款回调: 退款单 {} 已终态 {} 但通道回调退款成功, 矛盾证据待人工核实",
-                            refundOrder.getRefundNo(), oldStatus);
-                    return;
-                }
-                callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                        .setCallbackError("error.payment.callback.refundTerminalIgnore");
-                log.warn("退款回调: 退款单 {} 已处于终态 {}，忽略", refundOrder.getRefundNo(), oldStatus);
+            if (StrUtil.isNotBlank(callbackData.getRefundNo())
+                    && !Objects.equals(callbackData.getRefundNo(), refundOrder.getRefundNo())
+                    && !Objects.equals(callbackData.getRefundNo(), refundOrder.getRelationOrderNo())) {
+                callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
+                        .setCallbackError("pay.error.refund.channelReferenceMismatch");
                 return;
             }
-            // 非终态回调(如通道返回 PROCESSING): 不触发结算, 保持 PROGRESS
-            if (StrUtil.isBlank(callbackData.getTradeStatus())) {
-                callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                        .setCallbackError("error.payment.callback.refundNonFinalIgnore", callbackData.getTradeErrorMsg());
-                log.warn("退款回调非终态，忽略: refundNo={} tradeStatus为空",
-                        callbackData.getRefundNo());
-                return;
-            }
-            if (Objects.equals(CallbackStatusEnum.SUCCESS.getCode(), callbackData.getTradeStatus())) {
-                this.success(refundOrder, callbackData);
-            } else if (Objects.equals(CallbackStatusEnum.CLOSE.getCode(), callbackData.getTradeStatus())) {
-                this.close(refundOrder, callbackData);
-            } else {
-                this.fail(refundOrder, callbackData);
-            }
+            callbackData.setRefundNo(refundOrder.getRefundNo());
+            boolean wechat = scope != null
+                    && (scope.product() == ProductEnum.WECHAT_PAY || scope.product() == ProductEnum.WECHAT_ISV);
+            settle(refundOrder, callbackData, wechat);
         })) {
             callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
                     .setCallbackError("error.payment.callback.refundProcessing");
@@ -157,51 +123,41 @@ public class RefundCallbackService {
         return null;
     }
 
-    /// 退款成功: 仅改态(余额已在发起时预占)
-    private void success(RefundOrder refundOrder, RefundCallbackData callbackData) {
-        if (callbackData.getRefundAmount() != null && !callbackData.getRefundAmount().equals(refundOrder.getAmount())) {
-            // 退款金额冲突时保留预占，记录异常供人工核实
-            callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
-                    .setCallbackError("error.payment.callback.payAmountMismatch",
-                            refundOrder.getAmount(), callbackData.getRefundAmount());
-            return;
+    /// 回调非终态保持 PROGRESS，明确成功、失败或关闭才进入结算。
+    private void settle(RefundOrder order, RefundCallbackData data, boolean wechat) {
+        RefundOrderStatusEnum status;
+        if (CallbackStatusEnum.SUCCESS.getCode().equals(data.getTradeStatus())) {
+            status = RefundOrderStatusEnum.SUCCESS;
+        } else if (CallbackStatusEnum.CLOSE.getCode().equals(data.getTradeStatus())) {
+            status = RefundOrderStatusEnum.CLOSE;
+        } else if (CallbackStatusEnum.FAIL.getCode().equals(data.getTradeStatus())) {
+            status = RefundOrderStatusEnum.FAIL;
+        } else {
+            status = RefundOrderStatusEnum.PROGRESS;
         }
-        boolean settled = refundSettleService.settleSuccess(
-                refundOrder.getId(),
-                callbackData.getFinishTime(),
-                callbackData.getOutRefundNo(),
-                callbackData.getRelationOrderNo());
-        if (!settled) {
-            callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackError("error.payment.callback.refundAlreadyHandled");
-        }
-    }
-
-    /// 退款失败: 改态 + 回滚预占
-    private void fail(RefundOrder refundOrder, RefundCallbackData callbackData) {
-        boolean settled = refundSettleService.settleFail(
-                refundOrder.getId(),
-                callbackData.getFinishTime(),
-                callbackData.getOutRefundNo(),
-                callbackData.getRelationOrderNo(),
-                callbackData.getTradeErrorMsg());
-        if (!settled) {
-            callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackError("error.payment.callback.refundAlreadyHandled");
-        }
-    }
-
-    /// 退款关闭: 改态 + 回滚预占(与失败的资金结果一致, 但状态语义不同, 商户通知事件为 refund.close)
-    private void close(RefundOrder refundOrder, RefundCallbackData callbackData) {
-        boolean settled = refundSettleService.settleClose(
-                refundOrder.getId(),
-                callbackData.getFinishTime(),
-                callbackData.getOutRefundNo(),
-                callbackData.getRelationOrderNo(),
-                callbackData.getTradeErrorMsg());
-        if (!settled) {
-            callbackData.setCallbackStatus(CallbackStatusEnum.IGNORE)
-                    .setCallbackError("error.payment.callback.refundAlreadyHandled");
+        var result = new RefundResultBo().setStatus(status)
+                .setRefundAmount(data.getRefundAmount()).setOutRefundNo(data.getOutRefundNo())
+                .setRelationOrderNo(data.getRelationOrderNo()).setFinishTime(data.getFinishTime())
+                .setSyncErrorMsg(data.getTradeErrorMsg());
+        try {
+            // 保留非微信通道原有忽略无金额中间态的行为。
+            if (status == RefundOrderStatusEnum.PROGRESS && !wechat && result.matchesAmount(order.getAmount())) {
+                data.setCallbackStatus(CallbackStatusEnum.IGNORE)
+                        .setCallbackError("error.payment.callback.refundNonFinalIgnore", data.getTradeErrorMsg());
+                return;
+            }
+            boolean settled = refundSettleService.applyChannelResult(order, result);
+            if (status == RefundOrderStatusEnum.PROGRESS) {
+                data.setCallbackStatus(CallbackStatusEnum.IGNORE)
+                        .setCallbackError("error.payment.callback.refundNonFinalIgnore", data.getTradeErrorMsg());
+            } else if (!settled) {
+                data.setCallbackStatus(CallbackStatusEnum.IGNORE)
+                        .setCallbackError("error.payment.callback.refundAlreadyHandled");
+            }
+        } catch (BizInfoException e) {
+            data.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
+                    .setCallbackError(e.resolveMessageKey(), e.getArgs());
+            log.warn("退款回调需核实: refundNo={}, error={}", order.getRefundNo(), e.resolveMessageKey());
         }
     }
 }

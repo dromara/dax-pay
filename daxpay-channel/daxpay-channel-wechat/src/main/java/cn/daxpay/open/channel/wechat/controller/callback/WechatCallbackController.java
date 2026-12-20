@@ -28,8 +28,8 @@ import java.util.function.Supplier;
 /// 微信异步通知入口(支付/退款/转账), 不走 Sa-Token 认证(由 @IgnoreAuth 注解放行)。
 /// URL 中的 channelMchNo 用于回调时组装凭证验签(微信 body 加密, 验签前无法解析)。
 ///
-/// 应答口径: 微信 v3 以 HTTP 状态码判定是否重发(仅 2xx 视为成功), 故回调抢锁失败
-/// ([CallbackBusyException])时统一应答 HTTP 500 触发重发, 其余分支保持 200。
+/// 应答口径: 微信 v3 以 HTTP 状态码判定是否重发(仅 2xx 视为成功)。
+/// 支付、退款处理失败及交易或转账争锁失败应答 HTTP 500 触发重发。
 @Tag(name = "微信支付回调通知控制器")
 @RestController
 @RequiredArgsConstructor
@@ -50,7 +50,7 @@ public class WechatCallbackController {
                                             @PathVariable("channelMchNo") String channelMchNo,
                                             HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return this.answer(() -> wechatPayCallbackService.payHandle(mchNo, channelMchNo, request));
+        return answerTrade(() -> wechatPayCallbackService.payHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信退款回调(直连)
@@ -60,7 +60,7 @@ public class WechatCallbackController {
                                                @PathVariable("channelMchNo") String channelMchNo,
                                                HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return this.answer(() -> wechatRefundCallbackService.refundHandle(mchNo, channelMchNo, request));
+        return answerTrade(() -> wechatRefundCallbackService.refundHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信支付回调(服务商)
@@ -70,7 +70,7 @@ public class WechatCallbackController {
                                                @PathVariable("channelMchNo") String channelMchNo,
                                                HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return this.answer(() -> wechatPayCallbackService.isvPayHandle(mchNo, channelMchNo, request));
+        return answerTrade(() -> wechatPayCallbackService.isvPayHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信退款回调(服务商)
@@ -80,7 +80,7 @@ public class WechatCallbackController {
                                                   @PathVariable("channelMchNo") String channelMchNo,
                                                   HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return this.answer(() -> wechatRefundCallbackService.isvRefundHandle(mchNo, channelMchNo, request));
+        return answerTrade(() -> wechatRefundCallbackService.isvRefundHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信转账回调(直连, 转账无服务商模式)
@@ -90,7 +90,7 @@ public class WechatCallbackController {
                                                  @PathVariable("channelMchNo") String channelMchNo,
                                                  HttpServletRequest request) {
         merchantContextLoader.bindMchNoForCallback(mchNo);
-        return this.answer(() -> wechatTransferCallbackService.transferHandle(mchNo, channelMchNo, request));
+        return answer(() -> wechatTransferCallbackService.transferHandle(mchNo, channelMchNo, request));
     }
 
     /// 微信投诉通知回调(直连)
@@ -113,10 +113,21 @@ public class WechatCallbackController {
                 .body(WechatCode.NOTIFY_FAIL);
     }
 
+    /// 支付、退款返回失败时应答非 2xx，保留通道重投。
+    static ResponseEntity<String> answerTrade(Supplier<String> handler) {
+        ResponseEntity<String> result = answer(handler);
+        if (result.getStatusCode().is2xxSuccessful() && WechatCode.NOTIFY_FAIL.equals(result.getBody())) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(WechatCode.NOTIFY_FAIL);
+        }
+        return result;
+    }
+
     /// 回调应答包装: 抢锁失败应答 HTTP 500 触发微信重发, 其余分支原样 200
     ///
     /// 微信 v3 仅非 2xx 才重发, 抢锁失败若仍应答 200 等于丢弃本次通知(订单只能等定时同步兜底)。
-    private ResponseEntity<String> answer(Supplier<String> handler) {
+    private static ResponseEntity<String> answer(Supplier<String> handler) {
         try {
             return ResponseEntity.ok(handler.get());
         } catch (CallbackBusyException e) {

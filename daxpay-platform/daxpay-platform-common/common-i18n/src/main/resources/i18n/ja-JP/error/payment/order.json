@@ -1,4 +1,7 @@
 {
+  "noticeSending": "通知を送信中です。しばらくしてから再試行してください。",
+  "noticeSupersededByPaymentSuccess": "支払いが確認されたため、以前のステータスの通知は停止されました。",
+  "channelOrderConflict": "決済チャネルの取引番号が元の注文と一致しません。確認してから確定してください。",
   "payOrderNotExist": "支払い注文が見つかりません",
   "callbackTaskNotExist": "販売者コールバック通知タスクが見つかりません",
   "callbackRecordNotExist": "チャネルコールバック記録が存在しません"

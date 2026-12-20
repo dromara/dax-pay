@@ -114,6 +114,14 @@ class ChannelTransportEncryptInterceptorTest {
     }
 
     @Test
+    void unreadableEncryptedResponseLeavesChannelResultUnknown() {
+        ClientHttpResponse response = mockResponse(200, "invalid-response", true);
+        ChannelResultUnknownException error = assertThrows(ChannelResultUnknownException.class,
+                () -> interceptor.intercept(mockRequest(), new byte[0], executionReturning(response)));
+        assertEquals(ChannelTransportEncryptInterceptor.MSG_CHANNEL_RESULT_UNKNOWN, error.getMessageKey());
+    }
+
+    @Test
     @DisplayName("出站非空请求 body 应被加密并携带加密头")
     void shouldEncryptNonEmptyRequestBody() throws IOException {
         String requestBody = "{\"channel\":\"alipay\"}";

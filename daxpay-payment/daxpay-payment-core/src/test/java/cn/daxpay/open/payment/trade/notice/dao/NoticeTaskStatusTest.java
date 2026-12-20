@@ -34,6 +34,23 @@ class NoticeTaskStatusTest {
     }
 
     @Test
+    void stoppedUnsentTaskIsFailedAndExcludedFromPendingScan() {
+        var task = new MchNoticeTaskResult().setSendCount(0)
+                .setErrorMsg(MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS);
+        assertEquals("fail", task.getStatus());
+
+        var pending = new QueryWrapper<MchNoticeTask>();
+        MchNoticeTaskManager.appendStatus(pending, "pending");
+        assertTrue(pending.getSqlSegment().contains("error_msg <>"));
+        assertTrue(pending.getParamNameValuePairs().containsValue(MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS));
+
+        var fail = new QueryWrapper<MchNoticeTask>();
+        MchNoticeTaskManager.appendStatus(fail, "fail");
+        assertTrue(fail.getSqlSegment().contains("OR error_msg ="));
+        assertTrue(fail.getParamNameValuePairs().containsValue(MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS));
+    }
+
+    @Test
     void staleScanIncludesPendingAndUnexecutedFinalRetry() {
         var cutoff = OffsetDateTime.parse("2026-12-19T00:00:00Z");
         var query = MchNoticeTaskManager.staleQuery(cutoff);

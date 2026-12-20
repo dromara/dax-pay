@@ -236,7 +236,8 @@ public class AllocAssistService {
         // 按接收方账号匹配明细。取出后移除，同一账号不能命中两次。
         for (AllocDetail detail : details) {
             var result = byAccount.remove(detail.getReceiverAccount());
-            if (result == null || detail.getAmount() == null || detail.getAmount() <= 0) {
+            if (result == null || detail.getAmount() == null || detail.getAmount() <= 0
+                    || (result.getAmount() != null && !result.getAmount().equals(detail.getAmount()))) {
                 throw invalidDetails(order);
             }
             detail.setResult(result.getResult());

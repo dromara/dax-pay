@@ -9,12 +9,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 
 /// # HTTP 传输发送器
 ///
@@ -27,7 +25,7 @@ import java.util.Objects;
 /// 拒绝 0/8、169.254/16、组播与保留段等危险地址族);
 /// 重定向由全局 HttpClient 的 `disableRedirectHandling()` 关闭(见 `RestClientConfiguration#httpClient`),
 /// 目标返回 3xx 时即按非 2xx 判失败, 不会跟随到未经校验的地址;
-/// 响应体在 exchange 回调里用 [InputStream] 限读前 2048 字节, 剩余部分随响应关闭丢弃(受响应超时约束),
+/// 响应体在 exchange 回调里用 [InputStream] 保留前 2048 字节并探测截断，剩余部分随响应关闭丢弃(受响应超时约束),
 /// 错误摘要只落状态码, 目标响应原文另存 [NoticeSendResult#responseExcerpt] 供各端按身份域裁剪展示
 @Slf4j
 @Component
@@ -35,9 +33,6 @@ public class HttpTransportSender implements NoticeTransportSender {
 
     /// 目标响应体最大读取字节数(仅用于排查, 防恶意大响应耗尽内存)
     private static final int MAX_RESPONSE_BYTES = 2048;
-
-    /// 单次读取缓冲区大小
-    private static final int READ_BUFFER_SIZE = 512;
 
     /// 结果中携带的响应体摘要最大字符数
     private static final int RESPONSE_EXCERPT_LENGTH = 300;
@@ -71,7 +66,6 @@ public class HttpTransportSender implements NoticeTransportSender {
                     task.getId(), task.getBizNo(), task.getUrl(), e.getMessage());
             return result.setSuccess(false).setErrorMsg(e.getMessage());
         }
-        ExchangeOutcome outcome;
         try {
             // exchange 手动取状态码与响应体, 非 2xx 不抛异常, 统一交给 ACK 判定;
             // URI.create 显式传完整地址, 跳过 RestClient 的 URI 模板解析(避免回调地址中特殊字符被误展开)
@@ -81,10 +75,10 @@ public class HttpTransportSender implements NoticeTransportSender {
             } else {
                 spec = restClient.post().uri(URI.create(envelope.getUrl())).body(envelope.getBody());
             }
-            outcome = spec.exchange((req, resp) -> {
-                // 限读响应体前 2048 字节, 不做全量读取; 响应由 RestClient 在回调结束后关闭
+            return spec.exchange((req, resp) -> {
+                // 响应由 RestClient 在回调结束后关闭。
                 try (InputStream bodyStream = resp.getBody()) {
-                    return new ExchangeOutcome(resp.getStatusCode().value(), readLimited(bodyStream));
+                    return readResponse(result, resp.getStatusCode().value(), bodyStream);
                 }
             });
         } catch (Exception e) {
@@ -93,10 +87,14 @@ public class HttpTransportSender implements NoticeTransportSender {
             return result.setSuccess(false)
                     .setErrorMsg(e.getMessage());
         }
-        Integer httpStatus = outcome.status();
-        String body = outcome.body();
+    }
+
+    /// 限读响应体，多探测一个字节，截断后的前缀不能作为成功应答。
+    static NoticeSendResult readResponse(NoticeSendResult result, int httpStatus, InputStream stream) throws IOException {
+        byte[] bytes = stream == null ? new byte[0] : stream.readNBytes(MAX_RESPONSE_BYTES + 1);
+        String body = new String(bytes, 0, Math.min(bytes.length, MAX_RESPONSE_BYTES), StandardCharsets.UTF_8);
         result.setHttpStatus(httpStatus);
-        boolean ack = Objects.nonNull(httpStatus) && httpStatus >= 200 && httpStatus < 300
+        boolean ack = httpStatus >= 200 && httpStatus < 300 && bytes.length <= MAX_RESPONSE_BYTES
                 && StrUtil.equalsIgnoreCase(StrUtil.trim(body), "SUCCESS");
         result.setSuccess(ack);
         if (!ack) {
@@ -106,26 +104,4 @@ public class HttpTransportSender implements NoticeTransportSender {
         }
         return result;
     }
-
-    /// 限读响应体前 [MAX_RESPONSE_BYTES] 字节, 不做全量读取
-    private String readLimited(InputStream bodyStream) throws IOException {
-        if (Objects.isNull(bodyStream)) {
-            return null;
-        }
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[READ_BUFFER_SIZE];
-        int remaining = MAX_RESPONSE_BYTES;
-        while (remaining > 0) {
-            int read = bodyStream.read(buffer, 0, Math.min(buffer.length, remaining));
-            if (read < 0) {
-                break;
-            }
-            out.write(buffer, 0, read);
-            remaining -= read;
-        }
-        return out.toString(StandardCharsets.UTF_8);
-    }
-
-    /// 一次 HTTP 交换的原始结果(状态码 + 响应体), 供 ACK 判定
-    private record ExchangeOutcome(int status, String body) {}
 }

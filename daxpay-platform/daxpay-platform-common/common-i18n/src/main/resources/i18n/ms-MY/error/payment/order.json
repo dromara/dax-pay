@@ -1,4 +1,7 @@
 {
+  "noticeSending": "Pemberitahuan sedang dihantar. Sila cuba lagi kemudian.",
+  "noticeSupersededByPaymentSuccess": "Bayaran telah disahkan. Pemberitahuan untuk status terdahulu telah dihentikan.",
+  "channelOrderConflict": "ID transaksi saluran tidak sepadan dengan pesanan asal. Sila semak sebelum mengesahkan.",
   "payOrderNotExist": "Pesanan pembayaran tidak ditemui",
   "callbackTaskNotExist": "Tugas pemberitahuan panggilan balik pedagang tidak ditemui",
   "callbackRecordNotExist": "Rekod callback saluran tidak dijumpai"

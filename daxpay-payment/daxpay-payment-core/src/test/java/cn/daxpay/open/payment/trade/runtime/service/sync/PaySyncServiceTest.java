@@ -14,6 +14,9 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.record.entity.PaySyncRecord;
 import cn.daxpay.open.payment.trade.record.service.PaySyncRecordService;
 import cn.daxpay.open.payment.trade.runtime.bo.PaySyncResultBo;
+import cn.daxpay.open.payment.trade.runtime.service.close.CloseRetryService;
+import cn.daxpay.open.payment.trade.runtime.service.close.TimeoutCloseExecutor;
+import cn.daxpay.open.platform.core.enums.pay.pay.CloseTypeEnum;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
 import cn.daxpay.open.payment.unipay.result.trade.pay.NormalPaySyncResult;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -33,11 +37,13 @@ import java.lang.reflect.Method;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
@@ -66,6 +72,8 @@ class PaySyncServiceTest {
     private AbnormalOrderService abnormalOrderService;
     @Mock
     private LockExecutor lockExecutor;
+    @Mock
+    private TimeoutCloseExecutor timeoutClose;
 
     private PaySyncService service;
 
@@ -81,7 +89,7 @@ class PaySyncServiceTest {
                 abnormalOrderService,
                 lockExecutor,
                 null,
-                null,
+                timeoutClose,
                 null
         );
     }
@@ -93,6 +101,11 @@ class PaySyncServiceTest {
         PaySyncResultBo syncResult = new PaySyncResultBo()
                 .setSyncSuccess(true)
                 .setPayStatus(PayFundStatusEnum.CANCEL);
+        when(payNormalOrderManager.findById(null)).thenReturn(Optional.of(new NormalPayOrder().setStatus("closed")));
+        doAnswer(call -> {
+            trade.setStatus(PayFundStatusEnum.CANCEL.getCode());
+            return null;
+        }).when(payUniHandleService).payClose(trade, true);
 
         NormalPaySyncResult res = invokeDoSyncPersist(trade, syncResult, OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(5));
 
@@ -109,7 +122,7 @@ class PaySyncServiceTest {
         PaySyncResultBo syncResult = new PaySyncResultBo()
                 .setSyncSuccess(false)
                 .setPayStatus(null)
-                .setOutOrderNo(null)
+                .setOutOrderNo("OUT_DO_NOT_BIND")
                 .setSyncErrorMsg("timeout");
 
         NormalPaySyncResult res = invokeDoSyncPersist(trade, syncResult, OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10));
@@ -157,6 +170,37 @@ class PaySyncServiceTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"PROCESSING,CANCEL,", "CLOSE,CANCEL,CANCEL", "CANCEL,CLOSE,CANCEL", "CLOSE,CLOSE,CLOSE"})
+    void closeRecoveryUsesTrustedQueryAndNeverClosesAgain(PayFundStatusEnum queryStatus,
+                                                           CloseTypeEnum channelAction, CloseTypeEnum expectedAction) {
+        var trade = processingTrade().setContainerId(22L);
+        var order = new NormalPayOrder().setProduct("wechat_pay").setBizOrderNo("B22")
+                .setExpiredTime(OffsetDateTime.now().minusMinutes(20));
+        var retries = org.mockito.Mockito.mock(CloseRetryService.class);
+        var persistence = org.mockito.Mockito.mock(PaySyncService.class);
+        var recovery = new PaySyncService(payTradeManager, payNormalOrderManager, gatewayPayOrderManager,
+                payTradeLookupService, payUniHandleService, paySyncRecordService, abnormalOrderService,
+                lockExecutor, retries, timeoutClose, persistence);
+        when(payTradeManager.findById(1L)).thenReturn(Optional.of(trade));
+        when(payNormalOrderManager.findById(22L)).thenReturn(Optional.of(order));
+        when(lockExecutor.<NormalPaySyncResult>execute(any(), org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyLong(), any(), any()))
+                .thenAnswer(call -> call.<Supplier<NormalPaySyncResult>>getArgument(3).get());
+        var strategy = org.mockito.Mockito.mock(AbsSyncPayOrderStrategy.class);
+        var response = new PaySyncResultBo().setPayStatus(queryStatus);
+        when(strategy.doSync(any())).thenReturn(response);
+        try (var factory = org.mockito.Mockito.mockStatic(PaymentStrategyFactory.class)) {
+            factory.when(() -> PaymentStrategyFactory.createByProduct("wechat_pay", AbsSyncPayOrderStrategy.class))
+                    .thenReturn(strategy);
+            recovery.syncCloseResult(trade, channelAction);
+        }
+        verify(strategy).doSync(any());
+        assertEquals(expectedAction, response.getConfirmedCloseAction());
+        verifyNoInteractions(timeoutClose);
+        verify(retries, never()).loadOrAdopt(any());
+    }
+
+    @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void timeoutReturnsUpdatedOrderStatus(boolean gateway) throws Exception {
         var trade = processingTrade().setContainerId(9L);
@@ -169,11 +213,35 @@ class PaySyncServiceTest {
         doAnswer(call -> {
             trade.setStatus(PayFundStatusEnum.CLOSE.getCode());
             return null;
-        }).when(payUniHandleService).payTimeout(trade);
+        }).when(timeoutClose).complete(eq(trade), eq("B001"), eq("wechat_pay"), eq("wechat"), eq(CloseTypeEnum.TIMEOUT));
         var result = invokeDoSyncPersist(trade, new PaySyncResultBo()
-                .setPayStatus(PayFundStatusEnum.CLOSE).setRemoteClose(true), OffsetDateTime.now().minusMinutes(1));
+                .setPayStatus(PayFundStatusEnum.CLOSE).setConfirmedCloseAction(CloseTypeEnum.TIMEOUT),
+                OffsetDateTime.now().minusMinutes(1));
         assertEquals("timeout", result.getOrderStatus());
         assertEquals("close", result.getFundStatus());
+    }
+
+    @Test
+    void successCasMissKeepsPersistedFundStatusAndFalseAdjust() throws Exception {
+        var trade = processingTrade().setContainerId(9L);
+        var current = processingTrade().setContainerId(9L);
+        when(payTradeManager.findById(1L)).thenReturn(Optional.of(current));
+        when(payNormalOrderManager.findById(9L)).thenReturn(Optional.of(new NormalPayOrder().setStatus("paying")));
+        var provider = new PaySyncResultBo().setPayStatus(PayFundStatusEnum.SUCCESS)
+                .setAmount(100L).setOutOrderNo("W1");
+        var result = invokeDoSyncPersist(trade, provider, OffsetDateTime.now().plusMinutes(1));
+        assertFalse(result.isAdjust());
+        assertEquals(PayFundStatusEnum.PROCESSING.getCode(), result.getFundStatus());
+    }
+
+    @Test
+    void missingPaidReceiptAmountCannotBindChannelOrderNumber() throws Exception {
+        var trade = processingTrade();
+        var provider = new PaySyncResultBo().setPayStatus(PayFundStatusEnum.SUCCESS).setOutOrderNo("W1");
+        var result = invokeDoSyncPersist(trade, provider, OffsetDateTime.now().plusMinutes(1));
+        assertFalse(result.isAdjust());
+        assertFalse(provider.isSyncSuccess());
+        verifyNoInteractions(payUniHandleService, payTradeManager);
     }
 
     private PayTrade processingTrade() {

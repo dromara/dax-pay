@@ -1,4 +1,7 @@
 {
+  "noticeSending": "Notifikasi sedang dikirim. Coba lagi nanti.",
+  "noticeSupersededByPaymentSuccess": "Pembayaran telah dikonfirmasi. Notifikasi untuk status sebelumnya telah dihentikan.",
+  "channelOrderConflict": "ID transaksi kanal tidak cocok dengan pesanan awal. Periksa sebelum mengonfirmasi.",
   "payOrderNotExist": "Perintah pembayaran tidak ditemukan",
   "callbackTaskNotExist": "Tugas pemberitahuan panggilan balik pedagang tidak ditemukan",
   "callbackRecordNotExist": "Catatan callback saluran tidak ditemukan"

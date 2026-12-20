@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.runtime.service.refund;
 
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
+import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
 import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
@@ -13,7 +14,6 @@ import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
-import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.daxpay.open.platform.core.exception.BizErrorException;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -71,6 +71,74 @@ public class RefundSettleService {
         trade.setRefundableBalance(balance - amount);
         // 原支付并发变更时，PayTradeManager 会抛出异常阻止建单。
         payTradeManager.updateById(trade);
+    }
+
+    private static final String AMOUNT_CONFLICT = "error.payment.callback.payAmountMismatch";
+    private static final String REF_CONFLICT = "pay.error.refund.channelReferenceMismatch";
+
+    /// 在退款锁内以最新退款单核对所有通道结果，统一同步、回调和手动关闭的校验。
+    public boolean applyChannelResult(RefundOrder order, RefundResultBo result) {
+        return lockExecutor.execute(
+                TradeLockKeys.refundTrade(order.getTradeNo()),
+                () -> applyChannelResultUnderLock(order, result),
+                () -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "pay.error.refund.processing")
+        );
+    }
+
+    /// 退款发起已持有同一把锁。变更由代理事务提交，金额冲突需先留证再报告。
+    public boolean applyChannelResultUnderLock(RefundOrder order, RefundResultBo result) {
+        RefundOrder latest = refundOrderManager.findById(order.getId())
+                .orElseThrow(() -> new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.orderNotFound"));
+        checkChannelRefs(latest, result.getOutRefundNo(), result.getRelationOrderNo());
+        boolean progress = RefundOrderStatusEnum.PROGRESS.getCode().equals(latest.getStatus());
+        if (!result.matchesAmount(latest.getAmount())) {
+            var conflict = BizErrorMessageUtil.of(AMOUNT_CONFLICT, latest.getAmount(), result.getRefundAmount());
+            if (progress) {
+                self.applyProgressResult(latest, null, null, null, conflict);
+            }
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                    AMOUNT_CONFLICT, latest.getAmount(), result.getRefundAmount());
+        }
+        if (AMOUNT_CONFLICT.equals(latest.getErrorKey())
+                && (result.getStatus() != RefundOrderStatusEnum.SUCCESS || result.getRefundAmount() == null)) {
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.amountConflictPending");
+        }
+        if (!progress) {
+            if (result.getStatus() == RefundOrderStatusEnum.SUCCESS
+                    && !RefundOrderStatusEnum.SUCCESS.getCode().equals(latest.getStatus())) {
+                throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                        "error.payment.callback.refundTerminalSuccess", latest.getStatus());
+            }
+            return false;
+        }
+        return switch (result.getStatus()) {
+            case SUCCESS -> self.settleSuccessUnderLock(latest.getId(), result.getFinishTime(),
+                    result.getOutRefundNo(), result.getRelationOrderNo());
+            case FAIL, CLOSE -> self.settleFailOrCloseUnderLock(latest.getId(),
+                    result.getStatus() == RefundOrderStatusEnum.CLOSE, result.getFinishTime(),
+                    result.getOutRefundNo(), result.getRelationOrderNo(), result.getSyncErrorMsg());
+            case PROGRESS -> {
+                self.applyProgressResult(latest, result.getFinishTime(),
+                        result.getOutRefundNo(), result.getRelationOrderNo(), result.getSyncErrorMsg());
+                yield false;
+            }
+        };
+    }
+
+    /// 历史微信、抖音退款的上送号可能被保存为流水占位，只允许以真实流水替换。
+    void checkChannelRefs(RefundOrder order, String outRefundNo, String relationOrderNo) {
+        boolean audited = "wechat".equals(order.getChannel()) || "alipay".equals(order.getChannel());
+        boolean placeholder = ("wechat".equals(order.getChannel()) || "douyin".equals(order.getChannel()))
+                && Objects.equals(order.getOutRefundNo(), order.getRelationOrderNo());
+        boolean changedOut = StrUtil.isNotBlank(outRefundNo) && !outRefundNo.equals(order.getOutRefundNo());
+        boolean occupied = changedOut && audited && refundOrderManager.existsOtherChannelRefund(order, outRefundNo);
+        if (occupied || (changedOut && StrUtil.isNotBlank(order.getOutRefundNo()) && !placeholder)
+                || (StrUtil.isNotBlank(relationOrderNo) && StrUtil.isNotBlank(order.getRelationOrderNo())
+                && !relationOrderNo.equals(order.getRelationOrderNo()))) {
+            log.warn("退款关联号冲突: refundNo={}, outRefundNo={}, relationOrderNo={}",
+                    order.getRefundNo(), outRefundNo, relationOrderNo);
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, REF_CONFLICT);
+        }
     }
 
     /// 退款成功结算(自行加锁)。返回 true 表示本次首次进入 SUCCESS。
@@ -221,6 +289,10 @@ public class RefundSettleService {
             return false;
         }
 
+        if (AMOUNT_CONFLICT.equals(refundOrder.getErrorKey())) {
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.amountConflictPending");
+        }
+        checkChannelRefs(refundOrder, outRefundNo, relationOrderNo);
         // 先 CAS 改退款单状态, 成功后才回滚预占余额;
         // 若先回滚余额再 CAS, 一旦 CAS 失败(CAS 前事务未回滚)会导致"余额已回滚但状态仍 PROGRESS",
         // 定时同步再次进入将重复回滚余额造成超发
@@ -230,6 +302,10 @@ public class RefundSettleService {
             refundOrder.setErrorMsg(StrUtil.maxLength(detail.message(), 500));
             refundOrder.setErrorKey(detail.errorKey());
             refundOrder.setErrorArgs(detail.errorArgsJson());
+        } else {
+            refundOrder.setErrorMsg(null);
+            refundOrder.setErrorKey(null);
+            refundOrder.setErrorArgs(null);
         }
         // CAS: 仅 PROGRESS 可转 FAIL/CLOSE（锁内防御性兜底）
         boolean updated = refundOrderManager.casUpdateStatus(
@@ -276,6 +352,11 @@ public class RefundSettleService {
         if (Objects.equals(status, RefundOrderStatusEnum.SUCCESS.getCode())
                 || Objects.equals(status, RefundOrderStatusEnum.FAIL.getCode())
                 || Objects.equals(status, RefundOrderStatusEnum.CLOSE.getCode())) {
+            return;
+        }
+        // 查询或上送返回的其他处理中原因不得覆盖已经确认的金额冲突。
+        if (AMOUNT_CONFLICT.equals(refundOrder.getErrorKey())
+                && (detail == null || !AMOUNT_CONFLICT.equals(detail.errorKey()))) {
             return;
         }
         applyChannelRefs(refundOrder, finishTime, outRefundNo, relationOrderNo);

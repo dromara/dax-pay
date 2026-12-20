@@ -41,10 +41,12 @@ public class MchNoticeTaskManager extends BaseManager<MchNoticeTaskMapper, MchNo
             case "retry" -> wrapper.eq("success", false).isNotNull("next_time")
                     .and(w -> w.isNull("latest_time").or().apply("next_time > latest_time"));
             case "pending" -> wrapper.eq("success", false).isNull("next_time").isNull("latest_time")
-                    .and(w -> w.isNull("send_count").or().eq("send_count", 0));
+                    .and(w -> w.isNull("send_count").or().eq("send_count", 0))
+                    .and(w -> w.isNull("error_msg").or().ne("error_msg", MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS));
             case "fail" -> wrapper.eq("success", false)
                     .and(w -> w.isNull("next_time").or().apply("next_time <= latest_time"))
-                    .and(w -> w.isNotNull("latest_time").or().ne("send_count", 0));
+                    .and(w -> w.isNotNull("latest_time").or().ne("send_count", 0)
+                            .or().eq("error_msg", MchNoticeTask.SUPERSEDED_BY_PAYMENT_SUCCESS));
             default -> wrapper.apply("1 = 0");
         }
     }

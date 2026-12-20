@@ -88,6 +88,8 @@
     "manualCloseTooEarly": "환불 주문 생성 후 7일이 지나지 않아 수동 종료를 사용할 수 없습니다",
     "duplicate": "해당 상점 환불 번호가 이미 존재합니다. 중복 환불하지 마세요.",
     "casConflict": "환불 주문 {0} 정산 동시성 충돌, 자동 롤백됨",
+    "channelReferenceMismatch": "채널 환불 ID 또는 참조 번호가 일치하지 않습니다. 원래 환불을 확인하세요.",
+    "amountConflictPending": "환불 금액이 일치하지 않습니다. 플랫폼에 확인하세요.",
     "closeChannelQueryFailed": "채널 조회 실패, 환불 상태를 확인할 수 없습니다. 나중에 다시 시도해 주세요.",
     "alreadySuccessOnClose": "채널에서 이 환불의 성공을 확인했습니다. 자동으로 성공으로 정정되었으며, 닫을 필요가 없습니다."
   },

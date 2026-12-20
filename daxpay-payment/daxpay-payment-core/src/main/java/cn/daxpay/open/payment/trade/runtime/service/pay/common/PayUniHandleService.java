@@ -26,6 +26,8 @@ import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.code.PayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayProviderEnum;
+import cn.daxpay.open.platform.core.enums.pay.channel.ChannelEnum;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.hutool.core.util.StrUtil;
@@ -40,7 +42,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import java.util.function.LongFunction;
 
 /// # 交易统一处理服务
@@ -71,6 +73,7 @@ public class PayUniHandleService {
     /// 回执字段(transOrderNo/buyerId/payBody 等)写容器; 特殊 relation 同步写 trade。
     @Transactional(rollbackFor = Exception.class)
     public PayTrade payAfterHandel(PayTrade trade, PayTradeResultBo result) {
+        boolean validReceipt = applyImmediateReceipt(trade, result);
         // 特殊通道返回的上送变形号写 trade 反查权威
         if (Objects.nonNull(result.getRelationOrderNo())) {
             trade.setRelationOrderNo(result.getRelationOrderNo());
@@ -90,15 +93,19 @@ public class PayUniHandleService {
                     .orElseThrow(() -> new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                             "pay.error.payOrderNotExist"));
         }
-        if (Objects.nonNull(order)) {
+        order = route.requireLoaded(order);
+        if (validReceipt) {
             applyReceipts(order, result);
-            if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
-                order.setStatus(route.paidCode());
-                order.setPayTime(trade.getPayTime());
-                // 终态不再保留付款码明文(仅支付发起时上送通道)
-                clearAuthCodeOnTerminal(order);
-            }
-            route.saver().accept(order);
+        } else {
+            var detail = BizErrorMessageUtil.resolveDetail(new ChannelResultUnknownException("pay.error.channelResultUnknown"));
+            order.setErrorMsg(truncateErrorMsg(detail.message()));
+            order.setErrorKey(detail.errorKey());
+            order.setErrorArgs(detail.errorArgsJson());
+        }
+        if (PayFundStatusEnum.SUCCESS.getCode().equals(trade.getStatus())) {
+            markContainerPaid(trade, order, route);
+        } else {
+            route.save(order);
         }
         // 出站通知 + 插件 + 事后风控: 仅支付成功时
         if (Objects.equals(trade.getStatus(), PayFundStatusEnum.SUCCESS.getCode())) {
@@ -107,9 +114,37 @@ public class PayUniHandleService {
         return trade;
     }
 
+    /// 微信、支付宝即时完成依据原订单总额确认，折扣后的实付金额仅供展示。
+    private boolean applyImmediateReceipt(PayTrade trade, PayTradeResultBo result) {
+        String outOrderNo = result.getOutOrderNo();
+        if (StrUtil.isNotBlank(outOrderNo) && StrUtil.isNotBlank(trade.getOutOrderNo())
+                && !Objects.equals(outOrderNo, trade.getOutOrderNo())) {
+            log.warn("支付回执通道单号与已绑定号码不一致，等待同步: tradeNo={}", trade.getTradeNo());
+            return false;
+        }
+        if (result.isComplete()
+                && (ChannelEnum.ALIPAY.getCode().equals(trade.getChannel()) || ChannelEnum.WECHAT.getCode().equals(trade.getChannel()))
+                && (StrUtil.isBlank(outOrderNo) || result.getTotalAmount() == null
+                        || !Objects.equals(result.getTotalAmount(), trade.getAmount()))) {
+            log.warn("支付回执金额或单号待核实: tradeNo={}, channel={}, orderAmount={}, receiptTotal={}",
+                    trade.getTradeNo(), trade.getChannel(), trade.getAmount(), result.getTotalAmount());
+            return false;
+        }
+        if (StrUtil.isNotBlank(outOrderNo)) {
+            trade.setOutOrderNo(outOrderNo);
+        }
+        if (result.isComplete()) {
+            trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
+            trade.setPayTime(result.getFinishTime() == null
+                    ? OffsetDateTime.now(ZoneOffset.UTC) : result.getFinishTime());
+            trade.setCloseTime(null);
+        }
+        return true;
+    }
+
     /// 支付成功后续处理(同步路径), 含通道回执写容器
     @Transactional(rollbackFor = Exception.class)
-    public void paySuccess(PayTrade trade, PaySyncResultBo syncResult) {
+    public boolean paySuccess(PayTrade trade, PaySyncResultBo syncResult) {
         // CAS 前置态: 同步路径仅 PROCESSING 可翻转(终态收款证据走异常订单人工处置, 2026-08-29 决策)
         Set<String> expectFrom = Set.of(
                 PayFundStatusEnum.PROCESSING.getCode());
@@ -119,17 +154,11 @@ public class PayUniHandleService {
         applyProviderFallback(trade, order);
         if (!updateTradeWithPosted(trade, expectFrom)) {
             log.warn("paySuccess(sync) CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
-            return;
+            return false;
         }
-        if (Objects.nonNull(order)) {
-            // provider 已在 applySyncReceipts 回填, 此处不重复兜底
-            order.setStatus(route.paidCode());
-            order.setPayTime(trade.getPayTime());
-            // 终态不再保留付款码明文(仅支付发起时上送通道)
-            clearAuthCodeOnTerminal(order);
-            route.saver().accept(order);
-        }
+        markContainerPaid(trade, order, route);
         this.afterSuccess(trade, Objects.nonNull(syncResult) ? syncResult.getBuyerId() : null);
+        return true;
     }
 
     /// 支付成功后续处理(回调路径)；可选回写 buyerId 后补录风控
@@ -211,27 +240,28 @@ public class PayUniHandleService {
     ///
     /// 仅传原始文案(回调/同步路径的通道原文), 无结构化 key/args。
     @Transactional(rollbackFor = Exception.class)
-    public void payFail(PayTrade trade, String errMsg) {
-        this.payFail(trade, new BizErrorMessageUtil.BizErrorDetail(errMsg, null, null));
+    public boolean payFail(PayTrade trade, String errMsg) {
+        return this.payFail(trade, new BizErrorMessageUtil.BizErrorDetail(errMsg, null, null));
     }
 
     /// 支付失败处理(结构化错误明细)
     ///
     /// 容器同时落 error_msg(固定中文文案) 与 error_key/error_args(供查询时按请求语言重译)。
     @Transactional(rollbackFor = Exception.class)
-    public void payFail(PayTrade trade, BizErrorMessageUtil.BizErrorDetail detail) {
+    public boolean payFail(PayTrade trade, BizErrorMessageUtil.BizErrorDetail detail) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         trade.setStatus(PayFundStatusEnum.FAIL.getCode());
         trade.setCloseTime(now);
         // CAS 前置态: 仅 PROCESSING 可转为 FAIL
         if (!updateTradeWithPosted(trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()))) {
             log.warn("payFail CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
-            return;
+            return false;
         }
         this.markContainerFailed(trade, now, detail);
         // 商户出站通知(系统协议)
         tradeNoticeBridge.dispatchPay(trade, NoticeEventEnum.PAY_FAIL);
         payPluginAssistService.payFail(trade);
+        return true;
     }
 
     /// 支付关闭处理
@@ -248,7 +278,7 @@ public class PayUniHandleService {
                 PayFundStatusEnum.INIT.getCode(),
                 PayFundStatusEnum.PROCESSING.getCode()))) {
             log.warn("payClose CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
-            return;
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
         }
         this.markContainerClosed(trade, now, false, null);
         // 商户出站通知: 撤销(资金态 CANCEL)发 PAY_CANCEL, 普通关闭发 PAY_CLOSE
@@ -265,7 +295,7 @@ public class PayUniHandleService {
         // CAS 前置态: 仅 PROCESSING 可超时关闭
         if (!updateTradeWithPosted(trade, Set.of(PayFundStatusEnum.PROCESSING.getCode()))) {
             log.warn("payTimeout CAS 失败, 状态已被其他线程改变, tradeNo={}", trade.getTradeNo());
-            return;
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.closeNotPaying");
         }
         this.markContainerClosed(trade, now, true, null);
         // 商户出站通知: 超时关闭(容器态 EXPIRED)发 PAY_TIMEOUT, 区别于主动关单
@@ -284,19 +314,23 @@ public class PayUniHandleService {
     }
 
     /// 仅关闭网关容器(尚未创建 Trade 的预下单超时)
+    @Transactional(rollbackFor = Exception.class)
     public void gatewayOrderTimeout(GatewayPayOrder order) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         order.setStatus(GatewayOrderStatusEnum.EXPIRED.getCode());
         order.setCloseTime(now);
         this.saveClosedGateway(order);
+        tradeNoticeBridge.dispatchGateway(order, null, NoticeEventEnum.PAY_TIMEOUT);
     }
 
     /// 仅关闭网关容器(商户主动关单且尚无 Trade)
+    @Transactional(rollbackFor = Exception.class)
     public void gatewayOrderClose(GatewayPayOrder order) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         order.setStatus(GatewayOrderStatusEnum.CLOSED.getCode());
         order.setCloseTime(now);
         this.saveClosedGateway(order);
+        tradeNoticeBridge.dispatchGateway(order, null, NoticeEventEnum.PAY_CLOSE);
     }
 
     private void saveClosedGateway(GatewayPayOrder order) {
@@ -308,52 +342,48 @@ public class PayUniHandleService {
 
     /// 容器置已支付; 若已加载实体则复用, 避免重复查询, 并同步 provider 回填
     private void markContainerPaid(PayTrade trade, PayReceiptContainer order, ContainerRoute route) {
-        if (Objects.isNull(order)) {
-            return;
-        }
+        route.requireLoaded(order);
         order.setStatus(route.paidCode());
         order.setPayTime(trade.getPayTime());
-        if (StrUtil.isBlank(order.getProvider()) && StrUtil.isNotBlank(trade.getProvider())) {
+        order.setCloseTime(null);
+        order.setErrorMsg(null);
+        order.setErrorKey(null);
+        order.setErrorArgs(null);
+        if (StrUtil.isNotBlank(trade.getProvider())) {
             order.setProvider(trade.getProvider());
         }
         // 终态不再保留付款码明文(仅支付发起时上送通道)
         clearAuthCodeOnTerminal(order);
-        route.saver().accept(order);
+        route.save(order);
     }
 
     /// 支付失败: 容器 FAILED
     private void markContainerFailed(PayTrade trade, OffsetDateTime now, BizErrorMessageUtil.BizErrorDetail detail) {
         String msg = truncateErrorMsg(detail.message());
         ContainerRoute route = router(trade);
-        PayReceiptContainer order = route.loader().apply(trade.getContainerId());
-        if (Objects.nonNull(order)) {
-            order.setStatus(route.failedCode());
-            order.setCloseTime(now);
-            order.setErrorMsg(msg);
-            order.setErrorKey(detail.errorKey());
-            order.setErrorArgs(detail.errorArgsJson());
-            // 终态不再保留付款码明文(仅支付发起时上送通道)
-            clearAuthCodeOnTerminal(order);
-            route.saver().accept(order);
-        }
+        PayReceiptContainer order = route.require(trade.getContainerId());
+        order.setStatus(route.failedCode());
+        order.setCloseTime(now);
+        order.setErrorMsg(msg);
+        order.setErrorKey(detail.errorKey());
+        order.setErrorArgs(detail.errorArgsJson());
+        // 终态不再保留付款码明文(仅支付发起时上送通道)
+        clearAuthCodeOnTerminal(order);
+        route.save(order);
     }
 
     /// 容器置关闭(CLOSED)或超时(EXPIRED)
     private void markContainerClosed(PayTrade trade, OffsetDateTime now, boolean expired, String errMsg) {
         ContainerRoute route = router(trade);
-        PayReceiptContainer order = route.loader().apply(trade.getContainerId());
-        if (Objects.nonNull(order)) {
-            order.setStatus(expired
-                    ? route.expiredCode()
-                    : route.closedCode());
-            order.setCloseTime(now);
-            if (Objects.nonNull(errMsg)) {
-                order.setErrorMsg(truncateErrorMsg(errMsg));
-            }
-            // 终态不再保留付款码明文(仅支付发起时上送通道)
-            clearAuthCodeOnTerminal(order);
-            route.saver().accept(order);
+        PayReceiptContainer order = route.require(trade.getContainerId());
+        order.setStatus(expired ? route.expiredCode() : route.closedCode());
+        order.setCloseTime(now);
+        if (Objects.nonNull(errMsg)) {
+            order.setErrorMsg(truncateErrorMsg(errMsg));
         }
+        // 终态不再保留付款码明文(仅支付发起时上送通道)
+        clearAuthCodeOnTerminal(order);
+        route.save(order);
     }
 
     /// 终态清空付款码明文(仅普通支付容器有该字段, 网关容器无付款码)
@@ -444,13 +474,7 @@ public class PayUniHandleService {
         String providerCode = provider.getCode();
         log.info("聚合回调回填 provider: tradeNo={}, {} -> {}", trade.getTradeNo(), current, providerCode);
         trade.setProvider(providerCode);
-        // 容器 provider 同步覆盖(与 trade 同事务落库), paySuccess 内不再二次兜底
-        ContainerRoute route = router(trade);
-        PayReceiptContainer order = route.loader().apply(trade.getContainerId());
-        if (Objects.nonNull(order)) {
-            order.setProvider(providerCode);
-            route.saver().accept(order);
-        }
+        // 容器 provider 随支付成功状态一次更新。
     }
 
     /// trade.provider 为空时从容器 provider / method 兜底, 并回写容器空 provider
@@ -473,11 +497,28 @@ public class PayUniHandleService {
     /// 由"容器必经同一路由的 loader 加载"保证。
     private record ContainerRoute(
             LongFunction<PayReceiptContainer> loader,
-            Consumer<PayReceiptContainer> saver,
+            ToIntFunction<PayReceiptContainer> saver,
             String paidCode,
             String failedCode,
             String closedCode,
             String expiredCode) {
+
+        PayReceiptContainer require(Long id) {
+            return requireLoaded(loader.apply(id));
+        }
+
+        PayReceiptContainer requireLoaded(PayReceiptContainer order) {
+            if (order == null) {
+                throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.payOrderNotExist");
+            }
+            return order;
+        }
+
+        void save(PayReceiptContainer order) {
+            if (saver.applyAsInt(order) != 1) {
+                throw new BizInfoException(PayErrorCode.TRADE_STATUS_ERROR, "pay.error.pay.processing");
+            }
+        }
     }
 
     /// 按资金凭证交易类型路由到对应业务容器

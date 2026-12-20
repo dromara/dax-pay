@@ -88,6 +88,8 @@
     "manualCloseTooEarly": "退款单创建未满7天，暂不支持手动关闭",
     "duplicate": "该商户退款号已存在，请勿重复退款",
     "casConflict": "退款单 {0} 结算并发冲突，已自动回滚",
+    "channelReferenceMismatch": "通道退款流水或关联号不一致，请核实原退款单",
+    "amountConflictPending": "退款金额存在冲突，请联系平台核实",
     "closeChannelQueryFailed": "通道查单失败，无法确认退款状态，请稍后重试",
     "alreadySuccessOnClose": "通道确认该退款已成功，已自动纠正为成功，无需关闭"
   },

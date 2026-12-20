@@ -10,6 +10,7 @@ import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
 import cn.daxpay.open.platform.core.annotation.IgnoreTenant;
 import cn.daxpay.open.platform.core.rest.param.PageParam;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Repository;
@@ -57,8 +58,13 @@ public class AllocOrderManager extends BaseManager<AllocOrderMapper, AllocOrder>
     }
 
     /// 根据通道分账单号查询(回调容错: 部分通道仅回传其内部分账号)
-    public Optional<AllocOrder> findByOutAllocNo(String outAllocNo) {
-        return findByField(AllocOrder::getOutAllocNo, outAllocNo);
+    public Optional<AllocOrder> findByOutAllocNo(String outAllocNo, String mchNo, String channelMchNo, String channel) {
+        return lambdaQuery()
+                .eq(AllocOrder::getOutAllocNo, outAllocNo)
+                .eq(AllocOrder::getMchNo, mchNo)
+                .eq(AllocOrder::getChannelMchNo, channelMchNo)
+                .eq(AllocOrder::getChannel, channel)
+                .oneOpt();
     }
 
     /// 根据原支付交易号查询分账单(校验是否已分账)
@@ -120,12 +126,16 @@ public class AllocOrderManager extends BaseManager<AllocOrderMapper, AllocOrder>
     /// @param expectFrom 合法的前置状态编码集合
     /// @return true=更新成功；false=状态已被其他线程改变，调用方应幂等退出
     public boolean casUpdateStatus(AllocOrder allocOrder, Set<String> expectFrom) {
+        String outAllocNo = allocOrder.getOutAllocNo();
+        boolean hasOutAllocNo = StrUtil.isNotBlank(outAllocNo);
         return lambdaUpdate()
                 .eq(AllocOrder::getId, allocOrder.getId())
                 .in(AllocOrder::getStatus, expectFrom)
                 .set(AllocOrder::getStatus, allocOrder.getStatus())
                 .set(AllocOrder::getFinishTime, allocOrder.getFinishTime())
-                .set(AllocOrder::getOutAllocNo, allocOrder.getOutAllocNo())
+                .and(hasOutAllocNo, w -> w.isNull(AllocOrder::getOutAllocNo)
+                        .or().eq(AllocOrder::getOutAllocNo, "").or().eq(AllocOrder::getOutAllocNo, outAllocNo))
+                .set(hasOutAllocNo, AllocOrder::getOutAllocNo, outAllocNo)
                 .set(AllocOrder::getErrorCode, allocOrder.getErrorCode())
                 .set(AllocOrder::getErrorMsg, allocOrder.getErrorMsg())
                 .set(AllocOrder::getErrorKey, allocOrder.getErrorKey())
@@ -141,6 +151,8 @@ public class AllocOrderManager extends BaseManager<AllocOrderMapper, AllocOrder>
         return lambdaUpdate()
                 .eq(AllocOrder::getId, id)
                 .eq(AllocOrder::getStatus, AllocOrderStatusEnum.PROCESSING.getCode())
+                .and(w -> w.isNull(AllocOrder::getOutAllocNo)
+                        .or().eq(AllocOrder::getOutAllocNo, "").or().eq(AllocOrder::getOutAllocNo, outAllocNo))
                 .set(AllocOrder::getOutAllocNo, outAllocNo)
                 .setSql("version = version + 1")
                 .update();

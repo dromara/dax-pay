@@ -7,6 +7,8 @@ import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
+import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayOrderGuard;
+import cn.daxpay.open.payment.trade.runtime.service.pay.normal.NormalShortSync;
 import cn.daxpay.open.payment.device.terminal.service.TerminalResolveService;
 import cn.daxpay.open.payment.route.service.model.RouteSnapshot;
 import cn.daxpay.open.payment.route.service.runtime.PayRouteService;
@@ -44,8 +46,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 
 /// # 网关支付统一内核
@@ -65,6 +65,8 @@ public class GatewayPayHandleService {
     private final PayUniHandleService payUniHandleService;
     private final GatewayPayAssistService gatewayPayAssistService;
     private final LockExecutor lockExecutor;
+    private final PayOrderGuard payOrderGuard;
+    private final NormalShortSync shortSync;
     private final PayRiskAssistService payRiskAssistService;
     private final AllocCapabilityService allocCapabilityService;
     private final AllocAutoRuleService allocAutoRuleService;
@@ -122,14 +124,20 @@ public class GatewayPayHandleService {
                                 effectiveMethod = payRouteService.inferMethodForCapability(channelMchNo, capability);
                             }
                             if (!Objects.equals(current.getProduct(), effectiveProduct)
-                                    || !Objects.equals(current.getMethod(), effectiveMethod)) {
+                                    || !Objects.equals(current.getMethod(), effectiveMethod)
+                                    || (StrUtil.isNotBlank(channelMchNo) && !Objects.equals(channelMchNo, current.getChannelMchNo()))
+                                    || (StrUtil.isNotBlank(capability) && !Objects.equals(capability, current.getCapability()))) {
                                 // 网关: 订单已锁定支付方式请勿切换
                                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
                                         "pay.error.gateway.channelLocked");
                             }
+                            PayOrderGuard.checkBuyer(current.getMethod(), current.getPayBodyType(), current.getOpenid(), openId);
                             // payBody 仅在容器, 已拉起则幂等返回
                             if (StrUtil.isNotBlank(current.getPayBody())) {
                                 return this.buildResult(current, existing);
+                            }
+                            if (PayFundStatusEnum.PROCESSING.getCode().equals(existing.getStatus())) {
+                                throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
                             }
                         } else {
                             // fail/close 等终态: 首期不允许换方式重试
@@ -168,36 +176,14 @@ public class GatewayPayHandleService {
                     payRiskAssistService.checkBeforePay(payParam, "gateway");
 
                     // 建 Trade(若无) + 回填容器
-                    if (Objects.isNull(existing)) {
+                    boolean created = existing == null;
+                    if (created) {
                         current.setSpAppId(context.getSpAppId());
                         current.setSubAppId(context.getSubAppId());
                         existing = self.createTrade(current, payParam, clientEnv, device);
-                    } else {
-                        // 回填路由结果到容器
-                        this.fillRouteOnOrder(current, payParam, clientEnv, device);
-                        this.savePayingOrder(current);
                     }
-                    context.setTrade(existing);
-
-                    PayTradeResultBo result;
-                    try {
-                        result = payStrategy.doPay(context);
-                    } catch (ChannelResultUnknownException e) {
-                        // 通道结果未知(网络超时/响应中断/2xx 未加密等): 保持资金态 PROCESSING 与容器 PAYING,
-                        // 交由定时同步查通道真实结果后纠正; 仅把错误摘要写入容器供排查。
-                        // 不能走下方失败分支: 通道可能已扣款, 置 FAIL 会让用户换新单重付造成重复扣款
-                        log.warn("网关支付通道结果未知, 保持处理中交由同步纠正: orderNo={}, tradeNo={}",
-                                current.getOrderNo(), existing.getTradeNo(), e);
-                        this.recordPayError(current, BizErrorMessageUtil.resolveDetail(e));
-                        throw e;
-                    } catch (Exception e) {
-                        log.error("网关支付出现异常", e);
-                        // 失败文案按固定中文解析并结构化留存 key/args, 查询时按请求语言重译
-                        payUniHandleService.payFail(existing, BizErrorMessageUtil.resolveDetail(e));
-                        throw (RuntimeException) e;
-                    }
-                    // 事后风控在 payAfterHandel(SUCCESS) 内统一补录
-                    return self.paySuccess(current, existing, result);
+                    return payOrderGuard.submit(existing, created,
+                            trade -> executePayment(current, context, trade, payStrategy));
                 },
                 () -> {
                     // 支付: 支付处理中请勿重复操作
@@ -319,15 +305,35 @@ public class GatewayPayHandleService {
         }
     }
 
+    private NormalPayResult executePayment(GatewayPayOrder order, PayStrategyContext context,
+                                           PayTrade trade, AbsNormalPayStrategy strategy) {
+        context.setTrade(trade);
+        PayTradeResultBo result;
+        try {
+            result = strategy.doPay(context);
+        } catch (ChannelResultUnknownException e) {
+            // 保持 PROCESSING/PAYING，通道可能已扣款，由查单确认后处理。
+            log.warn("网关支付通道结果未知, 保持处理中交由同步纠正: orderNo={}, tradeNo={}",
+                    order.getOrderNo(), trade.getTradeNo(), e);
+            shortSync.schedule(trade.getTradeNo());
+            this.recordPayError(order, BizErrorMessageUtil.resolveDetail(e));
+            throw e;
+        } catch (RuntimeException e) {
+            log.error("网关支付出现异常", e);
+            // 失败文案按固定中文解析并结构化留存 key/args，查询时按请求语言重译。
+            payUniHandleService.payFail(trade, BizErrorMessageUtil.resolveDetail(e));
+            throw e;
+        }
+        // 事后风控在 payAfterHandel(SUCCESS) 内统一补录。
+        NormalPayResult response = self.paySuccess(order, trade, result);
+        if (result.isComplete() && PayFundStatusEnum.PROCESSING.getCode().equals(response.getFundStatus())) {
+            shortSync.schedule(trade.getTradeNo());
+        }
+        return response;
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public NormalPayResult paySuccess(GatewayPayOrder order, PayTrade trade, PayTradeResultBo result) {
-        if (result.isComplete()) {
-            trade.setStatus(PayFundStatusEnum.SUCCESS.getCode());
-            // 通道未回传完成时间时以当前 UTC 时间兜底, 避免 pay_time 落空
-            trade.setPayTime(Objects.isNull(result.getFinishTime())
-                    ? OffsetDateTime.now(ZoneOffset.UTC) : result.getFinishTime());
-        }
-        trade.setOutOrderNo(result.getOutOrderNo());
         // 回执与 payBody 写容器, 由 payAfterHandel 统一处理(内部 reload 容器)
         PayTrade current = payUniHandleService.payAfterHandel(trade, result);
         // 交易已落定, 路由钉住不再需要(重试由交易沿用, 不再走首次选路)

@@ -20,7 +20,7 @@ public class DouyinAllocCallbackParseResp {
     /// 商户分账单号(平台 allocNo, 发起时上送的 out_trade_no, 回调定位分账单主路径)
     private String outTradeNo;
 
-    /// 分账状态(SUCCESS/PROCESSING/CLOSED/FAIL)
+    /// 分账状态(SUCCESS/FINISHED/PROCESSING/CLOSED/FAIL)
     private String state;
 
     /// 分账完成时间(子应用侧已解析为 OffsetDateTime)
@@ -39,6 +39,9 @@ public class DouyinAllocCallbackParseResp {
 
         /// 接收方账号(用于回查明细)
         private String account;
+
+        /// 通道回传的接收方分账金额(分)
+        private Long amount;
 
         /// 明细结果(PENDING/SUCCESS/CLOSED)
         private String splitStatus;

@@ -36,6 +36,6 @@ public class DouyinCloseService {
         }
 
         // 抖音只有关单接口, 不区分撤销, 统一返回 CLOSE
-        return useCancel ? CloseTypeEnum.CANCEL : CloseTypeEnum.CLOSE;
+        return CloseTypeEnum.CLOSE;
     }
 }

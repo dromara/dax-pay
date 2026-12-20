@@ -36,6 +36,7 @@ public class WechatRefundService {
     /// 微信退款状态
     private static final String STATUS_SUCCESS = "SUCCESS";
     private static final String STATUS_CLOSED = "CLOSED";
+    private static final String STATUS_ABNORMAL = "ABNORMAL";
 
     /// 执行微信退款
     ///
@@ -60,6 +61,9 @@ public class WechatRefundService {
         DaxResult<WechatRefundResp> result = wechatChannelClient.refund(req);
         // 子应用返回"结果未知": 请求可能已送达通道, 保持 PROGRESS,
         // 交由退款同步查单纠正, 避免误判失败导致资金悬挂
+        if (result == null) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
         if (result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
             throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
                     new RuntimeException(result.getMsg()));
@@ -74,7 +78,13 @@ public class WechatRefundService {
             return bo;
         }
 
-        return toRefundResult(result.getData());
+        var response = result.getData();
+        if (response == null || StrUtil.isBlank(response.getStatus())
+                || !RefundResultBo.matchesRequestRefs(refundOrder, response.getOutRefundNo(),
+                response.getOutTradeNo(), response.getTransactionId())) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        return toRefundResult(response);
     }
 
     /// 生成微信退款异步通知地址(微信→平台)
@@ -106,6 +116,9 @@ public class WechatRefundService {
         } else {
             bo.setComplete(false)
                     .setStatus(RefundOrderStatusEnum.PROGRESS);
+            if (STATUS_ABNORMAL.equals(resp.getStatus())) {
+                bo.setSyncErrorMsg(STATUS_ABNORMAL);
+            }
         }
         return bo;
     }

@@ -50,51 +50,32 @@ public class RefundSyncService {
         RefundResultBo result = strategy.doSync(refundOrder);
 
         // 同步失败(通道未返回明确结果)
-        if (!result.isSyncSuccess() || Objects.isNull(result.getStatus())) {
-            log.warn("退款同步未获取明确结果, refundNo={}, error={}", refundOrder.getRefundNo(), result.getSyncErrorMsg());
+        if (result == null || !result.isSyncSuccess() || result.getStatus() == null) {
+            log.warn("退款同步未获取明确结果, refundNo={}, error={}",
+                    refundOrder.getRefundNo(), result == null ? null : result.getSyncErrorMsg());
             return refundOrder;
         }
 
-        if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
-            if (!result.matchesAmount(refundOrder.getAmount())) {
-                log.error("退款查询金额不符，保留预占: refundNo={}, expected={}, actual={}",
-                        refundOrder.getRefundNo(), refundOrder.getAmount(), result.getRefundAmount());
-                return refundOrder;
-            }
-            refundSettleService.settleSuccess(
-                    refundOrder.getId(), result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo());
-        } else if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.FAIL)) {
-            refundSettleService.settleFail(
-                    refundOrder.getId(), result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo(), result.getSyncErrorMsg());
-        } else if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.CLOSE)) {
-            refundSettleService.settleClose(
-                    refundOrder.getId(), result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo(), result.getSyncErrorMsg());
-        } else {
-            // PROGRESS: 补写字段, 不改余额
-            refundSettleService.applyProgressResult(
-                    refundOrder, result.getFinishTime(),
-                    result.getOutRefundNo(), result.getRelationOrderNo(), result.getSyncErrorMsg());
-        }
+        refundSettleService.applyChannelResult(refundOrder, result);
         return refundOrderManager.findById(refundOrder.getId()).orElse(refundOrder);
     }
 
     /// 手动关闭前只接受明确终态，通道仍在处理时不得释放额度。
     public RefundResultBo queryForManualClose(RefundOrder order) {
         RefundResultBo result = queryChannel(order);
-        if (!result.isSyncSuccess() || result.getStatus() == null) {
+        if (result == null || !result.isSyncSuccess() || result.getStatus() == null) {
             // 通道查单失败，无法确认状态，拒绝关闭。
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.closeChannelQueryFailed");
         }
-        if (result.getStatus() == RefundOrderStatusEnum.SUCCESS) {
-            if (!result.matchesAmount(order.getAmount())) {
-                // 通道回传金额不一致，需要人工核实。
-                throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
-                        "error.payment.callback.payAmountMismatch", order.getAmount(), result.getRefundAmount());
-            }
-        } else if (result.getStatus() != RefundOrderStatusEnum.FAIL && result.getStatus() != RefundOrderStatusEnum.CLOSE) {
+        if (!result.matchesAmount(order.getAmount())) {
+            // 统一结算校验会在锁内记录金额冲突，并报告错误。
+            refundSettleService.applyChannelResult(order, result);
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                    "error.payment.callback.payAmountMismatch", order.getAmount(), result.getRefundAmount());
+        }
+        if (result.getStatus() != RefundOrderStatusEnum.SUCCESS
+                && result.getStatus() != RefundOrderStatusEnum.FAIL
+                && result.getStatus() != RefundOrderStatusEnum.CLOSE) {
             // 退款处理中，请勿重复操作。
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.processing");
         }

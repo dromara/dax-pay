@@ -6,8 +6,12 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.http.converter.HttpMessageConversionException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.web.client.RestClientException;
 
 import java.time.OffsetDateTime;
+import java.util.function.Supplier;
 
 /// # 支付通用响应参数
 ///
@@ -46,6 +50,24 @@ public class DaxResult<T>{
         if (code == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
             throw new ChannelResultUnknownException("pay.error.channelResultUnknown", new RuntimeException(msg));
         }
+    }
+
+    /// 读取支付或退款发起回执。响应无法解析或缺少成功数据时，保留原交易供查证。
+    public static <T> DaxResult<T> readChannelSubmission(Supplier<DaxResult<T>> request) {
+        DaxResult<T> result;
+        try {
+            result = request.get();
+        } catch (HttpMessageNotWritableException e) {
+            // 请求无法写出，原始异常不应当作通道已受理。
+            throw e;
+        } catch (RestClientException | HttpMessageConversionException e) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown", e);
+        }
+        if (result == null || (result.getCode() == 0 && result.getData() == null)) {
+            throw new ChannelResultUnknownException("pay.error.channelResultUnknown");
+        }
+        result.throwIfChannelResultUnknown();
+        return result;
     }
 
     public DaxResult(int successCode, T data, String msg) {

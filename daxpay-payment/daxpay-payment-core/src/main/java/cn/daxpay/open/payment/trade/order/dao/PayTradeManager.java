@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.order.dao;
 
+import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
+
 import cn.daxpay.open.platform.common.mybatisplus.impl.BaseManager;
 import cn.daxpay.open.platform.common.mybatisplus.query.generator.QueryGenerator;
 import cn.daxpay.open.platform.common.mybatisplus.util.MpUtil;
@@ -203,6 +205,18 @@ public class PayTradeManager extends BaseManager<PayTradeMapper, PayTrade> {
         var result = new ArrayList<>(fresh);
         result.addAll(getBaseMapper().dueRetries(new Page<PayTrade>(1, 100, false), type, now).getRecords());
         return result;
+    }
+
+    /// 查单只为仍在处理且未绑定通道单号的凭证补齐号码，保留并发终态和已绑定号码。
+    public void bindSyncOutOrderNo(Long id, String currentOrderNo, String outOrderNo) {
+        var update = lambdaUpdate().eq(PayTrade::getId, id)
+                .eq(PayTrade::getStatus, PayFundStatusEnum.PROCESSING.getCode());
+        if (currentOrderNo == null) {
+            update.isNull(PayTrade::getOutOrderNo);
+        } else {
+            update.eq(PayTrade::getOutOrderNo, currentOrderNo);
+        }
+        update.set(PayTrade::getOutOrderNo, outOrderNo).setSql("version = version + 1").update();
     }
 
     /// 根据id进行更新，失败时抛出异常

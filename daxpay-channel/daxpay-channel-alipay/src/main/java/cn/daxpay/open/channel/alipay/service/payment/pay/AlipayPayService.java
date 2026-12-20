@@ -16,7 +16,6 @@ import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.PayMethodEnum;
 import cn.daxpay.open.platform.core.enums.unipay.PayBodyTypeEnum;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
-import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import cn.daxpay.open.platform.system.service.config.infra.PlatformUrlConfigService;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
@@ -76,13 +75,8 @@ public class AlipayPayService {
         req.setCredential(credential);
 
         // 调用子应用
-        DaxResult<AlipayPayResp> result = alipayChannelClient.pay(req);
-        // 子应用返回"结果未知"(付款码已使用/交易已支付): 保持 PROCESSING 交由同步纠正,
-        // 避免误判 FAIL 导致"资金已动但订单失败"悬挂
-        if (result.getCode() == ChannelResultUnknownException.RESULT_UNKNOWN_CODE) {
-            throw new ChannelResultUnknownException("pay.error.channelResultUnknown",
-                    new RuntimeException(result.getMsg()));
-        }
+        // 空回执、无法解析及通道结果未知都保留 PROCESSING 交由查单确认。
+        DaxResult<AlipayPayResp> result = DaxResult.readChannelSubmission(() -> alipayChannelClient.pay(req));
         if (result.getCode() != 0) {
             throw new BizInfoException(DaxPayErrorCode.TRADE_FAIL, "error.channel.alipay.payFailed", result.getMsg());
         }

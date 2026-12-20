@@ -88,6 +88,8 @@
     "manualCloseTooEarly": "Refund order was created less than 7 days ago, manual close is not yet available",
     "duplicate": "The merchant refund number already exists. Please do not repeat the refund.",
     "casConflict": "Refund order {0} settlement concurrency conflict, automatically rolled back",
+    "channelReferenceMismatch": "The channel refund ID or reference does not match. Verify the original refund.",
+    "amountConflictPending": "The refund amount is disputed. Contact the platform to verify the refund.",
     "closeChannelQueryFailed": "Channel query failed, cannot confirm refund status. Please try again later.",
     "alreadySuccessOnClose": "Channel confirmed this refund has succeeded. Automatically corrected to success, no need to close."
   },

@@ -18,7 +18,6 @@ import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
 import cn.daxpay.open.payment.trade.runtime.param.RefundParam;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.platform.capability.sensitiveword.service.SensitiveWordCheckService;
-import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DangerSqlException;
@@ -88,6 +87,20 @@ class RefundSafetyTest {
         when(orders.findByBizRefundNoAndMch("B", "M")).thenReturn(Optional.empty()).thenReturn(Optional.of(existing));
         var error = assertThrows(BizInfoException.class, () -> request(0));
         assertEquals("pay.error.refund.amountMismatch", error.resolveMessageKey());
+        verifyNoInteractions(mapper, finish);
+    }
+
+    @Test
+    void replayByBusinessOrderNumberResolvesOriginalTrade() {
+        var existing = new RefundOrder().setTradeNo("OLD").setAmount(4000L).setStatus("progress");
+        when(orders.findByBizRefundNoAndMch("B", "M")).thenReturn(Optional.of(existing));
+        when(lookup.resolveTrade("M", null, "BUSINESS", null)).thenReturn(new PayTrade().setTradeNo("NEW"));
+        var param = new RefundParam();
+        param.setBizOrderNo("BUSINESS");
+        param.setBizRefundNo("B");
+        param.setAmount(4000L);
+        var error = assertThrows(BizInfoException.class, () -> service(settlement).refund(param));
+        assertEquals("pay.error.refund.payOrderMismatch", error.resolveMessageKey());
         verifyNoInteractions(mapper, finish);
     }
 
@@ -163,13 +176,12 @@ class RefundSafetyTest {
         var sync = spy(new RefundSyncService(orders, settle));
         doReturn(result).when(sync).queryChannel(order);
         service(settle).applyRefundResult(order, result);
+        verify(settle).applyChannelResultUnderLock(order, result);
         if (amount == null || amount == 100L) {
-            verify(settle).settleSuccessUnderLock(1L, null, "R", "C");
             assertSame(result, sync.queryForManualClose(order));
         } else {
-            verify(settle).applyProgressResult(eq(order), isNull(), eq("R"), eq("C"),
-                    any(BizErrorMessageUtil.BizErrorDetail.class));
             assertThrows(BizInfoException.class, () -> sync.queryForManualClose(order));
+            verify(settle).applyChannelResult(order, result);
         }
         verifyNoMoreInteractions(settle);
     }

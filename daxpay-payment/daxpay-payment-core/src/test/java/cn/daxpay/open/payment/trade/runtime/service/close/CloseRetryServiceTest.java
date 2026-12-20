@@ -7,6 +7,8 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.record.service.PayCloseRecordService;
+import cn.daxpay.open.payment.trade.runtime.service.pay.common.PayUniHandleService;
+import cn.daxpay.open.platform.core.enums.pay.pay.CloseTypeEnum;
 import cn.daxpay.open.platform.core.exception.config.ConfigNotExistException;
 import org.junit.jupiter.api.Test;
 
@@ -40,18 +42,39 @@ class CloseRetryServiceTest {
     @Test
     void onlyRemoteAttemptsCreateCloseRecords() {
         var records = mock(PayCloseRecordService.class);
-        var executor = new TimeoutCloseExecutor(records);
+        var handler = mock(PayUniHandleService.class);
+        var executor = new TimeoutCloseExecutor(records, handler);
         var context = new PayStrategyContext().setTrade(trade());
         var strategy = mock(AbsPayCloseStrategy.class);
         doThrow(new IllegalStateException("prepare")).doNothing().when(strategy).doBeforeClose(context);
         assertThrows(IllegalStateException.class, () -> executor.execute(strategy, context, "B", "P", "C"));
         verifyNoInteractions(records);
-        executor.execute(strategy, context, "B", "P", "C");
-        verify(records).saveRecord(argThat(r -> r.isClosed() && "T1".equals(r.getTradeNo())
-                && "M1".equals(r.getMchNo()) && "timeout".equals(r.getCloseType())));
+        when(strategy.doClose(context, false)).thenReturn(CloseTypeEnum.CANCEL);
+        var action = executor.execute(strategy, context, "B", "P", "C");
+        verifyNoInteractions(records, handler);
+        assertEquals(CloseTypeEnum.CANCEL, action);
+        executor.complete(context.getTrade(), "B", "P", "C", action);
+        var completed = inOrder(handler, records);
+        completed.verify(handler).payClose(context.getTrade(), true);
+        completed.verify(records).saveSuccess(argThat(r -> r.isClosed() && "T1".equals(r.getTradeNo())
+                && "M1".equals(r.getMchNo()) && "cancel".equals(r.getCloseType())));
         when(strategy.doClose(context, false)).thenThrow(new IllegalStateException("close"));
         assertThrows(IllegalStateException.class, () -> executor.execute(strategy, context, "B", "P", "C"));
         verify(records).saveRecord(argThat(r -> !r.isClosed() && "B".equals(r.getBizTradeNo())));
+    }
+
+    @Test
+    void localCloseConflictNeverCreatesSuccessfulRecord() {
+        var records = mock(PayCloseRecordService.class);
+        var handler = mock(PayUniHandleService.class);
+        var executor = new TimeoutCloseExecutor(records, handler);
+        var trade = trade();
+        doThrow(new IllegalStateException()).when(handler).payTimeout(trade);
+        var error = assertThrows(IllegalStateException.class,
+                () -> executor.complete(trade, "B", "P", "C", CloseTypeEnum.TIMEOUT));
+        verifyNoInteractions(records);
+        executor.recordFailure(trade, "B", "P", "C", CloseTypeEnum.TIMEOUT, error);
+        verify(records).saveRecord(argThat(record -> !record.isClosed()));
     }
 
     @Test

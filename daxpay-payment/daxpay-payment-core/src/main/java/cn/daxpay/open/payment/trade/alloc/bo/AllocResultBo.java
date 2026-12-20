@@ -41,6 +41,9 @@ public class AllocResultBo {
         /// 匹配明细用的接收方账号(加密前的原始值, 用于回查明细)
         private String receiverAccount;
 
+        /// 通道返回的接收方分账金额(分)，通道未提供时为空。
+        private Long amount;
+
         /// 通道侧明细ID
         private String outDetailId;
 

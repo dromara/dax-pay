@@ -9,6 +9,7 @@ import cn.daxpay.open.payment.trade.alloc.enums.AllocOrderTypeEnum;
 import cn.daxpay.open.payment.trade.runtime.bo.CallbackData;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
+import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,7 +63,7 @@ class AllocCallbackServiceTest {
                 new AllocResultBo.DetailResult().setReceiverAccount("u2").setResult("pending")
         );
 
-        service.allocCallback(data, details);
+        service.allocCallback(data, details, "M1", "CM1", "douyin");
 
         assertEquals(CallbackStatusEnum.IGNORE, data.getCallbackStatus());
         verify(assistService, never()).partial(any(), any());
@@ -87,7 +88,7 @@ class AllocCallbackServiceTest {
                 new AllocResultBo.DetailResult().setReceiverAccount("u2").setResult("fail")
         );
 
-        service.allocCallback(data, details);
+        service.allocCallback(data, details, "M1", "CM1", "douyin");
 
         verify(assistService).partial(order, details);
     }
@@ -100,16 +101,49 @@ class AllocCallbackServiceTest {
         when(lockExecutor.tryRun(anyString(), any(Runnable.class))).thenReturn(false);
 
         CallbackData data = new CallbackData().setTradeNo("A001");
-        assertThrows(CallbackBusyException.class, () -> service.allocCallback(data, List.of()));
+        assertThrows(CallbackBusyException.class, () -> service.allocCallback(data, List.of(), "M1", "CM1", "douyin"));
         assertEquals(CallbackStatusEnum.IGNORE, data.getCallbackStatus());
+    }
+
+    @Test
+    void presentButUnknownPlatformNumberDoesNotFallbackToChannelNumber() {
+        when(allocOrderManager.findByAllocNoNotTenant("unknown")).thenReturn(Optional.empty());
+        var data = new CallbackData().setTradeNo("unknown").setOutTradeNo("DY1");
+
+        service.allocCallback(data, List.of(), "M1", "CM1", "douyin");
+
+        assertEquals(CallbackStatusEnum.NOT_FOUND, data.getCallbackStatus());
+        verify(allocOrderManager, never()).findByOutAllocNo(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void conflictingChannelNumberCannotCompleteAFinishOrder() {
+        var order = processingOrder().setAllocType(AllocOrderTypeEnum.FINISH.getCode()).setOutAllocNo("DY1");
+        when(allocOrderManager.findByAllocNoNotTenant("A001")).thenReturn(Optional.of(order));
+        when(allocOrderManager.findById(10L)).thenReturn(Optional.of(order));
+        when(lockExecutor.tryRun(anyString(), any(Runnable.class))).thenAnswer(inv -> {
+            inv.<Runnable>getArgument(1).run();
+            return true;
+        });
+        var data = new CallbackData().setTradeNo("A001").setOutTradeNo("DY2")
+                .setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
+
+        assertThrows(ChannelResultUnknownException.class,
+                () -> service.allocCallback(data, List.of(), "M1", "CM1", "douyin"));
+        assertThrows(ChannelResultUnknownException.class,
+                () -> service.allocCallback(data.setOutTradeNo("DY1"), List.of(), "M1", "CM2", "douyin"));
+        verify(assistService, never()).success(any(), any());
     }
 
     private AllocOrder processingOrder() {
         AllocOrder order = new AllocOrder()
                 .setAllocNo("A001")
+                .setChannel("douyin")
+                .setChannelMchNo("CM1")
                 .setAllocType(AllocOrderTypeEnum.ALLOC.getCode())
                 .setStatus(AllocOrderStatusEnum.PROCESSING.getCode());
         order.setId(10L);
+        order.setMchNo("M1");
         return order;
     }
 }

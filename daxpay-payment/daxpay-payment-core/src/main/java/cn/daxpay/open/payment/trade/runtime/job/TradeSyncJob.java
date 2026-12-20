@@ -14,6 +14,7 @@ import cn.daxpay.open.payment.trade.transfer.dao.TransferTradeManager;
 import cn.daxpay.open.payment.trade.transfer.entity.TransferTrade;
 import cn.daxpay.open.payment.trade.transfer.runtime.service.TransferSyncService;
 import cn.daxpay.open.platform.common.config.properties.PlatformConfigProperties;
+import cn.daxpay.open.platform.core.exception.RepetitiveOperationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -120,14 +121,7 @@ public class TradeSyncJob {
         if (trades.isEmpty()) {
             return;
         }
-        log.info("定时同步扫描支付 CLOSE 纠正(close_time) 命中 {} 笔, 开始处理", trades.size());
-        for (PayTrade trade : trades) {
-            try {
-                tradeSyncService.syncPayTrade(trade.getTradeNo());
-            } catch (Exception e) {
-                log.warn("支付同步跳过 tradeNo={}", trade.getTradeNo(), e);
-            }
-        }
+        syncPayBatch(PayFundStatusEnum.CLOSE.getCode(), trades);
     }
 
     /// 撤销后通道实际已付款的发现窗口: close_time 在 1~N 分钟内的 CANCEL 订单, 每 10 分钟同步一次
@@ -146,14 +140,7 @@ public class TradeSyncJob {
         if (trades.isEmpty()) {
             return;
         }
-        log.info("定时同步扫描支付 CANCEL 纠正(close_time) 命中 {} 笔, 开始处理", trades.size());
-        for (PayTrade trade : trades) {
-            try {
-                tradeSyncService.syncPayTrade(trade.getTradeNo());
-            } catch (Exception e) {
-                log.warn("支付同步跳过 tradeNo={}", trade.getTradeNo(), e);
-            }
-        }
+        syncPayBatch(PayFundStatusEnum.CANCEL.getCode(), trades);
     }
 
     /// 关单/撤销后长尾复查: 每日凌晨扫描 close_time 超过常规窗口的 CLOSE/CANCEL 单
@@ -177,14 +164,7 @@ public class TradeSyncJob {
             if (trades.isEmpty()) {
                 continue;
             }
-            log.info("长尾复查扫描支付 {} 命中 {} 笔, 开始处理", status, trades.size());
-            for (PayTrade trade : trades) {
-                try {
-                    tradeSyncService.syncPayTrade(trade.getTradeNo());
-                } catch (Exception e) {
-                    log.warn("长尾复查跳过 tradeNo={}", trade.getTradeNo(), e);
-                }
-            }
+            syncPayBatch(status, trades);
         }
     }
 
@@ -322,15 +302,26 @@ public class TradeSyncJob {
         if (trades.isEmpty()) {
             return;
         }
-        log.info("定时同步扫描支付 status={} 命中 {} 笔, 开始处理", status, trades.size());
+        syncPayBatch(status, trades);
+    }
+
+    private void syncPayBatch(String status, List<PayTrade> trades) {
+        int failed = 0;
+        int lockConflicts = 0;
         for (PayTrade trade : trades) {
             try {
                 tradeSyncService.syncPayTrade(trade.getTradeNo());
+            } catch (RepetitiveOperationException e) {
+                // 同一笔交易正在处理，按原有同步排期间隔再查。
+                lockConflicts++;
             } catch (Exception e) {
-                // 单笔失败不阻断整批(锁冲突/通道异常等), 记录后继续
-                log.warn("支付同步跳过 tradeNo={}", trade.getTradeNo(), e);
+                // 单笔失败不阻断整批，记录后继续
+                failed++;
+                log.warn("支付同步失败 tradeNo={}", trade.getTradeNo(), e);
             }
         }
+        log.info("定时同步支付完成 status={}, 命中 {}, 失败 {}, 锁冲突 {}",
+                status, trades.size(), failed, lockConflicts);
     }
 
     /// 退款同步批量处理(逐笔容错)
@@ -378,6 +369,7 @@ public class TradeSyncJob {
             return;
         }
         log.info("定时同步扫描分账命中 {} 笔, 开始处理", allocs.size());
+        int failures = 0;
         for (AllocOrder alloc : allocs) {
             if (stale) {
                 log.warn("分账单长期未终态(创建于 {}), 进入死单兜底同步, 请关注, allocNo={}",
@@ -386,8 +378,10 @@ public class TradeSyncJob {
             try {
                 allocSyncService.autoSync(alloc.getAllocNo());
             } catch (Exception e) {
-                log.warn("分账同步跳过 allocNo={}", alloc.getAllocNo(), e);
+                failures++;
+                log.warn("分账同步失败 allocNo={}", alloc.getAllocNo(), e);
             }
         }
+        log.info("定时同步分账处理结束, 总数={}, 失败={}", allocs.size(), failures);
     }
 }

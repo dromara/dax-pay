@@ -83,6 +83,8 @@
     "manualCloseTooEarly": "Pesanan bayaran balik dicipta belum 7 hari, penutupan manual belum disokong",
     "duplicate": "Nombor bayaran balik peniaga ini sudah wujud, jangan ulang bayaran balik",
     "casConflict": "Konflik keserentakan penyelesaian pesanan bayaran balik {0}, telah digulung semula secara automatik",
+    "channelReferenceMismatch": "ID atau rujukan bayaran balik saluran tidak sepadan. Sahkan bayaran balik asal.",
+    "amountConflictPending": "Amaun bayaran balik tidak sepadan. Hubungi platform untuk pengesahan.",
     "closeChannelQueryFailed": "Gagal menanyakan pesanan kepada saluran, status bayaran balik tidak dapat dipastikan, sila cuba lagi kemudian",
     "alreadySuccessOnClose": "Saluran mengesahkan bayaran balik ini berjaya, telah dibetulkan secara automatik kepada berjaya, tidak perlu ditutup"
   },

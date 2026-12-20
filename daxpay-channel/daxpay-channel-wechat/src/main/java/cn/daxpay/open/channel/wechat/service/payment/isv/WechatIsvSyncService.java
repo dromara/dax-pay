@@ -52,7 +52,11 @@ public class WechatIsvSyncService {
             return bo;
         }
 
-        return toSyncResult(result.getData());
+        var response = result.getData();
+        if (response == null) {
+            return new PaySyncResultBo().setSyncSuccess(false).setSyncErrorMsg("通道查单缺少结果");
+        }
+        return toSyncResult(response).verifyOrderNumber(req.getOutTradeNo(), response.getOutTradeNo());
     }
 
     /// 解析子应用响应, 映射 trade_state → [PayFundStatusEnum]

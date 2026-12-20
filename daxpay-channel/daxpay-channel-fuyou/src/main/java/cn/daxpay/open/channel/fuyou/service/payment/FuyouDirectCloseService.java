@@ -29,7 +29,7 @@ public class FuyouDirectCloseService {
         var fields = payTradeContainerFields.resolve(order);
         req.setRelationOrderNo(fields.relationOrderNo());
         req.setTradeProduct(fields.tradeProduct());
-        fuyouDirectChannelClient.close(req);
-        return CloseTypeEnum.CLOSE;
+        return FuyouCloseService.verifyCloseResult(order.getTradeNo(), req.getRelationOrderNo(),
+                fuyouDirectChannelClient.close(req));
     }
 }

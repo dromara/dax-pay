@@ -177,7 +177,7 @@ class AbnormalOrderServiceTest {
                 .setChannelAmount(9000L);
         when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
 
-        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, "admin", null));
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, null, "admin", null));
         verify(payUniHandleService, never()).confirmPaySuccess(any());
     }
 
@@ -191,7 +191,7 @@ class AbnormalOrderServiceTest {
                 .setAmount(10000L);
         when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
 
-        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, "admin", "已核实"));
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, null, "admin", "已核实"));
         verify(payUniHandleService, never()).confirmPaySuccess(any());
         verify(abnormalOrderManager, never()).updateById(any(AbnormalOrder.class));
     }
@@ -208,7 +208,7 @@ class AbnormalOrderServiceTest {
         when(payTradeManager.findByTradeNoNotTenant(TRADE_NO))
                 .thenReturn(Optional.of(this.trade(PayFundStatusEnum.PROCESSING)));
 
-        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, "admin", null));
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, null, "admin", null));
         verify(payUniHandleService, never()).confirmPaySuccess(any());
         verify(abnormalOrderManager, never()).updateById(any(AbnormalOrder.class));
     }
@@ -225,7 +225,9 @@ class AbnormalOrderServiceTest {
         when(payTradeManager.findByTradeNoNotTenant(TRADE_NO))
                 .thenReturn(Optional.of(this.trade(PayFundStatusEnum.SUCCESS)));
 
-        service.doConfirmSuccess(1L, "admin", null);
+        when(abnormalOrderManager.updateById(abnormal)).thenReturn(1);
+
+        service.doConfirmSuccess(1L, null, "admin", null);
 
         verify(payUniHandleService, never()).confirmPaySuccess(any());
         verify(abnormalOrderManager).updateById(abnormal);
@@ -244,11 +246,61 @@ class AbnormalOrderServiceTest {
         when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
         when(payTradeManager.findByTradeNoNotTenant(TRADE_NO)).thenReturn(Optional.of(trade));
 
-        service.doConfirmSuccess(1L, "admin", null);
+        when(abnormalOrderManager.updateById(abnormal)).thenReturn(1);
+
+        service.doConfirmSuccess(1L, null, "admin", null);
 
         verify(payUniHandleService).confirmPaySuccess(trade);
         verify(abnormalOrderManager).updateById(abnormal);
         assertEquals(AbnormalHandleStatusEnum.CONFIRMED.getCode(), abnormal.getHandleStatus());
+    }
+
+    @Test
+    void lostAbnormalUpdateDoesNotApplyPayment() {
+        var abnormal = new AbnormalOrder().setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.FAIL_PAID.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode());
+        var trade = this.trade(PayFundStatusEnum.FAIL);
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+        when(payTradeManager.findByTradeNoNotTenant(TRADE_NO)).thenReturn(Optional.of(trade));
+
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, null, "admin", null));
+
+        verify(abnormalOrderManager).updateById(abnormal);
+        verify(payUniHandleService, never()).confirmPaySuccess(any());
+    }
+
+    @Test
+    void confirmUsesChannelOrderFromSuccessEvidence() {
+        var abnormal = new AbnormalOrder().setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.FAIL_PAID.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode())
+                .setChannelStatus(PayFundStatusEnum.SUCCESS.getCode()).setOutOrderNo("OUT1");
+        var trade = this.trade(PayFundStatusEnum.FAIL);
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+        when(payTradeManager.findByTradeNoNotTenant(TRADE_NO)).thenReturn(Optional.of(trade));
+        when(abnormalOrderManager.updateById(abnormal)).thenReturn(1);
+
+        service.doConfirmSuccess(1L, null, "admin", null);
+
+        assertEquals("OUT1", trade.getOutOrderNo());
+        verify(payUniHandleService).confirmPaySuccess(trade);
+    }
+
+    @Test
+    void conflictingChannelOrderPreventsConfirmation() {
+        var abnormal = new AbnormalOrder().setTradeNo(TRADE_NO)
+                .setAbnormalType(AbnormalOrderTypeEnum.FAIL_PAID.getCode())
+                .setHandleStatus(AbnormalHandleStatusEnum.PENDING.getCode())
+                .setChannelStatus(PayFundStatusEnum.SUCCESS.getCode()).setOutOrderNo("OUT1");
+        var trade = this.trade(PayFundStatusEnum.FAIL).setOutOrderNo("OUT2");
+        when(abnormalOrderManager.findById(1L)).thenReturn(Optional.of(abnormal));
+        when(payTradeManager.findByTradeNoNotTenant(TRADE_NO)).thenReturn(Optional.of(trade));
+
+        assertThrows(BizInfoException.class, () -> service.doConfirmSuccess(1L, null, "admin", null));
+
+        verify(abnormalOrderManager, never()).updateById(any(AbnormalOrder.class));
+        verify(payUniHandleService, never()).confirmPaySuccess(any());
     }
 
     private PayTrade trade(PayFundStatusEnum status) {

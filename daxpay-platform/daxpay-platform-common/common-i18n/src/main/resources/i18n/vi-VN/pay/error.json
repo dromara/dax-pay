@@ -83,6 +83,8 @@
     "manualCloseTooEarly": "Đơn hoàn tiền được tạo chưa đủ 7 ngày, chưa hỗ trợ đóng thủ công",
     "duplicate": "Số hoàn tiền của thương gia này đã tồn tại, vui lòng không hoàn tiền lặp lại",
     "casConflict": "Xung đột đồng thời khi quyết toán đơn hoàn tiền {0}, đã tự động hoàn tác",
+    "channelReferenceMismatch": "Mã hoặc số tham chiếu hoàn tiền của kênh không khớp. Hãy xác minh khoản hoàn tiền gốc.",
+    "amountConflictPending": "Số tiền hoàn không khớp. Vui lòng liên hệ nền tảng để xác minh.",
     "closeChannelQueryFailed": "Truy vấn đơn hàng qua kênh thất bại, không thể xác nhận trạng thái hoàn tiền, vui lòng thử lại sau",
     "alreadySuccessOnClose": "Kênh xác nhận khoản hoàn tiền này đã thành công, đã tự động sửa thành thành công, không cần đóng"
   },

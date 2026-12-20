@@ -43,10 +43,26 @@ class AlipayRefundServiceTest {
         assertEquals(CHANNEL_MSG, ex.getCause().getMessage(), "子应用说明应原样保留在 cause 中");
     }
 
+    @Test
+    void echoedRequestNumberWithDifferentPaymentDoesNotSettle() {
+        var response = new AlipayRefundResp();
+        response.setOutRequestNo("R_TEST");
+        response.setOutTradeNo("WRONG");
+        response.setTradeNo("2026121500000000");
+        var service = new AlipayRefundService(stubClient(new AtomicReference<>(),
+                new DaxResult<>(0, response, null)));
+
+        assertThrows(ChannelResultUnknownException.class, () -> service.refund(refundOrder(), new AlipaySdkCredential()));
+    }
+
     /// 生成子应用客户端替身: 任何方法被调用都记录方法名并返回"结果未知"
     private static AlipayChannelClient stubClient(AtomicReference<String> invokedMethod) {
         DaxResult<AlipayRefundResp> result = new DaxResult<>(
                 ChannelResultUnknownException.RESULT_UNKNOWN_CODE, null, CHANNEL_MSG);
+        return stubClient(invokedMethod, result);
+    }
+
+    private static AlipayChannelClient stubClient(AtomicReference<String> invokedMethod, DaxResult<?> result) {
         return (AlipayChannelClient) Proxy.newProxyInstance(
                 AlipayChannelClient.class.getClassLoader(),
                 new Class<?>[]{AlipayChannelClient.class},
