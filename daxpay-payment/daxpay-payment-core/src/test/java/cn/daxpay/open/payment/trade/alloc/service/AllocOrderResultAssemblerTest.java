@@ -44,12 +44,12 @@ class AllocOrderResultAssemblerTest {
         assertFalse(detail.isFinishAllocSupported());
         assertFalse(detail.isMultiAllocSupported());
 
+        when(capabilities.supports("test", AllocCapabilityEnum.MULTI)).thenReturn(false, true);
         when(capabilities.supports("test", AllocCapabilityEnum.FINISH)).thenReturn(true);
         assembler.fillCapabilities(detail, "test");
         assertTrue(detail.isFinishAllocSupported());
         assertFalse(detail.isMultiAllocSupported());
 
-        when(capabilities.supports("test", AllocCapabilityEnum.MULTI)).thenReturn(true);
         assembler.fillCapabilities(detail, "test");
         assertTrue(detail.isMultiAllocSupported());
     }
