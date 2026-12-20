@@ -47,6 +47,9 @@ public class AlipayRefundSyncService {
 
         // 调用子应用
         DaxResult<AlipayRefundSyncResp> result = alipayChannelClient.refundSync(req);
+        if (result == null) {
+            return new RefundResultBo().setSyncSuccess(false);
+        }
         if (result.getCode() != 0) {
             log.error("支付宝通道退款同步失败: refundNo={}, msg={}", refundOrder.getRefundNo(), result.getMsg());
             RefundResultBo bo = new RefundResultBo();
@@ -55,12 +58,21 @@ public class AlipayRefundSyncService {
             return bo;
         }
 
-        return toSyncResult(result.getData());
+        return toSyncResult(refundOrder, result.getData());
     }
 
     /// 解析子应用响应, 映射 refund_status → [RefundOrderStatusEnum]
-    private RefundResultBo toSyncResult(AlipayRefundSyncResp resp) {
+    static RefundResultBo toSyncResult(RefundOrder order, AlipayRefundSyncResp resp) {
         RefundResultBo bo = new RefundResultBo();
+        // 首次补查时通道退款号可能尚未落库。同一支付可多次部分退款，必须先匹配原退款请求号和支付单。
+        if (resp == null || StrUtil.isNotBlank(resp.getSubCode())
+                || (StrUtil.isNotBlank(resp.getCode()) && !"10000".equals(resp.getCode()))
+                || StrUtil.isBlank(resp.getOutRequestNo()) || !resp.getOutRequestNo().equals(order.getRelationOrderNo())
+                || StrUtil.isBlank(resp.getOutTradeNo()) || !resp.getOutTradeNo().equals(order.getTradeNo())
+                || (StrUtil.isNotBlank(order.getOutOrderNo()) && !order.getOutOrderNo().equals(resp.getTradeNo()))) {
+            log.warn("支付宝退款查询结果缺失、异常或与原单不符, refundNo={}", order.getRefundNo());
+            return bo.setSyncSuccess(false);
+        }
         bo.setOutRefundNo(resp.getOutRequestNo());
 
         // REFUND_SUCCESS → 退款成功
@@ -73,7 +85,6 @@ public class AlipayRefundSyncService {
 
         // 未查询到或处理中
         return bo.setComplete(false)
-                .setStatus(RefundOrderStatusEnum.PROGRESS)
-                .setSyncSuccess(StrUtil.isBlank(resp.getSubCode()));
+                .setStatus(RefundOrderStatusEnum.PROGRESS);
     }
 }
