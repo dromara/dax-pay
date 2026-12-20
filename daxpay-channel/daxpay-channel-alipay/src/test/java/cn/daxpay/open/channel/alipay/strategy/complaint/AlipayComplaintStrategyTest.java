@@ -51,18 +51,18 @@ class AlipayComplaintStrategyTest {
     @DisplayName("完结校验: 部分结果码必须填写处理说明")
     void validateFinishRequiresContentForSomeCodes() {
         BizInfoException exception = assertThrows(BizInfoException.class,
-                () -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY, "OTHER", " "));
+                () -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY, "ORTHER", " "));
 
         assertEquals("pay.error.complaint.finishContentRequired", exception.resolveMessageKey(),
-                "OTHER 结果码必须填写说明");
+                "ORTHER 结果码必须填写说明");
     }
 
     @Test
     @DisplayName("完结校验: 已退款/已提交证明允许不填说明")
     void validateFinishAllowsNoContentForRefundAndProof() {
-        assertDoesNotThrow(() -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY, "REFUND_SUCCESS", null),
+        assertDoesNotThrow(() -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY, "REFUND", null),
                 "已退款无需说明");
-        assertDoesNotThrow(() -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY, "SUBMIT_PROOF", null),
+        assertDoesNotThrow(() -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY, "SUBMIT_PROOF_NOT_CONTACTED", null),
                 "已提交证明无需说明");
     }
 
@@ -70,7 +70,7 @@ class AlipayComplaintStrategyTest {
     @DisplayName("完结校验: 其他结果码填写说明后通过")
     void validateFinishPassesWithContent() {
         assertDoesNotThrow(() -> strategy.validateFinish(ComplaintPlatformEnum.ALIPAY,
-                "REACH_AGREEMENT", "已与用户达成一致"), "填写说明后应通过校验");
+                "CONSENSUS_WITH_CLIENT", "已与用户达成一致"), "填写说明后应通过校验");
     }
 
     @Test

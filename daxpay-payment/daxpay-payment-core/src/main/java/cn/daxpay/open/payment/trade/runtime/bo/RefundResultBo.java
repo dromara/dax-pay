@@ -31,8 +31,13 @@ public class RefundResultBo {
     /// 退款完成时间
     private OffsetDateTime finishTime;
 
-    /// 退款金额(通道回传, 编排不依赖)
+    /// 退款金额(通道回传，成功结算前核对)
     private Long refundAmount;
+
+    /// 部分通道不回传退款金额，有返回时必须与本地金额一致。
+    public boolean matchesAmount(Long expected) {
+        return refundAmount == null || refundAmount.equals(expected);
+    }
 
     /// 同步是否成功(退款同步查询用)
     private boolean syncSuccess = true;

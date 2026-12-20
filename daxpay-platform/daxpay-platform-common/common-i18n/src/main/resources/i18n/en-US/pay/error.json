@@ -8,6 +8,9 @@
   "channelNotExist": "Channel Not Found",
   "channelNotEnable": "Payment channel not enabled",
   "unsupportedAbility": "Unsupported Ability",
+  "noOnlineRefund": "{0} Online refunds unavailable. Reconcile the provider statement before processing offline.",
+  "noPayQuery": "{0} Payment lookup unavailable. Wait for notification or reconcile the provider statement.",
+  "noRefundQuery": "{0} Refund lookup unavailable. Check the provider statement before attempting another refund.",
   "unsupportedAbilityWithDetail": "Unsupported ability: {0}",
   "amount": {
     "exceed": "Amount Exceeded"

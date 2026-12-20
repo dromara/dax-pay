@@ -16,6 +16,9 @@ public class KuaiqianCallbackParseResp {
     /// 验签是否通过 + 解析是否成功
     private Boolean success;
 
+    /// 已按独立退款字段解析。旧版子应用复用支付字段时不可直接结算退款。
+    private Boolean refundFieldsParsed;
+
     /// 回调类型(PAY 支付回调 / REFUND 退款回调)
     private String tradeType;
 

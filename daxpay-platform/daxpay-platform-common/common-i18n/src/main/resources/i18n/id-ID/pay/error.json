@@ -8,6 +8,9 @@
   "channelNotExist": "Saluran Tidak Ditemukan",
   "channelNotEnable": "Saluran pembayaran tidak diaktifkan",
   "unsupportedAbility": "Kemampuan yang Tidak Didukung",
+  "noOnlineRefund": "{0} Pengembalian dana daring tidak tersedia. Periksa laporan sebelum memproses secara manual.",
+  "noPayQuery": "{0} Status pembayaran tidak dapat diminta. Tunggu notifikasi atau periksa laporan.",
+  "noRefundQuery": "{0} Status pengembalian dana tidak dapat diminta. Periksa laporan sebelum mengembalikan dana lagi.",
   "unsupportedAbilityWithDetail": "Kemampuan yang tidak didukung: {0}",
   "amount": {
     "exceed": "Jumlah Melebihi"

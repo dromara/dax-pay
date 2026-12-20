@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.service.close;
 
+import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
 import cn.daxpay.open.payment.strategy.pay.AbsPayCloseStrategy;
 import cn.daxpay.open.payment.strategy.pay.PayStrategyContext;
 import cn.daxpay.open.payment.trade.record.entity.PayCloseRecord;
@@ -21,7 +22,7 @@ public class TimeoutCloseExecutor {
         var trade = context.getTrade();
         var record = new PayCloseRecord().setAppId(trade.getAppId()).setTradeNo(trade.getTradeNo())
                 .setBizTradeNo(bizOrderNo).setProduct(product).setChannel(channel)
-                .setCloseType(CloseTypeEnum.TIMEOUT.getCode());
+                .setCloseType(TradeCapabilities.recordType(product, CloseTypeEnum.TIMEOUT).getCode());
         record.setMchNo(trade.getMchNo());
         try {
             strategy.doClose(context, false);

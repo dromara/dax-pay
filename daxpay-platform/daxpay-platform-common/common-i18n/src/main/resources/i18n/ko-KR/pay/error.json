@@ -8,6 +8,9 @@
   "channelNotExist": "채널을 찾을 수 없습니다",
   "channelNotEnable": "결제 채널이 활성화되지 않았습니다.",
   "unsupportedAbility": "지원되지 않는 능력",
+  "noOnlineRefund": "{0} 온라인 환불을 지원하지 않습니다. 정산 내역을 확인한 후 수동으로 처리하세요.",
+  "noPayQuery": "{0} 결제 조회를 지원하지 않습니다. 알림을 기다리거나 정산 내역을 확인하세요.",
+  "noRefundQuery": "{0} 환불 조회를 지원하지 않습니다. 정산 내역 확인 전에는 다시 환불하지 마세요.",
   "unsupportedAbilityWithDetail": "지원되지 않는 기능: {0}",
   "amount": {
     "exceed": "초과된 금액"

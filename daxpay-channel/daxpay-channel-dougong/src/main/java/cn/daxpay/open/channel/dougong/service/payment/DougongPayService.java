@@ -45,6 +45,7 @@ public class DougongPayService {
         DougongPayReq req = new DougongPayReq();
         // 使用支付交易号作为商户订单号透传给汇付(reqSeqId), 回调时凭此反查 PayTrade
         req.setOutTradeNo(order.getTradeNo());
+        req.setReqDate(DougongRequestDate.format(order.getCreateTime()));
         req.setAmount(payParam.getAmount());
         req.setTitle(payParam.getTitle());
         req.setDescription(payParam.getDescription());

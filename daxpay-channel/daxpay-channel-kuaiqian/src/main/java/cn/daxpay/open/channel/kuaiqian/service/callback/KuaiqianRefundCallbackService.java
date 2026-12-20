@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,12 +49,13 @@ public class KuaiqianRefundCallbackService {
         Map<String, Object> notify = new HashMap<>();
         notify.put("body", body);
         DaxResult<KuaiqianCallbackParseResp> result = kuaiqianChannelClient.parseRefundCallback(req);
-        if (result.getCode() != 0 || Objects.isNull(result.getData()) || !Boolean.TRUE.equals(result.getData().getSuccess())) {
-            log.error("快钱退款回调验签失败: channelMchNo={}", channelMchNo);
+        if (result.getCode() != 0 || Objects.isNull(result.getData()) || !Boolean.TRUE.equals(result.getData().getSuccess())
+                || !Boolean.TRUE.equals(result.getData().getRefundFieldsParsed())) {
+            log.error("快钱退款回调验签或退款字段解析失败: channelMchNo={}", channelMchNo);
             RefundCallbackData failData = new RefundCallbackData();
             failData.setCallbackData(notify);
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
-            failData.setCallbackErrorMsg("快钱退款回调验签失败");
+            failData.setCallbackErrorMsg("快钱退款回调验签或退款字段解析失败");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
             return KuaiqianCode.NOTIFY_FAIL;
         }
@@ -61,8 +63,9 @@ public class KuaiqianRefundCallbackService {
         // 3. 构建退款回调数据, 交框架更新退款单状态
         KuaiqianCallbackParseResp resp = result.getData();
         RefundCallbackData callbackData = new RefundCallbackData();
-        // resp.outTradeNo 为退款时传入的 externalRefNumber = 平台退款关联号
-        callbackData.setRefundNo(resp.getOutTradeNo());
+        // 仅使用已验签正文 refNumber 反查退款关联号，不能使用未验签头部 externalRefNumber
+        callbackData.setRelationOrderNo(resp.getOutTradeNo());
+        callbackData.setRefundAmount(resp.getAmount());
         callbackData.setFinishTime(resp.getFinishTime());
         if (Objects.equals(KuaiqianCode.TRADE_STATUS_SUCCESS, resp.getTradeStatus())) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
@@ -71,7 +74,10 @@ public class KuaiqianRefundCallbackService {
         }
         callbackData.setCallbackData(notify);
         try {
-            refundCallbackService.refundCallback(callbackData);
+            if (!refundCallbackService.refundByRelation(callbackData, mchNo, channelMchNo, ProductEnum.KUAIQIAN_PAY)) {
+                payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+                return KuaiqianCode.NOTIFY_FAIL;
+            }
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让快钱重发(应答成功会让本次回调被丢弃)
             log.warn("快钱退款回调正在处理中, 应答失败等待快钱重发: refundNo={}", callbackData.getRefundNo());

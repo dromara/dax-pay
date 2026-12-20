@@ -14,8 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 
 /// # 河马付服务商订单同步业务服务
@@ -26,9 +24,6 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class HmpaySyncService {
 
-    /// 杉德纯日期时间格式(yyyyMMddHHmmss)
-    private static final DateTimeFormatter PURE_DATETIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
     private final HmpayChannelClient hmpayChannelClient;
 
     /// 同步订单状态
@@ -37,7 +32,7 @@ public class HmpaySyncService {
         req.setCredential(credential);
         req.setOutTradeNo(order.getTradeNo());
         // 原支付下单时间(杉德 order_create_time)
-        req.setOrderCreateTime(formatPureDateTime(order.getCreateTime()));
+        req.setOrderCreateTime(HmpayRequestDate.format(order.getCreateTime()));
 
         DaxResult<HmpaySyncResp> result = hmpayChannelClient.sync(req);
         PaySyncResultBo bo = new PaySyncResultBo();
@@ -106,10 +101,5 @@ public class HmpaySyncService {
         }
         // 其他(处理中)
         return PayFundStatusEnum.PROCESSING;
-    }
-
-    /// OffsetDateTime → yyyyMMddHHmmss(东八区)
-    private String formatPureDateTime(OffsetDateTime time) {
-        return Objects.isNull(time) ? null : time.toLocalDateTime().format(PURE_DATETIME);
     }
 }

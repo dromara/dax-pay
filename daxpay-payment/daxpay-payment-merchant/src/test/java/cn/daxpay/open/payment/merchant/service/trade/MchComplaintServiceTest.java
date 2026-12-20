@@ -59,11 +59,11 @@ class MchComplaintServiceTest {
 
         BizInfoException exception = assertThrows(BizInfoException.class,
                 () -> service.finishWithResult(new ComplaintFinishResultParam()
-                        .setId(COMPLAINT_ID).setResultCode("OTHER").setContent("已处理")));
+                        .setId(COMPLAINT_ID).setResultCode("ORTHER").setContent("已处理")));
 
         assertEquals("pay.error.complaint.notFound", exception.resolveMessageKey(),
                 "跨商户访问按不存在处理");
-        verify(complaintService, never()).finish(COMPLAINT_ID, "OTHER", "已处理");
+        verify(complaintService, never()).finish(COMPLAINT_ID, "ORTHER", "已处理");
     }
 
     @Test
@@ -75,9 +75,9 @@ class MchComplaintServiceTest {
         when(complaintService.findByIdEntity(COMPLAINT_ID)).thenReturn(owned);
 
         service.finishWithResult(new ComplaintFinishResultParam()
-                .setId(COMPLAINT_ID).setResultCode("REACH_AGREEMENT").setContent("已与用户达成一致"));
+                .setId(COMPLAINT_ID).setResultCode("CONSENSUS_WITH_CLIENT").setContent("已与用户达成一致"));
 
-        verify(complaintService).finish(COMPLAINT_ID, "REACH_AGREEMENT", "已与用户达成一致");
+        verify(complaintService).finish(COMPLAINT_ID, "CONSENSUS_WITH_CLIENT", "已与用户达成一致");
     }
 
     @Test

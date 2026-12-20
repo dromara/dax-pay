@@ -950,9 +950,6 @@
     "dyAppRefId": {
       "notNull": "抖音應用主鍵不可為空"
     },
-    "dyPlatformAppId": {
-      "notNull": "抖音平台應用主鍵不可為空"
-    },
     "gatewayPayType": {
       "notBlank": "網關支付類型不能為空",
       "size": "網關支付類型不可超過32位"

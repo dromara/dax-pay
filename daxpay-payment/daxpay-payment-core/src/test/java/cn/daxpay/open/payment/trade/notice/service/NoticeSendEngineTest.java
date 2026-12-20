@@ -24,6 +24,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -92,6 +94,13 @@ class NoticeSendEngineTest {
         return task;
     }
 
+    private void failDelivery(MchNoticeTask task) {
+        when(payloadBuilder.build(task)).thenReturn(new NoticeEnvelope());
+        when(transportSender.send(eq(task), any(NoticeEnvelope.class)))
+                .thenReturn(new NoticeSendResult().setSuccess(false).setErrorMsg("500"));
+        when(taskManager.updateById(task)).thenReturn(1);
+    }
+
     @Test
     void successfulRetryClearsPreviousFailure() {
         var last = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(10);
@@ -109,6 +118,77 @@ class NoticeSendEngineTest {
         assertNull(task.getErrorMsg());
         assertNull(task.getNextTime());
         verifyNoInteractions(scheduleService);
+    }
+
+    @Test
+    void duplicateMessageCannotAdvanceFutureRetry() {
+        var task = prepareTask();
+        failDelivery(task);
+        when(retryPolicy.canRetry(0)).thenReturn(true);
+        when(retryPolicy.nextDelaySeconds(1)).thenReturn(15);
+        engine.send(88L, true);
+        engine.send(88L, true);
+        assertEquals(1, task.getSendCount());
+        assertEquals(1, task.getDelayCount());
+        verify(transportSender).send(eq(task), any());
+        verify(scheduleService).scheduleRetry(task, 15);
+    }
+
+    @Test
+    void dueFinalRetryExhaustsOnlyOnce() {
+        var last = OffsetDateTime.now(ZoneOffset.UTC).minusHours(7);
+        var task = prepareTask().setDelayCount(16).setSendCount(16)
+                .setLatestTime(last).setNextTime(last.plusHours(6));
+        failDelivery(task);
+        engine.send(88L, true);
+        engine.send(88L, true);
+        assertEquals(17, task.getSendCount());
+        assertNull(task.getNextTime());
+        verify(notifyMessageFacade).notify(any());
+        verifyNoInteractions(scheduleService);
+    }
+
+    @Test
+    void oldExecutedScheduleAndSuccessAreSkipped() {
+        var last = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1);
+        var task = prepareTask().setDelayCount(16).setSendCount(17).setLatestTime(last).setNextTime(last);
+        engine.send(88L, true);
+        task.setNextTime(last.minusMinutes(1));
+        engine.send(88L, true);
+        task.setSuccess(true).setNextTime(last.plusSeconds(1));
+        engine.send(88L, true);
+        verify(transportSender, never()).send(any(), any());
+        verifyNoInteractions(recordManager, scheduleService, notifyMessageFacade);
+    }
+
+    @Test
+    void failedManualResendOfSuccessDoesNotRestartAutomation() {
+        var task = prepareTask().setSuccess(true).setSendCount(1);
+        failDelivery(task);
+        engine.sendManual(88L);
+        engine.send(88L, true);
+        assertFalse(task.isSuccess());
+        assertNull(task.getNextTime());
+        assertEquals(2, task.getSendCount());
+        verifyNoInteractions(scheduleService, notifyMessageFacade);
+    }
+
+    @Test
+    void failedManualResendPreservesFutureAndOverdueRetries() {
+        var future = OffsetDateTime.now(ZoneOffset.UTC).plusHours(1);
+        var task = prepareTask().setDelayCount(5).setSendCount(5)
+                .setLatestTime(future.minusHours(2)).setNextTime(future);
+        failDelivery(task);
+        engine.sendManual(88L);
+        assertEquals(future, task.getNextTime());
+        verifyNoInteractions(scheduleService);
+        task.setLatestTime(future.minusHours(3)).setNextTime(future.minusHours(2));
+        when(retryPolicy.nextDelaySeconds(1)).thenReturn(15);
+        engine.sendManual(88L);
+        assertTrue(task.getNextTime().isAfter(task.getLatestTime()));
+        assertEquals(5, task.getDelayCount());
+        verify(scheduleService).scheduleRetry(task, 15);
+        verifyNoInteractions(notifyMessageFacade);
     }
 
     @Test

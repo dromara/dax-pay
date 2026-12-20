@@ -8,6 +8,9 @@
   "channelNotExist": "チャンネルが見つかりません",
   "channelNotEnable": "支払いチャネルが有効になっていません",
   "unsupportedAbility": "サポートされていない能力",
+  "noOnlineRefund": "{0} オンライン返金には未対応です。決済明細を確認後、手動で処理してください。",
+  "noPayQuery": "{0} 支払い照会には未対応です。通知を待つか決済明細を確認してください。",
+  "noRefundQuery": "{0} 返金照会には未対応です。決済明細を確認するまで再返金しないでください。",
   "unsupportedAbilityWithDetail": "サポートされていない能力: {0}",
   "amount": {
     "exceed": "超過金額"

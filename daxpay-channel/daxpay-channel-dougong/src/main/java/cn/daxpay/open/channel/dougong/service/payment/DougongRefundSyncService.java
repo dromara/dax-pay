@@ -30,6 +30,8 @@ public class DougongRefundSyncService {
         req.setCredential(credential);
         // 原汇付退款流水号
         req.setTradeNo(refundOrder.getOutRefundNo());
+        req.setOrgReqSeqId(refundOrder.getRelationOrderNo());
+        req.setOrgReqDate(DougongRequestDate.format(refundOrder.getCreateTime()));
 
         DaxResult<DougongRefundSyncResp> result = dougongChannelClient.refundSync(req);
         RefundResultBo bo = new RefundResultBo();

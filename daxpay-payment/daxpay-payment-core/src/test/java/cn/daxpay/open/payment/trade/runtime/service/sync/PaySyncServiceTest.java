@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.runtime.service.sync;
 
 import cn.daxpay.open.payment.strategy.PaymentStrategyFactory;
 import cn.daxpay.open.payment.strategy.sync.AbsSyncPayOrderStrategy;
+import cn.daxpay.open.payment.trade.order.entity.GatewayPayOrder;
 import cn.daxpay.open.payment.trade.order.entity.NormalPayOrder;
 import cn.daxpay.open.payment.trade.abnormal.service.AbnormalOrderService;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,11 +32,14 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -148,6 +154,26 @@ class PaySyncServiceTest {
         verify(paySyncRecordService).saveRecord(record.capture());
         assertEquals("CLOSE_RETRY_QUERY_FAILED", record.getValue().getErrorCode());
         verifyNoInteractions(payUniHandleService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void timeoutReturnsUpdatedOrderStatus(boolean gateway) throws Exception {
+        var trade = processingTrade().setContainerId(9L);
+        if (gateway) {
+            trade.setTradeType(PayTradeTypeEnum.GATEWAY.getCode());
+            when(gatewayPayOrderManager.findById(9L)).thenReturn(Optional.of(new GatewayPayOrder().setStatus("expired")));
+        } else {
+            when(payNormalOrderManager.findById(9L)).thenReturn(Optional.of(new NormalPayOrder().setStatus("expired")));
+        }
+        doAnswer(call -> {
+            trade.setStatus(PayFundStatusEnum.CLOSE.getCode());
+            return null;
+        }).when(payUniHandleService).payTimeout(trade);
+        var result = invokeDoSyncPersist(trade, new PaySyncResultBo()
+                .setPayStatus(PayFundStatusEnum.CLOSE).setRemoteClose(true), OffsetDateTime.now().minusMinutes(1));
+        assertEquals("timeout", result.getOrderStatus());
+        assertEquals("close", result.getFundStatus());
     }
 
     private PayTrade processingTrade() {

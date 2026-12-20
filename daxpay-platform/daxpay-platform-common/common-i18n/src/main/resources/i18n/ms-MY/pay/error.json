@@ -8,6 +8,9 @@
   "channelNotExist": "Saluran Tidak Ditemui",
   "channelNotEnable": "Saluran pembayaran tidak didayakan",
   "unsupportedAbility": "Keupayaan Tidak Disokong",
+  "noOnlineRefund": "{0} Bayaran balik dalam talian tidak tersedia. Semak penyata sebelum memproses secara manual.",
+  "noPayQuery": "{0} Semakan bayaran tidak tersedia. Tunggu pemberitahuan atau semak penyata.",
+  "noRefundQuery": "{0} Semakan bayaran balik tidak tersedia. Semak penyata sebelum membuat bayaran balik lagi.",
   "unsupportedAbilityWithDetail": "Keupayaan tidak disokong: {0}",
   "amount": {
     "exceed": "Jumlah Melebihi"

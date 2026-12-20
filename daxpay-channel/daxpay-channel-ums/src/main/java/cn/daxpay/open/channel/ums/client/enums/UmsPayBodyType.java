@@ -13,7 +13,9 @@ public enum UmsPayBodyType {
     /// 二维码链接(扫码支付)
     QR_CODE("QR_CODE"),
     /// 跳转链接(H5 支付)
-    LINK("LINK");
+    LINK("LINK"),
+    /// APP 调起参数
+    APP_PARAMS("APP_PARAMS");
 
     private final String code;
 }

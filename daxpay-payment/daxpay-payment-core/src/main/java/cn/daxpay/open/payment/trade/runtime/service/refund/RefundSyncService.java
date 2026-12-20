@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.service.refund;
 
+import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
@@ -43,6 +44,7 @@ public class RefundSyncService {
         }
 
         // 调用通道退款同步策略
+        TradeCapabilities.requireRefundQuery(refundOrder.getProduct());
         AbsSyncRefundStrategy strategy = PaymentStrategyFactory.createByProduct(
                 refundOrder.getProduct(), AbsSyncRefundStrategy.class);
         RefundResultBo result = strategy.doSync(refundOrder);
@@ -54,7 +56,7 @@ public class RefundSyncService {
         }
 
         if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
-            if (result.getRefundAmount() != null && !result.getRefundAmount().equals(refundOrder.getAmount())) {
+            if (!result.matchesAmount(refundOrder.getAmount())) {
                 log.error("退款查询金额不符，保留预占: refundNo={}, expected={}, actual={}",
                         refundOrder.getRefundNo(), refundOrder.getAmount(), result.getRefundAmount());
                 return refundOrder;
@@ -79,12 +81,33 @@ public class RefundSyncService {
         return refundOrderManager.findById(refundOrder.getId()).orElse(refundOrder);
     }
 
+    /// 手动关闭前只接受明确终态，通道仍在处理时不得释放额度。
+    public RefundResultBo queryForManualClose(RefundOrder order) {
+        RefundResultBo result = queryChannel(order);
+        if (!result.isSyncSuccess() || result.getStatus() == null) {
+            // 通道查单失败，无法确认状态，拒绝关闭。
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.closeChannelQueryFailed");
+        }
+        if (result.getStatus() == RefundOrderStatusEnum.SUCCESS) {
+            if (!result.matchesAmount(order.getAmount())) {
+                // 通道回传金额不一致，需要人工核实。
+                throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR,
+                        "error.payment.callback.payAmountMismatch", order.getAmount(), result.getRefundAmount());
+            }
+        } else if (result.getStatus() != RefundOrderStatusEnum.FAIL && result.getStatus() != RefundOrderStatusEnum.CLOSE) {
+            // 退款处理中，请勿重复操作。
+            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.processing");
+        }
+        return result;
+    }
+
     /// 仅查询通道退款状态, 不结算/不落流水
     ///
     /// 供 manualClose 等场景在关闭前确认通道真实状态, 避免误关已成功的退款导致平台双重支出
     /// (通道已退款 + 本地关闭回滚余额 → 商户可再次退款 → 平台双重支出)。
     /// 调用方须自行判断 [RefundResultBo#isSyncSuccess] 与 [RefundResultBo#getStatus]。
     public RefundResultBo queryChannel(RefundOrder refundOrder) {
+        TradeCapabilities.requireRefundQuery(refundOrder.getProduct());
         AbsSyncRefundStrategy strategy = PaymentStrategyFactory.createByProduct(
                 refundOrder.getProduct(), AbsSyncRefundStrategy.class);
         return strategy.doSync(refundOrder);

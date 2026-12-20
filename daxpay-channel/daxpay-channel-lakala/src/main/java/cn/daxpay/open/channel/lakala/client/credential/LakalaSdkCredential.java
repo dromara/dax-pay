@@ -23,7 +23,7 @@ public class LakalaSdkCredential {
     private String termNo;
     /// 商户门店编号(store_id)
     /// 拉卡拉 V3 接口要求"支付宝收单上送"(条件必填 C), 走 acc_busi_fields 通道
-    /// TODO 门店对接后从门店配置读取下发, 当前暂写死
+    /// 保留凭证级回退字段，未配置时留空，终端级门店编号优先。
     private String storeId;
     /// 是否沙箱环境
     private Boolean sandbox;

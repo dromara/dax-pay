@@ -8,6 +8,9 @@
   "channelNotExist": "不存在的支付通道",
   "channelNotEnable": "支付通道未啓用",
   "unsupportedAbility": "不支持該能力",
+  "noOnlineRefund": "{0} 暫不支援網上退款，請先核對渠道帳單，再按線下流程處理",
+  "noPayQuery": "{0} 不支援主動查單，請等待付款通知或核對渠道帳單",
+  "noRefundQuery": "{0} 不支援退款查詢，請核對渠道帳單，確認前請勿重複退款",
   "unsupportedAbilityWithDetail": "不支持的能力: {0}",
   "amount": {
     "exceed": "金額超限"

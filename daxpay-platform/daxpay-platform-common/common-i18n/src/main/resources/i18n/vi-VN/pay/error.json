@@ -8,6 +8,9 @@
   "channelNotExist": "Không tìm thấy kênh",
   "channelNotEnable": "Kênh thanh toán chưa được kích hoạt",
   "unsupportedAbility": "Khả năng không được hỗ trợ",
+  "noOnlineRefund": "{0} Không hỗ trợ hoàn tiền trực tuyến. Kiểm tra sao kê trước khi xử lý thủ công.",
+  "noPayQuery": "{0} Không hỗ trợ tra cứu thanh toán. Hãy chờ thông báo hoặc kiểm tra sao kê.",
+  "noRefundQuery": "{0} Không hỗ trợ tra cứu hoàn tiền. Kiểm tra sao kê trước khi hoàn tiền lần nữa.",
   "unsupportedAbilityWithDetail": "Khả năng không được hỗ trợ: {0}",
   "amount": {
     "exceed": "Số tiền vượt quá"

@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.hutool.core.util.StrUtil;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -55,6 +56,10 @@ public class PayStrategyContext {
     private String spAppId;
     private String subAppId;
 
+    /// 已恢复原支付单的应用快照。快照字段全空时也不能把续付视为新单。
+    @Setter(AccessLevel.NONE)
+    private boolean appSnapshotRestored;
+
     /// 通道预处理后再核对实际应用，禁止重新解析到其他应用后带着原订单继续支付。
     public boolean matchesResolvedApps(String actual, String sp, String sub) {
         return sameApp(payParam.getChannelAppId(), actual) && sameApp(spAppId, sp) && sameApp(subAppId, sub);
@@ -66,6 +71,7 @@ public class PayStrategyContext {
 
     /// 续付时固定签名及买家应用。支付宝签名身份不等于小程序，不能将无显式请求的签名应用当作买家应用。
     public void restoreApps(String requested, String actual, String sp, String sub) {
+        appSnapshotRestored = true;
         requestChannelAppId = requested;
         channelAppId = actual;
         spAppId = sp;

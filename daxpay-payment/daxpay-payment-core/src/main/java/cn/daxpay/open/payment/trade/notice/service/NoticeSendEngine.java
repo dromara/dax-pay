@@ -114,6 +114,18 @@ public class NoticeSendEngine {
         }
     }
 
+    /// 队列消息只负责唤醒任务。锁内只发送尚未初发的任务或当前已到期且未执行的排期。
+    private static boolean isAutoDue(MchNoticeTask task, OffsetDateTime now) {
+        if (task.isSuccess()) {
+            return false;
+        }
+        OffsetDateTime next = task.getNextTime();
+        if (next == null) {
+            return task.getLatestTime() == null && (task.getSendCount() == null || task.getSendCount() == 0);
+        }
+        return !next.isAfter(now) && (task.getLatestTime() == null || next.isAfter(task.getLatestTime()));
+    }
+
     /// 锁内执行发送主体
     private void doSend(Long taskId, boolean autoSend) {
         MchNoticeTask task = taskManager.findById(taskId).orElse(null);
@@ -121,16 +133,15 @@ public class NoticeSendEngine {
             log.warn("出站通知任务不存在: taskId={}", taskId);
             return;
         }
+        OffsetDateTime sendTime = OffsetDateTime.now(ZoneOffset.UTC);
+        // autoSend(MQ重投)幂等保护: 已成功、已耗尽和未到期任务自动消费时跳过
+        if (autoSend && !isAutoDue(task, sendTime)) {
+            return;
+        }
+        // 手动重发(autoSend=false)不跳过, 允许重发已成功任务
         if (task.isSuccess()) {
-            // autoSend(MQ重投)幂等保护: 已成功任务自动消费时跳过;
-            // 手动重发(autoSend=false)不跳过, 允许重发已成功任务
-            if (autoSend) {
-                log.info("出站通知任务已成功, 自动消费跳过: taskId={}", taskId);
-                return;
-            }
             log.info("手动重发已成功任务: taskId={}", taskId);
         }
-        OffsetDateTime sendTime = OffsetDateTime.now(ZoneOffset.UTC);
         int reqCount = (Objects.isNull(task.getSendCount()) ? 0 : task.getSendCount()) + 1;
         MchNoticeRecord record = new MchNoticeRecord();
         // 运营端写 MchBaseEntity 必须显式 mchNo
@@ -203,6 +214,12 @@ public class NoticeSendEngine {
     private void failUpdate(MchNoticeTask task, OffsetDateTime sendTime, boolean autoSend,
                             MchNoticeRecord record, String taskErrorMsg) {
         int reqCount = Objects.isNull(record.getReqCount()) ? 1 : record.getReqCount();
+        int deferSeconds = 0;
+        if (!autoSend && isAutoDue(task, sendTime)) {
+            // 手动失败不占用已到期的自动机会。按首轮间隔顺延同一轮，保留兜底扫描资格。
+            deferSeconds = retryPolicy.nextDelaySeconds(1);
+            task.setNextTime(OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(deferSeconds));
+        }
         task.setSendCount(reqCount).setLatestTime(sendTime);
         if (StrUtil.isNotBlank(taskErrorMsg)) {
             task.setErrorMsg(taskErrorMsg);
@@ -218,7 +235,8 @@ public class NoticeSendEngine {
                 int next = delayCount + 1;
                 task.setDelayCount(next);
                 int delaySeconds = retryPolicy.nextDelaySeconds(next);
-                task.setNextTime(sendTime.plusSeconds(delaySeconds));
+                // MQ 延时从失败后开始，慢响应不能把下一次排期提前到本次请求结束之前。
+                task.setNextTime(OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(delaySeconds));
                 int updated = taskManager.updateById(task);
                 recordManager.save(record);
                 // 确认乐观锁更新命中后再投递延时重试, 防并发修改场景下重复排期
@@ -230,10 +248,14 @@ public class NoticeSendEngine {
                 return;
             }
             // 自动重投达到上限, 本轮落库后任务转终态
+            task.setNextTime(null);
             exhausted = true;
         }
         int updated = taskManager.updateById(task);
         recordManager.save(record);
+        if (deferSeconds > 0 && updated > 0) {
+            scheduleService.scheduleRetry(task, deferSeconds);
+        }
         if (exhausted && updated > 0) {
             this.notifyExhausted(task);
         }

@@ -17,4 +17,11 @@ public class UmsPayResp {
 
     /// 支付内容类型
     private UmsPayBodyType payBodyType;
+
+    /// 通道订单号
+    private String outOrderNo;
+    /// 同步扣款结果
+    private String tradeStatus;
+    /// 银商东八区支付时间
+    private String finishTime;
 }

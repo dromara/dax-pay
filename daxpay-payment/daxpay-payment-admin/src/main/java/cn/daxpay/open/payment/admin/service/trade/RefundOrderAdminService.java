@@ -108,11 +108,7 @@ public class RefundOrderAdminService {
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.manualCloseTooEarly");
         }
         // 关闭前查通道确认未成功退款, 避免误关已退款导致平台双重支出
-        RefundResultBo channelResult = refundSyncService.queryChannel(refundOrder);
-        if (!channelResult.isSyncSuccess() || Objects.isNull(channelResult.getStatus())) {
-            // 通道查单失败, 无法确认状态, 拒绝关闭(可稍后重试)
-            throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.closeChannelQueryFailed");
-        }
+        RefundResultBo channelResult = refundSyncService.queryForManualClose(refundOrder);
         if (Objects.equals(channelResult.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
             // 通道实际已退款成功: 改为结算成功(纠正)而非关闭
             refundSettleService.settleSuccess(
@@ -121,7 +117,7 @@ public class RefundOrderAdminService {
             // 退款: 通道确认该退款已成功, 已自动纠正为成功, 无需关闭
             throw new BizInfoException(DaxPayErrorCode.TRADE_STATUS_ERROR, "pay.error.refund.alreadySuccessOnClose");
         }
-        // 通道确认非成功(PROGRESS/FAIL/CLOSE), 可安全关闭
+        // 通道明确返回 FAIL/CLOSE，允许关闭
         // 结算关闭(自行加 trade 级锁, 回滚预占余额)
         refundSettleService.settleClose(
                 refundOrder.getId(), OffsetDateTime.now(ZoneOffset.UTC),

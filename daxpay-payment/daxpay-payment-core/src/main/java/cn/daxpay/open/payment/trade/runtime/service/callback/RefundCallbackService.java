@@ -8,6 +8,7 @@ import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
 import cn.daxpay.open.payment.trade.runtime.service.refund.RefundSettleService;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
@@ -41,17 +42,52 @@ public class RefundCallbackService {
     /// 否则结算的内层事务会加入外层事务, 内层锁释放时外层尚未提交, 重新出现"锁释放早于事务提交"窗口
     /// (与 [PayCallbackService] 锁包事务模式的约束一致)。
     public void refundCallback(RefundCallbackData callbackData) {
+        process(callbackData, null);
+    }
+
+    /// 仅按实际上送的退款关联号定位，校验回调路由归属。找不到或数据冲突时通知通道重试。
+    public boolean refundByRelation(RefundCallbackData data, String mchNo, String channelMchNo, ProductEnum product) {
+        if (StrUtil.hasBlank(data.getRelationOrderNo(), mchNo, channelMchNo) || product == null) {
+            data.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
+                    .setCallbackError("error.payment.callback.refundNotFound");
+            return false;
+        }
+        process(data, new RefundScope(mchNo, channelMchNo, product));
+        return data.getCallbackStatus() == CallbackStatusEnum.SUCCESS
+                || data.getCallbackStatus() == CallbackStatusEnum.IGNORE;
+    }
+
+    private record RefundScope(String mchNo, String channelMchNo, ProductEnum product) {
+        boolean matches(RefundOrder order) {
+            return mchNo.equals(order.getMchNo()) && channelMchNo.equals(order.getChannelMchNo())
+                    && product.getCode().equals(order.getProduct());
+        }
+    }
+
+    private void process(RefundCallbackData callbackData, RefundScope scope) {
         String lockId = StrUtil.blankToDefault(callbackData.getRefundNo(),
                 StrUtil.blankToDefault(callbackData.getRelationOrderNo(), callbackData.getOutRefundNo()));
         // 锁键统一挂 payment: 命名空间(历史为 callback:refund:, 收编时对齐)
         if (!lockExecutor.tryRun(TradeLockKeys.refundCallback(lockId), () -> {
-            RefundOrder refundOrder = resolveRefundOrder(callbackData);
+            RefundOrder refundOrder = scope == null ? resolveRefundOrder(callbackData)
+                    : refundOrderManager.findByRelationOrderNo(callbackData.getRelationOrderNo())
+                            .filter(scope::matches).orElse(null);
             if (Objects.isNull(refundOrder)) {
                 callbackData.setCallbackStatus(CallbackStatusEnum.NOT_FOUND)
                         .setCallbackError("error.payment.callback.refundNotFound");
                 log.warn("退款回调: 退款订单不存在 refundNo={} relationOrderNo={} outRefundNo={}",
                         callbackData.getRefundNo(), callbackData.getRelationOrderNo(), callbackData.getOutRefundNo());
                 return;
+            }
+            if (scope != null) {
+                callbackData.setRefundNo(refundOrder.getRefundNo());
+                if (callbackData.getRefundAmount() != null
+                        && !callbackData.getRefundAmount().equals(refundOrder.getAmount())) {
+                    callbackData.setCallbackStatus(CallbackStatusEnum.EXCEPTION)
+                            .setCallbackError("error.payment.callback.payAmountMismatch",
+                                    refundOrder.getAmount(), callbackData.getRefundAmount());
+                    return;
+                }
             }
             // 终态守卫: 已成功/失败/关闭的退款单不再重复处理
             String oldStatus = refundOrder.getStatus();

@@ -7,17 +7,15 @@ import cn.daxpay.open.channel.hmpay.client.resp.HmpayRefundResp;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
+import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Objects;
 
 /// # 河马付服务商退款执行业务服务
 ///
@@ -27,22 +25,12 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class HmpayRefundService {
 
-    /// 杉德纯日期时间格式(yyyyMMddHHmmss)
-    private static final DateTimeFormatter PURE_DATETIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
+    private final PayTradeManager payTradeManager;
     private final HmpayChannelClient hmpayChannelClient;
 
     /// 执行退款
     public RefundResultBo refund(RefundOrder refundOrder, HmpaySdkCredential credential) {
-        HmpayRefundReq req = new HmpayRefundReq();
-        req.setCredential(credential);
-        req.setOutRefundNo(refundOrder.getRelationOrderNo());
-        // 原商户订单号(支付时下送给杉德的 out_order_no, 即平台支付交易号)
-        req.setOutTradeNo(refundOrder.getTradeNo());
-        // 原支付下单时间(杉德 order_create_time, 取退款单创建时间近似, 杉德主要靠 out_order_no 定位)
-        req.setOrderCreateTime(formatPureDateTime(refundOrder.getCreateTime()));
-        req.setAmount(refundOrder.getAmount());
-        req.setReason(refundOrder.getReason());
+        HmpayRefundReq req = buildRequest(refundOrder, credential);
 
         DaxResult<HmpayRefundResp> result = hmpayChannelClient.refund(req);
         // 子应用返回"结果未知"(上游通道连接中断/读超时): 保持 PROGRESS 交由退款同步查单纠正,
@@ -66,8 +54,18 @@ public class HmpayRefundService {
         return bo;
     }
 
-    /// OffsetDateTime → yyyyMMddHHmmss(东八区)
-    private String formatPureDateTime(OffsetDateTime time) {
-        return Objects.isNull(time) ? null : time.toLocalDateTime().format(PURE_DATETIME);
+    HmpayRefundReq buildRequest(RefundOrder refundOrder, HmpaySdkCredential credential) {
+        var original = payTradeManager.findByTradeNoAndMch(refundOrder.getTradeNo(), refundOrder.getMchNo())
+                .orElseThrow(() -> new DataNotExistException("error.payment.channel.originOrderNotExist"));
+        HmpayRefundReq req = new HmpayRefundReq();
+        req.setCredential(credential);
+        req.setOutRefundNo(refundOrder.getRelationOrderNo());
+        // 原商户订单号(支付时下送给杉德的 out_order_no, 即平台支付交易号)
+        req.setOutTradeNo(refundOrder.getTradeNo());
+        // 原支付下单时间(杉德 order_create_time)，与支付查询使用同一东八区时间。
+        req.setOrderCreateTime(HmpayRequestDate.format(original.getCreateTime()));
+        req.setAmount(refundOrder.getAmount());
+        req.setReason(refundOrder.getReason());
+        return req;
     }
 }

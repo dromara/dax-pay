@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,12 +51,13 @@ public class YizhifubjRefundCallbackService {
         Map<String, Object> notify = new HashMap<>();
         notify.put("body", body);
         DaxResult<YizhifubjCallbackParseResp> result = yizhifubjChannelClient.parseRefundCallback(req);
-        if (result.getCode() != 0 || Objects.isNull(result.getData()) || !Boolean.TRUE.equals(result.getData().getSuccess())) {
-            log.error("一直付退款回调验签失败: channelMchNo={}", channelMchNo);
+        if (result.getCode() != 0 || Objects.isNull(result.getData()) || !Boolean.TRUE.equals(result.getData().getSuccess())
+                || !Boolean.TRUE.equals(result.getData().getRefundFieldsParsed())) {
+            log.error("一直付退款回调验签或退款字段解析失败: channelMchNo={}", channelMchNo);
             RefundCallbackData failData = new RefundCallbackData();
             failData.setCallbackData(notify);
             failData.setCallbackStatus(CallbackStatusEnum.FAIL);
-            failData.setCallbackErrorMsg("一直付退款回调验签失败");
+            failData.setCallbackErrorMsg("一直付退款回调验签或退款字段解析失败");
             payCallbackRecordService.saveRefund(channelMchNo, failData);
             return YizhifubjCode.NOTIFY_ACK_FAIL;
         }
@@ -64,7 +66,9 @@ public class YizhifubjRefundCallbackService {
         YizhifubjCallbackParseResp resp = result.getData();
         RefundCallbackData callbackData = new RefundCallbackData();
         // resp.outTradeNo 为退款时传入的 requestId = 平台退款关联号
-        callbackData.setRefundNo(resp.getOutTradeNo());
+        callbackData.setRelationOrderNo(resp.getOutTradeNo());
+        callbackData.setRefundAmount(resp.getAmount());
+        callbackData.setOutRefundNo(resp.getOutOrderNo());
         callbackData.setFinishTime(resp.getFinishTime());
         if (Objects.equals(YizhifubjCode.TRADE_STATUS_SUCCESS, resp.getTradeStatus())) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
@@ -73,7 +77,10 @@ public class YizhifubjRefundCallbackService {
         }
         callbackData.setCallbackData(notify);
         try {
-            refundCallbackService.refundCallback(callbackData);
+            if (!refundCallbackService.refundByRelation(callbackData, mchNo, channelMchNo, ProductEnum.YIZHIFU_PAY)) {
+                payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+                return YizhifubjCode.NOTIFY_ACK_FAIL;
+            }
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让一直付重发(应答成功会让本次回调被丢弃)
             log.warn("一直付退款回调正在处理中, 应答失败等待一直付重发: refundNo={}", callbackData.getRefundNo());

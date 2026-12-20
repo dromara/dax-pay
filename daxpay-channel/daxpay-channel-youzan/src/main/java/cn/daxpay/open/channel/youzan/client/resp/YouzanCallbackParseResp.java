@@ -16,10 +16,13 @@ public class YouzanCallbackParseResp {
     /// 验签是否通过 + 解析是否成功
     private Boolean success;
 
+    /// 已按独立退款字段解析。旧版子应用复用支付字段时不可直接结算退款。
+    private Boolean refundFieldsParsed;
+
     /// 回调类型(PAY 支付回调 / REFUND 退款回调)
     private String tradeType;
 
-    /// 商户侧单号(回调 outer_trade_no = 平台 tradeNo / 退款回调为退款关联号, 以实际报文为准)
+    /// 商户侧单号(回调 outer_trade_no = 平台 tradeNo / 退款回调 out_refund_no 为退款关联号, 以实际报文为准)
     private String outTradeNo;
 
     /// 有赞订单号(回调 trade_no)

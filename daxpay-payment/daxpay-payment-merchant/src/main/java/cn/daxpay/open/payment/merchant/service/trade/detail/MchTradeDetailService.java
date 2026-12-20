@@ -218,6 +218,9 @@ public class MchTradeDetailService {
         boolean allocPermitted = this.permitted(permittedCodes, SECTION_ALLOC);
         if (allocPermitted) {
             permittedSections.add(SECTION_ALLOC);
+            if (tradePermitted && trade != null && trade.getAllocStatus() != null) {
+                allocOrderResultAssembler.fillCapabilities(detail, trade.getChannel());
+            }
             if (tradeNo != null) {
                 List<AllocOrderResult> allocs = mchAllocService.page(this.sectionPage(),
                         new AllocOrderQuery().setTradeNo(tradeNo)).getRecords();

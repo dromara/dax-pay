@@ -15,6 +15,9 @@ public class DougongPayReq {
     /// 通道调用凭证
     private DougongSdkCredential credential;
 
+    /// 本次支付请求日期(东八区 yyyyMMdd)
+    private String reqDate;
+
     /// 商户订单号(平台支付交易号 tradeNo)
     private String outTradeNo;
 

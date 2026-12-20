@@ -7,7 +7,9 @@ import cn.daxpay.open.channel.dougong.client.resp.DougongRefundResp;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
+import cn.daxpay.open.payment.trade.order.dao.PayTradeManager;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.core.code.DaxPayErrorCode;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.ChannelResultUnknownException;
@@ -17,10 +19,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Objects;
-
 /// # 斗拱服务商退款执行业务服务
 ///
 /// 通过 [DougongChannelClient] 调用子应用完成斗拱(汇付)退款。
@@ -29,24 +27,13 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class DougongRefundService {
 
-    /// 汇付纯日期格式(yyyyMMdd)
-    private static final DateTimeFormatter PURE_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
-
+    private final PayTradeManager payTradeManager;
     private final DougongChannelClient dougongChannelClient;
     private final PlatformUrlConfigService platformUrlConfigService;
 
     /// 执行退款
     public RefundResultBo refund(RefundOrder refundOrder, DougongSdkCredential credential) {
-        DougongRefundReq req = new DougongRefundReq();
-        req.setCredential(credential);
-        // 退款单号(作为汇付 reqSeqId)
-        req.setOutRefundNo(refundOrder.getRelationOrderNo());
-        // 原汇付支付流水号(原支付 hf_seq_id)
-        req.setTradeNo(refundOrder.getOutOrderNo());
-        // 原请求日期(取退款订单创建时间近似, 汇付主要靠 org_hf_seq_id 定位)
-        req.setOrgReqDate(formatPureDate(refundOrder.getCreateTime()));
-        req.setAmount(refundOrder.getAmount());
-        req.setReason(refundOrder.getReason());
+        DougongRefundReq req = buildRequest(refundOrder, credential);
         req.setNotifyUrl(this.buildRefundNotifyUrl(refundOrder));
 
         DaxResult<DougongRefundResp> result = dougongChannelClient.refund(req);
@@ -86,8 +73,20 @@ public class DougongRefundService {
                 base, refundOrder.getMchNo(), refundOrder.getChannelMchNo());
     }
 
-    /// OffsetDateTime → yyyyMMdd(东八区)
-    private String formatPureDate(OffsetDateTime time) {
-        return Objects.isNull(time) ? null : time.toLocalDate().format(PURE_DATE);
+    DougongRefundReq buildRequest(RefundOrder refundOrder, DougongSdkCredential credential) {
+        var original = payTradeManager.findByTradeNoAndMch(refundOrder.getTradeNo(), refundOrder.getMchNo())
+                .orElseThrow(() -> new DataNotExistException("error.payment.channel.originOrderNotExist"));
+        DougongRefundReq req = new DougongRefundReq();
+        req.setCredential(credential);
+        // 退款单号(作为汇付 reqSeqId)
+        req.setOutRefundNo(refundOrder.getRelationOrderNo());
+        // 原汇付支付流水号(原支付 hf_seq_id)
+        req.setTradeNo(refundOrder.getOutOrderNo());
+        // 原请求日期取支付日期，退款请求日期取退款建单日期，跨日退查仍使用同一组请求标识。
+        req.setOrgReqDate(DougongRequestDate.format(original.getCreateTime()));
+        req.setReqDate(DougongRequestDate.format(refundOrder.getCreateTime()));
+        req.setAmount(refundOrder.getAmount());
+        req.setReason(refundOrder.getReason());
+        return req;
     }
 }

@@ -1,9 +1,6 @@
 package cn.daxpay.open.payment.douyin.entity.platform;
 
-import cn.daxpay.open.payment.douyin.convert.platform.DyPlatformAppCapabilityConvert;
-import cn.daxpay.open.payment.douyin.result.platform.DyPlatformAppCapabilityResult;
 import cn.daxpay.open.platform.common.mybatisplus.base.MpBaseEntity;
-import cn.daxpay.open.platform.common.mybatisplus.function.ToResult;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -19,7 +16,7 @@ import lombok.experimental.Accessors;
 @Data
 @Accessors(chain = true)
 @TableName(value = "dy_platform_app_capability", autoResultMap = true)
-public class DyPlatformAppCapability extends MpBaseEntity implements ToResult<DyPlatformAppCapabilityResult> {
+public class DyPlatformAppCapability extends MpBaseEntity {
 
     /// 支付产品编码
     /// @see cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum
@@ -34,10 +31,4 @@ public class DyPlatformAppCapability extends MpBaseEntity implements ToResult<Dy
     /// 平台抖音应用ID
     @TableField(updateStrategy = FieldStrategy.NEVER)
     private Long dyPlatformAppId;
-
-    /// 转换
-    @Override
-    public DyPlatformAppCapabilityResult toResult() {
-        return DyPlatformAppCapabilityConvert.CONVERT.toResult(this);
-    }
 }

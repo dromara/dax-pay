@@ -1,6 +1,7 @@
 package cn.daxpay.open.payment.auth.platform;
 
 import cn.daxpay.open.payment.auth.core.AuthSession;
+import cn.daxpay.open.payment.auth.core.MockAuthSimClient;
 import cn.daxpay.open.payment.auth.core.AuthSourceEnum;
 import cn.daxpay.open.payment.auth.core.AuthSessionStore;
 import cn.daxpay.open.payment.unipay.param.assist.AuthCodeParam;
@@ -44,11 +45,28 @@ class AlipayAuthProviderTest {
     @Mock private PlatformAlipayAuthConfigService platformAlipayAuthConfigService;
     @Mock private PlatformUrlConfigService platformUrlConfigService;
     @Mock private AlipayAuthCapability alipayAuthCapability;
+    @Mock private MockAuthSimClient mockAuthSimClient;
 
     @InjectMocks private AlipayAuthProvider alipayAuthProvider;
 
     private static final String GATEWAY_BASE = "https://gw.example.com";
     private static final String EXPECTED_AUTH_URL = "https://openauth.example.com/oauth?state=xxx";
+
+    @Test
+    @DisplayName("模拟授权开启时使用模拟页面，不调用支付宝授权接口")
+    void mockAuthUsesSimulatedPage() {
+        when(mockAuthSimClient.isEnabled()).thenReturn(true);
+        when(platformUrlConfigService.getUrlConfig())
+                .thenReturn(new PlatformUrlConfig().setPaymentGatewayBaseUrl(GATEWAY_BASE));
+        when(mockAuthSimClient.buildAliAuthPageUrl(anyString(), anyString())).thenReturn(EXPECTED_AUTH_URL);
+
+        AuthUrlResult result = alipayAuthProvider.generateAuthUrl("/cashier/mock");
+
+        assertEquals(EXPECTED_AUTH_URL, result.getAuthUrl());
+        verify(mockAuthSimClient).buildAliAuthPageUrl(eq(result.getAuthToken()), anyString());
+        verify(authSessionStore).saveWaitingResult(result.getQueryCode());
+        verify(platformAlipayAuthConfigService, never()).toCapabilityConfig();
+    }
 
     @Test
     @DisplayName("sourceCode 返回 SOURCE_PLATFORM_ALIPAY")

@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.service.close;
 
+import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.enums.GatewayOrderStatusEnum;
@@ -285,7 +286,7 @@ public class PayCloseService {
                 .setProduct(info.product())
                 .setChannel(info.channel())
                 .setClosed(StrUtil.isBlank(detail.message()))
-                .setCloseType(closeType.getCode())
+                .setCloseType(TradeCapabilities.recordType(info.product(), closeType).getCode())
                 .setErrorMsg(detail.message())
                 .setErrorKey(detail.errorKey())
                 .setErrorArgs(detail.errorArgsJson());

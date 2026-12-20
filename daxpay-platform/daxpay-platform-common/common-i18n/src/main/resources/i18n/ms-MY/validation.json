@@ -868,9 +868,6 @@
     "dyAppRefId": {
       "notNull": "Rujukan aplikasi Douyin tidak boleh kosong"
     },
-    "dyPlatformAppId": {
-      "notNull": "Aplikasi platform Douyin tidak boleh kosong"
-    },
     "gatewayPayType": {
       "notBlank": "Jenis pembayaran gerbang tidak boleh kosong",
       "size": "Jenis pembayaran gerbang tidak boleh melebihi 32 aksara"

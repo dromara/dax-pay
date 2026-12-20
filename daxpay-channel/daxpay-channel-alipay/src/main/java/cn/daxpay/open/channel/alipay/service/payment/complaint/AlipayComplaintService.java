@@ -35,7 +35,7 @@ import java.util.List;
 public class AlipayComplaintService {
 
     /// 完结处理结果码缺省值(支付宝投诉处理要求必填, 调用方未指定时按已退款处理)
-    private static final String DEFAULT_PROCESS_CODE = "REFUND_SUCCESS";
+    private static final String DEFAULT_PROCESS_CODE = "REFUND";
 
     private final AlipayChannelClient alipayChannelClient;
 
@@ -109,10 +109,11 @@ public class AlipayComplaintService {
     }
 
     /// 处理完结
+    /// 说明文字经 remark 透传, 由子应用写入支付宝 `reply_content`(完结留言); 除 REFUND、SUBMIT_PROOF_NOT_CONTACTED 外必填。
     ///
     /// @param complaintId 投诉工单ID
     /// @param processCode 商家处理结果码(为空时按 [DEFAULT_PROCESS_CODE] 处理)
-    /// @param remark      处理备注(可空)
+    /// @param remark      处理说明(子应用写入支付宝 `reply_content` 完结留言)
     /// @param credential  通道调用凭证
     public void finish(String complaintId, String processCode, String remark, AlipaySdkCredential credential) {
         AlipayComplaintFinishReq req = new AlipayComplaintFinishReq();

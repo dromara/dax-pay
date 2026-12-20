@@ -89,12 +89,11 @@ public class TransferStartService {
                         .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.notFound"));
                 // 校验关键资金要素与原单一致, 防止同 bizTransferNo 变更金额/通道商户/收款人后误复用原单
                 this.validateRetryParamConsistency(channel, param, existContext);
-                // 重置原单为处理中后重新发起
-                self.resetOrder(channel, existTrade);
-                TransferStrategyContext context = assistService.loadContext(channel, containerId)
-                        .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.notFound"));
-                this.transfer(channel, context);
-                return context.getTransferNo();
+                // 与查单、回调共用凭证锁，避免重读和请求通道之间再次被纠正为成功。
+                return lockExecutor.execute(TradeLockKeys.transferTrade(existTrade.getId()),
+                        TradeLockKeys.LONG_EXPIRE, TradeLockKeys.LONG_WAIT,
+                        () -> retryUnderLock(channel, existTrade),
+                        () -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.processing"));
             }
             // 该商户转账号已存在，请勿重复转账
             throw new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.noDuplicate");
@@ -104,6 +103,20 @@ public class TransferStartService {
         var mchApp = merchantContextLoader.resolveApp(paymentContext.getMchNo(), param.getAppId());
         param.setAppId(mchApp.getAppId());
         TransferStrategyContext context = self.createOrder(channel, param);
+        this.transfer(channel, context);
+        return context.getTransferNo();
+    }
+
+    /// 重置原单为处理中后重新发起
+    private String retryUnderLock(String channel, TransferTrade trade) {
+        self.resetOrder(channel, trade);
+        TransferStrategyContext context = assistService.loadContext(channel, trade.getContainerId())
+                .orElseThrow(() -> new BizInfoException(CommonCode.FAIL_CODE, "pay.error.transfer.notFound"));
+        // 仅凭证和容器仍在处理中才能重新发起。
+        String processing = PayFundStatusEnum.PROCESSING.getCode();
+        if (!processing.equals(context.getTrade().getStatus()) || !processing.equals(context.getStatus())) {
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR, "pay.error.transfer.noDuplicate");
+        }
         this.transfer(channel, context);
         return context.getTransferNo();
     }

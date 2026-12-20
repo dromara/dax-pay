@@ -3,6 +3,9 @@ package cn.daxpay.open.payment.trade.alloc.service;
 import cn.daxpay.open.payment.trade.alloc.dao.AllocDetailManager;
 import cn.daxpay.open.payment.trade.alloc.entity.AllocDetail;
 import cn.daxpay.open.payment.trade.alloc.result.AllocOrderResult;
+import cn.daxpay.open.payment.trade.alloc.enums.AllocCapabilityEnum;
+import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocCapabilityService;
+import cn.daxpay.open.payment.trade.order.result.PayOrderDetailResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +17,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /// # 分账订单结果装配器单测
@@ -25,8 +30,29 @@ class AllocOrderResultAssemblerTest {
     @Mock
     private AllocDetailManager allocDetailManager;
 
+    @Mock
+    private AllocCapabilityService capabilities;
+
     @InjectMocks
     private AllocOrderResultAssembler assembler;
+
+    @Test
+    void finishDoesNotGrantMultiAlloc() {
+        var detail = new PayOrderDetailResult();
+        assembler.fillCapabilities(detail, null);
+        verifyNoInteractions(capabilities);
+        assertFalse(detail.isFinishAllocSupported());
+        assertFalse(detail.isMultiAllocSupported());
+
+        when(capabilities.supports("test", AllocCapabilityEnum.FINISH)).thenReturn(true);
+        assembler.fillCapabilities(detail, "test");
+        assertTrue(detail.isFinishAllocSupported());
+        assertFalse(detail.isMultiAllocSupported());
+
+        when(capabilities.supports("test", AllocCapabilityEnum.MULTI)).thenReturn(true);
+        assembler.fillCapabilities(detail, "test");
+        assertTrue(detail.isMultiAllocSupported());
+    }
 
     @Test
     @DisplayName("多笔分账按 allocNo 各自归组明细, 顺序保持创建时间正序")

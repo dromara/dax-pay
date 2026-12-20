@@ -32,6 +32,10 @@ public class UmsPayReq {
     /// 微信 AppId(微信小程序收银台支付时必填)
     private String wxAppId;
 
+    /// 付款码，仅用于 POSLink 消费
+    @lombok.ToString.Exclude
+    private String authCode;
+
     /// 通道调用凭证
     private UmsSdkCredential credential;
 }

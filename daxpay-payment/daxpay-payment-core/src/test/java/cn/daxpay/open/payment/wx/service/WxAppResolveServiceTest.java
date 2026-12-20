@@ -10,6 +10,7 @@ import cn.daxpay.open.payment.wx.entity.merchant.WxMchApp;
 import cn.daxpay.open.payment.wx.entity.platform.WxPlatformApp;
 import cn.daxpay.open.payment.wx.entity.platform.WxPlatformAppCapability;
 import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
+import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -17,6 +18,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WxAppResolveServiceTest {
@@ -89,45 +91,47 @@ class WxAppResolveServiceTest {
         Mockito.when(defaults.findByProductAndCapability("wechat_isv", "wechat_jsapi"))
                 .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
         Mockito.when(apps.findById(1L)).thenReturn(Optional.of(new WxPlatformApp().setWxAppId("sp")));
-        var pair = service.resolvePaymentPair("m", null, "wechat_jsapi", null, false);
+        var pair = service.resolvePaymentPair("m", null, "wechat_jsapi", null);
         assertEquals("sp", pair.platform().wxAppId());
         assertNull(pair.merchant());
         Mockito.verifyNoInteractions(bindings, merchants);
     }
 
     @Test
-    void explicitPlatformAndHistoricalPlatformNeverInheritSubBinding() {
+    void explicitPlatformNeverInheritsSubBinding() {
         var app = new WxPlatformApp().setWxAppId("sp");
         app.setId(1L);
         Mockito.when(defaults.findByProductAndCapability("wechat_isv", "jsapi"))
                 .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
         Mockito.when(apps.findById(1L)).thenReturn(Optional.of(app));
-        var current = service.resolvePaymentPair("m", "c", "jsapi", "sp", false);
+        var current = service.resolvePaymentPair("m", "c", "jsapi", "sp");
         assertEquals("sp", current.platform().wxAppId());
         assertNull(current.merchant());
 
-        var old = new WxPlatformApp().setWxAppId("previous");
-        old.setId(2L);
-        Mockito.when(apps.findByWxAppId("previous")).thenReturn(Optional.of(old));
-        var replay = service.resolvePaymentPair("m", "c", "jsapi", "previous", true);
-        assertEquals("previous", replay.platform().wxAppId());
-        assertNull(replay.merchant());
-        Mockito.verifyNoInteractions(bindings);
+        Mockito.verifyNoInteractions(bindings, merchants);
     }
 
     @Test
-    void unregisteredSubAppCanPayAndReplayButCannotReplacePlatform() {
+    void removedSnapshotPayerNeverFallsBackToNewBindingsOrAnotherRole() {
+        assertThrows(DataNotExistException.class, () -> service.resolveSnapshotPayer("m", "old-sp", null));
+        assertThrows(DataNotExistException.class, () -> service.resolveSnapshotPayer("m", "old-sp", "old-sub"));
+        Mockito.verify(apps).findByWxAppId("old-sp");
+        Mockito.verify(merchants).findByMchNoAndWxAppId("m", "old-sub");
+        Mockito.verifyNoMoreInteractions(apps, merchants);
+        Mockito.verifyNoInteractions(bindings, defaults);
+    }
+
+    @Test
+    void unregisteredSubAppCanPayButCannotReplacePlatform() {
         var app = new WxPlatformApp().setWxAppId("sp");
         app.setId(1L);
         Mockito.when(defaults.findByProductAndCapability("wechat_isv", "jsapi"))
                 .thenReturn(Optional.of(new WxPlatformAppCapability().setWxPlatformAppId(1L)));
         Mockito.when(apps.findById(1L)).thenReturn(Optional.of(app));
-        for (boolean replay : new boolean[]{false, true}) {
-            var pair = service.resolvePaymentPair("m", "c", "jsapi", "sub", replay);
-            assertEquals("sp", pair.platform().wxAppId());
-            assertEquals("sub", pair.merchant().wxAppId());
-            assertNull(pair.merchant().id());
-        }
+        var pair = service.resolvePaymentPair("m", "c", "jsapi", "sub");
+        assertEquals("sp", pair.platform().wxAppId());
+        assertEquals("sub", pair.merchant().wxAppId());
+        assertNull(pair.merchant().id());
         Mockito.verifyNoInteractions(bindings);
     }
 }

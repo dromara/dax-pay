@@ -14,4 +14,10 @@ public class DougongRefundSyncReq {
 
     /// 原汇付退款流水号(hf_seq_id)
     private String tradeNo;
+
+    /// 缺少汇付全局流水时，原退款请求流水与原请求日期须同时提供
+    private String orgReqSeqId;
+
+    /// 原请求日期(东八区 yyyyMMdd)
+    private String orgReqDate;
 }

@@ -73,6 +73,7 @@ public class WechatAllocStrategy extends AbsAllocStrategy {
 
     @Override
     public void doValidateParam(AllocStrategyContext context) {
+        requireOrderApp(context);
         for (AllocDetail detail : context.getDetails()) {
             if (!SUPPORTED_RECEIVER_TYPES.contains(detail.getReceiverType())) {
                 throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
@@ -113,6 +114,7 @@ public class WechatAllocStrategy extends AbsAllocStrategy {
 
     @Override
     public AllocResultBo doAlloc(AllocStrategyContext context) {
+        requireOrderApp(context);
         WechatSdkCredential credential = buildCredential(context);
         List<WechatAllocService.AllocDetailInfo> details = buildDetailInfos(context);
         // 完结模式: auto 随单解冻剩余(unfreeze_unsplit=true), manual 保持冻结可多次分账
@@ -143,6 +145,14 @@ public class WechatAllocStrategy extends AbsAllocStrategy {
         }
         return wechatAllocService.sync(context.getAllocOrder().getAllocNo(),
                 context.getOutOrderNo(), credential);
+    }
+
+    /// 只有发起分账会向微信上送 appid，完结和查单不依赖原应用。
+    private void requireOrderApp(AllocStrategyContext context) {
+        if (StrUtil.isBlank(context.getChannelAppId())) {
+            // 微信分账缺少原支付应用，不能按当前绑定补齐。
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.payment.wx.appNotFound");
+        }
     }
 
     /// 组装通道调用凭证(继承原支付 capability + channelAppId)

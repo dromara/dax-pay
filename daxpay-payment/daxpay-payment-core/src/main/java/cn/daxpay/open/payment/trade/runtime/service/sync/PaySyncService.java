@@ -1,5 +1,7 @@
 package cn.daxpay.open.payment.trade.runtime.service.sync;
 
+import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
+import cn.daxpay.open.platform.core.exception.business.UnsupportedAbilityException;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.trade.abnormal.service.AbnormalOrderService;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
@@ -127,6 +129,14 @@ public class PaySyncService {
                         log.debug("支付同步跳过: 交易已支付成功, tradeNo={}", latest.getTradeNo());
                         return this.buildResult(latest, info, false);
                     }
+                    // 常规轮询跳过无查单接口的产品。关单重试仍需独立核实，不能模拟查询成功。
+                    if (TradeCapabilities.lacksPayQuery(info.product())) {
+                        if (fromJob) {
+                            return this.buildResult(latest, info, false);
+                        }
+                        // 支付结果需要等待通知或核对通道账单
+                        throw new UnsupportedAbilityException("pay.error.noPayQuery", info.product());
+                    }
                     // 扫描后可能刚被暂停，锁内复核。仍允许人工查单。
                     if (fromJob && PayFundStatusEnum.PROCESSING.getCode().equals(latest.getStatus())
                             && retries.channelPaused(latest)) {
@@ -216,6 +226,10 @@ public class PaySyncService {
         // statusSync=true 表示本地与通道已一致、无需调整; API adjust 表示「是否触发了调整」
         boolean adjusted = !statusSync;
         this.saveRecord(trade, syncResult, adjusted, info);
+        // 超时关单已更新业务单为 expired，使用最新状态区分超时和主动关闭。
+        if (adjusted && syncResult.isRemoteClose()) {
+            info = loadContainerInfo(trade);
+        }
         return this.buildResult(trade, info, adjusted);
     }
 

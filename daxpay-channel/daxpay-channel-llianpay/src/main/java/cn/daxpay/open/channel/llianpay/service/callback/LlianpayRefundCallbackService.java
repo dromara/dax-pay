@@ -11,6 +11,7 @@ import cn.daxpay.open.payment.trade.runtime.bo.RefundCallbackData;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.record.service.PayCallbackRecordService;
 import cn.daxpay.open.payment.trade.runtime.service.callback.RefundCallbackService;
+import cn.daxpay.open.platform.core.enums.pay.channel.ProductEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.CallbackStatusEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,7 +64,9 @@ public class LlianpayRefundCallbackService {
         LlianpayCallbackParseResp resp = result.getData();
         RefundCallbackData callbackData = new RefundCallbackData();
         // resp.outTradeNo 为退款时传入的 refund_seqno = 平台退款关联号
-        callbackData.setRefundNo(resp.getOutTradeNo());
+        callbackData.setRelationOrderNo(resp.getOutTradeNo());
+        callbackData.setRefundAmount(resp.getAmount());
+        callbackData.setOutRefundNo(resp.getOutOrderNo());
         callbackData.setFinishTime(resp.getFinishTime());
         if (Objects.equals(LlianpayCode.TRADE_STATUS_SUCCESS, resp.getTradeStatus())) {
             callbackData.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
@@ -72,7 +75,10 @@ public class LlianpayRefundCallbackService {
         }
         callbackData.setCallbackData(notify);
         try {
-            refundCallbackService.refundCallback(callbackData);
+            if (!refundCallbackService.refundByRelation(callbackData, mchNo, channelMchNo, ProductEnum.LLIAN_PAY)) {
+                payCallbackRecordService.saveRefund(channelMchNo, callbackData);
+                return LlianpayCode.NOTIFY_FAIL;
+            }
         } catch (CallbackBusyException e) {
             // 抢锁失败: 核心层已置 IGNORE, 原样落库并应答失败让连连重发(应答成功会让本次回调被丢弃)
             log.warn("连连退款回调正在处理中, 应答失败等待连连重发: refundNo={}", callbackData.getRefundNo());

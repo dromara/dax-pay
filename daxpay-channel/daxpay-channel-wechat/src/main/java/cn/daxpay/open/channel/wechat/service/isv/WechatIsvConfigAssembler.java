@@ -39,30 +39,49 @@ public class WechatIsvConfigAssembler {
     private final WechatIsvKeyConfigService wechatIsvKeyConfigService;
     private final WxAppFacade wxAppFacade;
 
-    /// 组装服务商模式的通道调用凭证(下发给子应用)
+    /// 查单、关单和退款仅按商户凭证执行，上游请求不携带应用身份。
     ///
     /// @param mchNo         商户号(用于主数据商户档应用定位)
     /// @param channelMchNo  通道商户号(特约商户绑定主键)
     /// @param capability    支付能力编码(用于解析应用)
-    /// @param channelAppId  通道应用 AppId(可选; 非空则优先按原单快照解析)
-    /// @return 微信 SDK 凭证(服务商模式, subMchId/subAppId 已填充)
-    public WechatSdkCredential buildConfig(String mchNo, String channelMchNo, String capability, String channelAppId) {
-        // 查单、关单和退款使用订单快照。
-        return buildPayConfig(mchNo, channelMchNo, capability, channelAppId, true);
-    }
-
-    public WechatSdkCredential buildPayConfig(String mchNo, String channelMchNo, String capability,
-                                               String channelAppId, boolean replay) {
-        return buildPayConfig(mchNo, channelMchNo, capability, channelAppId, replay, null, null);
-    }
-
+    /// @param channelAppId  原支付单使用的通道应用
+    /// @return 微信 SDK 凭证(服务商模式)
     public WechatSdkCredential buildConfig(String mchNo, String channelMchNo, String capability,
                                            String channelAppId, String spAppId, String subAppId) {
-        return buildPayConfig(mchNo, channelMchNo, capability, channelAppId, true, spAppId, subAppId);
+        if (StrUtil.isNotBlank(spAppId)) {
+            return buildMerchantCredential(channelMchNo, spAppId, StrUtil.trimToNull(subAppId));
+        }
+        // 子应用初始化 SDK 要求 wxAppId 非空。仅用于初始化，不据此推断原单的 sp/sub 身份。
+        String sdkAppId = channelAppId;
+        if (StrUtil.isBlank(sdkAppId)) {
+            sdkAppId = wxAppFacade.resolvePaymentPair(mchNo, null, capability, null).platform().wxAppId();
+        }
+        return buildMerchantCredential(channelMchNo, sdkAppId, null);
     }
 
+    /// 首次支付可按能力选应用，续付只使用原单的服务商与子商户身份。
     public WechatSdkCredential buildPayConfig(String mchNo, String channelMchNo, String capability,
                                               String channelAppId, boolean replay, String lockedSp, String lockedSub) {
+        // 仅信任内部订单或授权路由快照。sub 为空也有明确含义，不能从当前绑定补齐。
+        if (StrUtil.isNotBlank(lockedSp)) {
+            return buildMerchantCredential(channelMchNo, lockedSp, StrUtil.trimToNull(lockedSub));
+        }
+        if (replay || StrUtil.isNotBlank(lockedSub)) {
+            // 微信服务商支付缺少原签名应用，禁止按现有绑定猜测应用身份。
+            throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR, "error.payment.wx.appNotFound");
+        }
+        // 主数据: platform(sp) 必填 + merchant(sub) 可选（产品级平台默认绑）
+        if (StrUtil.isNotBlank(channelAppId)) {
+            // 只按产品和能力取服务商应用，跳过子应用绑定及查档。授权仍须加载完整应用档案。
+            String spAppId = wxAppFacade.resolvePaymentPair(mchNo, null, capability, null).platform().wxAppId();
+            return buildMerchantCredential(channelMchNo, spAppId, channelAppId.equals(spAppId) ? null : channelAppId);
+        }
+        WxIsvAppPair pair = wxAppFacade.resolvePaymentPair(mchNo, channelMchNo, capability, null);
+        String subAppId = Objects.nonNull(pair.merchant()) ? pair.merchant().wxAppId() : null;
+        return buildMerchantCredential(channelMchNo, pair.platform().wxAppId(), subAppId);
+    }
+
+    private WechatSdkCredential buildMerchantCredential(String channelMchNo, String wxAppId, String subAppId) {
         // 服务商密钥(全局唯一, 含 sp_mchid 与证书; 缺失或关键字段为空时 fail-fast)
         WechatIsvKeyConfig keyConfig = wechatIsvKeyConfigService.getByProductForPay(ProductEnum.WECHAT_ISV.getCode());
         // 特约商户绑定(取 sub_mchid)
@@ -70,20 +89,7 @@ public class WechatIsvConfigAssembler {
         WechatIsvChannelMerchant channelMerchant = wechatIsvChannelMerchantManager.findByChannelMchNo(channelMchNo)
                 // 微信: 通道商户配置不存在
                 .orElseThrow(() -> new DataNotExistException("error.payment.channel.channelMerchantNotExist"));
-        // 仅信任内部订单或授权路由快照。sub 为空也有明确含义，不能从当前绑定补齐。
-        if (StrUtil.isNotBlank(lockedSp)) {
-            return assemble(lockedSp, StrUtil.trimToNull(lockedSub), keyConfig, channelMerchant);
-        }
-
-        // 主数据: platform(sp) 必填 + merchant(sub) 可选（产品级平台默认绑）
-        if (!replay && StrUtil.isNotBlank(channelAppId)) {
-            // 只按产品和能力取服务商应用，跳过子应用绑定及查档。授权仍须加载完整应用档案。
-            String spAppId = wxAppFacade.resolvePaymentPair(mchNo, null, capability, null, false).platform().wxAppId();
-            return assemble(spAppId, channelAppId.equals(spAppId) ? null : channelAppId, keyConfig, channelMerchant);
-        }
-        WxIsvAppPair pair = wxAppFacade.resolvePaymentPair(mchNo, channelMchNo, capability, channelAppId, replay);
-        String subAppId = Objects.nonNull(pair.merchant()) ? pair.merchant().wxAppId() : null;
-        return this.assemble(pair.platform().wxAppId(), subAppId, keyConfig, channelMerchant);
+        return this.assemble(wxAppId, subAppId, keyConfig, channelMerchant);
     }
 
     /// 回调专用凭证组装(不解析应用)

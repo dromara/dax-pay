@@ -6,6 +6,7 @@ import cn.daxpay.open.channel.ums.client.enums.UmsPayBodyType;
 import cn.daxpay.open.channel.ums.client.enums.UmsPayMethod;
 import cn.daxpay.open.channel.ums.client.req.UmsPayReq;
 import cn.daxpay.open.channel.ums.client.resp.UmsPayResp;
+import cn.daxpay.open.channel.ums.util.UmsDateUtil;
 import cn.daxpay.open.payment.common.result.DaxResult;
 import cn.daxpay.open.payment.trade.runtime.bo.PayTradeResultBo;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
@@ -23,6 +24,8 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Objects;
 
 /// # 银联商务支付执行业务服务
@@ -49,11 +52,15 @@ public class UmsPayService {
         req.setMethod(this.mapMethod(payParam.getMethod()));
         req.setClientIp(payParam.getClientIp());
         // 通道通知地址(银联商务→平台)
-        req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
+        if (req.getMethod() == UmsPayMethod.BARCODE) {
+            req.setAuthCode(payParam.getAuthCode());
+        } else {
+            req.setNotifyUrl(this.buildNotifyUrl(order, payParam.getChannelMchNo()));
+        }
         req.setCredential(credential);
         // 微信小程序收银台支付需 subAppId; 该 wxAppId 已在 doBeforePay 阶段严格解析并回填 channelAppId
         // (未绑定微信应用在建单前即失败), 此处直接取回填值, 不再重复解析
-        if (req.getMethod() == UmsPayMethod.WECHAT_CASHIER) {
+        if (req.getMethod() == UmsPayMethod.WECHAT_CASHIER || req.getMethod() == UmsPayMethod.WECHAT_APP) {
             req.setWxAppId(payParam.getChannelAppId());
         }
 
@@ -82,7 +89,7 @@ public class UmsPayService {
     ///
     /// @param payParam 支付参数(路由已落定 product/channelMchNo/capability, channelAppId 回填后供子应用上送)
     public void resolveWxAppIfRequired(NormalPayParam payParam) {
-        if (!isWechatCashierMethod(payParam.getMethod())) {
+        if (!requiresWechatApp(payParam.getMethod())) {
             return;
         }
         if (StrUtil.isNotBlank(payParam.getChannelAppId())) {
@@ -94,10 +101,10 @@ public class UmsPayService {
         payParam.setChannelAppId(wxApp.wxAppId());
     }
 
-    /// 是否微信收银台支付([UmsPayService#mapMethod] 映射为 [UmsPayMethod#WECHAT_CASHIER], 需要 subAppId)
-    private static boolean isWechatCashierMethod(String methodCode) {
+    /// 微信收银台和 APP 支付均需要 subAppId
+    private static boolean requiresWechatApp(String methodCode) {
         return switch (PayMethodEnum.findByCode(methodCode)) {
-            case WECHAT_JSAPI, WECHAT_MINI, WECHAT_CASHIER -> true;
+            case WECHAT_JSAPI, WECHAT_MINI, WECHAT_CASHIER, WECHAT_APP -> true;
             default -> false;
         };
     }
@@ -131,6 +138,9 @@ public class UmsPayService {
             case WECHAT_JSAPI, WECHAT_MINI, WECHAT_CASHIER -> UmsPayMethod.WECHAT_CASHIER;
             // 银联 H5 / JSAPI(云闪付)
             case UNION_H5, UNION_JSAPI -> UmsPayMethod.UNION_JSAPI;
+            case WECHAT_APP -> UmsPayMethod.WECHAT_APP;
+            case ALIPAY_APP -> UmsPayMethod.ALIPAY_APP;
+            case UNION_BARCODE -> UmsPayMethod.BARCODE;
             default -> throw new BizInfoException(CommonErrorCode.UN_SUPPORTED_OPERATE,
                     "error.channel.ums.notSupportMethod", methodCode);
         };
@@ -139,13 +149,19 @@ public class UmsPayService {
     /// 解析子应用响应为支付结果 BO
     private PayTradeResultBo toPayResult(UmsPayResp resp) {
         PayTradeResultBo bo = new PayTradeResultBo()
+                .setOutOrderNo(resp.getOutOrderNo())
                 .setPayBody(resp.getPayBody());
+        if ("SUCCESS".equals(resp.getTradeStatus())) {
+            var finish = UmsDateUtil.parseCst(resp.getFinishTime());
+            bo.setComplete(true).setFinishTime(finish == null ? OffsetDateTime.now(ZoneOffset.UTC) : finish);
+        }
         // 支付内容类型映射
         UmsPayBodyType bodyType = resp.getPayBodyType();
         if (Objects.nonNull(bodyType)) {
             switch (bodyType) {
                 case QR_CODE -> bo.setPayBodyType(PayBodyTypeEnum.QR_CODE);
                 case LINK -> bo.setPayBodyType(PayBodyTypeEnum.LINK);
+                case APP_PARAMS -> bo.setPayBodyType(PayBodyTypeEnum.JSON);
             }
         }
         return bo;

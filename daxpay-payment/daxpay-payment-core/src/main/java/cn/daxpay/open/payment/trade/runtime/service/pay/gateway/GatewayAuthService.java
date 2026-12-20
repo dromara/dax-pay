@@ -334,8 +334,13 @@ public class GatewayAuthService {
                 if (StrUtil.isNotBlank(selected.spAppId())) {
                     app = wxAppFacade.resolveSnapshotPayer(mchNo, selected.spAppId(), selected.subAppId());
                 } else {
+                    if (route.replay() || StrUtil.isNotBlank(selected.subAppId())) {
+                        // 续付或授权快照缺少服务商应用，不能重新选择授权身份。
+                        throw new BizInfoException(CommonErrorCode.VALIDATE_PARAMETERS_ERROR,
+                                "pay.error.gateway.channelAppMismatch");
+                    }
                     var pair = wxAppFacade.resolvePaymentPair(mchNo, route.channelMchNo(), route.capability(),
-                            route.channelAppId(), route.replay());
+                            route.channelAppId());
                     app = pair.merchant() == null ? pair.platform() : pair.merchant();
                     selected = new RouteSnapshot(route.channelMchNo(), route.capability(), pair.platform().wxAppId(),
                             pair.merchant() == null ? null : pair.merchant().wxAppId());

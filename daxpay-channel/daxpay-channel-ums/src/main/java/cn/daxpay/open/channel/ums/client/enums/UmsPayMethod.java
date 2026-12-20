@@ -19,7 +19,16 @@ public enum UmsPayMethod {
     /// 微信小程序收银台支付(H5 转小程序, 返回跳转链接)
     WECHAT_CASHIER("WECHAT_CASHIER"),
     /// 银联云闪付 H5/JSAPI 支付(返回跳转链接)
-    UNION_JSAPI("UNION_JSAPI");
+    UNION_JSAPI("UNION_JSAPI"),
+    /// 银联商务移动应用支付
+    WECHAT_APP("WECHAT_APP"),
+    ALIPAY_APP("ALIPAY_APP"),
+    /// POSLink 付款码消费
+    BARCODE("BARCODE");
+
+    public boolean isApp() {
+        return this == WECHAT_APP || this == ALIPAY_APP;
+    }
 
     private final String code;
 }

@@ -2,6 +2,7 @@ package cn.daxpay.open.payment.trade.runtime.service.refund;
 
 import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
 
+import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
 import cn.daxpay.open.payment.common.context.MerchantContextLoader;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
@@ -119,9 +120,9 @@ public class RefundService {
                         }
                         PayTrade lockedTrade = payTradeManager.findById(trade.getId()).orElseThrow();
                         validateRefundable(lockedTrade, param.getAmount());
-
-                        // 按 tradeType 加载原支付容器快照(非二次路由)
+                        // 按 tradeType 加载原支付容器快照(非二次路由)，不支持退款时不得触发分账完结或预占
                         RefundOrderSnapshot snapshot = loadContainerSnapshot(lockedTrade);
+                        TradeCapabilities.requireRefund(snapshot.getProduct());
                         // 分账感知校验: 在途分账拒绝 / 已分账且退款额超未分冻结额时先发起完结解冻(返回最新快照)
                         lockedTrade = this.prepareAllocBeforeRefund(lockedTrade, param.getAmount());
 
@@ -469,11 +470,21 @@ public class RefundService {
     }
 
     /// 回写退款结果: SUCCESS 仅改态; FAIL 回滚预占; PROGRESS 保持预占
-    private void applyRefundResult(RefundOrder refundOrder, RefundResultBo result) {
+    void applyRefundResult(RefundOrder refundOrder, RefundResultBo result) {
         if (Objects.isNull(result.getStatus())) {
             return;
         }
         if (Objects.equals(result.getStatus(), RefundOrderStatusEnum.SUCCESS)) {
+            if (!result.matchesAmount(refundOrder.getAmount())) {
+                // 金额不符保留预占和通道关联号，等待查单或人工核实。
+                log.error("退款返回金额不符: refundNo={}, expected={}, actual={}",
+                        refundOrder.getRefundNo(), refundOrder.getAmount(), result.getRefundAmount());
+                var conflict = BizErrorMessageUtil.of("error.payment.callback.payAmountMismatch",
+                        refundOrder.getAmount(), result.getRefundAmount());
+                refundSettleService.applyProgressResult(refundOrder, null, result.getOutRefundNo(),
+                        result.getRelationOrderNo(), conflict);
+                return;
+            }
             refundSettleService.settleSuccessUnderLock(
                     refundOrder.getId(), result.getFinishTime(),
                     result.getOutRefundNo(), result.getRelationOrderNo());

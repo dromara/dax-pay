@@ -12,6 +12,9 @@ public class DougongRefundReq {
     /// 通道调用凭证
     private DougongSdkCredential credential;
 
+    /// 本次退款请求日期(东八区 yyyyMMdd)
+    private String reqDate;
+
     /// 商户退款单号
     private String outRefundNo;
 

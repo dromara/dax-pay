@@ -39,7 +39,9 @@ public class UmsRefundService {
         req.setOutRefundNo(refundOrder.getRelationOrderNo());
         req.setRefundAmount(refundOrder.getAmount());
         req.setReason(refundOrder.getReason());
-        req.setNotifyUrl(this.buildRefundNotifyUrl(refundOrder));
+        if (method != UmsPayMethod.BARCODE) {
+            req.setNotifyUrl(this.buildRefundNotifyUrl(refundOrder));
+        }
         // 支付方式由产品策略决定(扫码类走 bills 退款, H5 类走 netpay 退款)
         req.setMethod(method);
         req.setCredential(credential);

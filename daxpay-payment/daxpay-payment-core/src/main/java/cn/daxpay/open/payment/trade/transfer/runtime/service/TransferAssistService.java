@@ -17,8 +17,10 @@ import cn.daxpay.open.payment.trade.transfer.entity.WechatTransferOrder;
 import cn.daxpay.open.payment.trade.transfer.param.TransferParam;
 import cn.daxpay.open.payment.trade.transfer.param.TransferReportInfo;
 import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
+import cn.daxpay.open.platform.core.code.CommonErrorCode;
 import cn.daxpay.open.platform.core.enums.pay.channel.CurrencyEnum;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
+import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.util.TradeNoGenerateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
@@ -329,10 +331,18 @@ public class TransferAssistService {
         trade.setStatus(PayFundStatusEnum.PROCESSING.getCode());
         trade.setOutTransferNo(null);
         trade.setFinishTime(null);
-        transferTradeManager.casUpdateStatus(trade, Set.of(PayFundStatusEnum.FAIL.getCode()));
+        Set<String> failed = Set.of(PayFundStatusEnum.FAIL.getCode());
+        if (!transferTradeManager.casUpdateStatus(trade, failed)) {
+            // 凭证已变更，禁止重复转账。
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR, "pay.error.transfer.noDuplicate");
+        }
         // 重试重置: 传空明细同时清空 error_msg 与 error_key/error_args
-        mirrorContainer(channel, trade, Set.of(PayFundStatusEnum.FAIL.getCode()),
+        MirrorResult mirror = mirrorContainer(channel, trade, failed,
                 new BizErrorMessageUtil.BizErrorDetail(null, null, null), null, null);
+        if (!mirror.updated()) {
+            // 容器未能同步重置，回滚凭证并阻止再次请求通道。
+            throw new BizInfoException(CommonErrorCode.REPETITIVE_OPERATION_ERROR, "pay.error.transfer.noDuplicate");
+        }
     }
 
     // ===== 容器镜像(按通道路由, 编排服务唯一接触具体容器的地方) =====

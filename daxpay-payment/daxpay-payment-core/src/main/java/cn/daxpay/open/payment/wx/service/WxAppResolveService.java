@@ -129,18 +129,11 @@ public class WxAppResolveService implements WxAppFacade {
 
     @Override
     public WxIsvAppPair resolvePaymentPair(String mchNo, String channelMchNo, String capability,
-                                           String channelAppId, boolean replay) {
+                                           String channelAppId) {
         String product = ProductEnum.WECHAT_ISV.getCode();
         if (StrUtil.isBlank(channelAppId)) {
             // 未指定时保留商户能力绑定和平台按产品、能力配置的默认值。
             return resolveIsvPair(mchNo, channelMchNo, capability, null, product);
-        }
-        if (replay) {
-            // 老单无 sub 时快照即 sp。之后即使换绑平台或新增商户绑定，也不能补入当前 sub。
-            var historical = wxPlatformAppManager.findByWxAppId(channelAppId);
-            if (historical.isPresent()) {
-                return new WxIsvAppPair(toPlatformView(historical.get()), null);
-            }
         }
         WxAppView platform = resolveProductDefault(product, capability);
         if (platform == null) {

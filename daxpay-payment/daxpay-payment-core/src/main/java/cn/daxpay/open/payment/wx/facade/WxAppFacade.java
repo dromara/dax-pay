@@ -38,9 +38,9 @@ public interface WxAppFacade {
     /// @param product 支付产品编码（PayProduct.code）
     WxIsvAppPair resolveIsvPair(String mchNo, String channelMchNo, String capability, String channelAppId, String product);
 
-    /// 微信服务商支付与授权共用解析。新单按产品能力确定 sp，旧单按实际应用快照回放。
+    /// 微信服务商首次支付与授权共用解析，按产品能力确定 sp。续付只使用已锁定的应用快照。
     WxIsvAppPair resolvePaymentPair(String mchNo, String channelMchNo, String capability,
-                                    String channelAppId, boolean replay);
+                                    String channelAppId);
 
     /// 解析产品级平台档应用(sp)
     ///

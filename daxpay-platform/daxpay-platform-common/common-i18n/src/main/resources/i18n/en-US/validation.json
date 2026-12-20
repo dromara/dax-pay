@@ -954,9 +954,6 @@
     "dyAppRefId": {
       "notNull": "Douyin app reference is required"
     },
-    "dyPlatformAppId": {
-      "notNull": "Douyin platform app is required"
-    },
     "gatewayPayType": {
       "notBlank": "Gateway pay type is required",
       "size": "Gateway pay type cannot exceed 32 characters"

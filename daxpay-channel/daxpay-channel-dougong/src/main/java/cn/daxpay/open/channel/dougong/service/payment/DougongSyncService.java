@@ -30,6 +30,8 @@ public class DougongSyncService {
         req.setCredential(credential);
         // 原汇付支付流水号
         req.setTradeNo(order.getOutOrderNo());
+        req.setOrgReqSeqId(order.getTradeNo());
+        req.setOrgReqDate(DougongRequestDate.format(order.getCreateTime()));
 
         DaxResult<DougongSyncResp> result = dougongChannelClient.sync(req);
         PaySyncResultBo bo = new PaySyncResultBo();

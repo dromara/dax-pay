@@ -80,17 +80,24 @@ public class MchNoticeTaskManager extends BaseManager<MchNoticeTaskMapper, MchNo
     /// - next_time IS NULL 且 create_time <= cutoff(避免与刚创建的正常即时投递撞车)
     /// - 或 next_time <= cutoff(避免与刚到期的 MQ 延时重投撞车)
     /// 跨租户扫描(定时任务无 HTTP 上下文), 单次上限 limit 防积压爆量。
-    /// 过滤最大重试次数, 避免已耗尽重试的任务被 NoticeRetryJob 无限重投:
-    /// delayCount < [NoticeRetryPolicy#MAX_DELAY_COUNT] (16)
+    /// 按是否还存在未执行的排期过滤已耗尽任务，避免 NoticeRetryJob 无限重投。
+    /// 第 [NoticeRetryPolicy#MAX_DELAY_COUNT] 次重试排期时 delayCount 已达上限，仍须兜底。
     @IgnoreTenant
     public List<MchNoticeTask> findStaleUnsent(int limit) {
         OffsetDateTime cutoff = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(2);
-        return listLimit(limit, q -> q
-            .eq(MchNoticeTask::isSuccess, false)
-            .lt(MchNoticeTask::getDelayCount, NoticeRetryPolicy.MAX_DELAY_COUNT)
-            .and(w -> w.and(a -> a.isNull(MchNoticeTask::getNextTime)
-                    .le(MchNoticeTask::getCreateTime, cutoff))
-                .or().le(MchNoticeTask::getNextTime, cutoff))
-            .orderByAsc(MchNoticeTask::getCreateTime));
+        return page(new Page<MchNoticeTask>(1, limit, false), staleQuery(cutoff)).getRecords();
+    }
+
+    static QueryWrapper<MchNoticeTask> staleQuery(OffsetDateTime cutoff) {
+        return new QueryWrapper<MchNoticeTask>()
+                .nested(w -> {
+                    appendStatus(w, "pending");
+                    w.le("create_time", cutoff);
+                })
+                .or(w -> {
+                    appendStatus(w, "retry");
+                    w.le("next_time", cutoff);
+                })
+                .orderByAsc("create_time");
     }
 }

@@ -23,7 +23,6 @@ import cn.daxpay.open.payment.unipay.param.gateway.GatewayPrePayParam;
 import cn.daxpay.open.payment.unipay.param.trade.pay.NormalPayParam;
 import cn.daxpay.open.payment.wx.facade.WxAppFacade;
 import cn.daxpay.open.payment.wx.facade.WxAppView;
-import cn.daxpay.open.payment.wx.facade.WxIsvAppPair;
 import cn.daxpay.open.platform.core.exception.DataNotExistException;
 import cn.daxpay.open.platform.common.artemis.service.ArtemisTemplateService;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
@@ -46,6 +45,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class GatewayChannelAppTest {
@@ -170,9 +170,16 @@ class GatewayChannelAppTest {
         var param = new GatewayAuthUrlParam();
         param.setOrderNo("G1");
         param.setAuthType("wechat");
+        // 原单实际应用不能证明它是服务商应用，丢失签名身份时不允许重新解析。
+        assertThrows(BizInfoException.class, () -> service.generateAuthUrl(param));
+        order.setSubAppId("sp");
+        assertThrows(BizInfoException.class, () -> service.generateAuthUrl(param));
+        verifyNoInteractions(auth, wx);
+
+        order.setSpAppId("sp");
+        order.setSubAppId(null);
         var sp = new WxAppView(AppScopeEnum.PLATFORM, 11L, "sp", "web_app", null, null);
-        when(wx.resolvePaymentPair("M1", "C1", "wechat_jsapi", "sp", true))
-                .thenReturn(new WxIsvAppPair(sp, null));
+        when(wx.resolveSnapshotPayer("M1", "sp", null)).thenReturn(sp);
         service.generateAuthUrl(param);
         var generated = ArgumentCaptor.forClass(GenerateAuthUrlParam.class);
         verify(auth).generateAuthUrl(generated.capture());
@@ -180,9 +187,9 @@ class GatewayChannelAppTest {
         assertEquals(AppScopeEnum.PLATFORM.getCode(), generated.getValue().getAppScope());
 
         order.setChannelAppId("unknown");
+        order.setSubAppId("unknown");
         var unknown = new WxAppView(AppScopeEnum.MERCHANT, null, "unknown", null, null, null);
-        when(wx.resolvePaymentPair("M1", "C1", "wechat_jsapi", "unknown", true))
-                .thenReturn(new WxIsvAppPair(sp, unknown));
+        when(wx.resolveSnapshotPayer("M1", "sp", "unknown")).thenReturn(unknown);
         assertThrows(DataNotExistException.class, () -> service.generateAuthUrl(param));
         verify(auth).generateAuthUrl(any());
     }

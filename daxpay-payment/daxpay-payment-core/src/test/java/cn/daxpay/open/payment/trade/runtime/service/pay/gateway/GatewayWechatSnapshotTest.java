@@ -67,7 +67,7 @@ class GatewayWechatSnapshotTest {
         param.setClientEnv("wechat");
         var sp = new WxAppView(AppScopeEnum.PLATFORM, 1L, "sp", "web_app", null, null);
         var sub = new WxAppView(AppScopeEnum.MERCHANT, 2L, "sub", "web_app", null, null);
-        when(wx.resolvePaymentPair("M1", "C1", "wechat_jsapi", "sub", false))
+        when(wx.resolvePaymentPair("M1", "C1", "wechat_jsapi", "sub"))
                 .thenReturn(new WxIsvAppPair(sp, sub));
         when(wx.resolveSnapshotPayer("M1", "sp", "sub")).thenReturn(sub);
         service.generateAuthUrl(param);

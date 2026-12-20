@@ -868,9 +868,6 @@
     "dyAppRefId": {
       "notNull": "Referensi aplikasi Douyin wajib diisi"
     },
-    "dyPlatformAppId": {
-      "notNull": "Aplikasi platform Douyin wajib diisi"
-    },
     "gatewayPayType": {
       "notBlank": "Tipe pembayaran gateway wajib diisi",
       "size": "Tipe pembayaran gateway tidak boleh lebih dari 32 karakter"

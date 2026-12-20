@@ -77,6 +77,17 @@ class TradeSyncServiceTest {
         verifyNoInteractions(paySyncService, paymentContext);
     }
 
+    @Test
+    void skipUnsupportedRefundQueryBeforeTenantSwitch() {
+        var refund = new cn.daxpay.open.payment.trade.order.entity.RefundOrder()
+                .setProduct("ysep_pay")
+                .setStatus(cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum.PROGRESS.getCode());
+        refund.setMchNo(MCH_NO);
+        when(refundOrderManager.findByRefundNoNotTenant("R1")).thenReturn(Optional.of(refund));
+        service.syncRefundOrder("R1");
+        verifyNoInteractions(refundSyncService, paymentContext);
+    }
+
     private PayTrade trade(PayFundStatusEnum status) {
         PayTrade trade = new PayTrade()
                 .setTradeNo(TRADE_NO)

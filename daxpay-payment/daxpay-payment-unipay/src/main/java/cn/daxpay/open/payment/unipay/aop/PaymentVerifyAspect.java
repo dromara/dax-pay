@@ -261,8 +261,7 @@ public class PaymentVerifyAspect {
         if (path.contains("/refund/sync")) {
             return "退款订单同步";
         }
-        // 分账路径暂不重排, 兼容旧同步路径
-        if (path.contains("/alloc/sync") || path.endsWith("/sync/order/alloc")) {
+        if (path.endsWith("/sync/order/alloc")) {
             return "分账订单同步";
         }
         if (path.contains("/transfer/sync")) {
@@ -277,8 +276,7 @@ public class PaymentVerifyAspect {
         if (path.contains("/refund/query")) {
             return "退款订单查询";
         }
-        // 分账路径暂不重排, 兼容旧查询路径
-        if (path.contains("/alloc/query") || path.endsWith("/query/alloc-order")) {
+        if (path.endsWith("/query/alloc-order")) {
             return "分账订单查询";
         }
         if (path.contains("/transfer/query")) {

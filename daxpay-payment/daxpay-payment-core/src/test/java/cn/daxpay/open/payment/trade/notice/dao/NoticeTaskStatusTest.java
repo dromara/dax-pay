@@ -34,6 +34,21 @@ class NoticeTaskStatusTest {
     }
 
     @Test
+    void staleScanIncludesPendingAndUnexecutedFinalRetry() {
+        var cutoff = OffsetDateTime.parse("2026-12-19T00:00:00Z");
+        var query = MchNoticeTaskManager.staleQuery(cutoff);
+        String sql = query.getSqlSegment();
+        assertTrue(sql.contains(") OR (success ="), sql);
+        assertTrue(sql.contains("create_time <="));
+        assertTrue(sql.contains("latest_time IS NULL"));
+        assertTrue(sql.contains("send_count ="));
+        assertTrue(sql.contains("next_time <="));
+        assertTrue(sql.contains("next_time > latest_time"));
+        assertFalse(sql.contains("delay_count"));
+        assertEquals(2, query.getParamNameValuePairs().values().stream().filter(cutoff::equals).count());
+    }
+
+    @Test
     void statusDoesNotBecomeAColumnAndOriginalSuccessStillWorks() {
         var start = OffsetDateTime.parse("2026-12-19T00:00:00+09:00");
         var end = start.plusDays(1).minusNanos(1);

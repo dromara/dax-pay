@@ -117,12 +117,15 @@ public class AlipayComplaintStrategy extends AbsComplaintStrategy {
     }
 
     /// 支付宝 RiskGO 六种处理结果码
+    /// (支付宝官方枚举值: REFUND 已退款 / OTHER_CHANNEL_REFUND 其他渠道已退款 / RECTIFICATION_NO_REFUND 不涉及退款已整改 /
+    /// CONSENSUS_WITH_CLIENT 已联系用户协商一致 / SUBMIT_PROOF_NOT_CONTACTED 不认可举报的证明材料 / ORTHER 其他)
     private static final Set<String> PROCESS_CODES = Set.of(
-            "REFUND_SUCCESS", "OTHER_CHANNEL_REFUND", "RECTIFIED_NOT_REFUND",
-            "REACH_AGREEMENT", "SUBMIT_PROOF", "OTHER");
+            "REFUND", "OTHER_CHANNEL_REFUND", "RECTIFICATION_NO_REFUND",
+            "CONSENSUS_WITH_CLIENT", "SUBMIT_PROOF_NOT_CONTACTED", "ORTHER");
 
     /// 无需填写完结说明的结果码(已退款/已提交证明)
-    private static final Set<String> NO_CONTENT_CODES = Set.of("REFUND_SUCCESS", "SUBMIT_PROOF");
+    /// (支付宝官方规定: 除 REFUND、SUBMIT_PROOF_NOT_CONTACTED 外的其余结果码必须填写完结留言 reply_content)
+    private static final Set<String> NO_CONTENT_CODES = Set.of("REFUND", "SUBMIT_PROOF_NOT_CONTACTED");
 
     @Override
     public void validateFinish(ComplaintPlatformEnum platform, String resultCode, String content) {

@@ -38,7 +38,7 @@ public class WechatIsvPayStrategy extends AbsNormalPayStrategy {
         NormalPayParam payParam = context.getPayParam();
         // 附加参数: 平台允许500字符但微信限128, 建单前按同口径拦截(通道侧 pay() 保留一次校验做纵深防御)
         PayAttachSupport.validateWechatAttach(payParam.getAttach());
-        boolean replay = StrUtil.isNotBlank(context.getChannelAppId());
+        boolean replay = context.isAppSnapshotRestored();
         WechatSdkCredential credential = wechatIsvConfigAssembler.buildPayConfig(
                 payParam.getMchNo(), payParam.getChannelMchNo(), payParam.getCapability(),
                 replay ? context.getChannelAppId() : payParam.getChannelAppId(), replay,

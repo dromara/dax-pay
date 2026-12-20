@@ -40,6 +40,12 @@ public class PayOrderDetailResult {
     @Schema(description = "资金交易凭证")
     private PayTradeResult trade;
 
+    @Schema(description = "分账通道是否支持追加分账")
+    private boolean multiAllocSupported;
+
+    @Schema(description = "分账通道是否支持独立完结")
+    private boolean finishAllocSupported;
+
     @Schema(description = "超时关单进度，仅处理中的支付交易返回")
     private RetryInfo closeRetry;
 

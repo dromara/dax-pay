@@ -1,5 +1,6 @@
 package cn.daxpay.open.payment.trade.runtime.service.sync;
 
+import cn.daxpay.open.payment.trade.runtime.TradeCapabilities;
 import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.trade.enums.PayFundStatusEnum;
 import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
@@ -86,6 +87,10 @@ public class TradeSyncService {
         }
         if (StrUtil.isBlank(boot.getMchNo())) {
             log.error("定时同步退款缺少 mchNo, refundNo={}", refundNo);
+            return;
+        }
+        // 无退查接口时保留预占，等待回调或线下核实
+        if (TradeCapabilities.lacksRefundQuery(boot.getProduct())) {
             return;
         }
         // 装载租户身份后执行同步

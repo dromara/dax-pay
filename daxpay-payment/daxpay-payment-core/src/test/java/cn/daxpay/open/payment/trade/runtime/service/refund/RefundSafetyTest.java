@@ -5,6 +5,7 @@ import cn.daxpay.open.payment.common.context.PaymentContext;
 import cn.daxpay.open.payment.common.lock.TradeLockKeys;
 import cn.daxpay.open.payment.merchant.service.channel.UnsettledBusinessGuard;
 import cn.daxpay.open.payment.trade.alloc.runtime.service.AllocFinishService;
+import cn.daxpay.open.payment.trade.enums.RefundOrderStatusEnum;
 import cn.daxpay.open.payment.trade.flow.service.FundFlowService;
 import cn.daxpay.open.payment.trade.notice.service.TradeNoticeBridge;
 import cn.daxpay.open.platform.core.enums.pay.notice.NoticeEventEnum;
@@ -13,14 +14,18 @@ import cn.daxpay.open.payment.trade.order.dao.PayTradeMapper;
 import cn.daxpay.open.payment.trade.order.dao.RefundOrderManager;
 import cn.daxpay.open.payment.trade.order.entity.PayTrade;
 import cn.daxpay.open.payment.trade.order.entity.RefundOrder;
+import cn.daxpay.open.payment.trade.runtime.bo.RefundResultBo;
 import cn.daxpay.open.payment.trade.runtime.param.RefundParam;
 import cn.daxpay.open.payment.trade.runtime.service.lookup.PayTradeLookupService;
 import cn.daxpay.open.platform.capability.sensitiveword.service.SensitiveWordCheckService;
+import cn.daxpay.open.platform.common.i18n.util.BizErrorMessageUtil;
 import cn.daxpay.open.platform.common.redis.lock.LockExecutor;
 import cn.daxpay.open.platform.core.exception.BizInfoException;
 import cn.daxpay.open.platform.core.exception.DangerSqlException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Optional;
@@ -144,5 +149,44 @@ class RefundSafetyTest {
         assertThrows(DangerSqlException.class, () -> settlement
                 .settleFailOrCloseUnderLock(1L, true, null, null, null, (String) null));
         verify(mapper).updateById(trade);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {80, 100, 120})
+    void amountGuardForImmediateAndManualSuccess(Long amount) {
+        var order = new RefundOrder().setAmount(100L).setStatus("progress");
+        order.setId(1L);
+        var result = new RefundResultBo().setStatus(RefundOrderStatusEnum.SUCCESS)
+                .setRefundAmount(amount).setOutRefundNo("R").setRelationOrderNo("C");
+        var settle = mock(RefundSettleService.class);
+        var sync = spy(new RefundSyncService(orders, settle));
+        doReturn(result).when(sync).queryChannel(order);
+        service(settle).applyRefundResult(order, result);
+        if (amount == null || amount == 100L) {
+            verify(settle).settleSuccessUnderLock(1L, null, "R", "C");
+            assertSame(result, sync.queryForManualClose(order));
+        } else {
+            verify(settle).applyProgressResult(eq(order), isNull(), eq("R"), eq("C"),
+                    any(BizErrorMessageUtil.BizErrorDetail.class));
+            assertThrows(BizInfoException.class, () -> sync.queryForManualClose(order));
+        }
+        verifyNoMoreInteractions(settle);
+    }
+
+    @ParameterizedTest
+    @EnumSource(RefundOrderStatusEnum.class)
+    void manualCloseRequiresConfirmedOutcome(RefundOrderStatusEnum status) {
+        var sync = spy(new RefundSyncService(orders, settlement));
+        var order = new RefundOrder();
+        var result = new RefundResultBo().setStatus(status);
+        doReturn(result).when(sync).queryChannel(order);
+        if (status == RefundOrderStatusEnum.PROGRESS) {
+            assertThrows(BizInfoException.class, () -> sync.queryForManualClose(order));
+        } else {
+            assertSame(result, sync.queryForManualClose(order));
+        }
+        result.setSyncSuccess(false);
+        assertThrows(BizInfoException.class, () -> sync.queryForManualClose(order));
     }
 }

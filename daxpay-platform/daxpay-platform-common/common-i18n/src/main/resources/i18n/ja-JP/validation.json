@@ -950,9 +950,6 @@
     "dyAppRefId": {
       "notNull": "Douyin アプリ参照は必須です"
     },
-    "dyPlatformAppId": {
-      "notNull": "Douyin プラットフォームアプリは必須です"
-    },
     "gatewayPayType": {
       "notBlank": "ゲートウェイ支払いタイプは必須です",
       "size": "ゲートウェイ支払いタイプは32文字を超えることはできません"

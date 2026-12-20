@@ -116,16 +116,26 @@ public class AllocAutoTaskJob {
                 now.minusMinutes(PROCESSING_TIMEOUT_MINUTES), BATCH_LIMIT);
         int count = 0;
         for (AllocAutoTask task : stale) {
+            if (StrUtil.isBlank(task.getMchNo())) {
+                log.error("自动分账任务缺少商户号, 跳过超时回滚: tradeNo={}", task.getTradeNo());
+                continue;
+            }
             try {
-                int execCount = (task.getExecCount() != null ? task.getExecCount() : 0) + 1;
-                if (execCount > MAX_EXEC_COUNT) {
-                    allocAutoTaskManager.casToFinish(task.getId(), AllocAutoTaskStatusEnum.SKIPPED, null,
-                            I18nUtil.get("pay.error.alloc.autoTradeNotAllocatable", Locale.CHINA));
-                    log.warn("自动分账任务执行超时且重试次数已满, 置跳过: tradeNo={}", task.getTradeNo());
-                    continue;
-                }
-                // 回滚为待执行(改期说明留空, 由执行侧写入具体跳过/失败原因)
-                if (allocAutoTaskManager.rollbackToPending(task.getId(), now, execCount, null)) {
+                // 扫描跨商户，状态更新必须逐笔装载任务所属商户。
+                boolean rolledBack = paymentContext.runAs(() -> {
+                    paymentContext.setMchNo(task.getMchNo());
+                    int execCount = (task.getExecCount() != null ? task.getExecCount() : 0) + 1;
+                    if (execCount > MAX_EXEC_COUNT) {
+                        if (allocAutoTaskManager.casToFinish(task.getId(), AllocAutoTaskStatusEnum.SKIPPED, null,
+                                I18nUtil.get("pay.error.alloc.autoTradeNotAllocatable", Locale.CHINA))) {
+                            log.warn("自动分账任务执行超时且重试次数已满, 置跳过: tradeNo={}", task.getTradeNo());
+                        }
+                        return false;
+                    }
+                    // 回滚为待执行(改期说明留空, 由执行侧写入具体跳过/失败原因)
+                    return allocAutoTaskManager.rollbackToPending(task.getId(), now, execCount, null);
+                });
+                if (rolledBack) {
                     allocAutoProducer.sendDelay(task.getTradeNo(), 0);
                     count++;
                 }

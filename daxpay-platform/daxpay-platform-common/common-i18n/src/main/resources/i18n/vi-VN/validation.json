@@ -868,9 +868,6 @@
     "dyAppRefId": {
       "notNull": "Tham chiếu ứng dụng Douyin không được để trống"
     },
-    "dyPlatformAppId": {
-      "notNull": "Ứng dụng nền tảng Douyin không được để trống"
-    },
     "gatewayPayType": {
       "notBlank": "Loại thanh toán cổng không được để trống",
       "size": "Loại thanh toán cổng không được vượt quá 32 ký tự"
