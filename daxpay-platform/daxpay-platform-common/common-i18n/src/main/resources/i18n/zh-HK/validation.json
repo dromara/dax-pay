@@ -325,10 +325,10 @@
       "notBlank": "通道支付訂單號不能為空"
     },
     "refundNo": {
-      "size": "退款號不可超過100位"
+      "size": "平台退款單號最多 100 個字元"
     },
     "bizRefundNo": {
-      "size": "商户退款號不可超過100位"
+      "size": "商戶退款單號最多 100 個字元"
     },
     "reason": {
       "size": "退款原因不可超過50位"
@@ -565,6 +565,7 @@
       "notBlank": "金額類型不能為空"
     },
     "batchNo": {
+      "size53": "批次號最多 53 個字元。",
       "notBlank": "批次號不能為空",
       "size": "批次號不可超過64位"
     },
@@ -809,7 +810,7 @@
       "notBlank": "收銀台支付項ID不可為空"
     },
     "runtime": {
-      "size": "運行形態編碼不可超過16位"
+      "size": "用戶端類型最多 16 個字元"
     },
     "transferSceneName": {
       "notBlank": "轉賬場景名稱不可為空"
@@ -837,7 +838,7 @@
       "size": "收款人姓名不可超過100位"
     },
     "transferReason": {
-      "size": "轉賬原因不可超過200位"
+      "size": "轉帳原因最多 200 個字元"
     },
     "transferScene": {
       "size": "轉賬場景不可超過32位"
@@ -852,7 +853,7 @@
       "notBlank": "終端編碼不能為空"
     },
     "challengeId": {
-      "notBlank": "挑戰上下文ID不能為空"
+      "notBlank": "缺少通行密鑰請求 ID（challengeId）。"
     },
     "rpId": {
       "pattern": "依賴方ID必須為純網域（不含協議與端口），如 admin.example.com"
@@ -971,7 +972,7 @@
       "notBlank": "分賬關係類型不能為空"
     },
     "scope": {
-      "notBlank": "應用檔位不能為空"
+      "notBlank": "請選擇應用歸屬"
     },
     "totalAmount": {
       "notNull": "原訂單總金額不可為空",
@@ -1014,7 +1015,7 @@
       "min": "轉賬金額必須大於0"
     },
     "transferTitle": {
-      "size": "轉賬標題不可超過100位"
+      "size": "轉帳標題最多 100 個字元"
     },
     "targetType": {
       "notBlank": "收件人類型不可為空"

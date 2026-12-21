@@ -325,10 +325,10 @@
       "notBlank": "通道支付订单号不能为空"
     },
     "refundNo": {
-      "size": "退款号不可超过100位"
+      "size": "平台退款单号最多 100 个字符"
     },
     "bizRefundNo": {
-      "size": "商户退款号不可超过100位"
+      "size": "商户退款单号最多 100 个字符"
     },
     "reason": {
       "size": "退款原因不可超过50位"
@@ -569,6 +569,7 @@
       "notBlank": "金额类型不能为空"
     },
     "batchNo": {
+      "size53": "批次号最多 53 个字符。",
       "notBlank": "批次号不能为空",
       "size": "批次号不可超过64位"
     },
@@ -813,7 +814,7 @@
       "notBlank": "收银台支付项ID不可为空"
     },
     "runtime": {
-      "size": "运行形态编码不可超过16位"
+      "size": "客户端类型最多 16 个字符"
     },
     "transferSceneName": {
       "notBlank": "转账场景名称不可为空"
@@ -841,7 +842,7 @@
       "size": "收款人姓名不可超过100位"
     },
     "transferReason": {
-      "size": "转账原因不可超过200位"
+      "size": "转账原因最多 200 个字符"
     },
     "transferScene": {
       "size": "转账场景不可超过32位"
@@ -856,7 +857,7 @@
       "notBlank": "终端编码不能为空"
     },
     "challengeId": {
-      "notBlank": "挑战上下文ID不能为空"
+      "notBlank": "缺少通行密钥请求 ID（challengeId）。"
     },
     "rpId": {
       "pattern": "依赖方ID必须为纯域名（不带协议和端口），如 admin.example.com"
@@ -975,7 +976,7 @@
       "notBlank": "分账关系类型不能为空"
     },
     "scope": {
-      "notBlank": "应用档位不能为空"
+      "notBlank": "请选择应用归属"
     },
     "totalAmount": {
       "notNull": "原订单总金额不可为空",
@@ -1014,7 +1015,7 @@
       "min": "转账金额必须大于0"
     },
     "transferTitle": {
-      "size": "转账标题不可超过100位"
+      "size": "转账标题最多 100 个字符"
     },
     "targetType": {
       "notBlank": "收件人类型不可为空"

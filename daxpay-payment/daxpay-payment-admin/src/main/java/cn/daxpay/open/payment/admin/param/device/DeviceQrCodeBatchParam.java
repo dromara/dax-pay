@@ -16,9 +16,9 @@ import lombok.experimental.Accessors;
 public class DeviceQrCodeBatchParam {
 
     /// 批次号(全局唯一, 同时作为码牌编码前缀)
-    @Schema(description = "批次号")
+    @Schema(description = "批次号（最多 53 个字符）")
     @NotBlank(message = "{validation.field.batchNo.notBlank}")
-    @Size(max = 64, message = "{validation.field.batchNo.size}")
+    @Size(max = 53, message = "{validation.field.batchNo.size53}")
     private String batchNo;
 
     /// 创建数量(1-999)

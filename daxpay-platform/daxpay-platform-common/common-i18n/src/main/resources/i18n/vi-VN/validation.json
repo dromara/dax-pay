@@ -297,10 +297,10 @@
       "notBlank": "Số thứ tự kênh không thể để trống"
     },
     "refundNo": {
-      "size": "Số hoàn tiền không được vượt quá 100 ký tự"
+      "size": "Mã hoàn tiền nền tảng tối đa 100 ký tự"
     },
     "bizRefundNo": {
-      "size": "Số tiền hoàn lại của người bán không thể vượt quá 100 ký tự"
+      "size": "Mã hoàn tiền của người bán tối đa 100 ký tự"
     },
     "reason": {
       "size": "Lý do không thể vượt quá 50 ký tự"
@@ -540,6 +540,7 @@
       "notBlank": "Loại số tiền không được để trống"
     },
     "batchNo": {
+      "size53": "Mã lô tối đa 53 ký tự.",
       "notBlank": "Số lô không được để trống",
       "size": "Số lô không được vượt quá 64 ký tự"
     },
@@ -784,7 +785,7 @@
       "notBlank": "ID mục thanh toán quầy không được để trống"
     },
     "runtime": {
-      "size": "Mã runtime không được vượt quá 16 ký tự"
+      "size": "Loại ứng dụng tối đa 16 ký tự"
     },
     "systemTerminalNo": {
       "notBlank": "Thiết bị người bán không được để trống"
@@ -793,7 +794,7 @@
       "notBlank": "Mã ứng dụng không được để trống"
     },
     "challengeId": {
-      "notBlank": "ID thử thách không được để trống"
+      "notBlank": "Thiếu ID yêu cầu mã khoá (challengeId)."
     },
     "rpId": {
       "pattern": "RP ID phải là tên miền thuần không kèm giao thức và cổng, ví dụ admin.example.com"
@@ -889,7 +890,7 @@
       "notBlank": "Loại quan hệ phân chia không được để trống"
     },
     "scope": {
-      "notBlank": "Phạm vi ứng dụng không được để trống"
+      "notBlank": "Chọn chủ sở hữu ứng dụng"
     },
     "totalAmount": {
       "notNull": "Tổng số tiền đơn gốc không được để trống",
@@ -950,7 +951,7 @@
       "size": "Tên người nhận không được vượt quá 100 ký tự"
     },
     "transferReason": {
-      "size": "Lý do chuyển khoản không được vượt quá 200 ký tự"
+      "size": "Lý do chuyển tiền tối đa 200 ký tự"
     },
     "transferScene": {
       "size": "Kịch bản chuyển khoản không được vượt quá 32 ký tự"
@@ -1008,7 +1009,7 @@
       "min": "Số tiền chuyển khoản phải lớn hơn 0"
     },
     "transferTitle": {
-      "size": "Tiêu đề chuyển khoản không được vượt quá 100 ký tự"
+      "size": "Tiêu đề chuyển tiền tối đa 100 ký tự"
     },
     "targetType": {
       "notBlank": "Loại người nhận không được để trống"

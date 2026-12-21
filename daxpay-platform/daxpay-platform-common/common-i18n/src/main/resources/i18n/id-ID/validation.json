@@ -297,10 +297,10 @@
       "notBlank": "Nomor pesanan saluran. tidak boleh kosong"
     },
     "refundNo": {
-      "size": "Nomor pengembalian dana tidak boleh melebihi 100 karakter"
+      "size": "Nomor pengembalian dana platform maksimal 100 karakter"
     },
     "bizRefundNo": {
-      "size": "Pengembalian dana pedagang no. tidak boleh melebihi 100 karakter"
+      "size": "Nomor pengembalian dana merchant maksimal 100 karakter"
     },
     "reason": {
       "size": "Alasan tidak boleh melebihi 50 karakter"
@@ -540,6 +540,7 @@
       "notBlank": "Jenis jumlah tidak boleh kosong"
     },
     "batchNo": {
+      "size53": "Nomor batch maksimal 53 karakter.",
       "notBlank": "Nomor batch tidak boleh kosong",
       "size": "Nomor batch tidak boleh melebihi 64 karakter"
     },
@@ -784,7 +785,7 @@
       "notBlank": "ID item kasir tidak boleh kosong"
     },
     "runtime": {
-      "size": "Kode runtime tidak boleh lebih dari 16 karakter"
+      "size": "Jenis klien maksimal 16 karakter"
     },
     "systemTerminalNo": {
       "notBlank": "Terminal pedagang tidak boleh kosong"
@@ -793,7 +794,7 @@
       "notBlank": "Kode klien tidak boleh kosong"
     },
     "challengeId": {
-      "notBlank": "ID tantangan tidak boleh kosong"
+      "notBlank": "ID permintaan kunci sandi (challengeId) tidak ada."
     },
     "rpId": {
       "pattern": "RP ID harus berupa nama domain murni tanpa protokol dan port, mis. admin.example.com"
@@ -889,7 +890,7 @@
       "notBlank": "Tipe relasi pembagian wajib diisi"
     },
     "scope": {
-      "notBlank": "Lingkup aplikasi wajib diisi"
+      "notBlank": "Pilih pemilik aplikasi"
     },
     "totalAmount": {
       "notNull": "Total jumlah pesanan asli wajib diisi",
@@ -950,7 +951,7 @@
       "size": "Nama penerima tidak boleh lebih dari 100 karakter"
     },
     "transferReason": {
-      "size": "Alasan transfer tidak boleh lebih dari 200 karakter"
+      "size": "Alasan transfer maksimal 200 karakter"
     },
     "transferScene": {
       "size": "Skenario transfer tidak boleh lebih dari 32 karakter"
@@ -1008,7 +1009,7 @@
       "min": "Jumlah transfer harus lebih dari 0"
     },
     "transferTitle": {
-      "size": "Judul transfer tidak boleh lebih dari 100 karakter"
+      "size": "Judul transfer maksimal 100 karakter"
     },
     "targetType": {
       "notBlank": "Jenis penerima tidak boleh kosong"

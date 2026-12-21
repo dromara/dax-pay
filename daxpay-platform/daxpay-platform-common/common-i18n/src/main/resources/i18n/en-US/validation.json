@@ -325,10 +325,10 @@
       "notBlank": "Channel order no. cannot be blank"
     },
     "refundNo": {
-      "size": "Refund number cannot exceed 100 characters"
+      "size": "Platform refund number cannot exceed 100 characters"
     },
     "bizRefundNo": {
-      "size": "Merchant refund no. cannot exceed 100 characters"
+      "size": "Merchant refund number cannot exceed 100 characters"
     },
     "reason": {
       "size": "Reason cannot exceed 50 characters"
@@ -569,6 +569,7 @@
       "notBlank": "Amount type cannot be blank"
     },
     "batchNo": {
+      "size53": "The batch number can contain up to 53 characters.",
       "notBlank": "Batch number cannot be blank",
       "size": "Batch number cannot exceed 64 characters"
     },
@@ -813,7 +814,7 @@
       "notBlank": "Cashier item ID cannot be blank"
     },
     "runtime": {
-      "size": "Runtime code cannot exceed 16 characters"
+      "size": "Client type cannot exceed 16 characters"
     },
     "transferSceneName": {
       "notBlank": "Transfer scene name cannot be empty"
@@ -856,7 +857,7 @@
       "notBlank": "Client code cannot be empty"
     },
     "challengeId": {
-      "notBlank": "Challenge context ID cannot be empty"
+      "notBlank": "Missing passkey request ID (challengeId)."
     },
     "rpId": {
       "pattern": "RP ID must be a plain domain name without protocol or port, e.g. admin.example.com"
@@ -975,7 +976,7 @@
       "notBlank": "Allocation relation type is required"
     },
     "scope": {
-      "notBlank": "App scope is required"
+      "notBlank": "Select the app owner"
     },
     "totalAmount": {
       "notNull": "Original order total amount is required",

@@ -18,5 +18,5 @@
   "mchNoMatch": "碼牌不屬於當前商戶",
   "alreadyAssigned": "碼牌已被綁定或已分配商戶",
   "noneAssigned": "所選碼牌均未綁定商戶, 無需解綁",
-  "batchNoTooLong": "批次號過長({0}位): 碼牌編碼由批次號+3位序號+8位隨機段組成, 總長不可超過64位"
+  "batchNoTooLong": "批次號最多 53 個字元，目前為 {0} 個字元。"
 }
