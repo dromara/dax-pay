@@ -5,7 +5,7 @@
   "mchName": "商戶名稱",
   "appId": "應用號",
   "title": "訂單標題",
-  "tradeType": "交易形態",
+  "tradeType": "支付訂單類型",
   "product": "支付產品",
   "channel": "支付通道",
   "method": "支付方式",

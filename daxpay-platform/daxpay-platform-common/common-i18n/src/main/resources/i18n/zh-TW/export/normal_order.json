@@ -1,6 +1,6 @@
 {
   "fileName": "普通支付業務單",
-  "orderNo": "平台業務單號",
+  "orderNo": "平台訂單號",
   "mchNo": "商戶編號",
   "mchName": "商戶名稱",
   "appId": "應用號",

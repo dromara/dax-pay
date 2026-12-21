@@ -22,7 +22,7 @@ public class AbnormalOrderResult extends MchBaseResult {
     @Schema(description = "平台交易号")
     private String tradeNo;
 
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     @Schema(description = "容器订单号(支付详情直达用)")
@@ -32,7 +32,7 @@ public class AbnormalOrderResult extends MchBaseResult {
     private OffsetDateTime lastRecheckTime;
 
     /// @see cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum
-    @Schema(description = "交易形态")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     @Schema(description = "订单标题")

@@ -27,7 +27,7 @@ public class PayOrderBriefResult {
     private String orderNo;
 
     /// 商户业务订单号
-    @Schema(description = "商户业务订单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 订单标题

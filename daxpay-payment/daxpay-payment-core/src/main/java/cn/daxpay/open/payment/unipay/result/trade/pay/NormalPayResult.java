@@ -18,7 +18,7 @@ public class NormalPayResult {
     private String bizOrderNo;
 
     /// 平台业务单号(容器 orderNo)
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 资金交易号(tradeNo, 与 orderNo 独立)

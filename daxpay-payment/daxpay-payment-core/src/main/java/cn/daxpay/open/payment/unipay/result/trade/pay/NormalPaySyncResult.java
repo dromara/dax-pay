@@ -13,7 +13,7 @@ import lombok.experimental.Accessors;
 public class NormalPaySyncResult {
 
     /// 平台业务单号(容器 orderNo)
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 资金交易号(tradeNo)
@@ -25,7 +25,7 @@ public class NormalPaySyncResult {
     private String bizOrderNo;
 
     /// 交易形态: normal-普通支付 / gateway-网关支付
-    @Schema(description = "交易形态")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     /// 同步后的支付订单状态(对外统一枚举, 值域 wait/progress/success/fail/close/cancel/timeout)

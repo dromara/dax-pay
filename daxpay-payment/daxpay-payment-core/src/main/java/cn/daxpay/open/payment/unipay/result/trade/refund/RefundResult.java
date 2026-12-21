@@ -13,11 +13,11 @@ import lombok.experimental.Accessors;
 public class RefundResult {
 
     /// 平台退款号
-    @Schema(description = "平台退款号")
+    @Schema(description = "平台退款单号")
     private String refundNo;
 
     /// 商户退款号
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     private String bizRefundNo;
 
     /// 退款状态

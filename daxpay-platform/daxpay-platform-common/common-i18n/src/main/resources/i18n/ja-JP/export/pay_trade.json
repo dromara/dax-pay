@@ -5,7 +5,7 @@
   "mchName": "マーチャント名",
   "appId": "アプリID",
   "title": "注文タイトル",
-  "tradeType": "取引形態",
+  "tradeType": "決済注文の種類",
   "product": "決済プロダクト",
   "channel": "決済チャネル",
   "method": "決済方法",

@@ -27,12 +27,12 @@ public class NormalPayOrderQuery extends OrderListQuery {
 
     /// 平台业务单号（普通订单容器号，与资金交易号分开查询）
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE, fieldName = "order_no")
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 商户业务单号
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 订单标题

@@ -41,11 +41,11 @@ public class NormalPayOrderResult extends BaseResult {
     private String appId;
 
     /// 平台业务单号
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 商户业务单号
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 订单来源
@@ -176,7 +176,7 @@ public class NormalPayOrderResult extends BaseResult {
     private Long abnormalId;
 
     /// 可退金额(最小货币单位)
-    @Schema(description = "可退金额(分)")
+    @Schema(description = "可退款金额(分)")
     private Long refundableBalance;
 
     /// 支付参数体

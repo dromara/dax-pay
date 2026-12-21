@@ -1,6 +1,6 @@
 {
   "fileName": "Đơn thanh toán thường",
-  "orderNo": "Số đơn hàng nền tảng",
+  "orderNo": "Mã đơn hàng nền tảng",
   "mchNo": "Số merchant",
   "mchName": "Tên merchant",
   "appId": "ID ứng dụng",

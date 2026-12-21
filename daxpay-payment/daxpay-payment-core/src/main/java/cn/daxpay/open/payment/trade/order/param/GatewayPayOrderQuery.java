@@ -29,7 +29,7 @@ public class GatewayPayOrderQuery extends OrderListQuery {
     private String orderNo;
 
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)

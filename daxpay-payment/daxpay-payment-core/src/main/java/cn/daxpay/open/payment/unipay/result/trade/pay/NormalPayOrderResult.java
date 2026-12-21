@@ -29,7 +29,7 @@ public class NormalPayOrderResult {
     private String bizOrderNo;
 
     /// 平台业务单号(容器 orderNo)
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 资金交易号(tradeNo)
@@ -37,7 +37,7 @@ public class NormalPayOrderResult {
     private String tradeNo;
 
     /// 交易形态: normal-普通支付 / gateway-网关支付
-    @Schema(description = "交易形态")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     /// 网关支付类型(仅网关单: cashier-统一收银台 / aggregate-聚合扫码)

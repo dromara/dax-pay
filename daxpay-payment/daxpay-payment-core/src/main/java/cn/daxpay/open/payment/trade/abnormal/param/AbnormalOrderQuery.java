@@ -26,7 +26,7 @@ public class AbnormalOrderQuery extends OrderListQuery {
     private String tradeNo;
 
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// @see cn.daxpay.open.payment.trade.abnormal.enums.AbnormalOrderTypeEnum

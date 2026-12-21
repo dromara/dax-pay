@@ -1,6 +1,6 @@
 {
   "fileName": "Normal Pay Orders",
-  "orderNo": "Platform Order No.",
+  "orderNo": "Platform order number",
   "mchNo": "Merchant No.",
   "mchName": "Merchant Name",
   "appId": "App ID",

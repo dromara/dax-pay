@@ -16,12 +16,12 @@ import lombok.EqualsAndHashCode;
 public class RefundOrderQueryParam extends MerchantPaymentCommonParam {
 
     /// 平台退款号
-    @Schema(description = "平台退款号")
+    @Schema(description = "平台退款单号")
     @Size(max = 100, message = "{validation.field.refundNo.size}")
     private String refundNo;
 
     /// 商户退款号
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     @Size(max = 100, message = "{validation.field.bizRefundNo.size}")
     private String bizRefundNo;
 

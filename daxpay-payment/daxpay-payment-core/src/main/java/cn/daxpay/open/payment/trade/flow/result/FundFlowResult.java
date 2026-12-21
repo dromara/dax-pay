@@ -26,10 +26,10 @@ public class FundFlowResult extends MchBaseResult {
     @Schema(description = "原支付交易号")
     private String tradeNo;
 
-    @Schema(description = "退款单号(仅退款流水)")
+    @Schema(description = "平台退款单号(仅退款流水)")
     private String refundNo;
 
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     @Schema(description = "订单标题")

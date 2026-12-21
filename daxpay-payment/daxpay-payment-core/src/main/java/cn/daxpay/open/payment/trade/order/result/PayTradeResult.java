@@ -49,7 +49,7 @@ public class PayTradeResult extends BaseResult {
 
     /// 交易形态
     /// @see cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum
-    @Schema(description = "交易形态")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     /// 关联容器ID
@@ -94,7 +94,7 @@ public class PayTradeResult extends BaseResult {
     private Long postedAmount;
 
     /// 可退金额(最小货币单位)
-    @Schema(description = "可退金额(分)")
+    @Schema(description = "可退款金额(分)")
     private Long refundableBalance;
 
     /// 资金状态
@@ -144,7 +144,7 @@ public class PayTradeResult extends BaseResult {
     private String outOrderNo;
 
     /// 透传订单号
-    @Schema(description = "透传订单号")
+    @Schema(description = "通道透传订单号")
     private String transOrderNo;
 
     /// 特殊通道关联订单号
@@ -194,11 +194,11 @@ public class PayTradeResult extends BaseResult {
     // ===== 容器联表字段, 仅详情时按 tradeType 填充 =====
 
     /// 容器平台业务单号(orderNo)
-    @Schema(description = "容器平台业务单号")
+    @Schema(description = "平台订单号")
     private String containerOrderNo;
 
     /// 商户业务单号
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 容器业务状态

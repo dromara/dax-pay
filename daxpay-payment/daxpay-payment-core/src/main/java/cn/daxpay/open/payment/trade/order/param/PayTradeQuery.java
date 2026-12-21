@@ -44,7 +44,7 @@ public class PayTradeQuery extends OrderListQuery {
     /// 交易形态
     /// @see cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
-    @Schema(description = "交易形态")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     /// 分账状态(null-非分账单/none-待分账/unsupported-请求分账但产品不支持已降级/processing-分账中/allocated-已分账未完结/finished-已完结)

@@ -20,11 +20,11 @@ import java.time.OffsetDateTime;
 public class RefundOrderResult {
 
     /// 平台退款号
-    @Schema(description = "平台退款号")
+    @Schema(description = "平台退款单号")
     private String refundNo;
 
     /// 商户退款号
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     private String bizRefundNo;
 
     /// 原支付资金交易号
@@ -32,7 +32,7 @@ public class RefundOrderResult {
     private String tradeNo;
 
     /// 原支付商户业务订单号
-    @Schema(description = "原支付商户业务订单号")
+    @Schema(description = "原支付商户订单号")
     private String bizOrderNo;
 
     /// 通道退款流水号
@@ -46,7 +46,7 @@ public class RefundOrderResult {
 
     /// 订单总金额(分)
     @UnipayAmount
-    @Schema(description = "订单总金额(分)")
+    @Schema(description = "原支付金额(分)")
     private Long orderAmount;
 
     /// 退款状态

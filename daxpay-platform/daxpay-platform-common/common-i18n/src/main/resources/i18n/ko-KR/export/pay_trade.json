@@ -5,7 +5,7 @@
   "mchName": "상점 이름",
   "appId": "앱 ID",
   "title": "주문 제목",
-  "tradeType": "거래 형태",
+  "tradeType": "결제 주문 유형",
   "product": "결제 상품",
   "channel": "결제 채널",
   "method": "결제 수단",

@@ -36,11 +36,11 @@ public class RefundOrderResult extends BaseResult {
     private String appId;
 
     /// 退款号
-    @Schema(description = "退款号")
+    @Schema(description = "平台退款单号")
     private String refundNo;
 
     /// 商户退款号
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     private String bizRefundNo;
 
     /// 实际上送通道的商户退款关联号
@@ -57,11 +57,11 @@ public class RefundOrderResult extends BaseResult {
 
     /// 原支付交易形态
     /// @see cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum
-    @Schema(description = "交易类型")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     /// 商户业务订单号
-    @Schema(description = "商户业务订单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 通道支付订单号
@@ -77,7 +77,7 @@ public class RefundOrderResult extends BaseResult {
     private Long amount;
 
     /// 订单总金额(分)
-    @Schema(description = "订单总金额(分)")
+    @Schema(description = "原支付金额(分)")
     private Long orderAmount;
 
     /// 币种

@@ -28,11 +28,11 @@ public class FundFlowQuery {
     private String tradeNo;
 
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "退款单号")
+    @Schema(description = "平台退款单号")
     private String refundNo;
 
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)

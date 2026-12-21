@@ -26,7 +26,7 @@ public class RefundParam extends MerchantPaymentCommonParam {
     private String tradeNo;
 
     /// 原支付商户业务订单号
-    @Schema(description = "原支付商户业务订单号")
+    @Schema(description = "原支付商户订单号")
     @Size(max = 100, message = "{validation.field.bizOrderNo.size}")
     private String bizOrderNo;
 
@@ -43,7 +43,7 @@ public class RefundParam extends MerchantPaymentCommonParam {
     private String reason;
 
     /// 商户退款号(可选, 不传则由系统生成)
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     @Size(max = 100, message = "{validation.field.bizRefundNo.size}")
     private String bizRefundNo;
 

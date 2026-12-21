@@ -42,7 +42,7 @@ public class GatewayPayOrderResult extends BaseResult {
     @Schema(description = "平台网关单号")
     private String orderNo;
 
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// @see cn.daxpay.open.payment.trade.enums.GatewayPayTypeEnum
@@ -155,7 +155,7 @@ public class GatewayPayOrderResult extends BaseResult {
     @Schema(description = "待处理异常订单ID")
     private Long abnormalId;
 
-    @Schema(description = "可退金额(分)")
+    @Schema(description = "可退款金额(分)")
     private Long refundableBalance;
 
     @Schema(description = "支付参数体")
@@ -185,7 +185,7 @@ public class GatewayPayOrderResult extends BaseResult {
     @Schema(description = "活动类型")
     private String promotionType;
 
-    @Schema(description = "透传订单号")
+    @Schema(description = "通道透传订单号")
     private String transOrderNo;
 
     @Schema(description = "实际上送通道的商户订单号")

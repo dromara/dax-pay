@@ -25,7 +25,7 @@ public class RefundParam {
     private String tradeNo;
 
     /// 商户业务订单号
-    @Schema(description = "商户业务订单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 退款金额(单位: 分)
@@ -39,6 +39,6 @@ public class RefundParam {
     private String reason;
 
     /// 商户退款号(可选, 不传则由系统生成)
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     private String bizRefundNo;
 }

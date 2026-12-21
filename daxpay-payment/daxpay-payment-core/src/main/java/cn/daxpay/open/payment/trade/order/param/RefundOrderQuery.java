@@ -27,12 +27,12 @@ public class RefundOrderQuery extends OrderListQuery {
 
     /// 退款号
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "退款号")
+    @Schema(description = "平台退款单号")
     private String refundNo;
 
     /// 商户退款号
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "商户退款号")
+    @Schema(description = "商户退款单号")
     private String bizRefundNo;
 
     /// 原支付资金交易号
@@ -43,12 +43,12 @@ public class RefundOrderQuery extends OrderListQuery {
     /// 交易类型(原支付形态)
     /// @see cn.daxpay.open.payment.trade.enums.PayTradeTypeEnum
     @QueryParam(type = QueryParam.CompareTypeEnum.EQ)
-    @Schema(description = "交易类型")
+    @Schema(description = "支付订单类型")
     private String tradeType;
 
     /// 商户业务订单号
     @QueryParam(type = QueryParam.CompareTypeEnum.LIKE)
-    @Schema(description = "商户业务订单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 退款状态
