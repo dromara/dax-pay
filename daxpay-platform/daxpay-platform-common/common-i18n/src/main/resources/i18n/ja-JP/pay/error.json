@@ -67,7 +67,7 @@
     "cashierItemChannelMchRequired": "DIRECT モードではチャネル販売者が必要です",
     "cashierItemCapabilityRequired": "DIRECT モードでは機能が必要です",
     "cashierItemNameRequired": "支払い項目名を空白にすることはできません",
-    "codeRuntimeMismatch": "QRのプログラム種別とランタイムが一致しません",
+    "codeRuntimeMismatch": "この QR コードは現在のクライアントでは使えません。対応するクライアントで開いてください。",
     "bizOrderTypeImmutable": "この注文番号は使用済みで、注文タイプは途中変更できません。新しい注文番号をご使用ください",
     "returnPathExternalDenied": "認証リダイレクトアドレスに外部リンクは許可されていません",
     "returnPathInvalid": "認証リダイレクトアドレスが不正です"
@@ -187,7 +187,7 @@
     "blacklistStatusInvalid": "ブラックリスト状態が無効です",
     "blacklistWechatAppRequired": "WeChat OpenId ブラックリストには決済アプリの指定が必要です",
     "blacklistChannelInvalid": "ブラックリストのチャネルが無効です",
-    "hitNotFound": "リスクヒット記録が存在しません"
+    "hitNotFound": "リスク管理ルールの該当記録が見つかりません"
   },
   "channelResultUnknown": "チャネル処理結果が不明です。最終状態を確認中です",
   "channelUnavailable": "チャネルサービスは利用できません。後でもう一度お試しください",
@@ -213,7 +213,7 @@
     "finishResultRequired": "苦情の処理結果を選択してください",
     "finishResultInvalid": "苦情の処理結果が無効です：{0}",
     "finishContentRequired": "この処理結果には処理説明の入力が必要です",
-    "finishBlockNeedReply": "先にユーザーへ返信してから完了報告してください",
+    "finishBlockNeedReply": "苦情を完了する前にユーザーへ返信してください。",
     "finishBlockRefundType": "返金関連の苦情は手動完了できません。返金処理で対応してください",
     "typeUnknown": "不明なタイプ"
   },

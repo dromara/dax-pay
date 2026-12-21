@@ -1,4 +1,5 @@
 {
+  "stripeUnconfirmed": "Panggilan balik Stripe belum mengesahkan kejayaan pembayaran (status saluran: {0}).",
   "payNotFound": "Pesanan pembayaran tidak ditemui",
   "payProcessing": "Panggilan balik sedang diproses, sila cuba lagi kemudian",
   "paySuccessIgnore": "Transaksi pembayaran sudah berjaya, panggilan balik diabaikan",
@@ -6,7 +7,7 @@
   "payNotPayingIgnore": "Pesanan bukan dalam status sedang membayar, diabaikan",
   "payAmountMismatch": "Jumlah panggilan balik saluran tidak sepadan dengan jumlah pesanan (pesanan={0}, panggilan balik={1}), sila sahkan secara manual",
   "refundNotFound": "Pesanan bayaran balik tidak ditemui",
-  "refundTerminalSuccess": "Pesanan bayaran balik sudah dalam status terminal ({0}) tetapi panggilan balik saluran melaporkan bayaran balik berjaya; sila sahkan hasil bayaran balik sebenar dengan saluran",
+  "refundTerminalSuccess": "Status bayaran balik platform ialah {0}, tetapi saluran melaporkan bayaran balik berjaya. Semak rekod bayaran balik saluran.",
   "refundTerminalIgnore": "Pesanan bayaran balik sudah dalam status terminal, panggilan balik diabaikan",
   "refundNonFinalIgnore": "Panggilan balik bayaran balik bukan status terminal, diabaikan: {0}",
   "refundProcessing": "Panggilan balik bayaran balik sedang diproses, sila cuba lagi kemudian",

@@ -15,6 +15,6 @@
   "alignInvalid": "Element {0}: align must be left/center/right",
   "sizeInvalid": "Element {0}: size must be normal/double",
   "dividerInvalid": "Element {0} (divider): separator must be a single half-width character",
-  "qrTooLong": "QR code content too long ({0} chars), fewer than {2} dots per module on {1}mm paper, please shorten the content",
+  "qrTooLong": "Paper width: {1} mm. Each QR module requires at least {2} printer dots. Shorten the QR content (currently {0} characters).",
   "qrNotEncodable": "QR code content cannot be encoded (too long or contains unsupported characters)"
 }

@@ -64,12 +64,14 @@
     "cashierItemChannelMchRequired": "Pedagang saluran diperlukan dalam mode LANGSUNG",
     "cashierItemCapabilityRequired": "Kemampuan diperlukan dalam mode LANGSUNG",
     "cashierItemNameRequired": "Nama item pembayaran tidak boleh kosong",
-    "codeRuntimeMismatch": "Jenis landing kode QR tidak cocok dengan runtime",
+    "codeRuntimeMismatch": "Kode QR ini tidak mendukung klien saat ini. Buka di klien yang sesuai.",
     "bizOrderTypeImmutable": "Nomor pesanan sudah digunakan dan jenis pesanan tidak dapat diubah, silakan ganti nomor pesanan",
     "returnPathExternalDenied": "Alamat pengalihan kembali otorisasi tidak boleh berupa tautan eksternal",
     "returnPathInvalid": "Alamat pengalihan kembali otorisasi tidak valid"
   },
   "refund": {
+    "amountMismatch": "Nomor pengembalian dana merchant ini sudah digunakan dengan jumlah pengembalian berbeda. Periksa kembali.",
+    "payOrderMismatch": "Nomor pengembalian dana merchant ini sudah digunakan untuk pesanan pembayaran lain. Periksa kembali.",
     "allocProcessing": "Pesanan ini sedang dalam proses pembagian, silakan coba lagi nanti",
     "allocFinishProcessing": "Penyelesaian pembagian sedang diproses, silakan coba lagi nanti",
     "allocFinishFailed": "Gagal menyelesaikan pembagian, refund untuk sementara tidak tersedia: {0}",
@@ -181,7 +183,7 @@
     "blacklistStatusInvalid": "Status daftar hitam tidak valid",
     "blacklistWechatAppRequired": "Blacklist OpenId WeChat wajib memilih aplikasi pembayaran",
     "blacklistChannelInvalid": "Kanal daftar hitam tidak valid",
-    "hitNotFound": "Catatan hit risiko tidak ditemukan"
+    "hitNotFound": "Catatan kecocokan aturan pengendalian risiko tidak ditemukan"
   },
   "channelResultUnknown": "Hasil saluran tidak diketahui, sedang mengonfirmasi status akhir",
   "channelUnavailable": "Layanan saluran tidak tersedia, coba lagi nanti",
@@ -207,7 +209,7 @@
     "finishResultRequired": "Silakan pilih hasil penanganan keluhan",
     "finishResultInvalid": "Hasil penanganan keluhan tidak valid: {0}",
     "finishContentRequired": "Hasil penanganan ini wajib diisi penjelasan",
-    "finishBlockNeedReply": "Balas pengguna terlebih dahulu sebelum menandai selesai",
+    "finishBlockNeedReply": "Balas pengguna sebelum menyelesaikan pengaduan.",
     "finishBlockRefundType": "Keluhan jenis pengembalian dana tidak dapat diselesaikan secara manual; silakan tangani melalui proses pengembalian dana",
     "typeUnknown": "Jenis tidak diketahui"
   },

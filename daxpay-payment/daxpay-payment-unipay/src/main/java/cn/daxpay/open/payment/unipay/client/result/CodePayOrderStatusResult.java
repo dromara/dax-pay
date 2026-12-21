@@ -13,7 +13,7 @@ import lombok.experimental.Accessors;
 @Schema(title = "码牌订单状态")
 public class CodePayOrderStatusResult {
 
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// @see cn.daxpay.open.payment.trade.enums.NormalPayOrderStatusEnum

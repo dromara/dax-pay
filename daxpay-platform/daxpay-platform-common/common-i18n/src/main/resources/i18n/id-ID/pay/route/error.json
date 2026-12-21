@@ -1,4 +1,5 @@
 {
+  "basicCapabilityNotDeclared": "Produk {1} untuk merchant saluran {0} belum dikonfigurasi untuk metode pembayaran {2}. Perbarui pengaturan default saluran di perutean saluran.",
   "strategyNotFound": "Strategi perutean saluran tidak dikonfigurasi untuk aplikasi ini",
   "noMatch": "Tidak ada produk pembayaran tersedia yang cocok",
   "methodRequired": "Metode berbayar diperlukan saat menggunakan perutean saluran",
@@ -13,7 +14,7 @@
   "sceneCapabilityProductMismatch": "Kemampuan pembayaran [{0}] tidak sesuai dengan produk [{1}] dan metode [{2}]",
   "productStrategyMissing": "Strategi produk pembayaran tidak ditemukan",
   "routeStrategyNotExist": "Strategi perutean saluran tidak ditemukan",
-  "routeModeNotExist": "Dimensi perutean saluran tidak ditemukan: {0}",
+  "routeModeNotExist": "Mode perutean tidak didukung: {0}",
   "channelMchNoRequired": "Nomor pedagang saluran tidak boleh kosong",
   "channelMchNotExist": "Penjual saluran [{0}] tidak ditemukan",
   "channelMchDisabled": "Penjual saluran [{0}] dinonaktifkan",

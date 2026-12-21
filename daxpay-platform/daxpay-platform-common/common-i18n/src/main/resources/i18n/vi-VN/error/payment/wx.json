@@ -5,7 +5,7 @@
   "appTypeInvalid": "Loại ứng dụng WeChat không hợp lệ",
   "appInUse": "Ứng dụng WeChat vẫn được tham chiếu bởi liên kết năng lực, không thể xóa",
   "appTypeCapabilityMismatch": "Loại ứng dụng WeChat không khớp với năng lực thanh toán",
-  "scopeNotExist": "Cấp ứng dụng WeChat không tồn tại hoặc tham chiếu không hợp lệ",
+  "scopeNotExist": "Không tìm thấy cấu hình ứng dụng WeChat tương ứng.",
   "channelAppIdNotFound": "AppId ứng dụng WeChat [{0}] được chỉ định trong tham số yêu cầu chưa được đăng ký trong hệ thống. Vui lòng kiểm tra xem đã nhập đúng chưa, hoặc đăng ký ứng dụng này trong Cấu hình ứng dụng trước",
   "channelAppIdNotRegistered": "AppId ứng dụng WeChat [{0}] được chỉ định chưa được đăng ký trong hệ thống, không thể bắt đầu ủy quyền WeChat. Vui lòng đăng ký ứng dụng này trong Cấu hình ứng dụng trước",
   "channelMerchantMismatch": "Thương gia kênh không tồn tại hoặc không khớp với số thương gia",

@@ -5,7 +5,7 @@
   "appTypeInvalid": "Invalid WeChat app type",
   "appInUse": "WeChat app is still referenced by capability bindings and cannot be deleted",
   "appTypeCapabilityMismatch": "WeChat app type is incompatible with the payment capability",
-  "scopeNotExist": "WeChat app scope does not exist or reference is invalid",
+  "scopeNotExist": "The corresponding WeChat app configuration was not found.",
   "channelAppIdNotFound": "The WeChat AppId [{0}] specified in the request is not registered in the system. Please check whether it is correct, or register the app in App Configuration first",
   "channelAppIdNotRegistered": "The specified WeChat AppId [{0}] is not registered in the system, so WeChat authorization cannot be initiated. Please register the app in App Configuration first",
   "channelMerchantMismatch": "Channel merchant does not exist or does not match the merchant number",

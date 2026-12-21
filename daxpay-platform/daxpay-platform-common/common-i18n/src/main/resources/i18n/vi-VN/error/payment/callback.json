@@ -1,4 +1,5 @@
 {
+  "stripeUnconfirmed": "Thông báo từ Stripe chưa xác nhận thanh toán thành công (trạng thái kênh: {0}).",
   "payNotFound": "Không tìm thấy đơn thanh toán",
   "payProcessing": "Gọi lại đang được xử lý, vui lòng thử lại sau",
   "paySuccessIgnore": "Giao dịch thanh toán đã thành công, bỏ qua gọi lại",
@@ -6,7 +7,7 @@
   "payNotPayingIgnore": "Đơn hàng không ở trạng thái đang thanh toán, bỏ qua",
   "payAmountMismatch": "Số tiền gọi lại kênh không khớp với số tiền đơn hàng (đơn hàng={0}, gọi lại={1}), vui lòng xác minh thủ công",
   "refundNotFound": "Không tìm thấy đơn hoàn tiền",
-  "refundTerminalSuccess": "Đơn hoàn tiền đã ở trạng thái kết thúc ({0}) nhưng gọi lại kênh báo hoàn tiền thành công; vui lòng xác minh kết quả hoàn tiền thực tế tại kênh",
+  "refundTerminalSuccess": "Trạng thái hoàn tiền trên nền tảng là {0} nhưng kênh thông báo hoàn tiền thành công. Hãy kiểm tra lịch sử hoàn tiền trên kênh.",
   "refundTerminalIgnore": "Đơn hoàn tiền đã ở trạng thái kết thúc, bỏ qua gọi lại",
   "refundNonFinalIgnore": "Gọi lại hoàn tiền không phải trạng thái kết thúc, bỏ qua: {0}",
   "refundProcessing": "Gọi lại hoàn tiền đang được xử lý, vui lòng thử lại sau",

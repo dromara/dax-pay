@@ -76,7 +76,8 @@ public class VirtualDeviceResult extends MchBaseResult {
     @Schema(description = "最近一次试播/试打回执结果")
     private Boolean lastTestAckOk;
 
-    @Schema(description = "最后在线时间(Redis 优先, DB 节流值兜底)")
+    /// 优先使用 Redis 中的在线时间，缺失时使用数据库中节流写入的时间。
+    @Schema(description = "最近在线时间")
     private OffsetDateTime lastOnlineTime;
 
     @Schema(description = "当前是否在线(在线 ZSET score 距今 15 分钟内)")

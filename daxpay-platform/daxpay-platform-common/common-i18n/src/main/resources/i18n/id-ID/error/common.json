@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "Jenis kasir gerbang tidak ditemukan: {0}",
   "cashierItemResolveModeNotExist": "Mode penyelesaian item kasir tidak ditemukan: {0}",
   "currencyNotExist": "Mata uang tidak ditemukan: {0}",
-  "payTradeTypeNotExist": "Jenis perdagangan berbayar tidak ditemukan: {0}",
+  "payTradeTypeNotExist": "Jenis pesanan pembayaran tidak ditemukan: {0}",
   "payFundStatusNotExist": "Status dana pembayaran tidak ditemukan: {0}",
   "normalOrderStatusNotExist": "Status perintah pembayaran normal tidak ditemukan: {0}",
   "gatewayOrderStatusNotExist": "Status pesanan gerbang tidak ditemukan: {0}",

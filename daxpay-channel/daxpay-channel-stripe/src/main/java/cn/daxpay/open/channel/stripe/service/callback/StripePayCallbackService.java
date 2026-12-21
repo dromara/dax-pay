@@ -1,5 +1,6 @@
 package cn.daxpay.open.channel.stripe.service.callback;
 
+import cn.daxpay.open.platform.common.i18n.util.I18nUtil;
 import cn.daxpay.open.channel.stripe.client.StripeChannelClient;
 import cn.daxpay.open.channel.stripe.client.credential.StripeSdkCredential;
 import cn.daxpay.open.channel.stripe.client.req.StripeCallbackParseReq;
@@ -118,7 +119,8 @@ public class StripePayCallbackService {
             data.setTradeStatus(CallbackStatusEnum.SUCCESS.getCode());
         } else {
             data.setTradeStatus(resp.getTradeStatus());
-            data.setCallbackErrorMsg("Stripe 回调状态非成功: " + resp.getTradeStatus());
+            // Stripe 回调未确认支付成功
+            data.setCallbackErrorMsg(I18nUtil.get("error.payment.callback.stripeUnconfirmed", resp.getTradeStatus()));
         }
         return data;
     }

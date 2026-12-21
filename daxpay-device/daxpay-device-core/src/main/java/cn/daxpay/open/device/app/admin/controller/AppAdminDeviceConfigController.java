@@ -36,7 +36,7 @@ public class AppAdminDeviceConfigController {
     private final AppDeviceConfigService appDeviceConfigService;
 
     @PermCode(code = PermCodes.Action.VIEW)
-    @Operation(summary = "应用设备联动配置(行不存在=默认全开派生)")
+    @Operation(summary = "查询应用的播报和打印设置", description = "未保存设置时，默认开启播报和打印，并使用标准打印版式。")
     @GetMapping("/simple-get")
     public Result<AppSimpleConfigResult> getSimpleConfig(@NotBlank(message = "{validation.field.appId.notBlank}") String appId) {
         return Res.ok(appDeviceConfigService.getSimpleConfig(appId));

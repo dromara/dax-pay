@@ -1,7 +1,7 @@
 {
   "init": "Diinisialisasi",
   "wait": "Tidak Dilaporkan",
-  "submit": "Dilaporkan",
+  "submit": "Sudah dilaporkan",
   "pending": "Menunggu verifikasi",
   "logged": "Keluar",
   "error": "Kesalahan"

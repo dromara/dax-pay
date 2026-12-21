@@ -1,4 +1,5 @@
 {
+  "stripeUnconfirmed": "Stripe 回调未确认支付成功（通道状态：{0}）。",
   "payNotFound": "支付订单不存在",
   "payProcessing": "回调正在处理中，请稍后重试",
   "paySuccessIgnore": "支付单已是成功状态，忽略回调",
@@ -6,7 +7,7 @@
   "payNotPayingIgnore": "订单不是支付中状态，忽略",
   "payAmountMismatch": "通道回调金额与订单金额不一致(订单={0}, 回调={1})，请人工核实",
   "refundNotFound": "退款订单不存在",
-  "refundTerminalSuccess": "退款单已终态({0})但通道回调退款成功，请核实通道实际退款结果",
+  "refundTerminalSuccess": "平台退款单状态为 {0}，通道通知退款成功。请核对通道退款记录。",
   "refundTerminalIgnore": "退款单已处于终态，忽略回调",
   "refundNonFinalIgnore": "退款回调非终态，忽略: {0}",
   "refundProcessing": "退款回调正在处理中，请稍后重试",

@@ -15,6 +15,6 @@
   "alignInvalid": "第 {0} 個元素: align 取值須為 left/center/right",
   "sizeInvalid": "第 {0} 個元素: size 取值須為 normal/double",
   "dividerInvalid": "第 {0} 個元素(divider): 分隔符須為單個半形字元",
-  "qrTooLong": "二維碼內容過長({0} 字元), {1}mm 紙下不足 {2} 點/模組, 請縮短內容",
+  "qrTooLong": "目前紙寬為 {1} 毫米，二維碼每個模組至少需要 {2} 個列印點。請縮短二維碼內容（目前 {0} 個字元）。",
   "qrNotEncodable": "二維碼內容無法編碼(過長或含不支援字元)"
 }

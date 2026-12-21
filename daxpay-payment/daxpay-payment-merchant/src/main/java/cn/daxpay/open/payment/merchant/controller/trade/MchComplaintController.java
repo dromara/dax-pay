@@ -88,7 +88,7 @@ public class MchComplaintController {
 
     @PermCode(code = PermCodes.Action.MANAGE)
     @OperateLog(title = "完结投诉", businessType = OperateLogType.UPDATE, saveParam = true)
-    @Operation(summary = "反馈完结")
+    @Operation(summary = "完结投诉")
     @PostMapping("/finish")
     public Result<Void> finish(@NotNull(message = "{validation.field.id.notNull}") Long id) {
         mchComplaintService.finish(id);
@@ -97,7 +97,7 @@ public class MchComplaintController {
 
     @PermCode(code = PermCodes.Action.MANAGE)
     @OperateLog(title = "完结投诉(带处理结果)", businessType = OperateLogType.UPDATE, saveParam = true)
-    @Operation(summary = "反馈完结(带处理结果)", description = "支付宝 RiskGO 必填结果码, 部分结果码必须填写处理说明")
+    @Operation(summary = "完结投诉(带处理结果)", description = "支付宝 RiskGO 必填结果码, 部分结果码必须填写处理说明")
     @PostMapping("/finish-with-result")
     public Result<Void> finishWithResult(@Valid @RequestBody ComplaintFinishResultParam param) {
         mchComplaintService.finishWithResult(param);
@@ -106,7 +106,7 @@ public class MchComplaintController {
 
     @PermCode(code = PermCodes.Action.MANAGE)
     @OperateLog(title = "单笔同步投诉", businessType = OperateLogType.OTHER, saveParam = true)
-    @Operation(summary = "单笔同步刷新", description = "按投诉单回查通道并落库, 同步执行, 返回刷新后的详情")
+    @Operation(summary = "同步投诉详情", description = "从支付通道同步并返回该投诉单的最新详情。")
     @PostMapping("/sync-one")
     public Result<ComplaintResult> syncOne(
             @NotNull(message = "{validation.field.id.notNull}") Long id) {

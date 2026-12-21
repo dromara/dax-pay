@@ -1,4 +1,5 @@
 {
+  "basicCapabilityNotDeclared": "Sản phẩm {1} của người bán trên kênh {0} chưa được cấu hình tính năng cho phương thức thanh toán {2}. Hãy cập nhật mục mặc định theo kênh trong định tuyến kênh.",
   "strategyNotFound": "Chiến lược định tuyến kênh chưa được định cấu hình cho ứng dụng này",
   "noMatch": "Không có sản phẩm thanh toán nào phù hợp",
   "methodRequired": "Cần có phương thức thanh toán khi sử dụng định tuyến kênh",
@@ -13,7 +14,7 @@
   "sceneCapabilityProductMismatch": "Khả năng thanh toán [{0}] không khớp với sản phẩm [{1}] và phương thức [{2}]",
   "productStrategyMissing": "Không tìm thấy chiến lược sản phẩm thanh toán",
   "routeStrategyNotExist": "Không tìm thấy chiến lược định tuyến kênh",
-  "routeModeNotExist": "Không tìm thấy thứ nguyên định tuyến kênh: {0}",
+  "routeModeNotExist": "Chế độ định tuyến không được hỗ trợ: {0}",
   "channelMchNoRequired": "Số người bán kênh không được để trống",
   "channelMchNotExist": "Không tìm thấy người bán kênh [{0}]",
   "channelMchDisabled": "Người bán kênh [{0}] bị vô hiệu hóa",

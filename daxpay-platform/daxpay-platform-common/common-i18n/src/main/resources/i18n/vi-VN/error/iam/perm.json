@@ -1,5 +1,5 @@
 {
   "codeDefinitionConflict": "Định nghĩa mã quyền xung đột: {0}",
   "codeNotConfigured": "Khai báo mã quyền bị thiếu mã",
-  "menuAnchorMissing": "Neo menu của các mã quyền sau không tồn tại trong quản lý menu, vui lòng tạo menu tương ứng trước khi quét: {0}"
+  "menuAnchorMissing": "Các mã quyền sau thiếu menu liên kết: {0}. Hãy tạo menu trong phần quản lý menu rồi quét lại."
 }

@@ -1,7 +1,7 @@
 {
   "init": "초기화됨",
   "wait": "보고되지 않음",
-  "submit": "신고됨",
+  "submit": "신고 완료",
   "pending": "확인 대기",
   "logged": "로그오프됨",
   "error": "오류"

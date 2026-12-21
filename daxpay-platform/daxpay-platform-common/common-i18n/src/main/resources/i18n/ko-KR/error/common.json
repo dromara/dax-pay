@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "게이트웨이 계산원 유형을 찾을 수 없습니다: {0}",
   "cashierItemResolveModeNotExist": "출납원 항목 해결 모드를 찾을 수 없습니다: {0}",
   "currencyNotExist": "찾을 수 없는 통화: {0}",
-  "payTradeTypeNotExist": "지불 거래 유형을 찾을 수 없습니다: {0}",
+  "payTradeTypeNotExist": "결제 주문 유형을 찾을 수 없습니다: {0}",
   "payFundStatusNotExist": "지불 상태를 찾을 수 없습니다: {0}",
   "normalOrderStatusNotExist": "일반 지불 주문 상태를 찾을 수 없습니다: {0}",
   "gatewayOrderStatusNotExist": "게이트웨이 주문 상태를 찾을 수 없습니다: {0}",

@@ -40,7 +40,7 @@ public class CodePayParam {
 
     /// 运行形态, 默认 h5
     /// @see ClientRuntimeEnum
-    @Schema(description = "运行形态(h5/mini, 默认 h5)")
+    @Schema(description = "客户端类型（h5 或 mini，默认 h5）")
     @Size(max = 16, message = "{validation.field.runtime.size}")
     private String runtime;
 

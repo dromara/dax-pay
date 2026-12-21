@@ -64,12 +64,14 @@
     "cashierItemChannelMchRequired": "Pedagang saluran diperlukan dalam mod LANGSUNG",
     "cashierItemCapabilityRequired": "Keupayaan diperlukan dalam mod LANGSUNG",
     "cashierItemNameRequired": "Nama item pembayaran tidak boleh kosong",
-    "codeRuntimeMismatch": "Jenis pendaratan kod QR tidak sepadan dengan runtime",
+    "codeRuntimeMismatch": "Kod QR ini tidak menyokong klien semasa. Buka dalam klien yang sesuai.",
     "bizOrderTypeImmutable": "Nombor pesanan telah digunakan dan jenis pesanan tidak boleh ditukar, sila tukar nombor pesanan",
     "returnPathExternalDenied": "Alamat lencongan balik kebenaran tidak dibenarkan pautan luaran",
     "returnPathInvalid": "Alamat lencongan balik kebenaran tidak sah"
   },
   "refund": {
+    "amountMismatch": "Nombor bayaran balik peniaga ini telah digunakan dengan amaun bayaran balik yang berbeza. Sila semak semula.",
+    "payOrderMismatch": "Nombor bayaran balik peniaga ini telah digunakan untuk pesanan bayaran lain. Sila semak semula.",
     "allocProcessing": "Pesanan ini sedang dalam proses pembahagian, sila cuba lagi kemudian",
     "allocFinishProcessing": "Penamatan pembahagian sedang diproses, sila cuba lagi kemudian",
     "allocFinishFailed": "Gagal menamatkan pembahagian, pemulangan wang tidak tersedia buat sementara: {0}",
@@ -181,7 +183,7 @@
     "blacklistStatusInvalid": "Status senarai hitam tidak sah",
     "blacklistWechatAppRequired": "Senarai hitam OpenId WeChat mesti menetapkan aplikasi pembayaran",
     "blacklistChannelInvalid": "Saluran senarai hitam tidak sah",
-    "hitNotFound": "Rekod hit risiko tidak ditemui"
+    "hitNotFound": "Rekod padanan peraturan kawalan risiko tidak ditemui"
   },
   "channelResultUnknown": "Hasil saluran tidak diketahui, sedang mengesahkan status akhir",
   "channelUnavailable": "Perkhidmatan saluran tidak tersedia, sila cuba lagi kemudian",
@@ -207,7 +209,7 @@
     "finishResultRequired": "Sila pilih hasil pengendalian aduan",
     "finishResultInvalid": "Hasil pengendalian aduan tidak sah: {0}",
     "finishContentRequired": "Hasil pengendalian ini wajib diisi penjelasan",
-    "finishBlockNeedReply": "Sila balas pengguna sebelum menandakan selesai",
+    "finishBlockNeedReply": "Balas pengguna sebelum menutup aduan.",
     "finishBlockRefundType": "Aduan jenis bayaran balik tidak boleh diselesaikan secara manual; sila kendalikan melalui proses bayaran balik",
     "typeUnknown": "Jenis tidak diketahui"
   },

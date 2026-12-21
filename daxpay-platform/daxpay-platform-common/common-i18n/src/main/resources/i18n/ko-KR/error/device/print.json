@@ -15,6 +15,6 @@
   "alignInvalid": "요소 {0}: align은 left/center/right여야 합니다",
   "sizeInvalid": "요소 {0}: size는 normal/double이어야 합니다",
   "dividerInvalid": "요소 {0} (divider): 구분 문자는 반각 1자여야 합니다",
-  "qrTooLong": "QR 코드 내용이 너무 깁니다({0}자). {1}mm 용지에서 모듈당 {2}도트 미만입니다. 내용을 줄이세요",
+  "qrTooLong": "용지 너비는 {1}mm입니다. QR 코드 모듈당 최소 {2}개의 인쇄 도트가 필요합니다. 내용을 줄여 주세요(현재 {0}자).",
   "qrNotEncodable": "QR 코드 내용을 인코딩할 수 없습니다(너무 길거나 지원하지 않는 문자 포함)"
 }

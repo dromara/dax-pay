@@ -15,6 +15,6 @@
   "alignInvalid": "要素 {0}: align は left/center/right で指定してください",
   "sizeInvalid": "要素 {0}: size は normal/double で指定してください",
   "dividerInvalid": "要素 {0} (divider): 区切り文字は半角 1 文字で指定してください",
-  "qrTooLong": "QR コード内容が長すぎます({0} 文字)。{1}mm 紙では 1 モジュール {2} ドット未満のため、内容を短縮してください",
+  "qrTooLong": "用紙幅は {1} mm です。QR コードの各モジュールには最低 {2} ドットが必要です。内容を短くしてください（現在 {0} 文字）。",
   "qrNotEncodable": "QR コード内容をエンコードできません(長すぎるか未対応文字を含みます)"
 }

@@ -55,7 +55,7 @@ public class ComplaintResult extends MchBaseResult {
     private String channelComplaintId;
 
     /// 关联本地支付交易号
-    @Schema(description = "关联本地支付交易号")
+    @Schema(description = "原支付资金交易号")
     private String tradeNo;
 
     /// 关联应用编号(按反查交易回填, 可空)
@@ -164,7 +164,7 @@ public class ComplaintResult extends MchBaseResult {
     private List<String> abilities;
 
     /// 是否允许反馈完结(通道前置约束不满足时为 false)
-    @Schema(description = "是否允许反馈完结")
+    @Schema(description = "是否允许完结投诉")
     private Boolean finishable;
 
     /// 完结阻断原因

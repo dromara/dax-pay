@@ -5,7 +5,7 @@
   "appTypeInvalid": "Loại ứng dụng Douyin không hợp lệ",
   "appInUse": "Ứng dụng Douyin vẫn được tham chiếu bởi liên kết năng lực, không thể xóa",
   "appTypeCapabilityMismatch": "Loại ứng dụng Douyin không tương thích với khả năng thanh toán",
-  "scopeNotExist": "Phạm vi ứng dụng Douyin không tồn tại hoặc tham chiếu không hợp lệ",
+  "scopeNotExist": "Không tìm thấy cấu hình ứng dụng Douyin tương ứng.",
   "channelAppIdNotFound": "AppId ứng dụng Douyin [{0}] được chỉ định trong tham số yêu cầu chưa được đăng ký trong hệ thống. Vui lòng kiểm tra xem đã nhập đúng chưa, hoặc đăng ký ứng dụng này trong Cấu hình ứng dụng trước",
   "channelMerchantMismatch": "Không tìm thấy merchant kênh hoặc không khớp với mã merchant",
   "appNotConfigured": "Chưa cấu hình ứng dụng cho {0}, vui lòng liên kết tại trang cấu hình ứng dụng merchant kênh",

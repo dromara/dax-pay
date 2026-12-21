@@ -13,11 +13,11 @@ import lombok.experimental.Accessors;
 public class MchCashierOrderStatusParam {
 
     /// 平台业务单号(优先)
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 商户业务单号(即收银端 clientOrderNo)
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 是否主动向通道同步状态(仅待支付/支付中时生效)

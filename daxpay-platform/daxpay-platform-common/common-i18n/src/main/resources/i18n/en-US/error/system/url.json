@@ -8,6 +8,6 @@
   "checkSuccess": "Connectivity check passed",
   "checkFailed": "Connectivity check failed, HTTP status: {0}",
   "notExposed": "Connectivity check failed, endpoint {0} returned 404: the \"Channel Callback\" interface group is not allowed by the gateway or reverse proxy. Allow this prefix in your access layer and retry",
-  "probeMismatch": "Connectivity check failed, the backend self-check probe returned an unexpected response (the domain may be served by a CDN or another site)",
+  "probeMismatch": "Connectivity check failed. The domain returned an unexpected response. Check that it points to this platform backend.",
   "networkError": "Network unreachable, please verify the URL and service availability"
 }

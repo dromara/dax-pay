@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "收銀臺型別不存在: {0}",
   "cashierItemResolveModeNotExist": "收銀臺支付項解析模式不存在: {0}",
   "currencyNotExist": "幣種不存在: {0}",
-  "payTradeTypeNotExist": "資金交易形態不存在: {0}",
+  "payTradeTypeNotExist": "支付訂單類型不存在：{0}",
   "payFundStatusNotExist": "資金交易狀態不存在: {0}",
   "normalOrderStatusNotExist": "普通支付訂單狀態不存在: {0}",
   "gatewayOrderStatusNotExist": "閘道器支付訂單狀態不存在: {0}",

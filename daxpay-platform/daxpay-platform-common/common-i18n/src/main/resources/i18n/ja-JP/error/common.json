@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "ゲートウェイ レジ係のタイプが見つかりません: {0}",
   "cashierItemResolveModeNotExist": "レジ項目解決モードが見つかりません: {0}",
   "currencyNotExist": "通貨が見つかりません: {0}",
-  "payTradeTypeNotExist": "支払い取引タイプが見つかりません: {0}",
+  "payTradeTypeNotExist": "決済注文の種類が見つかりません：{0}",
   "payFundStatusNotExist": "支払い資金ステータスが見つかりません: {0}",
   "normalOrderStatusNotExist": "通常の支払い注文ステータスが見つかりません: {0}",
   "gatewayOrderStatusNotExist": "ゲートウェイの注文ステータスが見つかりません: {0}",

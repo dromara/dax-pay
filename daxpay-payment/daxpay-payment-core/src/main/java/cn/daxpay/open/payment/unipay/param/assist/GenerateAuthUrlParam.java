@@ -32,7 +32,7 @@ public class GenerateAuthUrlParam {
     ///
     /// 入口层 resolve 选定后填入, 策略层据此调所属通道 Facade.getById 查对应密钥(通道无关档位)。
     /// @see cn.daxpay.open.payment.auth.core.AppScopeEnum
-    @Schema(description = "通道应用档位标识")
+    @Schema(description = "应用归属（platform 或 merchant）")
     private String appScope;
 
     /// 通道应用主键(与 appScope 配对), 策略层凭此定位具体应用查密钥

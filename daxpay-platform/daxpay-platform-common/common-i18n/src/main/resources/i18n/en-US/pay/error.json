@@ -67,7 +67,7 @@
     "cashierItemChannelMchRequired": "Channel merchant is required in DIRECT mode",
     "cashierItemCapabilityRequired": "Capability is required in DIRECT mode",
     "cashierItemNameRequired": "Payment item name cannot be blank",
-    "codeRuntimeMismatch": "QR program type does not match runtime",
+    "codeRuntimeMismatch": "This QR code does not support the current client. Open it in a compatible client.",
     "bizOrderTypeImmutable": "This order no. is already in use and its type cannot be changed midway, please use a new one",
     "returnPathExternalDenied": "Authorization redirect URL does not allow external links",
     "returnPathInvalid": "Authorization redirect URL is invalid"
@@ -187,7 +187,7 @@
     "blacklistStatusInvalid": "Invalid blacklist status",
     "blacklistWechatAppRequired": "WeChat OpenId blacklist requires a payment app",
     "blacklistChannelInvalid": "Invalid blacklist channel",
-    "hitNotFound": "Risk hit record not found"
+    "hitNotFound": "Risk control hit record not found"
   },
   "channelResultUnknown": "Channel result unknown, confirming final status",
   "channelUnavailable": "Channel service unavailable, please try again later",
@@ -213,7 +213,7 @@
     "finishResultRequired": "Please select a complaint resolution result",
     "finishResultInvalid": "Invalid complaint resolution result: {0}",
     "finishContentRequired": "This resolution result requires a processing note",
-    "finishBlockNeedReply": "Please reply to the user before marking the complaint as finished",
+    "finishBlockNeedReply": "Reply to the user before closing the complaint.",
     "finishBlockRefundType": "Refund-type complaints cannot be finished manually; please handle them through the refund flow",
     "typeUnknown": "Unknown type"
   },

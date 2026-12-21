@@ -47,7 +47,7 @@ public class ComplaintSyncRecordResult extends BaseResult {
     private Integer fetchedCount;
 
     /// 落库投诉条数
-    @Schema(description = "落库投诉条数")
+    @Schema(description = "已保存条数")
     private Integer savedCount;
 
     /// 执行耗时(毫秒)

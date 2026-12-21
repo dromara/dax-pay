@@ -5,7 +5,7 @@
   "appTypeInvalid": "Jenis aplikasi WeChat tidak sah",
   "appInUse": "Aplikasi WeChat masih dirujuk oleh ikatan keupayaan, tidak boleh dipadam",
   "appTypeCapabilityMismatch": "Jenis aplikasi WeChat tidak sepadan dengan keupayaan pembayaran",
-  "scopeNotExist": "Tahap aplikasi WeChat tidak ditemukan atau rujukan tidak sah",
+  "scopeNotExist": "Konfigurasi aplikasi WeChat yang berkaitan tidak ditemui.",
   "channelAppIdNotFound": "AppId aplikasi WeChat [{0}] yang dinyatakan dalam parameter permintaan belum didaftarkan dalam sistem. Sila semak sama ada pengisian betul, atau daftarkan aplikasi ini dalam Konfigurasi Aplikasi terlebih dahulu",
   "channelAppIdNotRegistered": "AppId aplikasi WeChat [{0}] yang dinyatakan belum didaftarkan dalam sistem, jadi kebenaran WeChat tidak boleh dimulakan. Sila daftarkan aplikasi ini dalam Konfigurasi Aplikasi terlebih dahulu",
   "channelMerchantMismatch": "Peniaga saluran tidak ditemukan atau tidak sepadan dengan nombor peniaga",

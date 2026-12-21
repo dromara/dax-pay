@@ -1,5 +1,5 @@
 {
   "codeDefinitionConflict": "同一权限码定义冲突: {0}",
   "codeNotConfigured": "存在未配置 code 的权限码声明",
-  "menuAnchorMissing": "以下权限码的菜单锚点在菜单管理中不存在, 请先创建对应菜单后再扫描: {0}"
+  "menuAnchorMissing": "以下权限码缺少关联菜单：{0}。请在菜单管理中创建对应菜单，再重新扫描。"
 }

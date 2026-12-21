@@ -5,7 +5,7 @@
   "appTypeInvalid": "Invalid Douyin app type",
   "appInUse": "Douyin app is still referenced by capability bindings and cannot be deleted",
   "appTypeCapabilityMismatch": "Douyin app type is incompatible with the payment capability",
-  "scopeNotExist": "Douyin app scope does not exist or reference is invalid",
+  "scopeNotExist": "The corresponding Douyin app configuration was not found.",
   "channelAppIdNotFound": "The Douyin AppId [{0}] specified in the request is not registered in the system. Please check whether it is correct, or register the app in App Configuration first",
   "channelMerchantMismatch": "Channel merchant does not exist or does not match the merchant number",
   "appNotConfigured": "No application configured for {0}, please bind one on the channel merchant app configuration page",

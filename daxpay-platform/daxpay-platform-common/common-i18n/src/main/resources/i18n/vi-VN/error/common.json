@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "Không tìm thấy loại cổng thu ngân: {0}",
   "cashierItemResolveModeNotExist": "Không tìm thấy chế độ giải quyết mục thu ngân: {0}",
   "currencyNotExist": "Không tìm thấy tiền tệ: {0}",
-  "payTradeTypeNotExist": "Không tìm thấy loại giao dịch thanh toán: {0}",
+  "payTradeTypeNotExist": "Không tìm thấy loại đơn thanh toán: {0}",
   "payFundStatusNotExist": "Không tìm thấy trạng thái quỹ thanh toán: {0}",
   "normalOrderStatusNotExist": "Không tìm thấy trạng thái lệnh thanh toán thông thường: {0}",
   "gatewayOrderStatusNotExist": "Không tìm thấy trạng thái đơn hàng cổng: {0}",

@@ -15,6 +15,6 @@
   "alignInvalid": "Phần tử thứ {0}: giá trị align phải là left/center/right",
   "sizeInvalid": "Phần tử thứ {0}: giá trị size phải là normal/double",
   "dividerInvalid": "Phần tử thứ {0} (divider): ký tự phân cách phải là một ký tự nửa độ rộng",
-  "qrTooLong": "Nội dung mã QR quá dài ({0} ký tự), trên giấy {1}mm không đủ {2} điểm/module, vui lòng rút ngắn nội dung",
+  "qrTooLong": "Khổ giấy rộng {1} mm. Mỗi mô-đun QR cần ít nhất {2} điểm in. Hãy rút ngắn nội dung mã QR (hiện có {0} ký tự).",
   "qrNotEncodable": "Nội dung mã QR không thể mã hóa (quá dài hoặc chứa ký tự không được hỗ trợ)"
 }

@@ -67,7 +67,7 @@
     "cashierItemChannelMchRequired": "直接指定时通道商户号必填",
     "cashierItemCapabilityRequired": "直接指定时支付能力必填",
     "cashierItemNameRequired": "支付项名称不能为空",
-    "codeRuntimeMismatch": "码牌落地类型与运行形态不匹配",
+    "codeRuntimeMismatch": "该码牌不支持当前客户端，请使用对应客户端打开。",
     "bizOrderTypeImmutable": "该订单号已使用，订单类型不可中途变更，请更换订单号",
     "returnPathExternalDenied": "授权回跳地址不允许外链",
     "returnPathInvalid": "授权回跳地址不合法"
@@ -76,8 +76,8 @@
     "allocProcessing": "该订单有分账处理中，请稍后再试",
     "allocFinishProcessing": "分账完结处理中，请稍后重试",
     "allocFinishFailed": "分账完结失败，暂不能退款: {0}",
-    "amountMismatch": "该商户退款号已存在且退款金额不一致，请重新确认",
-    "payOrderMismatch": "该商户退款号已存在且原支付订单不一致，请重新确认",
+    "amountMismatch": "该商户退款单号已存在且退款金额不一致，请重新确认",
+    "payOrderMismatch": "该商户退款单号已存在且原支付订单不一致，请重新确认",
     "processing": "退款处理中，请勿重复操作",
     "statusNotAllow": "当前支付单状态[{0}]不允许发起退款操作",
     "amountExceed": "退款金额不能大于支付金额",
@@ -86,7 +86,7 @@
     "tradeNoRequired": "该业务订单号存在多笔交易，请指定资金交易号(tradeNo)精确定位",
     "manualCloseStatus": "仅退款中的订单可手动关闭",
     "manualCloseTooEarly": "退款单创建未满7天，暂不支持手动关闭",
-    "duplicate": "该商户退款号已存在，请勿重复退款",
+    "duplicate": "该商户退款单号已存在，请勿重复退款",
     "casConflict": "退款单 {0} 结算并发冲突，已自动回滚",
     "channelReferenceMismatch": "通道退款流水或关联号不一致，请核实原退款单",
     "amountConflictPending": "退款金额存在冲突，请联系平台核实",
@@ -187,7 +187,7 @@
     "blacklistStatusInvalid": "黑名单状态无效",
     "blacklistWechatAppRequired": "微信 OpenId 黑名单必须指定支付应用",
     "blacklistChannelInvalid": "黑名单通道无效",
-    "hitNotFound": "风险命中记录不存在"
+    "hitNotFound": "风控命中记录不存在"
   },
   "channelResultUnknown": "通道处理结果未知，正在确认最终状态",
   "channelUnavailable": "通道服务不可用，请稍后重试",
@@ -213,7 +213,7 @@
     "finishResultRequired": "请选择投诉处理结果",
     "finishResultInvalid": "投诉处理结果不合法：{0}",
     "finishContentRequired": "该处理结果必须填写处理说明",
-    "finishBlockNeedReply": "请先回复用户再反馈完结",
+    "finishBlockNeedReply": "请先回复用户，再完结投诉。",
     "finishBlockRefundType": "退款类投诉不支持人工完结，请通过退款处理",
     "typeUnknown": "未知类型"
   },

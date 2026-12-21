@@ -26,11 +26,11 @@ public class PayResultResult {
     private String tradeNo;
 
     /// 平台业务单号
-    @Schema(description = "平台业务单号")
+    @Schema(description = "平台订单号")
     private String orderNo;
 
     /// 商户业务单号
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     /// 商户号

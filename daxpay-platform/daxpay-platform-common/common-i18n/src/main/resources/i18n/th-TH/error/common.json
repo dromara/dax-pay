@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "ไม่พบประเภทแคชเชียร์ของเกตเวย์: {0}",
   "cashierItemResolveModeNotExist": "ไม่พบโหมดการแก้ไขรายการแคชเชียร์: {0}",
   "currencyNotExist": "ไม่พบสกุลเงิน: {0}",
-  "payTradeTypeNotExist": "ไม่พบประเภทการค้าแบบชำระเงิน: {0}",
+  "payTradeTypeNotExist": "ไม่พบประเภทคำสั่งชำระเงิน: {0}",
   "payFundStatusNotExist": "ไม่พบสถานะกองทุนการชำระเงิน: {0}",
   "normalOrderStatusNotExist": "ไม่พบสถานะการสั่งซื้อการจ่ายเงินปกติ: {0}",
   "gatewayOrderStatusNotExist": "ไม่พบสถานะการสั่งซื้อเกตเวย์: {0}",

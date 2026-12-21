@@ -15,6 +15,6 @@
   "alignInvalid": "第 {0} 个元素: align 取值须为 left/center/right",
   "sizeInvalid": "第 {0} 个元素: size 取值须为 normal/double",
   "dividerInvalid": "第 {0} 个元素(divider): 分隔符须为单个半角字符",
-  "qrTooLong": "二维码内容过长({0} 字符), {1}mm 纸下不足 {2} 点/模块, 请缩短内容",
+  "qrTooLong": "当前纸宽为 {1} 毫米，二维码每个模块至少需要 {2} 个打印点。请缩短二维码内容（当前 {0} 个字符）。",
   "qrNotEncodable": "二维码内容无法编码(过长或含不支持字符)"
 }

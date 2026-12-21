@@ -64,12 +64,14 @@
     "cashierItemChannelMchRequired": "Người bán kênh được yêu cầu ở chế độ TRỰC TIẾP",
     "cashierItemCapabilityRequired": "Cần có khả năng ở chế độ TRỰC TIẾP",
     "cashierItemNameRequired": "Tên mục thanh toán không được để trống",
-    "codeRuntimeMismatch": "Loại landing mã QR không khớp với runtime",
+    "codeRuntimeMismatch": "Mã QR này không hỗ trợ ứng dụng hiện tại. Hãy mở bằng ứng dụng phù hợp.",
     "bizOrderTypeImmutable": "Số đơn hàng đã được sử dụng và loại đơn hàng không thể thay đổi, vui lòng đổi số đơn hàng",
     "returnPathExternalDenied": "Địa chỉ chuyển hướng trả về khi ủy quyền không được là liên kết ngoài",
     "returnPathInvalid": "Địa chỉ chuyển hướng trả về khi ủy quyền không hợp lệ"
   },
   "refund": {
+    "amountMismatch": "Mã hoàn tiền của người bán đã tồn tại với số tiền hoàn khác. Vui lòng kiểm tra lại.",
+    "payOrderMismatch": "Mã hoàn tiền của người bán đã được dùng cho đơn thanh toán khác. Vui lòng kiểm tra lại.",
     "allocProcessing": "Don hang nay dang xu ly chia tien, vui long thu lai sau",
     "allocFinishProcessing": "Dang xu ly ket thuc chia tien, vui long thu lai sau",
     "allocFinishFailed": "Ket thuc chia tien that bai, tam thoi khong the hoan tien: {0}",
@@ -181,7 +183,7 @@
     "blacklistStatusInvalid": "Trạng thái danh sách đen không hợp lệ",
     "blacklistWechatAppRequired": "Danh sách đen OpenId WeChat phải chọn ứng dụng thanh toán",
     "blacklistChannelInvalid": "Kênh danh sách đen không hợp lệ",
-    "hitNotFound": "Không tìm thấy bản ghi trúng rủi ro"
+    "hitNotFound": "Không tìm thấy bản ghi khớp quy tắc kiểm soát rủi ro"
   },
   "channelResultUnknown": "Kết quả kênh không xác định, đang xác nhận trạng thái cuối cùng",
   "channelUnavailable": "Dịch vụ kênh không khả dụng, vui lòng thử lại sau",
@@ -207,7 +209,7 @@
     "finishResultRequired": "Vui lòng chọn kết quả xử lý khiếu nại",
     "finishResultInvalid": "Kết quả xử lý khiếu nại không hợp lệ: {0}",
     "finishContentRequired": "Kết quả xử lý này bắt buộc phải nhập mô tả",
-    "finishBlockNeedReply": "Vui lòng phản hồi người dùng trước khi hoàn tất khiếu nại",
+    "finishBlockNeedReply": "Hãy trả lời người dùng trước khi hoàn tất khiếu nại.",
     "finishBlockRefundType": "Khiếu nại loại hoàn tiền không thể hoàn tất thủ công; vui lòng xử lý qua quy trình hoàn tiền",
     "typeUnknown": "Loại không xác định"
   },

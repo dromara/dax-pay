@@ -21,7 +21,7 @@ public class MchDevelopChannelAuthParam {
 
     /// 应用档位(必填, platform 平台档 / merchant 商户档)
     @NotBlank(message = "{validation.field.scope.notBlank}")
-    @Schema(description = "应用档位(platform/merchant)")
+    @Schema(description = "应用归属（platform 或 merchant）")
     private String scope;
 
     /// 应用主键(必填, 对应 wx_platform_app/wx_mch_app 或 dy_platform_app/dy_mch_app 的主键)

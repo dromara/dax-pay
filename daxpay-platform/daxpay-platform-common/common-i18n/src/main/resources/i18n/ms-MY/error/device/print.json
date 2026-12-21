@@ -15,6 +15,6 @@
   "alignInvalid": "Elemen ke-{0}: nilai align mesti left/center/right",
   "sizeInvalid": "Elemen ke-{0}: nilai size mesti normal/double",
   "dividerInvalid": "Elemen ke-{0} (divider): pemisah mesti satu aksara separuh lebar",
-  "qrTooLong": "Kandungan kod QR terlalu panjang ({0} aksara), pada kertas {1}mm kurang daripada {2} titik/modul, sila pendekkan kandungan",
+  "qrTooLong": "Lebar kertas {1} mm. Setiap modul QR memerlukan sekurang-kurangnya {2} titik cetakan. Pendekkan kandungan kod QR (kini {0} aksara).",
   "qrNotEncodable": "Kandungan kod QR tidak dapat dikodkan (terlalu panjang atau mengandungi aksara tidak disokong)"
 }

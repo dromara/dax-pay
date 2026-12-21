@@ -5,7 +5,7 @@
   "appTypeInvalid": "Jenis aplikasi Douyin tidak valid",
   "appInUse": "Aplikasi Douyin masih dirujuk oleh binding kapabilitas dan tidak dapat dihapus",
   "appTypeCapabilityMismatch": "Jenis aplikasi Douyin tidak cocok dengan kemampuan pembayaran",
-  "scopeNotExist": "Cakupan aplikasi Douyin tidak ada atau referensi tidak valid",
+  "scopeNotExist": "Konfigurasi aplikasi Douyin terkait tidak ditemukan.",
   "channelAppIdNotFound": "AppId aplikasi Douyin [{0}] yang ditentukan dalam parameter permintaan belum terdaftar di sistem. Periksa apakah pengisian sudah benar, atau daftarkan aplikasi tersebut di Konfigurasi Aplikasi terlebih dahulu",
   "channelMerchantMismatch": "Pedagang saluran tidak ada atau tidak cocok dengan nomor pedagang",
   "appNotConfigured": "Aplikasi untuk {0} belum dikonfigurasi, silakan ikat di halaman konfigurasi aplikasi merchant channel",

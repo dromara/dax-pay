@@ -1,7 +1,7 @@
 {
   "init": "初始化",
   "wait": "未報送",
-  "submit": "已報送",
+  "submit": "已報備",
   "pending": "待核實",
   "logged": "已註銷",
   "error": "錯誤"

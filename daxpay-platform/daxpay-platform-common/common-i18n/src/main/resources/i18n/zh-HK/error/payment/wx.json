@@ -5,7 +5,7 @@
   "appTypeInvalid": "微信應用類型無效",
   "appInUse": "微信應用仍被能力綁定引用，不可刪除",
   "appTypeCapabilityMismatch": "微信應用類型與支付能力不匹配",
-  "scopeNotExist": "微信應用檔位不存在或引用無效",
+  "scopeNotExist": "找不到對應的微信應用設定。",
   "channelAppIdNotFound": "請求參數中指定的微信應用AppId[{0}]未在系統中登記，請檢查填寫是否正確，或先在應用配置中登記該應用",
   "channelAppIdNotRegistered": "指定的微信應用AppId[{0}]未在系統中登記，無法發起微信授權，請先在應用配置中登記該應用",
   "channelMerchantMismatch": "通道商戶不存在或與商戶編號不匹配",

@@ -17,7 +17,7 @@ public class GatewayPrePayResult {
     @Schema(description = "平台网关单号")
     private String orderNo;
 
-    @Schema(description = "商户业务单号")
+    @Schema(description = "商户订单号")
     private String bizOrderNo;
 
     @Schema(description = "业务状态")

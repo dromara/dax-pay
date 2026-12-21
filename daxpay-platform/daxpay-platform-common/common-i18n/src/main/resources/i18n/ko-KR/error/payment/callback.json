@@ -1,4 +1,5 @@
 {
+  "stripeUnconfirmed": "Stripe 콜백에서 결제 성공을 확인하지 못했습니다(채널 상태: {0}).",
   "payNotFound": "결제 주문이 존재하지 않습니다",
   "payProcessing": "콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요",
   "paySuccessIgnore": "결제 거래가 이미 성공 상태이므로 콜백을 무시했습니다",
@@ -6,7 +7,7 @@
   "payNotPayingIgnore": "주문이 결제 중 상태가 아니므로 무시했습니다",
   "payAmountMismatch": "채널 콜백 금액이 주문 금액과 일치하지 않습니다(주문={0}, 콜백={1}). 수동으로 확인하세요",
   "refundNotFound": "환불 주문이 존재하지 않습니다",
-  "refundTerminalSuccess": "환불 주문이 이미 종료 상태({0})이지만 채널 콜백에서 환불 성공이 확인되었습니다. 채널의 실제 환불 결과를 확인하세요",
+  "refundTerminalSuccess": "플랫폼 환불 상태는 {0}이지만 채널에서 환불 성공을 알렸습니다. 채널의 환불 내역을 확인하세요.",
   "refundTerminalIgnore": "환불 주문이 이미 종료 상태이므로 콜백을 무시했습니다",
   "refundNonFinalIgnore": "환불 콜백이 종료 상태가 아니므로 무시했습니다: {0}",
   "refundProcessing": "환불 콜백을 처리 중입니다. 잠시 후 다시 시도해 주세요",

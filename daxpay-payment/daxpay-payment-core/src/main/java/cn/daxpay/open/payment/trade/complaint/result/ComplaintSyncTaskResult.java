@@ -89,7 +89,7 @@ public class ComplaintSyncTaskResult extends BaseResult {
     private Integer fetchedCount;
 
     /// 落库投诉条数合计
-    @Schema(description = "落库投诉条数合计")
+    @Schema(description = "已保存条数合计")
     private Integer savedCount;
 
     /// 执行耗时(毫秒)

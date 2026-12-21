@@ -36,7 +36,7 @@
   "gatewayCashierTypeNotExist": "Jenis juruwang pintu masuk tidak ditemui: {0}",
   "cashierItemResolveModeNotExist": "Mod penyelesaian item juruwang tidak ditemui: {0}",
   "currencyNotExist": "Mata wang tidak ditemui: {0}",
-  "payTradeTypeNotExist": "Jenis perdagangan bayar tidak ditemui: {0}",
+  "payTradeTypeNotExist": "Jenis pesanan pembayaran tidak ditemui: {0}",
   "payFundStatusNotExist": "Status dana bayar tidak ditemui: {0}",
   "normalOrderStatusNotExist": "Status pesanan gaji biasa tidak ditemui: {0}",
   "gatewayOrderStatusNotExist": "Status pesanan gerbang tidak ditemui: {0}",
