@@ -26,10 +26,10 @@ import lombok.experimental.Accessors;
 @TableName(value = "mock_isv_info", autoResultMap = true)
 public class MockIsvInfo extends MpBaseEntity implements ToResult<MockIsvInfoResult> {
 
-    /// 服务商编号(缺省 MISV1000000000001, 可运营端修改, 须与 mock 网关控制台商户档案 isv_no 一致)
+    /// 服务商编号(缺省为 mock 网关内置 MOCKISV88888, 可运营端修改, 须与网关服务商档案 isv_no 一致)
     private String isvNo;
 
-    /// 服务商名称(全局固定「模拟服务商」)
+    /// 服务商名称(首次建档使用网关内置档案名称)
     private String isvName;
 
     /// 是否允许新建服务商通道商户(固定 true, 多服务商模式取消后不再启停)

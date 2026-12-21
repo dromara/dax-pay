@@ -45,6 +45,7 @@ psql -v ON_ERROR_STOP=1 --single-transaction -f data-demo.sql   # 演示版（�
 - 路由策略 1 条（basic 模式）+ 5 个支付渠道（`aggregate_pay` / `wechat` / `alipay` / `union_pay` / `douyin`）全部指向 mock 通道商户
 - mock 凭证：全局单行 `mock_gateway_credential`（主键固定 1）+ 直连 `mock_pay_credential`（`gateway_base_url` 留空，回落子应用 yml）；两段 PEM 为公开测试钥
 - 微信应用 `wx9999999999999999`（与 mock 内置种子一致）+ `wechat_jsapi` / `wechat_mini` 两个应用能力绑定
+- 服务商管理页使用共享 Mock 0.3.1 的内置档案 `MOCKISV88888`（内置服务商(88888)），只铺服务商主数据，演示交易继续走 `MOCKM99999` 直连。
 - 交易流水（近 30 天）：176 单 / 182 交易 / 13 退款（成功/处理中/失败/关闭四态齐全）/ 156 资金流水 / 186 通知任务 / 211 通知记录 / 6 条通道回调；含今日 3 笔「现场演示订单」（可退款/可关单）
 - **仅适用于开发/演示环境**（要求 `daxpay.platform.config.sandbox-enabled=true`）；生产装机必须用 `data.sql`
 

@@ -28,10 +28,10 @@ import java.util.Optional;
 public class MockIsvInfoService {
 
     /// 全局唯一模拟服务商编号缺省值(首次建档使用, 之后允许运营端修改)
-    public static final String SINGLETON_ISV_NO = "MISV1000000000001";
+    public static final String SINGLETON_ISV_NO = "MOCKISV88888";
 
     /// 全局唯一模拟服务商名称
-    public static final String SINGLETON_ISV_NAME = "模拟服务商";
+    public static final String SINGLETON_ISV_NAME = "内置服务商(88888)";
 
     private final MockIsvInfoManager mockIsvInfoManager;
 

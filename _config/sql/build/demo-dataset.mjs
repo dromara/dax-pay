@@ -28,7 +28,7 @@
  *
  * 硬约束：
  *   1. 锚点编号只增不改，发布会/文档/测试脚本都引用它
- *   2. mock 通道商户号与微信 appId 必须与 mock 内置种子一致（MOCKM99999 / wx9999999999999999）
+ *   2. mock 直连商户号、微信 appId 和服务商编号必须与共享网关内置种子一致
  *   3. 时间用相对表达式（ago / dayAt），装机即新鲜
  *   4. 全部行主键落在演示 ID 段，禁止与 dev 库真实数据撞号
  *   5. 演示数据面向 dev 环境（daxpay.platform.config.sandbox-enabled=true）：
@@ -85,8 +85,9 @@ export const ANCHORS = {
   mockChannelMchNo: 'MOCKM99999',
   mockWxAppId: 'wx9999999999999999',
   mockWxAppSecret: '9'.repeat(32),
-  // 演示模拟服务商编号（mock_isv 服务商管理页主数据，避免新环境空列表；2026-11-08 起）
-  mockIsvNo: 'MISV1000000000001',
+  // 共享 Mock 0.3.1 内置服务商档案（Open 只铺主数据，供服务商管理页展示；2026-11-08 起）
+  mockIsvNo: 'MOCKISV88888',
+  mockIsvName: '内置服务商(88888)',
   // 演示账号（运营 admin / 商户 csqysh；2026-11-03 起与商业版统一为 admin）
   adminUser: 'admin',
   merchantUser: 'csqysh',
@@ -470,7 +471,7 @@ export function buildChannels(gen, ctx) {
   gen.add('mock_isv_info', {
     ...base(idCfg(34)),
     isv_no: ANCHORS.mockIsvNo,
-    isv_name: '演示模拟服务商',
+    isv_name: ANCHORS.mockIsvName,
     enable: true,
     pay_enable: true,
   })
@@ -3070,6 +3071,17 @@ BEGIN
      WHERE channel_mch_no = '${ANCHORS.mockChannelMchNo}' AND deleted = false
        AND gateway_base_url IS NOT NULL;
     IF n > 0 THEN RAISE EXCEPTION '[演示数据校验] mock 直连凭证 gateway_base_url 应留空（当前非空）'; END IF;
+
+    -- 11a. Open 演示版只铺一个内置服务商档案，交易走直连
+    SELECT count(*) INTO n FROM public.mock_isv_info WHERE deleted = false;
+    IF n <> 1 OR NOT EXISTS (
+        SELECT 1 FROM public.mock_isv_info
+         WHERE isv_no = '${ANCHORS.mockIsvNo}' AND isv_name = '${ANCHORS.mockIsvName}'
+           AND enable = true AND pay_enable = true AND deleted = false
+    ) THEN RAISE EXCEPTION '[演示数据校验] mock 服务商应为唯一启用的内置档案 ${ANCHORS.mockIsvNo}'; END IF;
+    IF EXISTS (SELECT 1 FROM public.mock_isv_channel_merchant WHERE deleted = false)
+       OR EXISTS (SELECT 1 FROM public.mch_channel_merchant WHERE product = 'mock_isv' AND deleted = false)
+    THEN RAISE EXCEPTION '[演示数据校验] Open 演示版应只铺 mock 服务商主数据'; END IF;
 
     -- 12. mock 产品生效环境为沙箱（与演示通道商户 sandbox=true 匹配，否则路由报环境不一致）
     SELECT count(*) INTO n FROM public.pay_md_product_config

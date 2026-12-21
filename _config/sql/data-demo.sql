@@ -1,5 +1,5 @@
 -- ============================================================================
--- data-demo.sql — DaxPay 演示版数据脚本 | 工具 build/export-sql.mjs | 时间 2026-12-19T14:23:48.847Z
+-- data-demo.sql — DaxPay 演示版数据脚本 | 工具 build/export-sql.mjs | 时间 2026-12-21T02:46:02.886Z
 -- 来源: daxpay-dev @ 192.168.1.229:5432（[4] 段为剧本生成，不取库内业务数据）
 -- 内容: [2] 纯净种子  [3] 菜单种子（含演示菜单）  [4] 演示数据（旁路 mock 元数据 + 剧本生成的商户/通道/流水）
 -- 用法: 先执行 table.sql，再执行本文件（与 data.sql 二选一，不要都执行）
@@ -6136,7 +6136,7 @@ LCpDi2GQKIGD6QsgfknJZVC4TCHdG2VVv2i/uuJn95LrUdiSagzo8VAoHNHcyqVU
 LQIDAQAB
 -----END PUBLIC KEY-----
 ', NULL);
-INSERT INTO public.mock_isv_info (id, creator, create_time, last_modifier, last_modified_time, version, deleted, isv_no, isv_name, enable, pay_enable) VALUES (1800000000000000834, 1, now() - interval '45 day', 1, now() - interval '45 day', 0, false, 'MISV1000000000001', '演示模拟服务商', true, true);
+INSERT INTO public.mock_isv_info (id, creator, create_time, last_modifier, last_modified_time, version, deleted, isv_no, isv_name, enable, pay_enable) VALUES (1800000000000000834, 1, now() - interval '45 day', 1, now() - interval '45 day', 0, false, 'MOCKISV88888', '内置服务商(88888)', true, true);
 INSERT INTO public.device_terminal (id, creator, create_time, last_modifier, last_modified_time, version, deleted, terminal_no, name, store_no, enable, default_terminal, mch_no) VALUES (1800000000000000850, 1, now() - interval '45 day', 1, now() - interval '45 day', 0, false, 'TERM20261101001', '演示商户总店收银终端', 'S1999999999990001', true, true, 'M1999999999999');
 INSERT INTO public.device_terminal (id, creator, create_time, last_modifier, last_modified_time, version, deleted, terminal_no, name, store_no, enable, default_terminal, mch_no) VALUES (1800000000000000851, 1, now() - interval '45 day', 1, now() - interval '45 day', 0, false, 'TERM20261101002', '演示商户分店收银终端', 'S1999999999990002', true, true, 'M1999999999999');
 INSERT INTO public.device_terminal (id, creator, create_time, last_modifier, last_modified_time, version, deleted, terminal_no, name, store_no, enable, default_terminal, mch_no) VALUES (1800000000000000852, 1, now() - interval '45 day', 1, now() - interval '45 day', 0, false, 'TERM20261101003', '演示商户商圈店收银终端', 'S1999999999990003', true, true, 'M1999999999999');
@@ -7352,6 +7352,17 @@ BEGIN
      WHERE channel_mch_no = 'MOCKM99999' AND deleted = false
        AND gateway_base_url IS NOT NULL;
     IF n > 0 THEN RAISE EXCEPTION '[演示数据校验] mock 直连凭证 gateway_base_url 应留空（当前非空）'; END IF;
+
+    -- 11a. Open 演示版只铺一个内置服务商档案，交易走直连
+    SELECT count(*) INTO n FROM public.mock_isv_info WHERE deleted = false;
+    IF n <> 1 OR NOT EXISTS (
+        SELECT 1 FROM public.mock_isv_info
+         WHERE isv_no = 'MOCKISV88888' AND isv_name = '内置服务商(88888)'
+           AND enable = true AND pay_enable = true AND deleted = false
+    ) THEN RAISE EXCEPTION '[演示数据校验] mock 服务商应为唯一启用的内置档案 MOCKISV88888'; END IF;
+    IF EXISTS (SELECT 1 FROM public.mock_isv_channel_merchant WHERE deleted = false)
+       OR EXISTS (SELECT 1 FROM public.mch_channel_merchant WHERE product = 'mock_isv' AND deleted = false)
+    THEN RAISE EXCEPTION '[演示数据校验] Open 演示版应只铺 mock 服务商主数据'; END IF;
 
     -- 12. mock 产品生效环境为沙箱（与演示通道商户 sandbox=true 匹配，否则路由报环境不一致）
     SELECT count(*) INTO n FROM public.pay_md_product_config

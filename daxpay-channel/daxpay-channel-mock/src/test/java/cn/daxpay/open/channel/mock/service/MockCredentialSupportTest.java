@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MockCredentialSupportTest {
 
-    private static final String ISV_NO = "MISV1000000000001";
+    private static final String ISV_NO = "MOCKISV88888";
     private static final String CHANNEL_MCH_NO = "MOCK-CM-001";
 
     @Mock
