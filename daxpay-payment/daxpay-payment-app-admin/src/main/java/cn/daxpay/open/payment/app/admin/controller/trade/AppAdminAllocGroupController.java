@@ -127,7 +127,7 @@ public class AppAdminAllocGroupController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "全量覆盖分账组成员(空集合清空全部成员)")
+    @Operation(summary = "更新分账组成员", description = "提交的名单将替换全部成员，传空名单会清空。")
     @PostMapping("/members-save")
     public Result<Void> membersSave(@Valid @RequestBody AllocGroupMembersSaveParam param) {
         allocGroupService.membersSave(param, null);

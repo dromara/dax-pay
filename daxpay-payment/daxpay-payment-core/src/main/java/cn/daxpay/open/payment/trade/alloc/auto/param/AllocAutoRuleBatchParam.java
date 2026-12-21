@@ -17,7 +17,7 @@ import java.util.List;
 /// 做逻辑删除; [rules] 为 null 或空表示清空该应用的全部规则。
 @Data
 @Accessors(chain = true)
-@Schema(title = "自动分账规则批量保存参数")
+@Schema(title = "更新应用的自动分账规则参数")
 public class AllocAutoRuleBatchParam {
 
     /// 应用号(必填, 应用与通道商户的归属校验在服务层逐行完成)
@@ -27,6 +27,6 @@ public class AllocAutoRuleBatchParam {
     private String appId;
 
     /// 规则行集合(全量覆盖; 为空表示清空该应用全部规则)
-    @Schema(description = "规则行集合(全量覆盖)")
+    @Schema(description = "提交的规则将替换该应用的全部自动分账规则。省略规则列表或传空列表会清空规则。")
     private List<AllocAutoRuleParam> rules;
 }

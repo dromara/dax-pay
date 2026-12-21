@@ -62,7 +62,7 @@ public class MchTransferController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "发起微信转账(FAIL 单复用原单号即重试)")
+    @Operation(summary = "发起微信转账", description = "重试失败转账时使用原商户转账单号。")
     @PostMapping("/wechat/create")
     public Result<TransferCreateResult> wechatCreate(@Valid @RequestBody TransferParam param) {
         String transferNo = mchTransferService.create("wechat", param);
@@ -89,7 +89,7 @@ public class MchTransferController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "发起支付宝转账(FAIL 单复用原单号即重试)")
+    @Operation(summary = "发起支付宝转账", description = "重试失败转账时使用原商户转账单号。")
     @PostMapping("/alipay/create")
     public Result<Void> alipayCreate(@Valid @RequestBody TransferParam param) {
         mchTransferService.create("alipay", param);
@@ -114,7 +114,7 @@ public class MchTransferController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "发起抖音转账(FAIL 单复用原单号即重试)")
+    @Operation(summary = "发起抖音转账", description = "重试失败转账时使用原商户转账单号。")
     @PostMapping("/douyin/create")
     public Result<Void> douyinCreate(@Valid @RequestBody TransferParam param) {
         mchTransferService.create("douyin", param);

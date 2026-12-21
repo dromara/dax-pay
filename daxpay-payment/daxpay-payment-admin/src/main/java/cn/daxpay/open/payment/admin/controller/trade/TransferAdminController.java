@@ -98,7 +98,7 @@ public class TransferAdminController {
     // ===== 转账公共操作 =====
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "发起微信转账(运营端代发, 传 mchNo; FAIL 单复用原单号即重试)")
+    @Operation(summary = "发起微信转账", description = "运营端代商户转账时需传入商户号（mchNo）。重试失败转账时使用原商户转账单号。")
     @PostMapping("/wechat/create")
     public Result<TransferCreateResult> wechatCreate(@Valid @RequestBody TransferParam param) {
         String transferNo = transferAdminService.create("wechat", param);
@@ -108,7 +108,7 @@ public class TransferAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "发起支付宝转账(运营端代发, 传 mchNo; FAIL 单复用原单号即重试)")
+    @Operation(summary = "发起支付宝转账", description = "运营端代商户转账时需传入商户号（mchNo）。重试失败转账时使用原商户转账单号。")
     @PostMapping("/alipay/create")
     public Result<Void> alipayCreate(@Valid @RequestBody TransferParam param) {
         transferAdminService.create("alipay", param);
@@ -116,7 +116,7 @@ public class TransferAdminController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "发起抖音转账(运营端代发, 传 mchNo; FAIL 单复用原单号即重试)")
+    @Operation(summary = "发起抖音转账", description = "运营端代商户转账时需传入商户号（mchNo）。重试失败转账时使用原商户转账单号。")
     @PostMapping("/douyin/create")
     public Result<Void> douyinCreate(@Valid @RequestBody TransferParam param) {
         transferAdminService.create("douyin", param);

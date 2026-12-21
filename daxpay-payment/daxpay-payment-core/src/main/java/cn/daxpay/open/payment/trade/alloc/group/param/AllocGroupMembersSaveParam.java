@@ -15,7 +15,7 @@ import java.util.List;
 /// 按提交顺序落库; [#members] 为空表示清空全部成员。成员校验与单条添加同口径, 全部通过后才替换旧成员。
 @Data
 @Accessors(chain = true)
-@Schema(title = "分账组成员全量覆盖参数")
+@Schema(title = "更新分账组成员参数")
 public class AllocGroupMembersSaveParam {
 
     /// 分账组主键(必填)
@@ -26,6 +26,6 @@ public class AllocGroupMembersSaveParam {
     /// 成员行集合(全量覆盖; 为空表示清空全部成员)
     @Size(max = 50, message = "{validation.field.receivers.size}")
     @Valid
-    @Schema(description = "成员行集合(全量覆盖)")
+    @Schema(description = "提交的名单将替换全部成员，传空名单会清空。")
     private List<AllocGroupMemberItemParam> members;
 }

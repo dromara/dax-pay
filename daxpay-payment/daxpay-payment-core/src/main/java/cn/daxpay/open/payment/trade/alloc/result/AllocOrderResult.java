@@ -49,7 +49,7 @@ public class AllocOrderResult extends BaseResult {
     private String tradeNo;
 
     /// 原支付交易形态
-    @Schema(description = "原支付交易形态")
+    @Schema(description = "原支付订单类型")
     private String tradeType;
 
     /// 商户业务订单号

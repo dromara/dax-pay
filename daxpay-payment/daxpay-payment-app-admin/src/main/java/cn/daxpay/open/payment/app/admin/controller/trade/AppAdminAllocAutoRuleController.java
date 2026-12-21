@@ -47,7 +47,7 @@ public class AppAdminAllocAutoRuleController {
     }
 
     @PermCode(code = PermCodes.Action.MANAGE)
-    @Operation(summary = "按应用批量保存自动分账规则(全量覆盖)")
+    @Operation(summary = "更新应用的自动分账规则", description = "提交的规则将替换该应用的全部自动分账规则。省略规则列表或传空列表会清空规则。")
     @PostMapping("/save-batch")
     public Result<List<AllocAutoRuleResult>> saveBatch(@Valid @RequestBody AllocAutoRuleBatchParam param) {
         return Res.ok(allocAutoRuleService.saveBatch(param, null));
